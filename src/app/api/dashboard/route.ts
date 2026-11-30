@@ -7,6 +7,12 @@ export async function GET() {
   const currentMonth = `${today.getFullYear()}-${String(today.getMonth() + 1).padStart(2, '0')}`
   const monthStart = `${currentMonth}-01`
   const monthEnd = new Date(today.getFullYear(), today.getMonth() + 1, 0).toISOString().split('T')[0]
+  // Churn conta no mês em que a receita deixa de entrar: quem encerrou em novembro (e pagou novembro)
+  // é churn de dezembro. Datas no fuso de São Paulo.
+  const todaySP = today.toLocaleDateString('en-CA', { timeZone: 'America/Sao_Paulo' })
+  const [ty, tm] = todaySP.split('-').map(Number)
+  const churnFrom = `${tm === 1 ? ty - 1 : ty}-${String(tm === 1 ? 12 : tm - 1).padStart(2, '0')}-01`
+  const churnUntil = `${todaySP.slice(0, 7)}-01`
   const next7 = new Date(today)
   next7.setDate(next7.getDate() + 7)
 
@@ -17,9 +23,9 @@ export async function GET() {
     supabase.from('charges').select('id').is('paid_at', null).lt('due_date', today.toISOString().split('T')[0]),
     supabase.from('charges').select('*, clients(name)').is('paid_at', null).neq('status', 'atrasado').gte('due_date', today.toISOString().split('T')[0]).lte('due_date', next7.toISOString().split('T')[0]).order('due_date'),
     // Clientes que cancelaram/ficaram inativos este mÃªs (via histÃ³rico)
-    supabase.from('client_status_history').select('client_id').eq('new_status', 'encerrado').gte('changed_at', monthStart).lte('changed_at', monthEnd),
+    supabase.from('client_status_history').select('client_id').eq('new_status', 'encerrado').gte('changed_at', `${churnFrom}T00:00:00-03:00`).lt('changed_at', `${churnUntil}T00:00:00-03:00`),
     // ServiÃ§os recorrentes encerrados este mÃªs (MRR churn)
-    supabase.from('services').select('amount').eq('active', false).eq('type', 'recorrente').gte('ended_at', monthStart).lte('ended_at', monthEnd),
+    supabase.from('services').select('amount').eq('active', false).eq('type', 'recorrente').gte('ended_at', churnFrom).lt('ended_at', churnUntil),
   ])
 
   // Antes essas consultas falhando silenciosamente virava um dashboard com
@@ -40,7 +46,7 @@ export async function GET() {
   const mrr = (servicesRes.data ?? []).reduce((sum, s) => sum + Number(s.amount), 0)
 
   // Churn
-  const clientChurn = (churnedClientsRes.data ?? []).length
+  const clientChurn = new Set((churnedClientsRes.data ?? []).map(c => c.client_id)).size
   const mrrChurn = (churnedServicesRes.data ?? []).reduce((sum, s) => sum + Number(s.amount), 0)
   const charges = chargesMonthRes.data ?? []
   const estimatedMonth = charges.reduce((sum, c) => sum + Number(c.amount), 0)
