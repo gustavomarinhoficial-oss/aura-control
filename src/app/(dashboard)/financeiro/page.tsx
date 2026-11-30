@@ -285,6 +285,8 @@ function ExpenseModal({ initial, prefill, onClose, onSaved }: {
       body: JSON.stringify({ action: 'stop_recurrence', from_date: stopFrom }),
     })
     if (!res.ok) { const d = await res.json(); setError(d.error ?? 'Erro'); setStopSaving(false); return }
+    // Se a data foi pra frente (estendeu), gera já os meses que faltam em vez de esperar a próxima visita
+    await fetch('/api/expenses/generate', { method: 'POST' }).catch(() => {})
     onSaved()
   }
 
@@ -385,14 +387,14 @@ function ExpenseModal({ initial, prefill, onClose, onSaved }: {
               )}
               {!stopping ? (
                 <button type="button" onClick={() => setStopping(true)} className="text-[11px] text-[#ef4444] hover:underline">
-                  {initial!.installments_total ? 'Cancelar as parcelas restantes' : 'Encerrar recorrência'}
+                  {initial!.installments_total ? 'Cancelar as parcelas restantes' : initial!.recurrence_end_date ? 'Mudar o fim da recorrência' : 'Encerrar recorrência'}
                 </button>
               ) : (
                 <div className="bg-[#ef4444]/10 border border-[#ef4444]/20 rounded-lg p-3 space-y-2">
-                  <p className="text-xs text-foreground">A partir de qual mês parar de gerar essa despesa?</p>
+                  <p className="text-xs text-foreground">{initial!.recurrence_end_date ? 'Até quando essa despesa se repete? Pode adiantar ou estender.' : 'A partir de qual mês parar de gerar essa despesa?'}</p>
                   <input type="date" value={stopFrom} onChange={e => setStopFrom(e.target.value)}
                     className="w-full bg-[#111111] border border-[#2a2a2a] rounded-lg px-3 py-2 text-sm focus:outline-none focus:border-[#ef4444] transition-colors" />
-                  <p className="text-[11px] text-muted-foreground">Remove as parcelas futuras ainda não pagas a partir dessa data e para de gerar novas.</p>
+                  <p className="text-[11px] text-muted-foreground">O último mês gerado é o anterior a essa data: os não pagos a partir dela saem, e se a data for mais pra frente os meses que faltam voltam. O Hub mostra até 3 meses à frente e cria os seguintes conforme o tempo passa.</p>
                   <div className="flex gap-2 pt-1">
                     <button type="button" onClick={() => setStopping(false)} className="flex-1 border border-[#2a2a2a] text-xs py-2 rounded-lg hover:bg-[#222222] transition-colors">Cancelar</button>
                     <button type="button" onClick={stopRecurrence} disabled={stopSaving}
