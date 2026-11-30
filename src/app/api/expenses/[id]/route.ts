@@ -62,6 +62,13 @@ export async function PATCH(request: Request, { params }: { params: Promise<{ id
       .neq('id', id)
   }
 
+  // Categoria é da despesa, não do mês: vale também pros meses/parcelas seguintes ainda não pagos
+  if (body.category && data.recurrence_group) {
+    await supabase.from('expenses').update({ category: body.category })
+      .eq('recurrence_group', data.recurrence_group).is('paid_at', null)
+      .gt('due_date', data.due_date).neq('category', body.category)
+  }
+
   // Mudou o dia do vencimento e pediu pra valer daqui pra frente: as parcelas seguintes ainda não pagas
   // passam pro mesmo dia (no mês delas; em mês mais curto, vai pro último dia). As próximas geradas seguem a última.
   if (before && before.due_date !== data.due_date && data.recurrence_group) {
