@@ -15,7 +15,7 @@ import { contractInfo, contractLabel, CONTRACT_COLOR, effectiveContractEnd, need
 
 type ClientWithServices = Client & { services: Service[] }
 
-const statusLabel: Record<string, string> = { ativo: 'Ativo', pausado: 'Pausado', encerrado: 'Encerrado' }
+const statusLabel: Record<string, string> = { ativo: 'Ativo', pausado: 'Pausado', encerrado: 'Antigo' }
 const statusColor: Record<string, string> = {
   ativo: 'text-[#22c55e] bg-[#22c55e]/10',
   pausado: 'text-[#f59e0b] bg-[#f59e0b]/10',
@@ -28,7 +28,7 @@ export default function ClientesPage() {
   const [clients, setClients] = useState<ClientWithServices[]>([])
   const [loading, setLoading] = useState(true)
   const [search, setSearch] = useState('')
-  const [filterStatus, setFilterStatus] = useState('todos')
+  const [filterStatus, setFilterStatus] = useState('atuais')
   const [showNew, setShowNew] = useState(false)
 
   const load = useCallback(() => {
@@ -41,7 +41,8 @@ export default function ClientesPage() {
 
   const filtered = clients.filter(c => {
     const matchSearch = c.name.toLowerCase().includes(search.toLowerCase())
-    const matchStatus = filterStatus === 'todos' || c.status === filterStatus
+    // encerrado = cliente antigo: some da lista do dia a dia e fica só em "Antigos"
+    const matchStatus = filterStatus === 'atuais' ? c.status !== 'encerrado' : c.status === filterStatus
     return matchSearch && matchStatus
   })
 
@@ -91,15 +92,15 @@ export default function ClientesPage() {
           />
         </div>
         <div className="flex gap-1 bg-[#1a1a1a] border border-[#2a2a2a] rounded-lg p-1">
-          {['todos', 'ativo', 'pausado', 'encerrado'].map(s => (
+          {([['atuais', 'Atuais'], ['ativo', 'Ativos'], ['pausado', 'Pausados'], ['encerrado', `Antigos (${clients.filter(c => c.status === 'encerrado').length})`]] as const).map(([s, label]) => (
             <button
               key={s}
               onClick={() => setFilterStatus(s)}
-              className={`px-3 py-1.5 text-xs font-medium rounded-md transition-colors capitalize ${
+              className={`px-3 py-1.5 text-xs font-medium rounded-md transition-colors whitespace-nowrap ${
                 filterStatus === s ? 'bg-[#2a2a2a] text-foreground' : 'text-muted-foreground hover:text-foreground'
               }`}
             >
-              {s}
+              {label}
             </button>
           ))}
         </div>
@@ -129,7 +130,7 @@ export default function ClientesPage() {
           </div>
         ) : filtered.length === 0 ? (
           <div className="flex items-center justify-center h-40 text-sm text-muted-foreground bg-[#1a1a1a] border border-[#2a2a2a] rounded-xl">
-            {search || filterStatus !== 'todos' ? 'Nenhum cliente encontrado' : 'Nenhum cliente cadastrado ainda'}
+            {search || filterStatus !== 'atuais' ? 'Nenhum cliente encontrado' : 'Nenhum cliente cadastrado ainda'}
           </div>
         ) : filtered.map(c => (
           <Link
@@ -168,7 +169,7 @@ export default function ClientesPage() {
           </div>
         ) : filtered.length === 0 ? (
           <div className="flex items-center justify-center h-40 text-sm text-muted-foreground">
-            {search || filterStatus !== 'todos' ? 'Nenhum cliente encontrado' : 'Nenhum cliente cadastrado ainda'}
+            {search || filterStatus !== 'atuais' ? 'Nenhum cliente encontrado' : 'Nenhum cliente cadastrado ainda'}
           </div>
         ) : (
           <table className="w-full">

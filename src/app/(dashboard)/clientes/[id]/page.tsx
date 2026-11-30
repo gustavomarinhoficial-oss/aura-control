@@ -1422,8 +1422,11 @@ export default function ClientProfilePage() {
                 <select value={form.status} onChange={e => setForm(f => ({ ...f, status: e.target.value as Client['status'] }))} className="w-full bg-[#111111] border border-[#2a2a2a] rounded-lg px-3 py-2 text-sm focus:outline-none focus:border-[#efefef] transition-colors">
                   <option value="ativo">Ativo</option>
                   <option value="pausado">Pausado</option>
-                  <option value="encerrado">Encerrado</option>
+                  <option value="encerrado">Encerrado (vira cliente antigo)</option>
                 </select>
+                {form.status === 'encerrado' && client.status !== 'encerrado' && (
+                  <p className="text-[11px] text-muted-foreground mt-1.5">Ao salvar, os serviços param de gerar cobrança e saem do MRR (cobranças já em aberto continuam). O cliente sai da lista e fica em Clientes → Antigos, com todo o histórico.</p>
+                )}
               </div>
               <div>
                 <label className="block text-xs text-muted-foreground mb-1">Observações</label>
