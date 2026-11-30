@@ -42,6 +42,11 @@ export async function PATCH(request: Request, { params }: { params: Promise<{ id
   }
   if ('amount' in update) update.amount = Number(update.amount)
 
+  // Data de vencimento antes da mudança (pra levar o novo dia aos meses seguintes)
+  const before = body.shift_future_day && body.due_date
+    ? (await supabase.from('expenses').select('due_date').eq('id', id).single()).data
+    : null
+
   const { data, error } = await supabase.from('expenses').update(update).eq('id', id).select().single()
   if (error) return NextResponse.json({ error: error.message }, { status: 500 })
 
@@ -55,6 +60,21 @@ export async function PATCH(request: Request, { params }: { params: Promise<{ id
       .is('paid_at', null)
       .gte('due_date', body.effective_date)
       .neq('id', id)
+  }
+
+  // Mudou o dia do vencimento e pediu pra valer daqui pra frente: as parcelas seguintes ainda não pagas
+  // passam pro mesmo dia (no mês delas; em mês mais curto, vai pro último dia). As próximas geradas seguem a última.
+  if (before && before.due_date !== data.due_date && data.recurrence_group) {
+    const day = Number(String(data.due_date).slice(8, 10))
+    const { data: next } = await supabase.from('expenses').select('id, due_date')
+      .eq('recurrence_group', data.recurrence_group).is('paid_at', null)
+      .gt('due_date', [before.due_date, data.due_date].sort()[0]).neq('id', id)
+    for (const e of next ?? []) {
+      const [y, m] = String(e.due_date).split('-').map(Number)
+      const last = new Date(Date.UTC(y, m, 0)).getUTCDate()
+      const due = `${y}-${String(m).padStart(2, '0')}-${String(Math.min(day, last)).padStart(2, '0')}`
+      if (due !== e.due_date) await supabase.from('expenses').update({ due_date: due }).eq('id', e.id)
+    }
   }
 
   return NextResponse.json(data)

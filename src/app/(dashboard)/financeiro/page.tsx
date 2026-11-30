@@ -267,6 +267,9 @@ function ExpenseModal({ initial, prefill, onClose, onSaved }: {
   const amountChanged = initial ? Number(form.amount) !== initial.amount : false
   // Mudou o valor de uma despesa recorrente: por padrão vale só pra esta; propagar é opcional.
   const [applyForward, setApplyForward] = useState(false)
+  // Mudou o dia do vencimento de uma despesa recorrente: por padrão leva o novo dia pros próximos meses.
+  const dateChanged = isRecurringEdit && form.due_date !== initial!.due_date
+  const [moveForward, setMoveForward] = useState(true)
   const [stopping, setStopping] = useState(false)
   const [stopFrom, setStopFrom] = useState(initial?.due_date ?? new Date().toISOString().split('T')[0])
   const [stopSaving, setStopSaving] = useState(false)
@@ -300,6 +303,7 @@ function ExpenseModal({ initial, prefill, onClose, onSaved }: {
         ...pay,
         amount: Number(form.amount),
         ...(isRecurringEdit && amountChanged && applyForward ? { effective_date: effectiveDate } : {}),
+        ...(dateChanged && moveForward ? { shift_future_day: true } : {}),
         ...(!initial && alreadyPaid ? { paid_at: new Date(paidDate + 'T12:00:00').toISOString() } : {}),
       }),
     })
@@ -423,6 +427,19 @@ function ExpenseModal({ initial, prefill, onClose, onSaved }: {
                   <p className="text-[11px] text-muted-foreground mt-1">Ex: despesa por 6 meses — coloque a data do último mês. Deixe em branco pra repetir sem prazo.</p>
                 </div>
               )}
+            </div>
+          )}
+          {dateChanged && (
+            <div className="bg-[#efefef]/10 border border-[#efefef]/20 rounded-lg p-3 space-y-2.5">
+              <p className="text-xs text-foreground">A data mudou. Vale pra quais meses?</p>
+              <label className="flex items-start gap-2 text-sm cursor-pointer">
+                <input type="radio" checked={moveForward} onChange={() => setMoveForward(true)} className="mt-1 accent-[#efefef]" />
+                <span>Esta e os próximos meses<span className="block text-[11px] text-muted-foreground">Os próximos vencimentos ainda não pagos passam pro dia {Number(form.due_date.slice(8, 10))}.</span></span>
+              </label>
+              <label className="flex items-start gap-2 text-sm cursor-pointer">
+                <input type="radio" checked={!moveForward} onChange={() => setMoveForward(false)} className="mt-1 accent-[#efefef]" />
+                <span>Só esta despesa<span className="block text-[11px] text-muted-foreground">Os outros meses continuam no dia de antes.</span></span>
+              </label>
             </div>
           )}
           {isRecurringEdit && amountChanged && (
