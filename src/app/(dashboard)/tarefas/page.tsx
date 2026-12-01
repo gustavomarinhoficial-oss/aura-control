@@ -9,6 +9,8 @@ import { useRole } from '@/lib/hooks/useRole'
 import { JULIA_TASK_MEMBERS, ROLE_NAME } from '@/lib/roles'
 import { VoiceDictation } from '@/components/domain/reunioes/VoiceDictation'
 import { Select, SelectContent, SelectItem, SelectTrigger } from '@/components/ui/select'
+import { ClientAvatar } from '@/components/domain/ClientAvatar'
+import { useLogoColors } from '@/lib/logoColor'
 import type { Task, TaskStatus, TaskPriority, Member, TaskItem } from '@/lib/supabase/types'
 
 const statusConfig: Record<TaskStatus, { label: string; icon: React.ElementType; color: string }> = {
@@ -23,7 +25,7 @@ const priorityConfig: Record<TaskPriority, { label: string; color: string }> = {
   alta: { label: 'Alta', color: 'text-[#ef4444]' },
 }
 
-interface Client { id: string; name: string }
+interface Client { id: string; name: string; logo_url?: string | null }
 interface Lead { id: string; company_name: string }
 
 function MemberAvatar({ member, size = 20 }: { member: { initials: string; color: string; name: string; avatar_url?: string | null }; size?: number }) {
@@ -160,6 +162,9 @@ export function TarefasView({ workspace = 'owl' }: { workspace?: 'owl' | 'fdmc' 
   const [expandedTask, setExpandedTask] = useState<string | null>(null)
   const [editingTask, setEditingTask] = useState<Task | null>(null)
   const [pulseTask, setPulseTask] = useState<string | null>(null)
+  // logo e cor principal da logo de cada cliente, pra identificar a tarefa de longe
+  const logoColors = useLogoColors(clients.map(c => c.logo_url))
+  const clientById = new Map(clients.map(c => [c.id, c]))
 
   const load = useCallback(async () => {
     setLoading(true)
@@ -337,10 +342,13 @@ export function TarefasView({ workspace = 'owl' }: { workspace?: 'owl' | 'fdmc' 
             const pc = priorityConfig[task.priority]
             const isOverdue = task.due_date && task.due_date < today && task.status !== 'concluido'
             const isExpanded = expandedTask === task.id
+            const client = !task.is_global && task.client_id ? clientById.get(task.client_id) : undefined
+            const brand = client?.logo_url ? logoColors[client.logo_url] ?? null : null
             return (
               <div
                 key={task.id}
                 id={`task-${task.id}`}
+                style={brand ? { borderLeftColor: brand, borderLeftWidth: 3 } : undefined}
                 className={`group bg-[#1a1a1a] border rounded-xl px-5 py-4 transition-all duration-500 ${
                   pulseTask === task.id
                     ? 'border-[#efefef] ring-2 ring-[#efefef]/40'
@@ -395,7 +403,11 @@ export function TarefasView({ workspace = 'owl' }: { workspace?: 'owl' | 'fdmc' 
                           🌐 Todos os clientes
                         </span>
                       ) : task.clients ? (
-                        <span className="text-[11px] text-[#efefef] bg-[#efefef]/10 px-2 py-0.5 rounded-full">
+                        <span
+                          className="flex items-center gap-1.5 text-[11px] font-medium text-[#efefef] bg-[#efefef]/10 pl-0.5 pr-2 py-0.5 rounded-full"
+                          style={brand ? { color: brand, background: `color-mix(in srgb, ${brand} 14%, transparent)` } : undefined}
+                        >
+                          <ClientAvatar name={task.clients.name} logoUrl={client?.logo_url} size={16} />
                           {task.clients.name}
                         </span>
                       ) : task.leads && (
