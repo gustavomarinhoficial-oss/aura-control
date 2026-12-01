@@ -31,7 +31,13 @@ export async function uploadImage(file: File, kind: 'logo' | 'avatar'): Promise<
   if (!file.type.startsWith('image/') && !/\.(heic|heif|png|jpe?g|webp|svg)$/i.test(file.name)) {
     throw new Error('Escolha um arquivo de imagem.')
   }
-  const { blob, type, ext } = await shrink(file, kind === 'logo')
+  const { blob, type } = await shrink(file, kind === 'logo')
+  return uploadBlob(blob, type, kind)
+}
+
+// Envia uma imagem já pronta (ex.: recortada no editor de foto)
+export async function uploadBlob(blob: Blob, type: string, kind: 'logo' | 'avatar'): Promise<string> {
+  const ext = type === 'image/png' ? 'png' : 'jpg'
   const presign = await fetch('/api/upload', {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },

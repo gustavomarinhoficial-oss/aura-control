@@ -1,9 +1,9 @@
 'use client'
 
 import { useCallback, useEffect, useRef, useState } from 'react'
-import { Plus, Trash2, Users, Building2, Pencil, Camera, X, Check, Loader2 } from 'lucide-react'
+import { Plus, Trash2, Users, Building2, Pencil, Camera, X, Check, Crop } from 'lucide-react'
 import type { Member } from '@/lib/supabase/types'
-import { uploadImage } from '@/lib/utils/uploadImage'
+import { PhotoCropper } from '@/components/domain/PhotoCropper'
 
 const COLORS = ['#efefef', '#2563eb', '#16a34a', '#ea580c', '#db2777', '#0891b2', '#65a30d', '#9333ea']
 
@@ -28,29 +28,25 @@ function Avatar({ url, initials, color, size = 40 }: { url?: string | null; init
   )
 }
 
-// Botão de foto: escolhe a imagem, envia e devolve a URL
-function PhotoButton({ onUploaded, kind, children, className }: { onUploaded: (url: string) => void; kind: 'logo' | 'avatar'; children: React.ReactNode; className?: string }) {
+// Botão de foto: escolhe a imagem, abre o editor (posicionar/zoom) e devolve a URL salva.
+// Com "current", vira o botão de ajustar a foto que já está lá.
+function PhotoButton({ onUploaded, kind, current, children, className }: { onUploaded: (url: string) => void; kind: 'logo' | 'avatar'; current?: string | null; children: React.ReactNode; className?: string }) {
   const ref = useRef<HTMLInputElement>(null)
-  const [busy, setBusy] = useState(false)
-  const [error, setError] = useState('')
-
-  async function pick(file: File | undefined) {
-    if (!file) return
-    setBusy(true)
-    setError('')
-    try { onUploaded(await uploadImage(file, kind)) }
-    catch (e) { setError(e instanceof Error ? e.message : 'Erro ao enviar a imagem') }
-    setBusy(false)
-    if (ref.current) ref.current.value = ''
-  }
+  const [source, setSource] = useState<File | string | null>(null)
 
   return (
     <>
-      <button type="button" onClick={() => ref.current?.click()} disabled={busy} className={className} title={error || undefined}>
-        {busy ? <Loader2 size={12} className="animate-spin" /> : children}
+      <button type="button" onClick={() => current ? setSource(current) : ref.current?.click()} className={className}>
+        {children}
       </button>
-      <input ref={ref} type="file" accept="image/*" className="hidden" onChange={e => pick(e.target.files?.[0])} />
-      {error && <span className="text-[10px] text-[#ef4444]">{error}</span>}
+      <input ref={ref} type="file" accept="image/*" className="hidden" onChange={e => {
+        const file = e.target.files?.[0]
+        if (file) setSource(file)
+        e.target.value = ''
+      }} />
+      {source && (
+        <PhotoCropper source={source} kind={kind} onCancel={() => setSource(null)} onDone={url => { setSource(null); onUploaded(url) }} />
+      )}
     </>
   )
 }
@@ -152,6 +148,11 @@ function MembersSection() {
                       <PhotoButton kind="avatar" onUploaded={url => patch(m.id, { avatar_url: url })} className="flex items-center gap-1.5 text-xs border border-[#2a2a2a] hover:border-[#efefef] rounded-lg px-3 py-1.5 transition-colors">
                         <Camera size={12} /> {m.avatar_url ? 'Trocar foto' : 'Colocar foto'}
                       </PhotoButton>
+                      {m.avatar_url && (
+                        <PhotoButton kind="avatar" current={m.avatar_url} onUploaded={url => patch(m.id, { avatar_url: url })} className="flex items-center gap-1.5 text-xs border border-[#2a2a2a] hover:border-[#efefef] rounded-lg px-3 py-1.5 transition-colors">
+                          <Crop size={12} /> Ajustar
+                        </PhotoButton>
+                      )}
                       {m.avatar_url && (
                         <button onClick={() => patch(m.id, { avatar_url: null })} className="text-xs text-muted-foreground hover:text-[#ef4444] px-2 py-1.5">Tirar foto</button>
                       )}
