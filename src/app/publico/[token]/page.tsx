@@ -1,6 +1,6 @@
 'use client'
 
-import { useEffect, useState, useCallback } from 'react'
+import { useEffect, useState, useCallback, useRef } from 'react'
 import { useParams } from 'next/navigation'
 import {
   Check, X, RefreshCw, Loader2, CalendarDays, ChevronDown, ChevronRight,
@@ -108,38 +108,74 @@ function videoPosterSrc(url: string): string {
 }
 
 // ── Lightbox ─────────────────────────────────────────────────────────────────
-function Lightbox({ images, index, onIndexChange, onClose }: { images: string[]; index: number; onIndexChange: (i: number) => void; onClose: () => void }) {
+// Setas escuras com borda: aparecem em cima de foto branca ou preta
+const ARROW = 'absolute top-1/2 -translate-y-1/2 w-10 h-10 flex items-center justify-center rounded-full bg-black/60 hover:bg-black/80 border border-white/25 shadow-lg backdrop-blur-sm text-white transition-colors z-10'
+
+function Dots({ count, current, small }: { count: number; current: number; small?: boolean }) {
+  if (count > 12) return <span className="text-[11px] text-white/85">{current + 1} / {count}</span>
   return (
-    <div className="fixed inset-0 z-[70] bg-black/95 flex items-center justify-center" onClick={onClose}>
+    <>
+      {Array.from({ length: count }, (_, i) => (
+        <span key={i} className={`h-1.5 rounded-full transition-all ${i === current ? (small ? 'w-3.5' : 'w-4') + ' bg-white' : 'w-1.5 bg-white/40'}`} />
+      ))}
+    </>
+  )
+}
+
+function Lightbox({ images, index, onIndexChange, onClose }: { images: string[]; index: number; onIndexChange: (i: number) => void; onClose: () => void }) {
+  const n = images.length
+  const go = (d: number) => onIndexChange((index + d + n) % n)
+  // Arrasta pro lado (dedo ou mouse) pra passar; o clique que termina um arrasto não fecha
+  const start = useRef<{ x: number; y: number } | null>(null)
+  const swiped = useRef(false)
+
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') onClose()
+      else if (n > 1 && e.key === 'ArrowLeft') onIndexChange((index - 1 + n) % n)
+      else if (n > 1 && e.key === 'ArrowRight') onIndexChange((index + 1) % n)
+    }
+    window.addEventListener('keydown', onKey)
+    return () => window.removeEventListener('keydown', onKey)
+  }, [index, n, onClose, onIndexChange])
+
+  return (
+    <div
+      className="fixed inset-0 z-[70] bg-black/95 flex items-center justify-center touch-pan-y select-none"
+      onPointerDown={e => { start.current = { x: e.clientX, y: e.clientY }; swiped.current = false }}
+      onPointerUp={e => {
+        const s = start.current
+        start.current = null
+        if (!s || n < 2) return
+        const dx = e.clientX - s.x
+        if (Math.abs(dx) > 40 && Math.abs(dx) > Math.abs(e.clientY - s.y)) { swiped.current = true; go(dx > 0 ? -1 : 1) }
+      }}
+      onClick={() => { if (swiped.current) { swiped.current = false; return } onClose() }}
+    >
       <button
-        onClick={onClose}
-        className="absolute top-[calc(1rem+env(safe-area-inset-top))] right-4 w-9 h-9 flex items-center justify-center rounded-full bg-white/10 text-white hover:bg-white/20 transition-colors z-10"
+        onClick={e => { e.stopPropagation(); onClose() }}
+        className="absolute top-[calc(1rem+env(safe-area-inset-top))] right-4 w-9 h-9 flex items-center justify-center rounded-full bg-black/60 border border-white/25 text-white hover:bg-black/80 transition-colors z-10"
       >
         <X size={18} />
       </button>
 
-      {images.length > 1 && (
+      {n > 1 && (
         <>
-          <button
-            onClick={e => { e.stopPropagation(); onIndexChange((index - 1 + images.length) % images.length) }}
-            className="absolute left-2 top-1/2 -translate-y-1/2 w-10 h-10 flex items-center justify-center rounded-full bg-white/10 text-white hover:bg-white/20 transition-colors z-10"
-          >
+          <button onClick={e => { e.stopPropagation(); go(-1) }} className={`${ARROW} left-2`} aria-label="Anterior">
             <ChevronLeft size={20} />
           </button>
-          <button
-            onClick={e => { e.stopPropagation(); onIndexChange((index + 1) % images.length) }}
-            className="absolute right-2 top-1/2 -translate-y-1/2 w-10 h-10 flex items-center justify-center rounded-full bg-white/10 text-white hover:bg-white/20 transition-colors z-10"
-          >
+          <button onClick={e => { e.stopPropagation(); go(1) }} className={`${ARROW} right-2`} aria-label="Próxima">
             <ChevronRight size={20} />
           </button>
-          <div className="absolute bottom-[calc(1.5rem+env(safe-area-inset-bottom))] left-1/2 -translate-x-1/2 text-xs text-white/70 bg-black/50 px-2.5 py-1 rounded-full">
-            {index + 1} / {images.length}
+          <div className="absolute bottom-[calc(1.5rem+env(safe-area-inset-bottom))] left-1/2 -translate-x-1/2 flex items-center gap-1.5 bg-black/60 border border-white/15 px-2.5 py-1.5 rounded-full z-10 pointer-events-none">
+            <Dots count={n} current={index} />
           </div>
         </>
       )}
 
       {isVideoUrl(images[index]) ? (
         <video
+          key={images[index]}
           src={images[index]}
           controls
           autoPlay
@@ -150,9 +186,75 @@ function Lightbox({ images, index, onIndexChange, onClose }: { images: string[];
         <img
           src={images[index]}
           alt=""
+          draggable={false}
           className="max-w-full max-h-full object-contain"
           onClick={e => e.stopPropagation()}
         />
+      )}
+    </div>
+  )
+}
+
+// Carrossel no card: arrasta pro lado pra passar (rolagem com encaixe), setas no computador,
+// bolinhas embaixo; tocar abre em tela cheia na imagem que está aparecendo.
+function MediaCarousel({ media, title, coverUrl, onOpen }: { media: string[]; title: string; coverUrl: string | null; onOpen: (i: number) => void }) {
+  const ref = useRef<HTMLDivElement>(null)
+  const [current, setCurrent] = useState(0)
+  const n = media.length
+  const goTo = (i: number) => {
+    const el = ref.current
+    if (el) el.scrollTo({ left: el.clientWidth * Math.max(0, Math.min(n - 1, i)), behavior: 'smooth' })
+  }
+
+  return (
+    <div className="relative w-full aspect-[4/5] bg-[#0d0d0d] group">
+      <div
+        ref={ref}
+        onScroll={e => setCurrent(Math.round(e.currentTarget.scrollLeft / Math.max(1, e.currentTarget.clientWidth)))}
+        className="flex w-full h-full overflow-x-auto snap-x snap-mandatory [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
+      >
+        {media.map((url, i) => (
+          <button key={i} onClick={() => onOpen(i)} className="relative shrink-0 w-full h-full snap-center block">
+            {isVideoUrl(url) ? (
+              <>
+                <video src={coverUrl && i === 0 ? url : videoPosterSrc(url)} poster={i === 0 ? coverUrl ?? undefined : undefined} className="w-full h-full object-cover" muted playsInline preload="metadata" />
+                <div className="absolute inset-0 bg-black/25 flex items-center justify-center">
+                  <div className="w-12 h-12 rounded-full bg-black/60 flex items-center justify-center">
+                    <Play size={20} className="text-white ml-0.5" fill="white" />
+                  </div>
+                </div>
+              </>
+            ) : (
+              <img src={url} alt={i === 0 ? title : ''} draggable={false} loading={i === 0 ? undefined : 'lazy'} className="w-full h-full object-cover" />
+            )}
+          </button>
+        ))}
+      </div>
+
+      {n > 1 && (
+        <>
+          {current > 0 && (
+            <button onClick={() => goTo(current - 1)} className={`${ARROW} left-2 !w-8 !h-8 !hidden sm:!flex`} aria-label="Anterior">
+              <ChevronLeft size={16} />
+            </button>
+          )}
+          {current < n - 1 && (
+            <button onClick={() => goTo(current + 1)} className={`${ARROW} right-2 !w-8 !h-8 !hidden sm:!flex`} aria-label="Próxima">
+              <ChevronRight size={16} />
+            </button>
+          )}
+          <span className="absolute top-2 right-2 bg-black/70 border border-white/15 text-[11px] text-white px-2 py-0.5 rounded-full pointer-events-none">
+            {current + 1}/{n}
+          </span>
+          <div className="absolute bottom-2 left-1/2 -translate-x-1/2 flex items-center gap-1 bg-black/55 px-2 py-1 rounded-full pointer-events-none">
+            <Dots count={n} current={current} small />
+          </div>
+        </>
+      )}
+      {n === 1 && !isVideoUrl(media[0]) && (
+        <div className="absolute top-2 right-2 w-8 h-8 rounded-full bg-black/55 flex items-center justify-center opacity-0 group-hover:opacity-100 transition-opacity pointer-events-none">
+          <Expand size={14} className="text-white" />
+        </div>
       )}
     </div>
   )
@@ -281,34 +383,7 @@ function PostCard({ post, onApprove, onReject, onCaptionSave, acting, canReview 
   return (
     <div className="bg-[#161616] border border-[#262626] rounded-2xl overflow-hidden">
       {media.length > 0 && (
-        <button
-          onClick={() => setLightboxIndex(0)}
-          className="relative w-full aspect-[4/3] bg-[#0d0d0d] block group"
-        >
-          {isVideoUrl(media[0]) ? (
-            <video src={post.cover_url ? media[0] : videoPosterSrc(media[0])} poster={post.cover_url ?? undefined} className="w-full h-full object-cover" muted playsInline preload="metadata" />
-          ) : (
-            <img src={media[0]} alt={post.title} className="w-full h-full object-cover" />
-          )}
-          {isVideoUrl(media[0]) ? (
-            <div className="absolute inset-0 bg-black/25 flex items-center justify-center">
-              <div className="w-12 h-12 rounded-full bg-black/60 flex items-center justify-center">
-                <Play size={20} className="text-white ml-0.5" fill="white" />
-              </div>
-            </div>
-          ) : (
-            <div className="absolute inset-0 bg-black/0 group-active:bg-black/20 transition-colors flex items-center justify-center">
-              <div className="w-9 h-9 rounded-full bg-black/50 flex items-center justify-center opacity-0 group-hover:opacity-100 transition-opacity">
-                <Expand size={15} className="text-white" />
-              </div>
-            </div>
-          )}
-          {media.length > 1 && (
-            <span className="absolute bottom-2 right-2 bg-black/70 text-[10px] text-white px-1.5 py-0.5 rounded-full">
-              ⊞ {media.length}
-            </span>
-          )}
-        </button>
+        <MediaCarousel media={media} title={post.title} coverUrl={post.cover_url ?? null} onOpen={setLightboxIndex} />
       )}
       <div className="p-4 space-y-3">
         <div className="flex items-center justify-between gap-2">

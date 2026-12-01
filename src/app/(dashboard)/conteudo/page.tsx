@@ -270,7 +270,7 @@ function MediaLightbox({ urls, index, onIndexChange, onClose }: {
       onPointerUp={onSwipeUp}
     >
       <button onClick={onClose}
-        className="absolute top-4 right-4 w-9 h-9 rounded-full bg-white/10 hover:bg-white/20 text-white flex items-center justify-center z-10 transition-colors">
+        className="absolute top-4 right-4 w-9 h-9 rounded-full bg-black/60 hover:bg-black/80 border border-white/25 shadow-lg backdrop-blur-sm text-white flex items-center justify-center z-10 transition-colors">
         <X size={18} />
       </button>
       <button onClick={e => { e.stopPropagation(); download() }} disabled={downloading}
@@ -280,11 +280,11 @@ function MediaLightbox({ urls, index, onIndexChange, onClose }: {
       {urls.length > 1 && (
         <>
           <button onClick={e => { e.stopPropagation(); onIndexChange((index - 1 + urls.length) % urls.length) }}
-            className="absolute left-2 top-1/2 -translate-y-1/2 w-10 h-10 rounded-full bg-white/10 hover:bg-white/20 text-white flex items-center justify-center z-10 transition-colors">
+            className="absolute left-2 top-1/2 -translate-y-1/2 w-10 h-10 rounded-full bg-black/60 hover:bg-black/80 border border-white/25 shadow-lg backdrop-blur-sm text-white flex items-center justify-center z-10 transition-colors">
             <ChevronLeft size={20} />
           </button>
           <button onClick={e => { e.stopPropagation(); onIndexChange((index + 1) % urls.length) }}
-            className="absolute right-2 top-1/2 -translate-y-1/2 w-10 h-10 rounded-full bg-white/10 hover:bg-white/20 text-white flex items-center justify-center z-10 transition-colors">
+            className="absolute right-2 top-1/2 -translate-y-1/2 w-10 h-10 rounded-full bg-black/60 hover:bg-black/80 border border-white/25 shadow-lg backdrop-blur-sm text-white flex items-center justify-center z-10 transition-colors">
             <ChevronRight size={20} />
           </button>
           <div className="absolute bottom-6 left-1/2 -translate-x-1/2 text-xs text-white/70 bg-black/50 px-2.5 py-1 rounded-full">
