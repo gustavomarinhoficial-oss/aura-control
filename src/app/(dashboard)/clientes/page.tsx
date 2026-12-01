@@ -188,8 +188,13 @@ export default function ClientesPage() {
                   className="border-b border-[#2a2a2a] last:border-0 hover:bg-[#222222] cursor-pointer transition-colors"
                 >
                   <td className="px-5 py-4 text-sm font-medium">
-                    {c.name}
-                    {c.status === 'ativo' && <div className="mt-1"><ContractBadge end={effectiveContractEnd(c, c.services)} /></div>}
+                    <div className="flex items-center gap-3">
+                      <ClientAvatar name={c.name} logoUrl={c.logo_url} size={36} />
+                      <div className="min-w-0">
+                        {c.name}
+                        {c.status === 'ativo' && <div className="mt-1"><ContractBadge end={effectiveContractEnd(c, c.services)} /></div>}
+                      </div>
+                    </div>
                   </td>
                   <td className="px-5 py-4">
                     <span className={`text-xs font-medium px-2 py-1 rounded-full ${statusColor[c.status]}`}>
