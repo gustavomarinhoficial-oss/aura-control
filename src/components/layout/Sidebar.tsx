@@ -52,6 +52,7 @@ export function Sidebar() {
 
   const [role, setRole]         = useState<Role>('default')
   const [userName, setUserName]   = useState('')
+  const [avatarUrl, setAvatarUrl] = useState<string | null>(null)
   const [installPrompt, setInstallPrompt] = useState<Event | null>(null)
 
   useEffect(() => {
@@ -59,7 +60,13 @@ export function Sidebar() {
       if (!user) return
       const r = getRole(user.user_metadata)
       setRole(r)
-      setUserName(ROLE_NAME[r] || (user.email?.split('@')[0] ?? ''))
+      const name = ROLE_NAME[r] || (user.email?.split('@')[0] ?? '')
+      setUserName(name)
+      // foto de perfil cadastrada em Configurações → Equipe (mesmo nome)
+      fetch('/api/members').then(res => res.json()).then((list: { name: string; avatar_url?: string | null }[]) => {
+        const me = Array.isArray(list) ? list.find(m => m.name.trim().split(' ')[0].toLowerCase() === name.toLowerCase()) : null
+        setAvatarUrl(me?.avatar_url ?? null)
+      }).catch(() => {})
     })
   // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [])
@@ -106,12 +113,17 @@ export function Sidebar() {
         {/* Saudação */}
         {userName && (
           <div className="mt-4 flex items-center gap-2">
-            <div
-              className="w-6 h-6 rounded-full flex items-center justify-center text-[10px] font-bold text-white shrink-0"
-              style={{ background: accentColor }}
-            >
-              {userName[0]?.toUpperCase()}
-            </div>
+            {avatarUrl ? (
+              // eslint-disable-next-line @next/next/no-img-element
+              <img src={avatarUrl} alt="" className="w-6 h-6 rounded-full object-cover shrink-0" />
+            ) : (
+              <div
+                className="w-6 h-6 rounded-full flex items-center justify-center text-[10px] font-bold text-white shrink-0"
+                style={{ background: accentColor }}
+              >
+                {userName[0]?.toUpperCase()}
+              </div>
+            )}
             <div className="min-w-0">
               <p className="text-[11px] font-medium text-foreground truncate">{userName}</p>
               <p className="text-[9px] text-muted-foreground">
