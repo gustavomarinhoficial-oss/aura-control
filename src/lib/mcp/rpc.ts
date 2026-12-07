@@ -2,6 +2,7 @@ import { TOOLS, type Tool } from './tools'
 import { FINANCE_TOOLS } from './financeTools'
 import { AD_TOOLS } from './adTools'
 import { TASK_TOOLS, TASK_WRITE_TOOLS } from './taskTools'
+import { LEAD_TOOLS } from './leadTools'
 import { ToolError } from './errors'
 
 // Servidor MCP mínimo, transporte Streamable HTTP, sem sessão (cada POST é independente).
@@ -18,7 +19,7 @@ const err = (id: RpcRequest['id'], code: number, message: string): RpcResponse =
 
 // Cada token só enxerga as ferramentas dos seus escopos (conteúdo e/ou financeiro)
 function toolsFor(scopes: string[]): Tool[] {
-  return [...(scopes.includes('conteudo') ? [...TOOLS, ...AD_TOOLS, ...TASK_TOOLS, ...TASK_WRITE_TOOLS] : []), ...(scopes.includes('financeiro') ? FINANCE_TOOLS : [])]
+  return [...(scopes.includes('conteudo') ? [...TOOLS, ...AD_TOOLS, ...TASK_TOOLS, ...TASK_WRITE_TOOLS, ...LEAD_TOOLS] : []), ...(scopes.includes('financeiro') ? FINANCE_TOOLS : [])]
 }
 
 async function handleOne(msg: RpcRequest, scopes: string[]): Promise<RpcResponse | null> {
@@ -41,6 +42,7 @@ async function handleOne(msg: RpcRequest, scopes: string[]): Promise<RpcResponse
         instructions: [
           scopes.includes('conteudo') ? 'Conteúdo: subir posts aprovados no calendário editorial dos clientes e ler o status de aprovação. Fluxo: listar_clientes → criar_post (só depois do Gustavo aprovar a arte) → ver_status → atualizar_post para ajustes. Criativos de Tráfego (anúncios pagos, área separada do calendário): criar_campanha_trafego → gerar_url_upload + criar_criativo_trafego → ver_status_criativos; o cliente aprova na aba Anúncios do link.' : '',
           scopes.includes('conteudo') ? 'Tarefas (boards da OWL e do FDMC): listar_tarefas, ver_tarefa e resumo_tarefas_periodo para ler o que foi pedido, o que está aberto e o que foi concluído em cada cliente. Fluxo: listar_clientes / listar_tarefas → criar_tarefa ou atualizar_tarefa (responsáveis pelo nome da equipe, checklist, prazo AAAA-MM-DD) → concluir_tarefa (reabrir=true volta para a fazer). Não existe excluir tarefa pelo conector.' : '',
+          scopes.includes('conteudo') ? 'Pipeline de Leads: depois de montar a lista de prospecção, use listar_leads pra checar o que já existe e criar_leads_outbound pra colocar os leads no funil Outbound, etapa Entrada de leads (empresa, contato, WhatsApp; valor esperado fica vazio). Leads repetidos são pulados. Não existe editar nem excluir lead pelo conector.' : '',
           scopes.includes('financeiro') ? 'Financeiro (OWL e FDMC): fin_criar_despesa, fin_criar_receita, fin_listar, fin_marcar_pago e fin_resumo_mes. Sempre confirme valor, data, empresa e categoria com o Gustavo antes de lançar ou marcar como pago. Datas em AAAA-MM-DD (fuso de Brasília).' : '',
         ].filter(Boolean).join(' '),
       })
