@@ -123,6 +123,7 @@ export interface Task {
   status: TaskStatus
   priority: TaskPriority
   due_date: string | null
+  due_time?: string | null
   is_global: boolean
   created_at: string
   clients?: { id: string; name: string } | null

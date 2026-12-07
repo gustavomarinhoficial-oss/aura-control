@@ -28,6 +28,13 @@ const priorityConfig: Record<TaskPriority, { label: string; color: string }> = {
 interface Client { id: string; name: string; logo_url?: string | null }
 interface Lead { id: string; company_name: string }
 
+// "14:30:00" -> "14h30"; "09:00" -> "9h"
+function formatTime(t: string | null | undefined): string {
+  if (!t) return ''
+  const [h, m] = t.split(':')
+  return `${Number(h)}h${m && m !== '00' ? m : ''}`
+}
+
 function MemberAvatar({ member, size = 20 }: { member: { initials: string; color: string; name: string; avatar_url?: string | null }; size?: number }) {
   if (member.avatar_url) {
     // eslint-disable-next-line @next/next/no-img-element
@@ -214,6 +221,7 @@ export function TarefasView({ workspace = 'owl' }: { workspace?: 'owl' | 'fdmc' 
   }
 
   const today = new Date().toISOString().split('T')[0]
+  const nowHHMM = new Date().toTimeString().slice(0, 5)
 
   // Para Julia: mostrar apenas tarefas da Julia e do Gabriel
   const baseTasks = isJulia
@@ -239,7 +247,7 @@ export function TarefasView({ workspace = 'owl' }: { workspace?: 'owl' | 'fdmc' 
       if (!a.due_date && !b.due_date) return 0
       if (!a.due_date) return -1
       if (!b.due_date) return 1
-      return a.due_date.localeCompare(b.due_date)
+      return a.due_date.localeCompare(b.due_date) || (a.due_time ?? '99').localeCompare(b.due_time ?? '99')
     })
   const doneTasks = ownerFiltered.filter(t => t.status === 'concluido')
   const filtered = activeTab === 'todas' ? openTasks : doneTasks
@@ -340,7 +348,7 @@ export function TarefasView({ workspace = 'owl' }: { workspace?: 'owl' | 'fdmc' 
           {filtered.map(task => {
             const sc = statusConfig[task.status]
             const pc = priorityConfig[task.priority]
-            const isOverdue = task.due_date && task.due_date < today && task.status !== 'concluido'
+            const isOverdue = task.status !== 'concluido' && !!task.due_date && (task.due_date < today || (task.due_date === today && !!task.due_time && task.due_time.slice(0, 5) < nowHHMM))
             const isExpanded = expandedTask === task.id
             const client = !task.is_global && task.client_id ? clientById.get(task.client_id) : undefined
             const brand = client?.logo_url ? logoColors[client.logo_url] ?? null : null
@@ -432,7 +440,7 @@ export function TarefasView({ workspace = 'owl' }: { workspace?: 'owl' | 'fdmc' 
                         <span className={`flex items-center gap-1 text-[11px] ${isOverdue ? 'text-[#ef4444]' : 'text-muted-foreground'}`}>
                           {isOverdue && <AlertCircle size={10} />}
                           <Calendar size={10} />
-                          {formatDate(task.due_date)}
+                          {formatDate(task.due_date)}{task.due_time && ` · ${formatTime(task.due_time)}`}
                         </span>
                       )}
                       <AssigneeAvatars assignees={task.assignees} size={18} />
@@ -515,7 +523,7 @@ function NewTaskModal({ clients, leads, members, workspace, onClose, onCreated }
   const [saving, setSaving] = useState(false)
   const [error, setError] = useState('')
   const [assigneeIds, setAssigneeIds] = useState<string[]>([])
-  const [form, setForm] = useState({ title: '', description: '', client_id: '', priority: 'media', due_date: '' })
+  const [form, setForm] = useState({ title: '', description: '', client_id: '', priority: 'media', due_date: '', due_time: '' })
   // Tarefa pra várias empresas: cada uma vira um item do checklist
   const [pickedClients, setPickedClients] = useState<string[]>([])
   // O que a pessoa falou no ditado (pra conferir o que foi entendido)
@@ -525,7 +533,7 @@ function NewTaskModal({ clients, leads, members, workspace, onClose, onCreated }
 
   function applyVoice(d: { title: string; description: string | null; client_select: string; assignee_ids: string[]; priority: string; due_date: string | null }, transcript: string) {
     setVoiceTranscript(transcript)
-    setForm({ title: d.title, description: d.description ?? '', client_id: d.client_select, priority: d.priority, due_date: d.due_date ?? '' })
+    setForm({ title: d.title, description: d.description ?? '', client_id: d.client_select, priority: d.priority, due_date: d.due_date ?? '', due_time: '' })
     setAssigneeIds(d.assignee_ids)
   }
 
@@ -540,6 +548,7 @@ function NewTaskModal({ clients, leads, members, workspace, onClose, onCreated }
     const checklist = multi ? clients.filter(c => pickedClients.includes(c.id)).map(c => c.name) : []
     const priority = form.priority
     const due_date = form.due_date || null
+    const due_time = due_date && form.due_time ? form.due_time : null
 
     if (!title) { setError('Informe o título'); return }
     if (multi && checklist.length === 0) { setError('Escolha pelo menos uma empresa'); return }
@@ -547,9 +556,9 @@ function NewTaskModal({ clients, leads, members, workspace, onClose, onCreated }
     const res = await fetch('/api/tasks', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ title, description: description || null, client_id, lead_id, is_global, checklist, assignee_ids: assigneeIds, priority, due_date, workspace }),
+      body: JSON.stringify({ title, description: description || null, client_id, lead_id, is_global, checklist, assignee_ids: assigneeIds, priority, due_date, due_time, workspace }),
     })
-    if (!res.ok) { setError('Erro ao criar tarefa'); setSaving(false); return }
+    if (!res.ok) { const j = await res.json().catch(() => ({})); setError(j.error?.includes('migration') ? j.error : 'Erro ao criar tarefa'); setSaving(false); return }
     onCreated()
   }
 
@@ -664,14 +673,24 @@ function NewTaskModal({ clients, leads, members, workspace, onClose, onCreated }
               </select>
             </div>
             <div>
-              <label className="block text-xs text-muted-foreground mb-1">Prazo <span className="text-muted-foreground/60">(vazio = tarefa fixa, fica no topo)</span></label>
-              <input
-                type="date"
-                name="due_date"
-                value={form.due_date}
-                onChange={e => set('due_date', e.target.value)}
-                className="w-full bg-[#111111] border border-[#2a2a2a] rounded-lg px-3 py-2.5 text-sm text-foreground focus:outline-none focus:border-[#efefef] transition-colors"
-              />
+              <label className="block text-xs text-muted-foreground mb-1">Prazo e horário <span className="text-muted-foreground/60">(vazio = tarefa fixa; horário é opcional)</span></label>
+              <div className="flex gap-2">
+                <input
+                  type="date"
+                  name="due_date"
+                  value={form.due_date}
+                  onChange={e => set('due_date', e.target.value)}
+                  className="w-full min-w-0 bg-[#111111] border border-[#2a2a2a] rounded-lg px-3 py-2.5 text-sm text-foreground focus:outline-none focus:border-[#efefef] transition-colors"
+                />
+                <input
+                  type="time"
+                  value={form.due_time}
+                  onChange={e => set('due_time', e.target.value)}
+                  disabled={!form.due_date}
+                  title={form.due_date ? 'Horário (opcional)' : 'Escolha o prazo primeiro'}
+                  className="w-[92px] shrink-0 bg-[#111111] border border-[#2a2a2a] rounded-lg px-2 py-2.5 text-sm text-foreground focus:outline-none focus:border-[#efefef] transition-colors disabled:opacity-40"
+                />
+              </div>
             </div>
           </div>
           {error && (
@@ -710,6 +729,7 @@ function EditTaskModal({ task, clients, leads, members, onClose, onSaved }: {
     client_id: task.is_global ? 'todos' : (task.lead_id ? leadOptionValue(task.lead_id) : (task.client_id ?? '')),
     priority: task.priority,
     due_date: task.due_date ?? '',
+    due_time: task.due_time?.slice(0, 5) ?? '',
     status: task.status,
   })
 
@@ -736,10 +756,11 @@ function EditTaskModal({ task, clients, leads, members, onClose, onSaved }: {
         assignee_ids: assigneeIds,
         priority: form.priority,
         due_date: form.due_date || null,
+        due_time: form.due_date && form.due_time ? form.due_time : null,
         status: form.status,
       }),
     })
-    if (!res.ok) { setError('Erro ao salvar'); setSaving(false); return }
+    if (!res.ok) { const j = await res.json().catch(() => ({})); setError(j.error?.includes('migration') ? j.error : 'Erro ao salvar'); setSaving(false); return }
     onSaved()
   }
 
@@ -789,8 +810,11 @@ function EditTaskModal({ task, clients, leads, members, onClose, onSaved }: {
               </select>
             </div>
             <div>
-              <label className="block text-xs text-muted-foreground mb-1">Prazo <span className="text-muted-foreground/60">(vazio = tarefa fixa, fica no topo)</span></label>
-              <input type="date" value={form.due_date} onChange={e => set('due_date', e.target.value)} className={inputCls} />
+              <label className="block text-xs text-muted-foreground mb-1">Prazo e horário <span className="text-muted-foreground/60">(horário é opcional)</span></label>
+              <div className="flex gap-2">
+                <input type="date" value={form.due_date} onChange={e => set('due_date', e.target.value)} className={`${inputCls} min-w-0`} />
+                <input type="time" value={form.due_time} onChange={e => set('due_time', e.target.value)} disabled={!form.due_date} title={form.due_date ? 'Horário (opcional)' : 'Escolha o prazo primeiro'} className={`${inputCls} !w-[92px] shrink-0 !px-2 disabled:opacity-40`} />
+              </div>
             </div>
           </div>
           <div>

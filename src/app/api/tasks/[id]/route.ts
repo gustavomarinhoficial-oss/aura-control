@@ -19,13 +19,15 @@ export async function PATCH(request: Request, { params }: { params: Promise<{ id
   }
   if (body.priority !== undefined) update.priority = body.priority
   if (body.due_date !== undefined) update.due_date = body.due_date || null
+  // horário só vale com prazo; sem prazo ele some. Só mexe na coluna quando a tela mandou o horário.
+  if (body.due_time !== undefined) update.due_time = (body.due_date ?? true) && body.due_time ? body.due_time : null
   if (body.client_id !== undefined) update.client_id = body.client_id || null
   if (body.lead_id !== undefined) update.lead_id = body.lead_id || null
   if (body.is_global !== undefined) update.is_global = body.is_global
 
   if (Object.keys(update).length > 0) {
     const { error } = await supabase.from('tasks').update(update).eq('id', id)
-    if (error) return NextResponse.json({ error: error.message }, { status: 500 })
+    if (error) return NextResponse.json({ error: /due_time/.test(error.message) ? 'Falta rodar o SQL do horário das tarefas (migration 065) no Supabase.' : error.message }, { status: 500 })
   }
 
   if (body.assignee_ids !== undefined) {

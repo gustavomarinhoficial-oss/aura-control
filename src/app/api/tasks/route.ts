@@ -52,11 +52,12 @@ export async function POST(request: Request) {
     status: body.status || 'pendente',
     priority: body.priority || 'media',
     due_date: body.due_date || null,
+    ...(body.due_date && body.due_time && { due_time: body.due_time }),
     workspace: body.workspace === 'fdmc' ? 'fdmc' : 'owl',
   }
 
   const { data: task, error } = await supabase.from('tasks').insert(insert).select('*, clients(id, name), leads(id, company_name)').single()
-  if (error) return NextResponse.json({ error: error.message }, { status: 500 })
+  if (error) return NextResponse.json({ error: /due_time/.test(error.message) ? 'Falta rodar o SQL do horário das tarefas (migration 065) no Supabase.' : error.message }, { status: 500 })
 
   const assigneeIds: string[] = Array.isArray(body.assignee_ids) ? body.assignee_ids.filter(Boolean) : []
   if (assigneeIds.length > 0) {

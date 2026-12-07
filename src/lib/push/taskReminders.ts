@@ -5,6 +5,7 @@ import { sendPushToMembers } from '@/lib/push/send'
 // cada aviso é reservado em task_reminders_sent antes de sair.
 // - Resumo do dia, às 9h30: pra cada pessoa, as tarefas dela que vencem hoje, as atrasadas e as de amanhã.
 // - Tarefa atrasada, uma vez só: a partir das 9h do dia seguinte ao prazo.
+// - Passou do horário: se a tarefa tem horário e não foi concluída até ele, avisa na hora (qualquer hora do dia), uma vez.
 // Tarefa sem ninguém marcado vai pros sócios. Tarefa fixa (sem prazo) não entra.
 
 const DIGEST_FROM = 9 * 60 + 30
@@ -16,6 +17,7 @@ interface TaskRow {
   id: string
   title: string
   due_date: string
+  due_time?: string | null
   workspace: string | null
   clients: { name: string } | null
   task_assignees: { member_id: string }[] | null
@@ -31,12 +33,11 @@ const label = (t: TaskRow) => (t.clients?.name ? `${t.title} (${t.clients.name})
 const list = (ts: TaskRow[], max = 3) => ts.slice(0, max).map(label).join(', ') + (ts.length > max ? ` e mais ${ts.length - max}` : '')
 
 export async function sendTaskReminders(date: string, nowMin: number) {
-  if (nowMin < LATE_FROM || nowMin > UNTIL) return []
   const db = createServiceClient()
   const tomorrow = addDays(date, 1)
 
   const { data, error } = await db.from('tasks')
-    .select('id, title, due_date, workspace, clients(name), task_assignees(member_id)')
+    .select('*, clients(name), task_assignees(member_id)')
     .neq('status', 'concluido').not('due_date', 'is', null).lte('due_date', tomorrow)
   if (error) return [{ error: error.message }]
   const tasks = (data ?? []) as unknown as TaskRow[]
@@ -57,6 +58,23 @@ export async function sendTaskReminders(date: string, nowMin: number) {
   }
 
   const out: { kind: string; to: string; sent: number }[] = []
+  const urlOf = (t: TaskRow) => `${t.workspace === 'fdmc' ? '/fdmc/tarefas' : '/tarefas'}?task=${t.id}`
+
+  // Passou do horário (hoje), uma vez por tarefa, dia e horário
+  for (const t of tasks.filter(t => t.due_date === date && t.due_time)) {
+    const [h, m] = t.due_time!.split(':').map(Number)
+    if (nowMin < h * 60 + m) continue
+    if (!(await claim(`time|${t.id}|${t.due_date}|${t.due_time!.slice(0, 5)}`))) continue
+    const { sent } = await sendPushToMembers(ownersOf(t), {
+      title: 'Passou do horário da tarefa',
+      body: `${label(t)} · era pra ${h}h${m ? String(m).padStart(2, '0') : ''} e ainda não foi concluída`,
+      url: urlOf(t),
+      tag: `time-${t.id}`,
+    })
+    out.push({ kind: 'horario', to: t.title, sent })
+  }
+
+  if (nowMin < LATE_FROM || nowMin > UNTIL) return out
 
   // Tarefa atrasada (uma vez por tarefa e prazo)
   for (const t of tasks.filter(t => t.due_date < date)) {
@@ -65,7 +83,7 @@ export async function sendTaskReminders(date: string, nowMin: number) {
     const { sent } = await sendPushToMembers(ownersOf(t), {
       title: 'Tarefa atrasada',
       body: `${label(t)} · prazo era ${days === 1 ? 'ontem' : `${t.due_date.slice(8, 10)}/${t.due_date.slice(5, 7)}`}`,
-      url: `${t.workspace === 'fdmc' ? '/fdmc/tarefas' : '/tarefas'}?task=${t.id}`,
+      url: urlOf(t),
       tag: `late-${t.id}`,
     })
     out.push({ kind: 'atrasada', to: t.title, sent })
