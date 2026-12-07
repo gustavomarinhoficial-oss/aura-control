@@ -708,11 +708,11 @@ const listGoals: OmarTool = {
 const listPipeline: OmarTool = {
   name: 'list_pipeline',
   description:
-    'Lista os leads/negociações no funil de vendas (pipeline), com estágio, valor estimado e responsável. Estágios em ordem: novo_lead, contato, reuniao, proposta, negociacao, fechado, perdido. Use para perguntas sobre quantos negócios estão em andamento ou quem está perto de fechar.',
+    'Lista os leads/negociações no funil de vendas (pipeline), com estágio, valor estimado e responsável. Há 3 funis (funnel): inbound (novo_lead, contato, reuniao), outbound/prospecção ativa (entrada, tentando, contato_empresa, contato_decisor, reuniao_agendada) e indicacao (novo_lead, contato, reuniao); todos terminam em proposta, negociacao, fechado, perdido. Use para perguntas sobre quantos negócios estão em andamento ou quem está perto de fechar.',
   input_schema: {
     type: 'object',
     properties: {
-      stage: { type: 'string', enum: ['novo_lead', 'contato', 'reuniao', 'proposta', 'negociacao', 'fechado', 'perdido'] },
+      stage: { type: 'string', enum: ['novo_lead', 'contato', 'reuniao', 'entrada', 'tentando', 'contato_empresa', 'contato_decisor', 'reuniao_agendada', 'proposta', 'negociacao', 'fechado', 'perdido'] },
     },
   },
   async execute(input, ctx) {
@@ -720,7 +720,7 @@ const listPipeline: OmarTool = {
     const supabase = createServiceClient()
     let query = supabase
       .from('leads')
-      .select('company_name, contact_name, stage, estimated_value, responsavel, last_contact_at')
+      .select('*')
       .order('created_at', { ascending: false })
     if (input.stage) query = query.eq('stage', input.stage as string)
     const { data, error } = await query

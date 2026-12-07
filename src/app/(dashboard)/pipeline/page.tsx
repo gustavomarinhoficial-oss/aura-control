@@ -4,6 +4,10 @@ import { useEffect, useState, useCallback, useRef } from 'react'
 import { Plus, X, Check, Trash2, Phone, Mail, DollarSign, FileText, Calendar, Pencil, AtSign, MapPin, User } from 'lucide-react'
 import { formatBRL } from '@/lib/utils/format'
 import { MoneyInput } from '@/components/ui/MoneyInput'
+import { createClient } from '@/lib/supabase/client'
+import { getRole, ROLE_NAME } from '@/lib/roles'
+import { FUNNELS, funnelOf, type Funnel } from '@/lib/pipeline/funnels'
+import { OutboundGuide, hasOutboundGuide } from '@/components/domain/pipeline/OutboundGuide'
 
 // ── Confetti ────────────────────────────────────────────────────────────────
 function Confetti({ name, value }: { name: string; value: number | null }) {
@@ -81,20 +85,19 @@ interface Lead {
   responsavel: string | null
   estimated_value: number | null
   stage: string
+  funnel?: Funnel | null
   notes: string | null
   last_contact_at: string | null
   created_at: string
 }
 
-const STAGES: { key: string; label: string; color: string; bg: string }[] = [
-  { key: 'novo_lead',   label: 'Novo lead',         color: '#6b7280', bg: '#6b728015' },
-  { key: 'contato',     label: 'Contato feito',     color: '#3b82f6', bg: '#3b82f615' },
-  { key: 'reuniao',     label: 'Reunião',           color: '#8b5cf6', bg: '#8b5cf615' },
-  { key: 'proposta',    label: 'Proposta enviada',  color: '#f59e0b', bg: '#f59e0b15' },
-  { key: 'negociacao',  label: 'Negociação',        color: '#f97316', bg: '#f9731615' },
-  { key: 'fechado',     label: 'Fechado',           color: '#22c55e', bg: '#22c55e15' },
-  { key: 'perdido',     label: 'Perdido',           color: '#ef4444', bg: '#ef444415' },
-]
+// Funil do lead. Leads de antes da coluna "funnel" (ou sem ela) vão pelo campo Origem.
+function leadFunnel(l: Lead): Funnel {
+  if (l.funnel) return l.funnel
+  if (l.origem === 'Prospecção ativa') return 'outbound'
+  if (l.origem === 'Indicação' || l.origem === 'Parceiro') return 'indicacao'
+  return 'inbound'
+}
 
 const ORIGEM_OPTIONS = ['Indicação', 'Instagram', 'LinkedIn', 'Facebook', 'Prospecção ativa', 'Site', 'Evento', 'Parceiro', 'Outro']
 
@@ -104,6 +107,10 @@ const EMPTY_FORM = {
 }
 
 export default function PipelinePage() {
+  const [funnel, setFunnelState] = useState<Funnel>('inbound')
+  const [myName, setMyName] = useState('')
+  // estágio pro qual o lead acabou de ir no Outbound: abre o "o que fazer agora"
+  const [guide, setGuide] = useState<{ lead: Lead; stage: string } | null>(null)
   const [leads, setLeads] = useState<Lead[]>([])
   const [loading, setLoading] = useState(true)
   const [selected, setSelected] = useState<Lead | null>(null)
@@ -131,6 +138,24 @@ export default function PipelinePage() {
   }, [])
 
   useEffect(() => { load() }, [load])
+
+  useEffect(() => {
+    // lembra a última aba aberta (só existe no navegador, por isso depois de montar)
+    // eslint-disable-next-line react-hooks/set-state-in-effect
+    try { const f = localStorage.getItem('pipeline-funnel'); if (f && FUNNELS.some(x => x.key === f)) setFunnelState(f as Funnel) } catch {}
+    createClient().auth.getUser().then(({ data: { user } }) => {
+      if (user) setMyName(ROLE_NAME[getRole(user.user_metadata)] || '')
+    })
+  }, [])
+
+  function setFunnel(f: Funnel) {
+    setFunnelState(f)
+    setAddingStage(null)
+    try { localStorage.setItem('pipeline-funnel', f) } catch {}
+  }
+
+  const current = funnelOf(funnel)
+  const STAGES = current.stages.map(st => ({ ...st, bg: st.color + '15' }))
 
   function openEdit(lead: Lead) {
     setSelected(lead)
@@ -177,6 +202,9 @@ export default function PipelinePage() {
   async function moveLead(id: string, newStage: string) {
     const lead = leads.find(l => l.id === id)
     setLeads(ls => ls.map(l => l.id === id ? { ...l, stage: newStage } : l))
+    if (lead && leadFunnel(lead) === 'outbound' && hasOutboundGuide(newStage) && newStage !== lead.stage) {
+      setGuide({ lead: { ...lead, stage: newStage }, stage: newStage })
+    }
     await fetch(`/api/leads/${id}`, {
       method: 'PATCH',
       headers: { 'Content-Type': 'application/json' },
@@ -230,6 +258,20 @@ export default function PipelinePage() {
     }
   }
 
+  // Passa o lead pra outro funil: entra no primeiro estágio de lá, a não ser que o estágio exista nos dois
+  async function changeFunnel(lead: Lead, to: Funnel) {
+    const stages = funnelOf(to).stages
+    const stage = stages.some(s => s.key === lead.stage) ? lead.stage : stages[0].key
+    const res = await fetch(`/api/leads/${lead.id}`, {
+      method: 'PATCH', headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ funnel: to, stage }),
+    })
+    if (!res.ok) { alert((await res.json().catch(() => ({}))).error ?? 'Erro ao mudar o funil'); return }
+    const updated = await res.json()
+    setLeads(ls => ls.map(l => l.id === updated.id ? updated : l))
+    setSelected(updated)
+  }
+
   async function convertToClient(lead: Lead) {
     setConverting(true)
     await fetch('/api/clients', {
@@ -257,9 +299,12 @@ export default function PipelinePage() {
       body: JSON.stringify({
         ...newForm,
         stage,
+        funnel,
+        origem: newForm.origem || (funnel === 'outbound' ? 'Prospecção ativa' : funnel === 'indicacao' ? 'Indicação' : ''),
         estimated_value: newForm.estimated_value ? Number(newForm.estimated_value) : null,
       }),
     })
+    if (!res.ok) alert((await res.json().catch(() => ({}))).error ?? 'Erro ao criar o lead')
     if (res.ok) {
       const lead = await res.json()
       setLeads(ls => [lead, ...ls])
@@ -299,15 +344,18 @@ export default function PipelinePage() {
     setActiveDrag(null); setOverStage(null); overStageRef.current = null
   }
 
-  const stageLeads = (stage: string) => leads.filter(l => l.stage === stage)
+  const funnelLeads = leads.filter(l => leadFunnel(l) === funnel)
+  // lead com estágio que não existe nesse funil cai na primeira coluna
+  const stageOf = (l: Lead) => STAGES.some(s => s.key === l.stage) ? l.stage : STAGES[0].key
+  const stageLeads = (stage: string) => funnelLeads.filter(l => stageOf(l) === stage)
   const totalValue = (stage: string) => stageLeads(stage).reduce((s, l) => s + (l.estimated_value ?? 0), 0)
-  const grandTotal = leads.filter(l => l.stage !== 'perdido').reduce((s, l) => s + (l.estimated_value ?? 0), 0)
+  const grandTotal = funnelLeads.filter(l => l.stage !== 'perdido').reduce((s, l) => s + (l.estimated_value ?? 0), 0)
 
   function formatDate(d: string) {
     return new Date(d + 'T12:00:00').toLocaleDateString('pt-BR', { day: '2-digit', month: 'short' })
   }
 
-  const stage = selected ? STAGES.find(s => s.key === selected.stage) : null
+  const stage = selected ? funnelOf(leadFunnel(selected)).stages.find(s => s.key === selected.stage) : null
 
   return (
     <div className="flex flex-col h-full">
@@ -316,15 +364,31 @@ export default function PipelinePage() {
         <div>
           <h1 className="text-xl font-semibold tracking-tight">Pipeline de Leads</h1>
           <p className="text-sm text-muted-foreground mt-0.5">
-            {leads.filter(l => l.stage !== 'perdido').length} leads · potencial {formatBRL(grandTotal)}
+            {funnelLeads.filter(l => l.stage !== 'perdido').length} leads · potencial {formatBRL(grandTotal)}
           </p>
         </div>
         <button
-          onClick={() => { setAddingStage('novo_lead'); setNewForm({ ...EMPTY_FORM }) }}
+          onClick={() => { setAddingStage(STAGES[0].key); setNewForm({ ...EMPTY_FORM }) }}
           className="flex items-center gap-2 px-4 py-2 bg-[#efefef] hover:bg-[#d9d9d9] text-[#111111] text-sm rounded-lg transition-colors"
         >
           <Plus size={14} /> Novo lead
         </button>
+      </div>
+
+      {/* Os 3 funis */}
+      <div className="flex items-center gap-3 mb-4 flex-wrap shrink-0">
+        <div className="flex gap-1 bg-[#1a1a1a] border border-[#2a2a2a] rounded-lg p-1">
+          {FUNNELS.map(f => {
+            const n = leads.filter(l => leadFunnel(l) === f.key && l.stage !== 'perdido' && l.stage !== 'fechado').length
+            return (
+              <button key={f.key} onClick={() => setFunnel(f.key)}
+                className={`px-3 py-1.5 text-xs font-medium rounded-md transition-colors whitespace-nowrap ${funnel === f.key ? 'bg-[#2a2a2a] text-foreground' : 'text-muted-foreground hover:text-foreground'}`}>
+                {f.label} <span className="text-[10px] text-muted-foreground ml-0.5">{n}</span>
+              </button>
+            )
+          })}
+        </div>
+        <p className="text-[11px] text-muted-foreground">{current.hint}</p>
       </div>
 
       {loading ? (
@@ -332,8 +396,8 @@ export default function PipelinePage() {
           <div className="w-5 h-5 border-2 border-[#efefef] border-t-transparent rounded-full animate-spin" />
         </div>
       ) : (
-        <div className="pb-4">
-        <div className="flex flex-col gap-3 md:grid md:grid-cols-4">
+        <div className="pb-4 -mx-1 px-1 overflow-x-auto">
+        <div className="flex flex-col gap-3 md:flex-row md:items-stretch md:min-h-[calc(100vh-220px)]">
           {STAGES.map(s => {
             const cards = stageLeads(s.key)
             const val = totalValue(s.key)
@@ -343,7 +407,7 @@ export default function PipelinePage() {
               <div
                 key={s.key}
                 ref={el => { if (el) colRefs.current.set(s.key, el); else colRefs.current.delete(s.key) }}
-                className="flex flex-col rounded-xl min-h-[60px] w-full transition-all"
+                className="flex flex-col rounded-xl min-h-[60px] w-full md:w-[250px] md:shrink-0 transition-all"
                 style={{
                   background: s.bg,
                   border: `1px solid ${overStage === s.key ? s.color + '88' : s.color + '22'}`,
@@ -375,6 +439,9 @@ export default function PipelinePage() {
                       className="w-full bg-[#111] border border-[#2a2a2a] rounded-lg px-2.5 py-1.5 text-xs focus:outline-none focus:border-[#efefef] placeholder:text-muted-foreground" />
                     <input placeholder="Nome do contato"
                       value={newForm.contact_name} onChange={e => setNewForm(f => ({ ...f, contact_name: e.target.value }))}
+                      className="w-full bg-[#111] border border-[#2a2a2a] rounded-lg px-2.5 py-1.5 text-xs focus:outline-none focus:border-[#efefef] placeholder:text-muted-foreground" />
+                    <input placeholder="WhatsApp"
+                      value={newForm.contact_phone} onChange={e => setNewForm(f => ({ ...f, contact_phone: e.target.value }))}
                       className="w-full bg-[#111] border border-[#2a2a2a] rounded-lg px-2.5 py-1.5 text-xs focus:outline-none focus:border-[#efefef] placeholder:text-muted-foreground" />
                     <MoneyInput placeholder="Valor esperado"
                       value={newForm.estimated_value} onValueChange={v => setNewForm(f => ({ ...f, estimated_value: v }))}
@@ -489,7 +556,7 @@ export default function PipelinePage() {
               <div>
                 <label className="text-xs text-muted-foreground block mb-2">Estágio</label>
                 <div className="flex flex-wrap gap-1.5">
-                  {STAGES.map(st => (
+                  {funnelOf(leadFunnel(selected)).stages.map(st => (
                     <button key={st.key}
                       onClick={() => { moveLead(selected.id, st.key); setSelected(prev => prev ? { ...prev, stage: st.key } : prev) }}
                       className="text-[10px] px-2.5 py-1 rounded-full border transition-all"
@@ -501,6 +568,25 @@ export default function PipelinePage() {
                   ))}
                 </div>
               </div>
+
+              <div>
+                <label className="text-xs text-muted-foreground block mb-2">Funil</label>
+                <div className="flex flex-wrap gap-1.5">
+                  {FUNNELS.map(f => (
+                    <button key={f.key} onClick={() => leadFunnel(selected) !== f.key && changeFunnel(selected, f.key)}
+                      className={`text-[10px] px-2.5 py-1 rounded-full border transition-all ${leadFunnel(selected) === f.key ? 'border-[#efefef] text-foreground bg-[#efefef]/10' : 'border-[#2a2a2a] text-[#666] hover:text-foreground'}`}>
+                      {f.label}
+                    </button>
+                  ))}
+                </div>
+              </div>
+
+              {leadFunnel(selected) === 'outbound' && hasOutboundGuide(selected.stage) && (
+                <div className="border border-[#efefef]/15 rounded-xl p-3 bg-[#efefef]/[0.03]">
+                  <p className="text-xs font-semibold mb-2">O que fazer agora</p>
+                  <OutboundGuide key={selected.stage} stage={selected.stage} contactName={selected.contact_name} phone={selected.contact_phone} myName={myName} />
+                </div>
+              )}
 
               {selected.stage === 'fechado' && (
                 <div className="flex items-center gap-2 py-2.5 px-3 rounded-lg bg-[#22c55e]/10 border border-[#22c55e]/30 text-[#22c55e] text-sm">
@@ -588,6 +674,24 @@ export default function PipelinePage() {
                 <Check size={13} /> {saving ? 'Salvando...' : 'Salvar'}
               </button>
             </div>
+          </div>
+        </div>
+      )}
+
+      {/* Moveu no Outbound: o que fazer agora */}
+      {guide && (
+        <div className="fixed inset-0 z-[60] bg-black/60 flex items-center justify-center p-4" onClick={() => setGuide(null)}>
+          <div className="bg-[#111111] border border-[#2a2a2a] rounded-xl w-full max-w-lg max-h-[85vh] overflow-y-auto p-5 space-y-3" onClick={e => e.stopPropagation()}>
+            <div className="flex items-start justify-between gap-3">
+              <div>
+                <p className="text-[11px] text-muted-foreground">{guide.lead.company_name} foi para</p>
+                <p className="text-sm font-semibold">{funnelOf('outbound').stages.find(s => s.key === guide.stage)?.label}</p>
+              </div>
+              <button onClick={() => setGuide(null)} className="text-muted-foreground hover:text-foreground"><X size={16} /></button>
+            </div>
+            <p className="text-xs font-semibold">O que fazer agora</p>
+            <OutboundGuide stage={guide.stage} contactName={guide.lead.contact_name} phone={guide.lead.contact_phone} myName={myName} />
+            <button onClick={() => setGuide(null)} className="w-full text-sm bg-[#efefef] hover:bg-[#d9d9d9] text-[#111111] py-2 rounded-lg transition-colors">Entendi</button>
           </div>
         </div>
       )}

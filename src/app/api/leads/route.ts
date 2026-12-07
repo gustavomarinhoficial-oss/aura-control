@@ -24,9 +24,10 @@ export async function POST(request: Request) {
     responsavel: body.responsavel || null,
     estimated_value: body.estimated_value ? Number(body.estimated_value) : null,
     stage: body.stage || 'novo_lead',
+    ...(body.funnel && { funnel: ['inbound', 'outbound', 'indicacao'].includes(body.funnel) ? body.funnel : 'inbound' }),
     notes: body.notes || null,
     last_contact_at: body.last_contact_at || null,
   }).select().single()
-  if (error) return NextResponse.json({ error: error.message }, { status: 500 })
+  if (error) return NextResponse.json({ error: /funnel/.test(error.message) ? 'Falta rodar o SQL dos funis do pipeline (migration 064) no Supabase.' : error.message }, { status: 500 })
   return NextResponse.json(data, { status: 201 })
 }

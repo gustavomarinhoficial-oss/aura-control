@@ -1,5 +1,6 @@
 'use client'
 
+import { ALL_STAGES } from '@/lib/pipeline/funnels'
 import { useEffect, useState, useCallback } from 'react'
 import { formatBRL, formatDate } from '@/lib/utils/format'
 import { LineChart, Line, XAxis, YAxis, Tooltip, ResponsiveContainer, Area, AreaChart, BarChart, Bar, CartesianGrid } from 'recharts'
@@ -48,13 +49,10 @@ const PLATFORM_LABEL: Record<string, string> = {
   tiktok: 'TikTok', youtube: 'YouTube', twitter: 'Twitter/X',
   pinterest: 'Pinterest', google_ads: 'Google Ads', email: 'E-mail',
 }
-const STAGE_META: Record<string, { label: string; color: string }> = {
-  prospecto:  { label: 'Prospecto',        color: '#6b7280' },
-  contato:    { label: 'Contato feito',    color: '#3b82f6' },
-  proposta:   { label: 'Proposta enviada', color: '#f59e0b' },
-  negociacao: { label: 'Negociação',       color: '#f97316' },
-  fechado:    { label: 'Fechado',          color: '#22c55e' },
-}
+// estágios dos 3 funis (Inbound, Outbound, Indicações), sem o "perdido"
+const STAGE_META: Record<string, { label: string; color: string }> = Object.fromEntries(
+  ALL_STAGES.filter(s => s.key !== 'perdido').map(s => [s.key, { label: s.label, color: s.color }]),
+)
 
 // gera uma cor de accent consistente por nome do cliente (mesmo hash usado no Cronograma)
 function clientColor(name: string): string {
