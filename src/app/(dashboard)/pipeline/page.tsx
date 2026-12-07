@@ -156,6 +156,9 @@ export default function PipelinePage() {
 
   const current = funnelOf(funnel)
   const STAGES = current.stages.map(st => ({ ...st, bg: st.color + '15' }))
+  const END_STAGES = ['fechado', 'perdido']
+  const openCount = STAGES.filter(st => !END_STAGES.includes(st.key)).length
+  const half = Math.ceil(openCount / 2)
 
   function openEdit(lead: Lead) {
     setSelected(lead)
@@ -396,9 +399,12 @@ export default function PipelinePage() {
           <div className="w-5 h-5 border-2 border-[#efefef] border-t-transparent rounded-full animate-spin" />
         </div>
       ) : (
-        <div className="pb-4 -mx-1 px-1 overflow-x-auto">
-        <div className="flex flex-col gap-3 md:flex-row md:items-stretch md:min-h-[calc(100vh-220px)]">
+        // Tudo cabe na tela, sem rolar pro lado: as etapas em andamento dividem a largura (linha de cima)
+        // e Fechado/Perdido ficam numa faixa embaixo, com os cards lado a lado.
+        <div className="pb-4 flex flex-col gap-2 md:grid md:[grid-template-columns:repeat(var(--cols),minmax(0,1fr))] md:[grid-template-rows:minmax(calc(100vh-380px),auto)_auto]"
+          style={{ '--cols': openCount } as React.CSSProperties}>
           {STAGES.map(s => {
+            const end = END_STAGES.includes(s.key)
             const cards = stageLeads(s.key)
             const val = totalValue(s.key)
             const isAdding = addingStage === s.key
@@ -407,8 +413,9 @@ export default function PipelinePage() {
               <div
                 key={s.key}
                 ref={el => { if (el) colRefs.current.set(s.key, el); else colRefs.current.delete(s.key) }}
-                className="flex flex-col rounded-xl min-h-[60px] w-full md:w-[250px] md:shrink-0 transition-all"
+                className={`flex flex-col rounded-xl min-h-[60px] w-full min-w-0 transition-all ${end ? 'md:min-h-[110px] md:row-start-2' : ''}`}
                 style={{
+                  ...(end && { gridColumn: s.key === 'fechado' ? `1 / span ${half}` : `${half + 1} / -1` }),
                   background: s.bg,
                   border: `1px solid ${overStage === s.key ? s.color + '88' : s.color + '22'}`,
                   boxShadow: overStage === s.key ? `0 0 0 2px ${s.color}33` : 'none',
@@ -417,9 +424,9 @@ export default function PipelinePage() {
                 {/* Cabeçalho */}
                 <div className="px-3 pt-3 pb-2">
                   <div className="flex items-center justify-between mb-0.5">
-                    <div className="flex items-center gap-2">
+                    <div className="flex items-center gap-2 min-w-0">
                       <div className="w-2 h-2 rounded-full shrink-0" style={{ backgroundColor: s.color }} />
-                      <span className="text-xs font-semibold">{s.label}</span>
+                      <span className="text-xs font-semibold leading-tight">{s.label}</span>
                       <span className="text-[10px] text-muted-foreground bg-[#111] px-1.5 py-0.5 rounded-full">{cards.length}</span>
                     </div>
                     <button onClick={() => { setAddingStage(s.key); setNewForm({ ...EMPTY_FORM }) }}
@@ -458,7 +465,7 @@ export default function PipelinePage() {
                 )}
 
                 {/* Cards */}
-                <div className="px-2 pb-3 space-y-2 flex-1">
+                <div className={end ? 'px-2 pb-3 flex-1 grid gap-2 content-start grid-cols-[repeat(auto-fill,minmax(170px,1fr))]' : 'px-2 pb-3 space-y-2 flex-1'}>
                   {cards.map(lead => (
                     <div key={lead.id}
                       onPointerDown={e => startDrag(e, lead)}
@@ -496,7 +503,7 @@ export default function PipelinePage() {
                     </div>
                   ))}
                   {cards.length === 0 && !isAdding && (
-                    <div className="text-center py-6">
+                    <div className={`text-center ${end ? 'py-2 col-span-full' : 'py-6'}`}>
                       <p className="text-[10px] text-muted-foreground">Nenhum lead</p>
                     </div>
                   )}
@@ -504,7 +511,6 @@ export default function PipelinePage() {
               </div>
             )
           })}
-        </div>
         </div>
       )}
 
