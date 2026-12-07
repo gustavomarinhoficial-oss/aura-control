@@ -1,0 +1,101 @@
+import { createServiceClient } from '@/lib/supabase/server'
+import { sendPushToMembers } from '@/lib/push/send'
+
+// Avisos de tarefas no celular. Roda junto com os lembretes de reunião (a cada minuto) e nunca repete:
+// cada aviso é reservado em task_reminders_sent antes de sair.
+// - Resumo do dia, às 9h30: pra cada pessoa, as tarefas dela que vencem hoje, as atrasadas e as de amanhã.
+// - Tarefa atrasada, uma vez só: a partir das 9h do dia seguinte ao prazo.
+// Tarefa sem ninguém marcado vai pros sócios. Tarefa fixa (sem prazo) não entra.
+
+const DIGEST_FROM = 9 * 60 + 30
+const LATE_FROM = 9 * 60
+const UNTIL = 21 * 60 // depois disso não manda mais nada no dia (se o agendador falhou de manhã)
+const PARTNERS = ['gustavo', 'gabriel', 'thomas']
+
+interface TaskRow {
+  id: string
+  title: string
+  due_date: string
+  workspace: string | null
+  clients: { name: string } | null
+  task_assignees: { member_id: string }[] | null
+}
+
+function addDays(date: string, n: number): string {
+  const d = new Date(date + 'T12:00:00Z')
+  d.setUTCDate(d.getUTCDate() + n)
+  return d.toISOString().slice(0, 10)
+}
+
+const label = (t: TaskRow) => (t.clients?.name ? `${t.title} (${t.clients.name})` : t.title)
+const list = (ts: TaskRow[], max = 3) => ts.slice(0, max).map(label).join(', ') + (ts.length > max ? ` e mais ${ts.length - max}` : '')
+
+export async function sendTaskReminders(date: string, nowMin: number) {
+  if (nowMin < LATE_FROM || nowMin > UNTIL) return []
+  const db = createServiceClient()
+  const tomorrow = addDays(date, 1)
+
+  const { data, error } = await db.from('tasks')
+    .select('id, title, due_date, workspace, clients(name), task_assignees(member_id)')
+    .neq('status', 'concluido').not('due_date', 'is', null).lte('due_date', tomorrow)
+  if (error) return [{ error: error.message }]
+  const tasks = (data ?? []) as unknown as TaskRow[]
+  if (!tasks.length) return []
+
+  const { data: members } = await db.from('members').select('id, name')
+  const partners = (members ?? []).filter(m => PARTNERS.includes(String(m.name).trim().split(' ')[0].toLowerCase())).map(m => m.id as string)
+  const ownersOf = (t: TaskRow) => {
+    const ids = (t.task_assignees ?? []).map(a => a.member_id)
+    return ids.length ? ids : partners
+  }
+
+  // reserva o aviso; se a tabela não existe ou já foi enviado, não manda
+  const claim = async (key: string) => {
+    const { data: got, error: e } = await db.from('task_reminders_sent')
+      .upsert({ reminder_key: key }, { onConflict: 'reminder_key', ignoreDuplicates: true }).select('reminder_key')
+    return !e && !!got?.length
+  }
+
+  const out: { kind: string; to: string; sent: number }[] = []
+
+  // Tarefa atrasada (uma vez por tarefa e prazo)
+  for (const t of tasks.filter(t => t.due_date < date)) {
+    if (!(await claim(`late|${t.id}|${t.due_date}`))) continue
+    const days = Math.round((Date.parse(date) - Date.parse(t.due_date)) / 86_400_000)
+    const { sent } = await sendPushToMembers(ownersOf(t), {
+      title: 'Tarefa atrasada',
+      body: `${label(t)} · prazo era ${days === 1 ? 'ontem' : `${t.due_date.slice(8, 10)}/${t.due_date.slice(5, 7)}`}`,
+      url: `${t.workspace === 'fdmc' ? '/fdmc/tarefas' : '/tarefas'}?task=${t.id}`,
+      tag: `late-${t.id}`,
+    })
+    out.push({ kind: 'atrasada', to: t.title, sent })
+  }
+
+  // Resumo do dia, por pessoa
+  if (nowMin >= DIGEST_FROM) {
+    const byMember = new Map<string, TaskRow[]>()
+    for (const t of tasks) for (const id of ownersOf(t)) byMember.set(id, [...(byMember.get(id) ?? []), t])
+    for (const [memberId, mine] of byMember) {
+      if (!(await claim(`digest|${date}|${memberId}`))) continue
+      const today = mine.filter(t => t.due_date === date)
+      const late = mine.filter(t => t.due_date < date)
+      const next = mine.filter(t => t.due_date === tomorrow)
+      if (!today.length && !late.length && !next.length) continue
+      const parts = [
+        today.length && `Hoje: ${list(today)}`,
+        late.length && `Atrasada${late.length > 1 ? 's' : ''}: ${list(late, 2)}`,
+        next.length && `Amanhã: ${list(next, 2)}`,
+      ].filter(Boolean)
+      const { sent } = await sendPushToMembers([memberId], {
+        title: today.length
+          ? `${today.length} tarefa${today.length > 1 ? 's' : ''} pra hoje${late.length ? ` · ${late.length} atrasada${late.length > 1 ? 's' : ''}` : ''}`
+          : late.length ? `${late.length} tarefa${late.length > 1 ? 's' : ''} atrasada${late.length > 1 ? 's' : ''}` : 'Tarefas de amanhã',
+        body: parts.join(' · '),
+        url: '/tarefas',
+        tag: `digest-${date}`,
+      })
+      out.push({ kind: 'resumo', to: memberId, sent })
+    }
+  }
+  return out
+}
