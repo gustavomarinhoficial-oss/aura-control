@@ -233,3 +233,233 @@ export const TASK_TOOLS: Tool[] = [
     },
   },
 ]
+
+// ── Escrita ──────────────────────────────────────────────────────────────────
+const PRIORITIES = ['baixa', 'media', 'alta']
+const isTime = (v: unknown): v is string => typeof v === 'string' && /^([01]\d|2[0-3]):[0-5]\d$/.test(v)
+const strOpt = (v: unknown, name: string, max: number): string | null => {
+  if (v === undefined || v === null || v === '') return null
+  if (typeof v !== 'string') return fail(`"${name}" deve ser texto.`)
+  if (v.length > max) return fail(`"${name}" passou de ${max} caracteres.`)
+  return v.trim() || null
+}
+const parseStatus = (v: unknown): string => STATUS_ALIAS[String(v).toLowerCase().trim()] ?? fail('"status" inválido. Use a_fazer, em_andamento ou concluida.')
+const parsePrazo = (v: unknown): string | null => (v === null || v === '' ? null : isDate(v) ? v : fail('"prazo" deve estar no formato AAAA-MM-DD (ou null para tirar o prazo).'))
+
+// Nomes da equipe -> ids. Aceita nome parcial ("Julia"); nome que não existe ou bate com mais de uma pessoa dá erro com a lista.
+async function resolveMembers(db: DB, list: unknown): Promise<string[]> {
+  if (!Array.isArray(list)) return fail('"responsaveis" deve ser uma lista de nomes, ex.: ["Julia", "Thomas"]. Lista vazia tira todos.')
+  const { data } = await db.from('members').select('id, name').order('name')
+  const members = (data ?? []) as { id: string; name: string }[]
+  const valid = members.map(m => m.name).join(', ')
+  const ids: string[] = []
+  for (const raw of list) {
+    if (typeof raw !== 'string' || !raw.trim()) return fail(`Responsável inválido. Nomes válidos: ${valid}.`)
+    const n = raw.trim().toLowerCase()
+    const exact = members.filter(m => m.name.toLowerCase() === n || m.name.toLowerCase().split(' ')[0] === n)
+    const hits = exact.length ? exact : members.filter(m => m.name.toLowerCase().includes(n))
+    if (hits.length === 0) return fail(`Responsável "${raw}" não existe. Nomes válidos: ${valid}.`)
+    if (hits.length > 1) return fail(`"${raw}" bate com mais de uma pessoa (${hits.map(h => h.name).join(', ')}). Use o nome completo. Nomes válidos: ${valid}.`)
+    if (!ids.includes(hits[0].id)) ids.push(hits[0].id)
+  }
+  return ids
+}
+
+async function loadTask(db: DB, id: unknown): Promise<TaskRow> {
+  if (!isUuid(id)) return fail('"tarefa_id" inválido. Use um id de listar_tarefas ou criar_tarefa.')
+  const { data, error } = await db.from('tasks').select(TASK_COLS).eq('id', id).maybeSingle()
+  if (error) return fail(`Erro ao buscar a tarefa: ${error.message}`)
+  return (data as unknown as TaskRow) ?? fail('Tarefa não encontrada.')
+}
+
+async function taskWithChecklist(db: DB, id: string) {
+  const t = await loadTask(db, id)
+  const { data: items } = await db.from('task_items').select('id, title, completed, position').eq('task_id', id).order('position')
+  const list = (items ?? []) as { id: string; title: string; completed: boolean }[]
+  return { ...shapeTask(t), checklist: list.map(i => ({ id: i.id, item: i.title, feito: i.completed })) }
+}
+
+const statusPatch = (status: string) => ({ status, completed_at: status === 'concluido' ? new Date().toISOString() : null })
+
+const checklistList = (v: unknown, name: string): string[] => {
+  if (!Array.isArray(v) || v.some(x => typeof x !== 'string' || !x.trim())) return fail(`"${name}" deve ser uma lista de textos.`)
+  if (v.length > 50) return fail(`"${name}": no máximo 50 itens por vez.`)
+  return (v as string[]).map(x => x.trim().slice(0, 300))
+}
+
+export const TASK_WRITE_TOOLS: Tool[] = [
+  {
+    name: 'criar_tarefa',
+    description: 'Cria uma tarefa na aba Tarefas (board da OWL ou do FDMC). Responsáveis por nome da equipe (aceita parte do nome, ex.: "Julia"). Retorna o id e o link da tarefa.',
+    inputSchema: {
+      type: 'object',
+      properties: {
+        titulo: { type: 'string', description: 'Título da tarefa.' },
+        descricao: { type: 'string', description: 'Detalhes, opcional.' },
+        cliente_id: { type: 'string', description: 'Id do cliente (de listar_clientes), opcional.' },
+        responsaveis: { type: 'array', items: { type: 'string' }, description: 'Nomes da equipe, opcional. Ex.: ["Julia", "Thomas"].' },
+        prazo: { type: 'string', description: 'AAAA-MM-DD, opcional. Sem prazo = tarefa fixa (fica no topo).' },
+        prazo_horario: { type: 'string', description: 'HH:MM, opcional (só com prazo). Avisa no celular se passar do horário sem concluir.' },
+        prioridade: { type: 'string', enum: PRIORITIES, description: 'Padrão: media.' },
+        status: { type: 'string', enum: ['a_fazer', 'em_andamento', 'concluida'], description: 'Padrão: a_fazer.' },
+        checklist: { type: 'array', items: { type: 'string' }, description: 'Subtarefas, opcional.' },
+        empresa: { type: 'string', enum: ['owl', 'fdmc'], description: 'Board da tarefa. Padrão: owl.' },
+      },
+      required: ['titulo'],
+      additionalProperties: false,
+    },
+    async run(a) {
+      const db = createServiceClient()
+      if (typeof a.titulo !== 'string' || !a.titulo.trim()) return fail('Informe "titulo".')
+      if (a.titulo.length > 300) return fail('"titulo" passou de 300 caracteres.')
+      const empresa = a.empresa === undefined ? 'owl' : a.empresa === 'owl' || a.empresa === 'fdmc' ? a.empresa : fail('"empresa" deve ser owl ou fdmc.')
+      const client = a.cliente_id !== undefined && a.cliente_id !== null && a.cliente_id !== '' ? await getClientName(db, a.cliente_id) : null
+      const status = a.status === undefined ? 'pendente' : parseStatus(a.status)
+      const prazo = a.prazo === undefined ? null : parsePrazo(a.prazo)
+      if (a.prazo_horario !== undefined && a.prazo_horario !== null && !isTime(a.prazo_horario)) return fail('"prazo_horario" deve estar no formato HH:MM.')
+      if (a.prazo_horario && !prazo) return fail('"prazo_horario" só vale com "prazo".')
+      const prioridade = a.prioridade === undefined ? 'media' : PRIORITIES.includes(String(a.prioridade)) ? String(a.prioridade) : fail('"prioridade" deve ser baixa, media ou alta.')
+      const memberIds = a.responsaveis === undefined ? [] : await resolveMembers(db, a.responsaveis)
+      const checklist = a.checklist === undefined ? [] : checklistList(a.checklist, 'checklist')
+
+      const { data: task, error } = await db.from('tasks').insert({
+        title: a.titulo.trim(),
+        description: strOpt(a.descricao, 'descricao', 5000),
+        client_id: client?.id ?? null,
+        ...statusPatch(status),
+        priority: prioridade,
+        due_date: prazo,
+        ...(a.prazo_horario && { due_time: a.prazo_horario }),
+        workspace: empresa,
+      }).select('id').single()
+      if (error || !task) return fail(`Erro ao criar a tarefa: ${error?.message ?? 'desconhecido'}`)
+      if (memberIds.length) {
+        const { error: e } = await db.from('task_assignees').insert(memberIds.map(member_id => ({ task_id: task.id, member_id })))
+        if (e) return fail(`Tarefa criada (${task.id}), mas deu erro ao marcar os responsáveis: ${e.message}`)
+      }
+      if (checklist.length) {
+        const { error: e } = await db.from('task_items').insert(checklist.map((title, position) => ({ task_id: task.id, title, position })))
+        if (e) return fail(`Tarefa criada (${task.id}), mas deu erro no checklist: ${e.message}`)
+      }
+      return { criada: true, ...(await taskWithChecklist(db, task.id)) }
+    },
+  },
+  {
+    name: 'atualizar_tarefa',
+    description: 'Altera uma tarefa: só os campos enviados mudam. "responsaveis" substitui a lista inteira. Também adiciona, marca e desmarca itens do checklist (por id do item ou pelo texto).',
+    inputSchema: {
+      type: 'object',
+      properties: {
+        tarefa_id: { type: 'string', description: 'Id da tarefa (de listar_tarefas).' },
+        titulo: { type: 'string' },
+        descricao: { type: ['string', 'null'], description: 'null ou "" apaga a descrição.' },
+        cliente_id: { type: ['string', 'null'], description: 'Id de listar_clientes; null tira o cliente.' },
+        responsaveis: { type: 'array', items: { type: 'string' }, description: 'Lista completa de nomes (substitui a atual). [] tira todos.' },
+        prazo: { type: ['string', 'null'], description: 'AAAA-MM-DD; null tira o prazo (vira tarefa fixa).' },
+        prazo_horario: { type: ['string', 'null'], description: 'HH:MM; null tira o horário.' },
+        prioridade: { type: 'string', enum: PRIORITIES },
+        status: { type: 'string', enum: ['a_fazer', 'em_andamento', 'concluida'] },
+        checklist_adicionar: { type: 'array', items: { type: 'string' }, description: 'Novos itens no fim do checklist.' },
+        checklist_marcar: { type: 'array', items: { type: 'string' }, description: 'Itens para marcar como feitos (id do item ou texto).' },
+        checklist_desmarcar: { type: 'array', items: { type: 'string' }, description: 'Itens para voltar a não feitos (id do item ou texto).' },
+      },
+      required: ['tarefa_id'],
+      additionalProperties: false,
+    },
+    async run(a) {
+      const db = createServiceClient()
+      const t = await loadTask(db, a.tarefa_id)
+      const update: Record<string, unknown> = {}
+      if (a.titulo !== undefined) {
+        if (typeof a.titulo !== 'string' || !a.titulo.trim()) return fail('"titulo" não pode ficar vazio.')
+        if (a.titulo.length > 300) return fail('"titulo" passou de 300 caracteres.')
+        update.title = a.titulo.trim()
+      }
+      if (a.descricao !== undefined) update.description = strOpt(a.descricao, 'descricao', 5000)
+      if (a.cliente_id !== undefined) update.client_id = a.cliente_id === null || a.cliente_id === '' ? null : (await getClientName(db, a.cliente_id)).id
+      if (a.cliente_id !== undefined) update.is_global = false
+      if (a.prazo !== undefined) {
+        update.due_date = parsePrazo(a.prazo)
+        if (!update.due_date) update.due_time = null
+      }
+      if (a.prazo_horario !== undefined) {
+        if (a.prazo_horario !== null && a.prazo_horario !== '' && !isTime(a.prazo_horario)) return fail('"prazo_horario" deve estar no formato HH:MM.')
+        const due = a.prazo !== undefined ? update.due_date : t.due_date
+        if (a.prazo_horario && !due) return fail('"prazo_horario" só vale com prazo.')
+        update.due_time = a.prazo_horario || null
+      }
+      if (a.prioridade !== undefined) update.priority = PRIORITIES.includes(String(a.prioridade)) ? a.prioridade : fail('"prioridade" deve ser baixa, media ou alta.')
+      if (a.status !== undefined) {
+        const st = parseStatus(a.status)
+        if (st !== t.status) Object.assign(update, statusPatch(st))
+      }
+      const memberIds = a.responsaveis !== undefined ? await resolveMembers(db, a.responsaveis) : null
+      const add = a.checklist_adicionar !== undefined ? checklistList(a.checklist_adicionar, 'checklist_adicionar') : []
+      const mark = a.checklist_marcar !== undefined ? checklistList(a.checklist_marcar, 'checklist_marcar') : []
+      const unmark = a.checklist_desmarcar !== undefined ? checklistList(a.checklist_desmarcar, 'checklist_desmarcar') : []
+
+      // resolve os itens do checklist antes de gravar qualquer coisa (erro não deixa a tarefa pela metade)
+      const { data: itemsData } = await db.from('task_items').select('id, title, position').eq('task_id', t.id).order('position')
+      const items = (itemsData ?? []) as { id: string; title: string; position: number }[]
+      const findItem = (ref: string) => {
+        const byId = items.find(i => i.id === ref)
+        if (byId) return byId
+        const r = ref.toLowerCase()
+        const hits = items.filter(i => i.title.toLowerCase() === r)
+        const loose = hits.length ? hits : items.filter(i => i.title.toLowerCase().includes(r))
+        if (loose.length === 1) return loose[0]
+        return fail(loose.length ? `Item "${ref}" bate com mais de um item do checklist. Use o id (veja em ver_tarefa).` : `Item "${ref}" não está no checklist. Itens: ${items.map(i => i.title).join(' | ') || '(vazio)'}.`)
+      }
+      const toMark = mark.map(findItem)
+      const toUnmark = unmark.map(findItem)
+
+      if (!Object.keys(update).length && memberIds === null && !add.length && !toMark.length && !toUnmark.length) return fail('Nada para alterar: envie pelo menos um campo.')
+
+      if (Object.keys(update).length) {
+        const { error } = await db.from('tasks').update(update).eq('id', t.id)
+        if (error) return fail(`Erro ao atualizar a tarefa: ${error.message}`)
+      }
+      if (memberIds !== null) {
+        await db.from('task_assignees').delete().eq('task_id', t.id)
+        if (memberIds.length) {
+          const { error } = await db.from('task_assignees').insert(memberIds.map(member_id => ({ task_id: t.id, member_id })))
+          if (error) return fail(`Erro ao trocar os responsáveis: ${error.message}`)
+        }
+      }
+      if (add.length) {
+        const start = items.length ? Math.max(...items.map(i => i.position)) + 1 : 0
+        const { error } = await db.from('task_items').insert(add.map((title, k) => ({ task_id: t.id, title, position: start + k })))
+        if (error) return fail(`Erro ao adicionar itens no checklist: ${error.message}`)
+      }
+      if (toMark.length) await db.from('task_items').update({ completed: true }).in('id', toMark.map(i => i.id))
+      if (toUnmark.length) await db.from('task_items').update({ completed: false }).in('id', toUnmark.map(i => i.id))
+
+      return { atualizada: true, ...(await taskWithChecklist(db, t.id)) }
+    },
+  },
+  {
+    name: 'concluir_tarefa',
+    description: 'Marca a tarefa como concluída e grava a data de conclusão. Com reabrir=true, volta a tarefa para a_fazer (e limpa a data de conclusão).',
+    inputSchema: {
+      type: 'object',
+      properties: {
+        tarefa_id: { type: 'string', description: 'Id da tarefa (de listar_tarefas).' },
+        reabrir: { type: 'boolean', description: 'true para reabrir a tarefa (volta para a_fazer). Padrão: false.' },
+      },
+      required: ['tarefa_id'],
+      additionalProperties: false,
+    },
+    async run(a) {
+      const db = createServiceClient()
+      const t = await loadTask(db, a.tarefa_id)
+      if (a.reabrir !== undefined && typeof a.reabrir !== 'boolean') return fail('"reabrir" deve ser true ou false.')
+      const status = a.reabrir ? 'pendente' : 'concluido'
+      if (t.status === status) {
+        return { aviso: a.reabrir ? 'A tarefa já estava aberta (a fazer).' : 'A tarefa já estava concluída.', ...(await taskWithChecklist(db, t.id)) }
+      }
+      const { error } = await db.from('tasks').update(statusPatch(status)).eq('id', t.id)
+      if (error) return fail(`Erro ao ${a.reabrir ? 'reabrir' : 'concluir'} a tarefa: ${error.message}`)
+      return { [a.reabrir ? 'reaberta' : 'concluida']: true, ...(await taskWithChecklist(db, t.id)) }
+    },
+  },
+]
