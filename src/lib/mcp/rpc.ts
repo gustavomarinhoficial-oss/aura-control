@@ -1,6 +1,7 @@
 import { TOOLS, type Tool } from './tools'
 import { FINANCE_TOOLS } from './financeTools'
 import { AD_TOOLS } from './adTools'
+import { TASK_TOOLS } from './taskTools'
 import { ToolError } from './errors'
 
 // Servidor MCP mínimo, transporte Streamable HTTP, sem sessão (cada POST é independente).
@@ -17,7 +18,7 @@ const err = (id: RpcRequest['id'], code: number, message: string): RpcResponse =
 
 // Cada token só enxerga as ferramentas dos seus escopos (conteúdo e/ou financeiro)
 function toolsFor(scopes: string[]): Tool[] {
-  return [...(scopes.includes('conteudo') ? [...TOOLS, ...AD_TOOLS] : []), ...(scopes.includes('financeiro') ? FINANCE_TOOLS : [])]
+  return [...(scopes.includes('conteudo') ? [...TOOLS, ...AD_TOOLS, ...TASK_TOOLS] : []), ...(scopes.includes('financeiro') ? FINANCE_TOOLS : [])]
 }
 
 async function handleOne(msg: RpcRequest, scopes: string[]): Promise<RpcResponse | null> {
@@ -39,6 +40,7 @@ async function handleOne(msg: RpcRequest, scopes: string[]): Promise<RpcResponse
         serverInfo: SERVER_INFO,
         instructions: [
           scopes.includes('conteudo') ? 'Conteúdo: subir posts aprovados no calendário editorial dos clientes e ler o status de aprovação. Fluxo: listar_clientes → criar_post (só depois do Gustavo aprovar a arte) → ver_status → atualizar_post para ajustes. Criativos de Tráfego (anúncios pagos, área separada do calendário): criar_campanha_trafego → gerar_url_upload + criar_criativo_trafego → ver_status_criativos; o cliente aprova na aba Anúncios do link.' : '',
+          scopes.includes('conteudo') ? 'Tarefas: listar_tarefas, ver_tarefa e resumo_tarefas_periodo para ler o que foi pedido, o que está aberto e o que foi concluído em cada cliente (somente leitura).' : '',
           scopes.includes('financeiro') ? 'Financeiro (OWL e FDMC): fin_criar_despesa, fin_criar_receita, fin_listar, fin_marcar_pago e fin_resumo_mes. Sempre confirme valor, data, empresa e categoria com o Gustavo antes de lançar ou marcar como pago. Datas em AAAA-MM-DD (fuso de Brasília).' : '',
         ].filter(Boolean).join(' '),
       })
