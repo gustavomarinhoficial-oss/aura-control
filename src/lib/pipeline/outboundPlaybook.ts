@@ -1,138 +1,155 @@
 // Roteiro do Outbound (prospecção ativa): o que fazer em cada estágio, com as mensagens e scripts
-// prontos. Baseado nos scripts de prospecção e lembretes de reunião (nicho restaurante, canal WhatsApp).
+// prontos. Baseado nos scripts de prospecção e lembretes de reunião, adaptados pro MCI atual:
+// clínicas de saúde e estética (odonto, estética/harmonização, biomedicina, dermato, psico, nutri...)
+// na Barra, Recreio, Jacarepaguá e região. Canal principal: WhatsApp e Instagram.
 // [NOME] / [NOME DO LEAD] viram o nome do contato e [SEU NOME] o nome de quem está usando o Hub.
 // Os outros campos entre colchetes ([CASE 1], [DOR CAPTURADA], [LINK]...) são pra completar na hora.
+//
+// Cadência: os passos de "steps" são feitos um por vez, na ordem. "day" é o dia útil da cadência
+// (0 = o dia em que o lead entrou no estágio) e vira o prazo do passo. "extras" são scripts de apoio,
+// fora da sequência (ex.: quando quem atende é a recepção).
 
 export type StepChannel = 'whatsapp' | 'ligacao' | 'acao'
 
 export interface PlaybookStep {
-  when: string          // quando fazer
-  channel: StepChannel
   title: string
+  channel: StepChannel
+  day?: number          // dia útil da cadência (0 = entrada no estágio). Sem day = sem prazo fixo
+  when?: string         // quando fazer, se não for por dia (ex.: "48h antes da reunião")
   goal?: string
   text?: string         // mensagem ou script (com os campos entre colchetes)
 }
 
-export interface StagePlaybook { summary: string; tips?: string[]; steps: PlaybookStep[] }
+export interface StagePlaybook { summary: string; tips?: string[]; steps: PlaybookStep[]; extras?: PlaybookStep[]; doneHint: string }
 
 const COMPANY = 'OWL'
 
 export const CALL_TIPS = [
   'Ligue posturado, com energia e olhando pra frente. O único que tem direito de estar desanimado é o prospect.',
   'A ligação não deve passar de 10 minutos (ideal 8 a 10).',
-  'Fale pausadamente e iguale o tom e o ritmo de fala do dono ou gerente.',
-  'Evite ligar entre 11h30 e 13h30 (pico do almoço). Priorize 9h às 11h e 14h às 16h.',
+  'Fale pausadamente e iguale o tom e o ritmo de fala do profissional ou do gestor.',
+  'Clínica atende com hora marcada: evite o meio de um atendimento. Priorize 8h às 9h, 12h às 14h (intervalo) ou fim da tarde, e pergunte à recepção qual é o melhor intervalo entre pacientes.',
   'O objetivo é agendar uma reunião, NÃO vender neste primeiro contato.',
-  'Não agende reunião com quem não decide. Confirme se fala com o sócio, dono ou gerente responsável.',
-  'Venda benefício pro restaurante, não característica do serviço. Fale de resultado, não de processo.',
+  'Não agende reunião com quem não decide. Confirme se fala com o sócio, o profissional dono da clínica ou o gerente administrativo.',
+  'Venda benefício pra clínica (agenda cheia, mais pacientes, autoridade), não característica do serviço. Fale de resultado, não de processo.',
+  'Mostre que a gente conhece as regras do conselho (CFM, CFO, CRBM...). É um medo comum de quem tem clínica.',
 ]
 
 const GATEKEEPER_PASSIVA = `Olá, aqui é o [SEU NOME] da ${COMPANY}, com quem eu falo?
 
-Oi [NOME GATEKEEPER], tudo certo? Veja se consegue me ajudar. Estou tentando falar com o responsável pelo restaurante, o [NOME]. Cheguei a mandar uma mensagem pra ele no WhatsApp, mas acho que ele não viu no meio da correria. Você consegue me passar com ele ou me dizer o melhor horário?`
+Oi [NOME GATEKEEPER], tudo certo? Veja se consegue me ajudar. Estou tentando falar com o responsável pela clínica, o(a) [NOME]. Cheguei a mandar uma mensagem no WhatsApp, mas imagino que no meio dos atendimentos não deu pra ver. Você consegue me passar com ele(a) ou me dizer o melhor horário, entre um paciente e outro?`
 
-const GATEKEEPER_DIRETA = `Olá, aqui é o [SEU NOME] da ${COMPANY}. Me passa com o [NOME] por favor.
-Ele sabe do que se trata, já estou em contato com ele pelo WhatsApp.`
+const GATEKEEPER_DIRETA = `Olá, aqui é o [SEU NOME] da ${COMPANY}. Me passa com o(a) [NOME], por favor.
+Ele(a) sabe do que se trata, já estou em contato pelo WhatsApp.`
 
 const CALL_SCRIPT = `INTRODUÇÃO (30s)
 Fala [NOME], tudo certo? Aqui é o [SEU NOME] da ${COMPANY}.
-Cheguei a te mandar uma mensagem no WhatsApp esses dias, não sei se você viu no meio da correria do restaurante.
-Sei que te peguei de surpresa, mas precisava bater um papo rápido de no máximo 5 minutos. Agora são [HORÁRIO], no máximo [HORÁRIO+5] eu já te libero pra tocar a operação.
+Cheguei a te mandar uma mensagem no WhatsApp esses dias, não sei se você viu no meio dos atendimentos.
+Sei que te peguei de surpresa, mas precisava bater um papo rápido de no máximo 5 minutos. Agora são [HORÁRIO], no máximo [HORÁRIO+5] eu já te libero pro próximo paciente.
 
 DOR + VALOR (60-90s)
-Vou ser breve como prometi. A gente é especializado em marketing pra restaurante.
-E o que a gente percebe conversando com donos de restaurante é que grande parte enfrenta três situações parecidas: o Instagram fraco ou desatualizado que não valoriza a comida e o ambiente, dificuldade de atrair cliente novo pelo digital, e concorrente aparecendo mais mesmo tendo um restaurante igual ou pior.
-Ajudamos restaurantes como [CASE 1] e [CASE 2] a transformar o Instagram em visita, pedido e reserva, e não só curtida.
-Pelo que vi, seu restaurante tem o perfil parecido com os que a gente consegue ajudar. Posso te fazer 3 perguntas rápidas sem passar dos 5 minutos?
+Vou ser breve como prometi. A gente é especializado em marketing pra clínicas de saúde e estética aqui da Barra e região.
+E o que a gente percebe conversando com donos de clínica é que grande parte enfrenta três situações parecidas: agenda com horários vagos em alguns dias, Instagram que não transmite a qualidade da clínica e não gera agendamento, e dependência de indicação e convênio enquanto o concorrente aparece mais no digital.
+Ajudamos clínicas como [CASE 1] e [CASE 2] a transformar o Instagram em avaliação e agendamento, e não só curtida, sempre dentro das regras do conselho.
+Pelo que vi, sua clínica tem o perfil parecido com as que a gente consegue ajudar. Posso te fazer 3 perguntas rápidas sem passar dos 5 minutos?
 
 QUALIFICAÇÃO (60-90s)
-Hoje, como está o movimento do restaurante durante a semana? Tem algum dia ou horário que você sente que poderia estar mais cheio?
+Hoje, como está a agenda da clínica? Tem algum dia, período ou procedimento que você sente que poderia estar mais cheio?
 Quem cuida do Instagram e das redes hoje? É você mesmo, alguém da equipe ou alguma agência?
 Você já chegou a investir em marketing ou agência antes? Como foi essa experiência e o que você sentiu que faltou?
 
 CONVITE (30s)
-[NOME], pelo que você me falou, seu restaurante tem bastante a ver com os negócios que a gente consegue ajudar de verdade.
-Como eu pedi só 5 minutos e não quero tomar seu tempo, quero te fazer um convite. Marcar um bate papo de 20 minutos pra te mostrar alguns cases de restaurantes que a gente atende e como daria pra aplicar aí no seu. Sem compromisso nenhum.
-Como está sua agenda, amanhã ou [DIA] na parte da tarde, lá pelas 15h?
+[NOME], pelo que você me falou, sua clínica tem bastante a ver com as que a gente consegue ajudar de verdade.
+Como eu pedi só 5 minutos e não quero atrasar seus atendimentos, quero te fazer um convite. Marcar um bate papo de 20 minutos pra te mostrar alguns cases de clínicas que a gente atende e como daria pra aplicar aí na sua. Sem compromisso nenhum.
+Como está sua agenda, amanhã ou [DIA], num intervalo entre pacientes?
 
 CONFIRMAÇÃO (15s)
 Combinado então. Vou te mandar a confirmação agora pelo WhatsApp com o dia e horário.
-Se aparecer algum imprevisto na operação, me avisa com antecedência que a gente remarca tranquilo. Um abraço, [NOME], nos falamos lá.`
+Se aparecer algum imprevisto na agenda, me avisa com antecedência que a gente remarca tranquilo. Um abraço, [NOME], nos falamos lá.`
 
 export const OUTBOUND_PLAYBOOK: Record<string, StagePlaybook> = {
   entrada: {
-    summary: 'Lead novo na lista. Antes de começar a cadência, confira se tem o WhatsApp e o nome do dono ou gerente. Quando for começar, mova para "Tentando contato".',
+    summary: 'Lead novo na lista. Prepare antes de começar a cadência. Quando estiver pronto, mova para "Tentando contato".',
+    doneHint: 'Lead preparado. Mova para "Tentando contato" para começar a cadência.',
     steps: [
-      { when: 'Antes de começar', channel: 'acao', title: 'Preparar o lead', text: 'Confirme o nome do dono/gerente (decisor), o WhatsApp e o Instagram do restaurante. Dê uma olhada no Instagram pra ter o que comentar na ligação.' },
+      { day: 0, channel: 'acao', title: 'Preparar o lead', text: 'Confirme o nome do dono da clínica ou do gerente administrativo (decisor), o WhatsApp e o Instagram. Veja a especialidade, os procedimentos que mais divulgam e como está o perfil (atualizado? transmite confiança? gera agendamento?). Isso vira assunto na ligação.' },
     ],
   },
   tentando: {
-    summary: 'Cadência de uma semana: mensagem na segunda, ligações na terça, quinta e sexta, follow-up na quarta e mensagem de despedida na sexta no fim do dia. Conseguiu falar com alguém? Mova para "Contato realizado".',
+    summary: 'Cadência de uma semana (dias úteis): mensagem, ligação, follow-up, ligação, ligação e despedida. Faça um passo por vez e conclua pra liberar o próximo. Conseguiu falar com alguém? Mova para "Contato realizado".',
+    doneHint: 'Cadência da semana terminou. Se não houve resposta, mova para "Perdido" ou recomece mais pra frente.',
     tips: CALL_TIPS,
     steps: [
-      { when: 'Segunda', channel: 'whatsapp', title: 'Mensagem de introdução', text: `Fala [NOME], tudo bem? Aqui é o [SEU NOME] da ${COMPANY}.
-A gente é especializado em marketing pra restaurante e ajuda donos a transformar o Instagram em visita, pedido e reserva, não só curtida.
-Vi que seu restaurante tem o perfil parecido com os cases que a gente já atende.
+      { day: 0, channel: 'whatsapp', title: 'Mensagem de introdução', text: `Oi [NOME], tudo bem? Aqui é o [SEU NOME] da ${COMPANY}.
+A gente é especializado em marketing pra clínicas de saúde e estética aqui da Barra e região, e ajuda clínicas a transformar o Instagram em avaliação e agendamento, não só curtida.
+Vi que sua clínica tem o perfil parecido com os cases que a gente já atende.
 Consegue um bate papo rápido de 15 minutos essa semana? Prometo ser direto.` },
-      { when: 'Terça (manhã e tarde)', channel: 'ligacao', title: 'Ligação', goal: 'Falar com o dono/gerente e marcar a reunião. Se cair com outra pessoa, use o script de quem atende.', text: CALL_SCRIPT },
-      { when: 'Quarta', channel: 'whatsapp', title: 'Follow-up', text: `[NOME], tudo certo?
-Te mandei uma mensagem no começo da semana e tentei te ligar também, mas sei que a correria do restaurante não dá trégua.
-Só pra você ter ideia, a maioria dos restaurantes que a gente atende estava com movimento abaixo do esperado em alguns dias antes de ajustar a presença no digital.
+      { day: 1, channel: 'ligacao', title: 'Ligação', goal: 'Falar com o dono ou gerente e marcar a reunião. Tente de manhã e, se não der, à tarde. Se cair na recepção, use o script de quem atende.', text: CALL_SCRIPT },
+      { day: 2, channel: 'whatsapp', title: 'Follow-up', text: `[NOME], tudo certo?
+Te mandei uma mensagem no começo da semana e tentei te ligar também, mas sei que a agenda de atendimentos não dá trégua.
+Só pra você ter ideia, a maioria das clínicas que a gente atende tinha horários vagos em alguns dias da semana antes de ajustar a presença no digital.
 Você chegou a ver minha mensagem?` },
-      { when: 'Quinta (manhã e tarde)', channel: 'ligacao', title: 'Ligação', text: CALL_SCRIPT },
-      { when: 'Sexta (manhã)', channel: 'ligacao', title: 'Ligação', text: CALL_SCRIPT },
-      { when: 'Sexta (final do dia)', channel: 'whatsapp', title: 'Mensagem de despedida (break up)', text: `[NOME], essa é minha última mensagem sobre isso.
-Tentei contato essa semana porque seu restaurante tem um perfil muito parecido com os que a gente já ajudou a lotar mais dias e transformar o digital em cliente de verdade.
+      { day: 3, channel: 'ligacao', title: 'Ligação', goal: 'Tente de manhã e, se não der, à tarde.', text: CALL_SCRIPT },
+      { day: 4, channel: 'ligacao', title: 'Ligação (manhã)', text: CALL_SCRIPT },
+      { day: 4, channel: 'whatsapp', title: 'Mensagem de despedida (break up)', goal: 'No fim do dia.', text: `[NOME], essa é minha última mensagem sobre isso.
+Tentei contato essa semana porque sua clínica tem um perfil muito parecido com as que a gente já ajudou a encher a agenda e transformar o digital em paciente de verdade.
 Se fizer sentido, me responde aqui que eu organizo um bate papo rápido. Sem compromisso.
 Se o momento não for agora, sem problema. Fica à vontade pra me chamar quando precisar.` },
-      { when: 'Se atender outra pessoa', channel: 'ligacao', title: 'Quem atende (abordagem passiva)', text: GATEKEEPER_PASSIVA },
-      { when: 'Se atender outra pessoa', channel: 'ligacao', title: 'Quem atende (abordagem direta)', text: GATEKEEPER_DIRETA },
+    ],
+    extras: [
+      { channel: 'ligacao', title: 'Se atender a recepção (abordagem passiva)', text: GATEKEEPER_PASSIVA },
+      { channel: 'ligacao', title: 'Se atender a recepção (abordagem direta)', text: GATEKEEPER_DIRETA },
     ],
   },
   contato_empresa: {
-    summary: 'Você falou com o restaurante, mas ainda não com quem decide. Saia de cada ligação com 2 informações: o melhor dia e o melhor horário pra falar com o dono ou gerente (evite o almoço). Anote nas observações e ligue de novo nesse horário.',
+    summary: 'Você falou com a clínica (normalmente a recepção), mas ainda não com quem decide. Saia de cada ligação com 2 informações: o melhor dia e o melhor horário pra falar com o dono ou gerente. Anote nas observações.',
+    doneHint: 'Falou com o decisor? Mova para "Contato realizado com o decisor".',
     tips: CALL_TIPS,
     steps: [
-      { when: 'Na ligação', channel: 'ligacao', title: 'Quem atende (abordagem passiva)', text: GATEKEEPER_PASSIVA },
-      { when: 'Na ligação', channel: 'ligacao', title: 'Quem atende (abordagem direta)', text: GATEKEEPER_DIRETA },
-      { when: 'No horário que te passaram', channel: 'ligacao', title: 'Ligar para o decisor', text: CALL_SCRIPT },
+      { day: 0, channel: 'ligacao', title: 'Descobrir o melhor horário do decisor', goal: 'Sair da ligação com o dia e o horário pra falar com o dono ou gerente.', text: GATEKEEPER_PASSIVA },
+      { day: 1, channel: 'ligacao', title: 'Ligar para o decisor no horário combinado', text: CALL_SCRIPT },
+    ],
+    extras: [
+      { channel: 'ligacao', title: 'Quem atende (abordagem direta)', text: GATEKEEPER_DIRETA },
     ],
   },
   contato_decisor: {
-    summary: 'Você já falou com o dono/gerente. Objetivo agora: marcar a reunião de 20 minutos. Use o script de ligação (dor, qualificação e convite). Marcou? Mova para "Reunião agendada" e anote a dor que ele contou.',
+    summary: 'Você já falou com o dono ou gerente. Objetivo agora: marcar a reunião de 20 minutos. Marcou? Mova para "Reunião agendada" e anote a dor que ele contou.',
+    doneHint: 'Reunião marcada? Mova para "Reunião agendada".',
     tips: CALL_TIPS,
     steps: [
-      { when: 'Ligação (8 a 10 min)', channel: 'ligacao', title: 'Script de ligação', goal: 'Agendar a reunião, não vender.', text: CALL_SCRIPT },
+      { day: 0, channel: 'ligacao', title: 'Script de ligação', goal: 'Agendar a reunião, não vender. Ligação de 8 a 10 min.', text: CALL_SCRIPT },
     ],
   },
   reuniao_agendada: {
     summary: 'Reunião marcada. Agora é garantir que ele apareça: 5 contatos até a reunião. Anote a dor que ele contou nas observações, ela entra nas mensagens.',
+    doneHint: 'Todos os lembretes enviados. Depois da reunião, mova para "Proposta enviada" ou "Perdido".',
     steps: [
-      { when: 'Logo após agendar (até 5 min)', channel: 'whatsapp', title: 'Confirmação pós-agendamento', goal: 'Formalizar o compromisso e apresentar o especialista.', text: `Oi [NOME DO LEAD]!
+      { day: 0, when: 'Logo após agendar (até 5 min)', channel: 'whatsapp', title: 'Confirmação pós-agendamento', goal: 'Formalizar o compromisso e apresentar o especialista.', text: `Oi [NOME DO LEAD]!
 Passando para confirmar seu bate papo com nosso especialista [NOME DO ESPECIALISTA].
-Escolhi essa pessoa pelo conhecimento que ela tem em restaurantes como o seu e, principalmente, por já ter ajudado outros donos a resolverem questões como [DOR CAPTURADA], transformando o digital em visitas, pedidos e reservas de verdade.
+Escolhi essa pessoa pelo conhecimento que ela tem em clínicas como a sua e, principalmente, por já ter ajudado outras clínicas a resolverem questões como [DOR CAPTURADA], transformando o digital em avaliações e agendamentos de verdade.
 Seu bate papo ficou marcado para [DATA], às [HORÁRIO].
 Link da reunião: [LINK]
 Me confirma aqui que você recebeu? Qualquer dúvida, estou por aqui!` },
-      { when: '48h antes', channel: 'whatsapp', title: 'Aquecimento', goal: 'Reativar a atenção e reforçar data e horário.', text: `Oi [NOME DO LEAD], tudo certo?
+      { when: '48h antes da reunião', channel: 'whatsapp', title: 'Aquecimento', goal: 'Reativar a atenção e reforçar data e horário.', text: `Oi [NOME DO LEAD], tudo certo?
 Passando só para lembrar que seu bate papo com a ${COMPANY} está marcado para [DATA], às [HORÁRIO], e acontece daqui a 2 dias.
-Nosso especialista vai te ajudar com direcionamentos sobre [DOR CAPTURADA]. Vale muito a pena estar num local tranquilo, com a câmera ligada e preparado para aproveitar ao máximo.
-A maioria dos donos de restaurante que passam por essa conversa saem com um caminho claro para atrair mais clientes pelo digital, sem depender só do boca a boca.
+Nosso especialista vai te ajudar com direcionamentos sobre [DOR CAPTURADA]. Vale muito a pena estar num local tranquilo, com a câmera ligada, de preferência fora do horário de atendimento.
+A maioria dos donos de clínica que passam por essa conversa saem com um caminho claro para atrair mais pacientes pelo digital, sem depender só de indicação e convênio.
 Qualquer dúvida, estou por aqui. Me confirma que está tudo certo para [DATA]?` },
-      { when: '24h antes', channel: 'whatsapp', title: 'Lembrete', goal: 'Último lembrete antes do dia, pedindo confirmação.', text: `Oi [NOME DO LEAD]!
+      { when: '24h antes da reunião', channel: 'whatsapp', title: 'Lembrete', goal: 'Último lembrete antes do dia, pedindo confirmação.', text: `Oi [NOME DO LEAD]!
 Passando para te lembrar do bate papo que você tem marcado com a ${COMPANY} amanhã, às [HORÁRIO].
-Grande parte dos restaurantes que conversamos passam pela dificuldade de [DOR CAPTURADA], e tenho certeza que você vai sair dessa conversa com um plano personalizado para resolver isso de verdade.
+Grande parte das clínicas que conversamos passam pela dificuldade de [DOR CAPTURADA], e tenho certeza que você vai sair dessa conversa com um plano personalizado para resolver isso de verdade.
 Link da reunião: [LINK]
 Até amanhã!` },
-      { when: 'No dia, às 9h', channel: 'ligacao', title: 'Ligação de confirmação', goal: 'Confirmar presença por voz, câmera ligada e local tranquilo.', text: `Oi, é o [NOME DO LEAD]? Aqui é o [SEU NOME], da ${COMPANY}. Tudo certo por aí?
+      { when: 'No dia da reunião, às 9h', channel: 'ligacao', title: 'Ligação de confirmação', goal: 'Confirmar presença por voz, câmera ligada e local tranquilo.', text: `Oi, é o(a) [NOME DO LEAD]? Aqui é o [SEU NOME], da ${COMPANY}. Tudo certo por aí?
 Estou te ligando rapidinho só para deixar tudo certo para nossa conversa de hoje, às [HORÁRIO].
 Vai ser com o [NOME DO ESPECIALISTA], que é quem cuida dos casos mais parecidos com o seu aqui dentro, por isso ele foi escalado para esse bate papo contigo.
-Não é apresentação nem proposta. A ideia é olhar com lupa o que está travando o seu restaurante hoje e desenhar junto um caminho prático para atrair mais clientes pelo digital.
-Só peço que você esteja num lugar mais tranquilo e com a câmera ligada, porque isso muda totalmente a qualidade da conversa.
+Não é apresentação nem proposta. A ideia é olhar com lupa o que está travando a sua clínica hoje e desenhar junto um caminho prático para atrair mais pacientes pelo digital.
+Só peço que você esteja num lugar mais tranquilo, sem paciente marcado no horário, e com a câmera ligada, porque isso muda totalmente a qualidade da conversa.
 Posso confirmar aqui com o especialista que você estará presente às [HORÁRIO]?` },
-      { when: '1h antes', channel: 'whatsapp', title: 'Última milha', goal: 'Mandar o link e facilitar a entrada na call.', text: `Fala [NOME DO LEAD], tudo certo?
+      { when: '1h antes da reunião', channel: 'whatsapp', title: 'Última milha', goal: 'Mandar o link e facilitar a entrada na call.', text: `Oi [NOME DO LEAD], tudo certo?
 Só para reforçar: seu bate papo com a ${COMPANY} acontece em uma hora e estamos prontos para ter uma conversa valiosa.
-Nos últimos meses, mais de [NÚMERO] restaurantes com desafios parecidos com o seu saíram dessa conversa com um plano claro para atrair mais clientes, lotar mais dias da semana e transformar o digital em resultado de verdade.
+Nos últimos meses, mais de [NÚMERO] clínicas com desafios parecidos com o seu saíram dessa conversa com um plano claro para atrair mais pacientes, preencher os horários vagos e transformar o digital em resultado de verdade.
 Link da reunião: [LINK]
 Até já!` },
     ],
@@ -146,4 +163,41 @@ export function fillScript(text: string, contactName: string | null, myName: str
   if (first) out = out.replaceAll('[NOME DO LEAD]', first).replaceAll('[NOME]', first)
   if (myName) out = out.replaceAll('[SEU NOME]', myName)
   return out
+}
+
+// ── Datas da cadência (dias úteis, seg a sex) ──
+export const localToday = () => new Date().toLocaleDateString('sv-SE') // yyyy-mm-dd no fuso do aparelho
+
+export function addBusinessDays(date: string, n: number): string {
+  const d = new Date(date + 'T12:00:00')
+  while (d.getDay() === 0 || d.getDay() === 6) d.setDate(d.getDate() + 1) // começou no fim de semana: conta da segunda
+  let left = n
+  while (left > 0) {
+    d.setDate(d.getDate() + 1)
+    if (d.getDay() !== 0 && d.getDay() !== 6) left--
+  }
+  return d.toLocaleDateString('sv-SE')
+}
+
+const WEEKDAY = ['dom', 'seg', 'ter', 'qua', 'qui', 'sex', 'sáb']
+export function dueLabel(due: string, today = localToday()): string {
+  if (due === today) return 'hoje'
+  if (due === addDays(today, 1)) return 'amanhã'
+  if (due === addDays(today, -1)) return 'ontem'
+  const d = new Date(due + 'T12:00:00')
+  return `${WEEKDAY[d.getDay()]} ${due.slice(8, 10)}/${due.slice(5, 7)}`
+}
+function addDays(date: string, n: number) {
+  const d = new Date(date + 'T12:00:00'); d.setDate(d.getDate() + n); return d.toLocaleDateString('sv-SE')
+}
+
+// Passo atual do lead na cadência do estágio, com prazo
+export function currentStep(stage: string, step: number | null | undefined, startedAt: string | null | undefined) {
+  const pb = OUTBOUND_PLAYBOOK[stage]
+  if (!pb) return null
+  const idx = Math.max(0, step ?? 0)
+  const s = pb.steps[idx]
+  if (!s) return { done: true as const, idx, total: pb.steps.length }
+  const due = s.day !== undefined && startedAt ? addBusinessDays(startedAt, s.day) : null
+  return { done: false as const, idx, total: pb.steps.length, step: s, due, late: !!due && due < localToday() }
 }

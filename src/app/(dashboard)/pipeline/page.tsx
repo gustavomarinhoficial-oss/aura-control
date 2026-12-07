@@ -8,6 +8,7 @@ import { createClient } from '@/lib/supabase/client'
 import { getRole, ROLE_NAME } from '@/lib/roles'
 import { FUNNELS, funnelOf, type Funnel } from '@/lib/pipeline/funnels'
 import { OutboundGuide, hasOutboundGuide } from '@/components/domain/pipeline/OutboundGuide'
+import { currentStep, dueLabel, localToday } from '@/lib/pipeline/outboundPlaybook'
 
 // ── Confetti ────────────────────────────────────────────────────────────────
 function Confetti({ name, value }: { name: string; value: number | null }) {
@@ -88,6 +89,8 @@ interface Lead {
   funnel?: Funnel | null
   notes: string | null
   last_contact_at: string | null
+  cadence_step?: number | null
+  cadence_started_at?: string | null
   created_at: string
 }
 
@@ -204,14 +207,16 @@ export default function PipelinePage() {
 
   async function moveLead(id: string, newStage: string) {
     const lead = leads.find(l => l.id === id)
-    setLeads(ls => ls.map(l => l.id === id ? { ...l, stage: newStage } : l))
+    // mudou de etapa: a cadência daquela etapa começa hoje, no primeiro passo
+    const reset = lead && newStage !== lead.stage ? { cadence_step: 0, cadence_started_at: localToday() } : {}
+    setLeads(ls => ls.map(l => l.id === id ? { ...l, stage: newStage, ...reset } : l))
     if (lead && leadFunnel(lead) === 'outbound' && hasOutboundGuide(newStage) && newStage !== lead.stage) {
-      setGuide({ lead: { ...lead, stage: newStage }, stage: newStage })
+      setGuide({ lead: { ...lead, stage: newStage, ...reset }, stage: newStage })
     }
     await fetch(`/api/leads/${id}`, {
       method: 'PATCH',
       headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ stage: newStage }),
+      body: JSON.stringify({ stage: newStage, ...reset }),
     })
 
     if (newStage === 'fechado' && lead) {
@@ -261,13 +266,22 @@ export default function PipelinePage() {
     }
   }
 
+  // Concluir / voltar um passo da cadência do Outbound
+  async function setStep(id: string, n: number) {
+    const patch = { cadence_step: n, ...(!leads.find(l => l.id === id)?.cadence_started_at && { cadence_started_at: localToday() }) }
+    setLeads(ls => ls.map(l => l.id === id ? { ...l, ...patch } : l))
+    setSelected(s => s && s.id === id ? { ...s, ...patch } : s)
+    const res = await fetch(`/api/leads/${id}`, { method: 'PATCH', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(patch) })
+    if (!res.ok) alert((await res.json().catch(() => ({}))).error ?? 'Erro ao salvar o passo')
+  }
+
   // Passa o lead pra outro funil: entra no primeiro estágio de lá, a não ser que o estágio exista nos dois
   async function changeFunnel(lead: Lead, to: Funnel) {
     const stages = funnelOf(to).stages
     const stage = stages.some(s => s.key === lead.stage) ? lead.stage : stages[0].key
     const res = await fetch(`/api/leads/${lead.id}`, {
       method: 'PATCH', headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ funnel: to, stage }),
+      body: JSON.stringify({ funnel: to, stage, ...(stage !== lead.stage && { cadence_step: 0, cadence_started_at: localToday() }) }),
     })
     if (!res.ok) { alert((await res.json().catch(() => ({}))).error ?? 'Erro ao mudar o funil'); return }
     const updated = await res.json()
@@ -492,6 +506,15 @@ export default function PipelinePage() {
                         <p className="text-[9px] text-muted-foreground truncate mb-1">👤 {lead.responsavel}</p>
                       )}
                       {lead.notes && <p className="text-[9px] text-muted-foreground line-clamp-2 leading-relaxed">{lead.notes}</p>}
+                      {funnel === 'outbound' && (() => {
+                        const cs = currentStep(lead.stage, lead.cadence_step, lead.cadence_started_at)
+                        if (!cs) return null
+                        return (
+                          <p className={`mt-1.5 text-[10px] font-medium leading-snug rounded-md px-1.5 py-1 ${cs.done ? 'bg-[#22c55e]/10 text-[#22c55e]' : cs.late ? 'bg-[#ef4444]/15 text-[#ef4444]' : 'bg-[#efefef]/5 text-[#d4d4d4]'}`}>
+                            {cs.done ? '✓ Passos concluídos' : `▸ ${cs.step.title}${cs.due ? ` · ${cs.late ? 'atrasado' : dueLabel(cs.due)}` : ''}`}
+                          </p>
+                        )
+                      })()}
                       <div className="flex items-center justify-between mt-1.5">
                         {lead.last_contact_at
                           ? <span className="text-[9px] text-muted-foreground">Contato: {formatDate(lead.last_contact_at)}</span>
@@ -590,7 +613,8 @@ export default function PipelinePage() {
               {leadFunnel(selected) === 'outbound' && hasOutboundGuide(selected.stage) && (
                 <div className="border border-[#efefef]/15 rounded-xl p-3 bg-[#efefef]/[0.03]">
                   <p className="text-xs font-semibold mb-2">O que fazer agora</p>
-                  <OutboundGuide key={selected.stage} stage={selected.stage} contactName={selected.contact_name} phone={selected.contact_phone} myName={myName} />
+                  <OutboundGuide key={selected.stage} stage={selected.stage} contactName={selected.contact_name} phone={selected.contact_phone} myName={myName}
+                    step={selected.cadence_step} startedAt={selected.cadence_started_at} onStep={n => setStep(selected.id, n)} />
                 </div>
               )}
 
@@ -696,7 +720,11 @@ export default function PipelinePage() {
               <button onClick={() => setGuide(null)} className="text-muted-foreground hover:text-foreground"><X size={16} /></button>
             </div>
             <p className="text-xs font-semibold">O que fazer agora</p>
-            <OutboundGuide stage={guide.stage} contactName={guide.lead.contact_name} phone={guide.lead.contact_phone} myName={myName} />
+            {(() => {
+              const gl = leads.find(l => l.id === guide.lead.id) ?? guide.lead
+              return <OutboundGuide stage={guide.stage} contactName={gl.contact_name} phone={gl.contact_phone} myName={myName}
+                step={gl.cadence_step} startedAt={gl.cadence_started_at} onStep={n => setStep(gl.id, n)} />
+            })()}
             <button onClick={() => setGuide(null)} className="w-full text-sm bg-[#efefef] hover:bg-[#d9d9d9] text-[#111111] py-2 rounded-lg transition-colors">Entendi</button>
           </div>
         </div>
