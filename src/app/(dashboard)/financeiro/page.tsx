@@ -16,6 +16,8 @@ import { MoneyInput } from '@/components/ui/MoneyInput'
 import { AssetsTab } from '@/components/domain/financeiro/AssetsTab'
 import { MonthClosing } from '@/components/domain/financeiro/MonthClosing'
 import { PaymentMode, EMPTY_PAYMENT, paymentPayload, type PaymentState } from '@/components/domain/financeiro/PaymentMode'
+import { UnitPicker, UnitBadge } from '@/components/domain/financeiro/UnitPicker'
+import { BUSINESS_UNITS, UNIT_KEYS, unitOf, type BusinessUnit } from '@/lib/finance/units'
 import {
   XAxis, YAxis, Tooltip, ResponsiveContainer, BarChart, Bar, Legend,
   AreaChart, Area, CartesianGrid
@@ -40,6 +42,7 @@ interface Expense {
   notes: string | null
   installment_number?: number | null
   installments_total?: number | null
+  business_unit?: string | null
 }
 
 interface HistoricoPoint { label: string; key: string; revenue: number; expenses: number; prolabore: number; reinvestimento?: number; profit: number }
@@ -231,12 +234,14 @@ function WhatsAppModal({ charge, onClose }: { charge: ChargeWithStatus; onClose:
 }
 
 // ── Expense modal ────────────────────────────────────────────────────────────
-function ExpenseModal({ initial, prefill, onClose, onSaved }: {
+function ExpenseModal({ initial, prefill, onClose, onSaved, defaultUnit }: {
   initial?: Expense
   prefill?: Expense
   onClose: () => void
   onSaved: () => void
+  defaultUnit?: BusinessUnit
 }) {
+  const [unit, setUnit] = useState<string>(initial ? unitOf(initial) : prefill ? unitOf(prefill) : (defaultUnit ?? 'brands'))
   const [form, setForm] = useState(initial ? {
     description: initial.description,
     amount: String(initial.amount),
@@ -304,6 +309,7 @@ function ExpenseModal({ initial, prefill, onClose, onSaved }: {
         ...form,
         ...pay,
         amount: Number(form.amount),
+        ...(!initial || unit !== unitOf(initial) ? { business_unit: unit } : {}),
         ...(isRecurringEdit && amountChanged && applyForward ? { effective_date: effectiveDate } : {}),
         ...(dateChanged && moveForward ? { shift_future_day: true } : {}),
         ...(!initial && alreadyPaid ? { paid_at: new Date(paidDate + 'T12:00:00').toISOString() } : {}),
@@ -322,6 +328,7 @@ function ExpenseModal({ initial, prefill, onClose, onSaved }: {
         </div>
 
         <div className="space-y-3">
+          <UnitPicker value={unit} onChange={setUnit} />
           <div>
             <label className="block text-xs text-muted-foreground mb-1">Descrição</label>
             <input value={form.description} onChange={e => setForm(f => ({ ...f, description: e.target.value }))}
@@ -487,8 +494,12 @@ export default function FinanceiroPage() {
   const [month, setMonth] = useState(today.getMonth() + 1)
   const [tab, setTab] = useState<'visao' | 'receitas' | 'despesas' | 'vencimentos' | 'patrimonio'>('visao')
 
-  const [charges, setCharges] = useState<ChargeWithStatus[]>([])
-  const [expenses, setExpenses] = useState<Expense[]>([])
+  const [allCharges, setCharges] = useState<ChargeWithStatus[]>([])
+  const [allExpenses, setExpenses] = useState<Expense[]>([])
+  // Frente: "tudo" = a OWL inteira; ou só OWL Brands / Creators / Films, como se fosse uma empresa à parte
+  const [unitFilter, setUnitFilter] = useState<'tudo' | BusinessUnit>('tudo')
+  const charges = unitFilter === 'tudo' ? allCharges : allCharges.filter(c => unitOf(c) === unitFilter)
+  const expenses = unitFilter === 'tudo' ? allExpenses : allExpenses.filter(e => unitOf(e) === unitFilter)
   const [historico, setHistorico] = useState<HistoricoPoint[]>([])
   const [loading, setLoading] = useState(true)
 
@@ -570,6 +581,18 @@ export default function FinanceiroPage() {
   // Margem que fica na empresa depois de repassar o pró-labore
   const margemAposPro = receita > 0 ? (sobraAposPro / receita) * 100 : 0
 
+  // ── por frente (sempre sobre a OWL inteira) ──────────────────────────────
+  const OUT_OF_OP = ['prolabore', 'aplicacao', 'reinvestimento']
+  const receitaTotal = allCharges.filter(c => c.paid_at).reduce((s, c) => s + Number(c.amount), 0)
+  const porFrente = UNIT_KEYS.map(u => {
+    const ch = allCharges.filter(c => unitOf(c) === u).map(c => ({ ...c, status: resolveStatus(c) }))
+    const ex = allExpenses.filter(e => unitOf(e) === u && !OUT_OF_OP.includes(e.category))
+    const recebido = ch.filter(c => c.status === 'pago').reduce((s, c) => s + Number(c.amount), 0)
+    const aReceberU = ch.filter(c => c.status === 'pendente' || c.status === 'atrasado').reduce((s, c) => s + Number(c.amount), 0)
+    const gasto = ex.filter(e => e.paid_at).reduce((s, e) => s + Number(e.amount), 0)
+    return { unit: u, recebido, aReceber: aReceberU, gasto, resultado: recebido - gasto, share: receitaTotal > 0 ? (recebido / receitaTotal) * 100 : 0 }
+  })
+
   // ── próximos vencimentos (14 dias) ───────────────────────────────────────
   const hoje = today.toISOString().split('T')[0]
   const limite = new Date(today.getTime() + 14 * 86400000).toISOString().split('T')[0]
@@ -619,7 +642,7 @@ export default function FinanceiroPage() {
       {/* Header */}
       <div className="flex items-center justify-between flex-wrap gap-3">
         <div>
-          <h1 className="text-xl font-semibold tracking-tight">Financeiro</h1>
+          <h1 className="text-xl font-semibold tracking-tight">Financeiro{unitFilter !== 'tudo' && <span style={{ color: BUSINESS_UNITS[unitFilter].color }}> · {BUSINESS_UNITS[unitFilter].label}</span>}</h1>
           <p className="text-sm text-muted-foreground mt-1 capitalize">{monthName}</p>
         </div>
         <div className="flex items-center gap-2 flex-wrap">
@@ -638,6 +661,49 @@ export default function FinanceiroPage() {
           </button>
         </div>
       </div>
+
+      {/* Frentes de negócio */}
+      <div className="flex gap-1 bg-[#1a1a1a] border border-[#2a2a2a] rounded-lg p-1 w-fit flex-wrap">
+        {([['tudo', 'OWL inteira', '#efefef'] as const, ...UNIT_KEYS.map(u => [u, BUSINESS_UNITS[u].label, BUSINESS_UNITS[u].color] as const)]).map(([k, lbl, color]) => (
+          <button key={k} onClick={() => setUnitFilter(k)}
+            style={unitFilter === k && k !== 'tudo' ? { background: color + '22', color } : undefined}
+            className={`px-3 py-1.5 text-xs font-medium rounded-md transition-colors ${unitFilter === k ? (k === 'tudo' ? 'bg-[#2a2a2a] text-foreground' : '') : 'text-muted-foreground hover:text-foreground'}`}>
+            {lbl}
+          </button>
+        ))}
+      </div>
+
+      {unitFilter === 'tudo' ? (
+        <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+          {porFrente.map(f => {
+            const info = BUSINESS_UNITS[f.unit]
+            return (
+              <button key={f.unit} type="button" onClick={() => setUnitFilter(f.unit)}
+                className="text-left bg-[#1a1a1a] border rounded-xl p-4 transition-colors hover:bg-[#1f1f1f]"
+                style={{ borderColor: info.color + '30' }}>
+                <div className="flex items-center justify-between gap-2">
+                  <p className="text-xs font-semibold uppercase tracking-wider" style={{ color: info.color }}>{info.label}</p>
+                  <p className="text-[11px] text-muted-foreground">{f.share.toFixed(0)}% do faturamento</p>
+                </div>
+                <p className="text-lg font-semibold mt-2">{formatBRL(f.recebido)}</p>
+                <p className="text-[11px] text-muted-foreground mt-0.5">
+                  recebido{f.aReceber > 0 ? ` · ${formatBRL(f.aReceber)} a receber` : ''}
+                </p>
+                {f.gasto > 0 && (
+                  <p className="text-[11px] mt-1.5">
+                    <span className="text-muted-foreground">gastos {formatBRL(f.gasto)} · resultado </span>
+                    <span className={f.resultado >= 0 ? 'text-[#22c55e]' : 'text-[#ef4444]'}>{formatBRL(f.resultado)}</span>
+                  </p>
+                )}
+              </button>
+            )
+          })}
+        </div>
+      ) : (
+        <p className="text-[11px] text-muted-foreground -mt-3">
+          Mostrando só a {BUSINESS_UNITS[unitFilter].label} ({BUSINESS_UNITS[unitFilter].hint}). Saldo, caixa e gráfico de 6 meses seguem a OWL inteira.
+        </p>
+      )}
 
       {/* KPI cards */}
       <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
@@ -866,7 +932,10 @@ export default function FinanceiroPage() {
                   {/* Linha 1: cliente + valor */}
                   <div className="flex items-start justify-between gap-3">
                     <div className="min-w-0">
-                      <p className="text-sm font-medium truncate">{c.clients?.name ?? '—'}</p>
+                      <p className="text-sm font-medium truncate flex items-center gap-1.5">
+                        {c.clients?.name ?? (unitOf(c) !== 'brands' ? BUSINESS_UNITS[unitOf(c)].label : '—')}
+                        {unitFilter === 'tudo' && <UnitBadge unit={unitOf(c)} />}
+                      </p>
                       <p className="text-xs text-muted-foreground mt-0.5 truncate">{c.description}</p>
                     </div>
                     <div className="text-right shrink-0">
@@ -952,6 +1021,7 @@ export default function FinanceiroPage() {
                             <span className="text-xs px-2 py-0.5 rounded-full font-medium" style={{ background: catInfo.color + '20', color: catInfo.color }}>
                               {catInfo.label}
                             </span>
+                            {unitFilter === 'tudo' && <UnitBadge unit={unitOf(e)} />}
                             {e.installments_total ? (
                               <span className="text-xs font-medium px-2 py-0.5 rounded-full bg-[#60a5fa]/15 text-[#60a5fa]" title={`Parcelado em ${e.installments_total}x`}>
                                 Parcela {e.installment_number}/{e.installments_total}
@@ -1081,7 +1151,7 @@ export default function FinanceiroPage() {
 
       {/* Modals */}
       {showNewCharge && (
-        <NewChargeModal onClose={() => setShowNewCharge(false)} onCreated={() => { setShowNewCharge(false); load() }} defaultMonth={monthStr} />
+        <NewChargeModal onClose={() => setShowNewCharge(false)} onCreated={() => { setShowNewCharge(false); load() }} defaultMonth={monthStr} defaultUnit={unitFilter === 'tudo' ? undefined : unitFilter} />
       )}
       {editingCharge && (
         <NewChargeModal initial={editingCharge} onClose={() => setEditingCharge(null)} onCreated={() => { setEditingCharge(null); load() }} />
@@ -1090,7 +1160,7 @@ export default function FinanceiroPage() {
         <DeleteChargeModal charge={confirmDeleteCharge} onClose={() => setConfirmDeleteCharge(null)} onDeleted={() => { setConfirmDeleteCharge(null); load() }} />
       )}
       {showNewExpense && (
-        <ExpenseModal onClose={() => setShowNewExpense(false)} onSaved={() => { setShowNewExpense(false); load() }} />
+        <ExpenseModal onClose={() => setShowNewExpense(false)} onSaved={() => { setShowNewExpense(false); load() }} defaultUnit={unitFilter === 'tudo' ? undefined : unitFilter} />
       )}
       {repeatingExpense && (
         <ExpenseModal prefill={repeatingExpense} onClose={() => setRepeatingExpense(null)} onSaved={() => { setRepeatingExpense(null); load() }} />

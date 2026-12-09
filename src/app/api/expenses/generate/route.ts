@@ -41,7 +41,7 @@ export async function POST() {
 
   const { data: rows, error } = await supabase
     .from('expenses')
-    .select('description, amount, category, due_date, recurrent, recurrence_group, recurrence_end_date, notes')
+    .select('*')
     .eq('recurrent', true)
     .not('recurrence_group', 'is', null)
     .order('due_date', { ascending: false })
@@ -55,7 +55,7 @@ export async function POST() {
   }
 
   let totalGenerated = 0
-  const newExpenses: { description: string; amount: number; category: string; due_date: string; recurrent: boolean; recurrence_group: string; recurrence_end_date: string | null; notes: string | null }[] = []
+  const newExpenses: { description: string; amount: number; category: string; due_date: string; recurrent: boolean; recurrence_group: string; recurrence_end_date: string | null; notes: string | null; business_unit?: string }[] = []
 
   for (const [group, latest] of latestByGroup) {
     if (latest.due_date >= futureLimit) continue
@@ -72,6 +72,7 @@ export async function POST() {
         recurrence_group: group,
         recurrence_end_date: latest.recurrence_end_date,
         notes: latest.notes,
+        ...(latest.business_unit && latest.business_unit !== 'brands' ? { business_unit: latest.business_unit } : {}),
       })
       dueDate = addMonths(dueDate, 1)
     }

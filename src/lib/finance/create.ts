@@ -1,6 +1,7 @@
 import { randomUUID } from 'crypto'
 import { createServiceClient } from '@/lib/supabase/server'
 import { addMonthsClamped, installmentAmounts, parseInstallments } from '@/lib/finance/installments'
+import { isUnit, UNIT_MIGRATION_ERROR } from '@/lib/finance/units'
 
 // Criação de lançamentos do Financeiro (OWL e FDMC), usada pelas telas e pelo conector do Claude.
 // À vista, parcelado em N vezes (cria todas as parcelas) ou recorrente (gera 3 meses à frente; o resto vem com o tempo).
@@ -22,6 +23,8 @@ type Body = Record<string, any>
 
 export async function createOwlExpense(body: Body): Promise<CreateResult> {
   const supabase = createServiceClient()
+  // Frente (OWL Brands é o padrão; só grava a coluna quando é outra frente)
+  const unitCol = isUnit(body.business_unit) && body.business_unit !== 'brands' ? { business_unit: body.business_unit } : {}
 
   // Parcelado em N vezes: cria as N parcelas de uma vez (uma por mês), todas ligadas pelo mesmo grupo
   if (body.installments !== undefined && body.installments !== null) {
@@ -44,9 +47,10 @@ export async function createOwlExpense(body: Body): Promise<CreateResult> {
       notes: body.notes || null,
       installment_number: i + 1,
       installments_total: n,
+      ...unitCol,
     }))
     const { data, error } = await supabase.from('expenses').insert(rows).select().order('due_date', { ascending: true })
-    if (error) return { ok: false, error: `${error.message}. Se for sobre "installment", rode o SQL da migration 056.`, status: 500 }
+    if (error) return { ok: false, error: /business_unit/.test(error.message) ? UNIT_MIGRATION_ERROR : `${error.message}. Se for sobre "installment", rode o SQL da migration 056.`, status: 500 }
     return { ok: true, data: { ...(data?.[0] ?? {}), parcelas_criadas: data?.length ?? 0 } }
   }
 
@@ -65,9 +69,10 @@ export async function createOwlExpense(body: Body): Promise<CreateResult> {
     recurrence_group: recurrenceGroup,
     recurrence_end_date: recurrenceEndDate,
     notes: body.notes || null,
+    ...unitCol,
   }).select().single()
 
-  if (error) return { ok: false, error: error.message, status: 500 }
+  if (error) return { ok: false, error: /business_unit/.test(error.message) ? UNIT_MIGRATION_ERROR : error.message, status: 500 }
 
   // Gera as próximas parcelas mensais automaticamente, respeitando o prazo se houver
   if (recurrent && recurrenceGroup) {
@@ -84,6 +89,7 @@ export async function createOwlExpense(body: Body): Promise<CreateResult> {
         recurrence_group: recurrenceGroup,
         recurrence_end_date: recurrenceEndDate,
         notes: body.notes || null,
+        ...unitCol,
       })
     }
     if (future.length > 0) await supabase.from('expenses').insert(future)

@@ -4,27 +4,33 @@ import { useEffect, useState } from 'react'
 import { X } from 'lucide-react'
 import type { Client, Charge } from '@/lib/supabase/types'
 import { MoneyInput } from '@/components/ui/MoneyInput'
+import { UnitPicker } from '@/components/domain/financeiro/UnitPicker'
+import { unitOf, type BusinessUnit } from '@/lib/finance/units'
 
 interface Props {
   onClose: () => void
   onCreated: () => void
   defaultMonth?: string
   initial?: Charge
+  defaultUnit?: BusinessUnit
 }
 
-export function NewChargeModal({ onClose, onCreated, defaultMonth, initial }: Props) {
+export function NewChargeModal({ onClose, onCreated, defaultMonth, initial, defaultUnit }: Props) {
   const [clients, setClients] = useState<Client[]>([])
   const [form, setForm] = useState(initial ? {
-    client_id: initial.client_id,
+    client_id: initial.client_id ?? '',
     description: initial.description,
     amount: String(initial.amount),
     due_date: initial.due_date,
+    business_unit: unitOf(initial) as string,
   } : {
     client_id: '',
     description: '',
     amount: '',
     due_date: defaultMonth ? `${defaultMonth}-01` : new Date().toISOString().split('T')[0],
+    business_unit: (defaultUnit ?? 'brands') as string,
   })
+  const clientOptional = form.business_unit !== 'brands'
   const [saving, setSaving] = useState(false)
   const [error, setError] = useState('')
 
@@ -37,16 +43,19 @@ export function NewChargeModal({ onClose, onCreated, defaultMonth, initial }: Pr
 
   async function handleSubmit(e: React.FormEvent) {
     e.preventDefault()
-    if (!form.client_id || !form.description || !form.amount) { setError('Preencha todos os campos'); return }
+    if ((!form.client_id && !clientOptional) || !form.description || !form.amount) { setError('Preencha todos os campos'); return }
     setSaving(true)
     const res = await fetch(initial ? `/api/charges/${initial.id}` : '/api/charges', {
       method: initial ? 'PATCH' : 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify(initial
-        ? { description: form.description, amount: parseFloat(form.amount), due_date: form.due_date }
+        ? { description: form.description, amount: parseFloat(form.amount), due_date: form.due_date, business_unit: form.business_unit }
         : { ...form, amount: parseFloat(form.amount) }),
     })
-    if (!res.ok) { setError(`Erro ao ${initial ? 'salvar' : 'criar'} cobrança`); setSaving(false); return }
+    if (!res.ok) {
+      const d = await res.json().catch(() => ({}))
+      setError(d.error ?? `Erro ao ${initial ? 'salvar' : 'criar'} cobrança`); setSaving(false); return
+    }
     onCreated()
   }
 
@@ -58,25 +67,27 @@ export function NewChargeModal({ onClose, onCreated, defaultMonth, initial }: Pr
           <button onClick={onClose} className="text-muted-foreground hover:text-foreground transition-colors"><X size={16} /></button>
         </div>
         <form onSubmit={handleSubmit} className="p-6 space-y-4">
+          <UnitPicker value={form.business_unit} onChange={v => set('business_unit', v)} />
+          {form.business_unit === 'creators' && <p className="text-[10px] text-muted-foreground -mt-2">Lance só a comissão da OWL (a marca paga o creator direto). Se a marca não for cliente, deixe sem cliente e escreva marca e creator na descrição.</p>}
           {initial ? (
             <div>
               <label className="block text-xs text-muted-foreground mb-1.5">Cliente</label>
-              <p className="text-sm text-foreground bg-[#111111] border border-[#2a2a2a] rounded-lg px-3 py-2.5">{initial.clients?.name ?? '—'}</p>
+              <p className="text-sm text-foreground bg-[#111111] border border-[#2a2a2a] rounded-lg px-3 py-2.5">{initial.clients?.name ?? 'Sem cliente'}</p>
             </div>
           ) : (
             <div>
-              <label className="block text-xs text-muted-foreground mb-1.5">Cliente *</label>
+              <label className="block text-xs text-muted-foreground mb-1.5">Cliente {clientOptional ? '(opcional)' : '*'}</label>
               <select
                 value={form.client_id}
                 onChange={e => set('client_id', e.target.value)}
                 className="w-full bg-[#111111] border border-[#2a2a2a] rounded-lg px-3 py-2.5 text-sm text-foreground focus:outline-none focus:border-[#efefef] transition-colors"
               >
-                <option value="">Selecionar cliente...</option>
+                <option value="">{clientOptional ? 'Sem cliente (não cadastrado)' : 'Selecionar cliente...'}</option>
                 {clients.map(c => <option key={c.id} value={c.id}>{c.name}</option>)}
               </select>
             </div>
           )}
-          <Field label="Descrição *" value={form.description} onChange={v => set('description', v)} placeholder="Ex: Gestão de tráfego — Agosto" />
+          <Field label="Descrição *" value={form.description} onChange={v => set('description', v)} placeholder={form.business_unit === 'creators' ? 'Ex: Comissão @creator × Marca — campanha de Natal' : form.business_unit === 'films' ? 'Ex: Cobertura do evento X — 14/12' : 'Ex: Gestão de tráfego — Agosto'} />
           <div>
             <label className="block text-xs text-muted-foreground mb-1.5">Valor (R$) *</label>
             <MoneyInput value={form.amount} onValueChange={v => set('amount', v)} className="w-full bg-[#111111] border border-[#2a2a2a] rounded-lg px-3 py-2.5 text-sm text-foreground focus:outline-none focus:border-[#efefef] transition-colors" />

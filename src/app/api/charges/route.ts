@@ -1,5 +1,6 @@
 ﻿import { NextResponse } from 'next/server'
 import { createServiceClient } from '@/lib/supabase/server'
+import { isUnit, UNIT_MIGRATION_ERROR } from '@/lib/finance/units'
 
 export async function GET(request: Request) {
   const supabase = createServiceClient()
@@ -32,20 +33,26 @@ export async function GET(request: Request) {
 export async function POST(request: Request) {
   const supabase = createServiceClient()
   const body = await request.json()
+  const unit = isUnit(body.business_unit) ? body.business_unit : 'brands'
+  // OWL Brands é sempre de um cliente; Creators e Films podem vir de quem não é cliente cadastrado
+  if (!body.client_id && unit === 'brands') return NextResponse.json({ error: 'Escolha o cliente.' }, { status: 400 })
+
+  const row: Record<string, unknown> = {
+    client_id: body.client_id || null,
+    service_id: body.service_id || null,
+    description: body.description,
+    amount: body.amount,
+    due_date: body.due_date,
+    status: 'pendente',
+  }
+  if (unit !== 'brands') row.business_unit = unit
 
   const { data, error } = await supabase
     .from('charges')
-    .insert({
-      client_id: body.client_id,
-      service_id: body.service_id || null,
-      description: body.description,
-      amount: body.amount,
-      due_date: body.due_date,
-      status: 'pendente',
-    })
+    .insert(row)
     .select()
     .single()
 
-  if (error) return NextResponse.json({ error: error.message }, { status: 500 })
+  if (error) return NextResponse.json({ error: /business_unit|client_id/.test(error.message) ? UNIT_MIGRATION_ERROR : error.message }, { status: 500 })
   return NextResponse.json(data, { status: 201 })
 }

@@ -1,5 +1,6 @@
 ﻿import { NextResponse } from 'next/server'
 import { createServiceClient } from '@/lib/supabase/server'
+import { isUnit, UNIT_MIGRATION_ERROR } from '@/lib/finance/units'
 
 function dayBefore(dateStr: string): string {
   const d = new Date(dateStr + 'T12:00:00Z')
@@ -41,6 +42,7 @@ export async function PATCH(request: Request, { params }: { params: Promise<{ id
     updates.status = 'pendente'
   } else {
     if (body.description !== undefined) updates.description = body.description
+    if (isUnit(body.business_unit)) updates.business_unit = body.business_unit
     if (body.amount !== undefined) updates.amount = body.amount
     if (body.due_date !== undefined) {
       // Reagendar vale só pra essa cobrança. Guarda o vencimento oficial pra medir o atraso depois.
@@ -60,7 +62,7 @@ export async function PATCH(request: Request, { params }: { params: Promise<{ id
     .select()
     .single()
 
-  if (error) return NextResponse.json({ error: error.message }, { status: 500 })
+  if (error) return NextResponse.json({ error: /business_unit/.test(error.message) ? UNIT_MIGRATION_ERROR : error.message }, { status: 500 })
   return NextResponse.json(data)
 }
 

@@ -60,6 +60,8 @@ export interface Charge {
   status: ChargeStatus
   created_at: string
   clients?: { name: string }
+  // Frente: brands (padrão), creators ou films
+  business_unit?: string | null
 }
 
 export interface Influencer {

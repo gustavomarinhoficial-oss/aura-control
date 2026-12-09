@@ -4,6 +4,7 @@ import { addMonthsClamped, parseInstallments } from '@/lib/finance/installments'
 import { matchByName, norm } from '@/lib/meetings/voiceParse'
 import { ToolError } from './errors'
 import type { Tool } from './tools'
+import { BUSINESS_UNITS, UNIT_KEYS, isUnit, unitOf, type BusinessUnit } from '@/lib/finance/units'
 
 // Ferramentas do Financeiro (OWL e FDMC) para o Claude: lançar despesa/receita, marcar como pago, listar e resumir o mês.
 // Só aparecem para tokens com o escopo "financeiro".
@@ -68,6 +69,13 @@ function shapeExpense(r: Row, tipo: 'despesa' | 'receita', dateKey: string) {
   }
 }
 
+// Na OWL toda receita/despesa é de uma frente. Sem a frente, o Claude precisa perguntar ao Gustavo.
+const frenteProp = { type: 'string', enum: UNIT_KEYS, description: 'OWL (obrigatório): brands = OWL Brands (empresas, gestão/conteúdo/tráfego), creators = OWL Creators (comissão de agenciamento de creators), films = OWL Films (coberturas de evento). Se não estiver claro, pergunte ao Gustavo.' }
+function frente(v: unknown): BusinessUnit {
+  if (isUnit(v)) return v
+  return fail(`Na OWL, informe a "frente": ${UNIT_KEYS.map(u => `${u} (${BUSINESS_UNITS[u].label}: ${BUSINESS_UNITS[u].hint})`).join(', ')}. Se não souber, pergunte ao Gustavo.`)
+}
+
 const empresaProp = { type: 'string', enum: ['owl', 'fdmc'], description: '"owl" = OWL Creative Club; "fdmc" = FDMC.' }
 
 export const FINANCE_TOOLS: Tool[] = [
@@ -79,6 +87,7 @@ export const FINANCE_TOOLS: Tool[] = [
       return {
         despesa: Object.entries(EXPENSE_CATS).map(([chave, nome]) => ({ chave, nome })),
         receita_fdmc: Object.entries(FDMC_REVENUE_CATS).map(([chave, nome]) => ({ chave, nome })),
+        frentes_owl: UNIT_KEYS.map(u => ({ chave: u, nome: BUSINESS_UNITS[u].label, o_que_e: BUSINESS_UNITS[u].hint })),
         observacao: 'Pró-labore, Aplicação e Reinvestimento ficam fora do custo operacional e do lucro. Receita da OWL é uma cobrança de um cliente (não tem categoria).',
       }
     },
@@ -94,6 +103,7 @@ export const FINANCE_TOOLS: Tool[] = [
         valor: { type: 'number', description: 'Valor em reais. Parcelado: valor de CADA parcela, a menos que valor_e_do_total=true.' },
         vencimento: { type: 'string', description: 'AAAA-MM-DD. Parcelado: data da 1ª parcela.' },
         categoria: { type: 'string', description: 'Chave ou nome da categoria (fin_categorias). Padrão: outro.' },
+        frente: frenteProp,
         forma: { type: 'string', enum: ['avista', 'parcelado', 'recorrente'] },
         parcelas: { type: 'number', description: 'Parcelado: em quantas vezes (2 a 60).' },
         valor_e_do_total: { type: 'boolean', description: 'Parcelado: true se o "valor" é o total da compra (divide entre as parcelas).' },
@@ -111,6 +121,7 @@ export const FINANCE_TOOLS: Tool[] = [
       if (!isDate(a.vencimento)) return fail('"vencimento" deve estar no formato AAAA-MM-DD.')
       const amount = valor(a.valor)
       const category = categoria(a.categoria, EXPENSE_CATS)
+      const unit = emp === 'owl' ? frente(a.frente) : null
       const forma = a.forma ?? 'avista'
       if (!['avista', 'parcelado', 'recorrente'].includes(String(forma))) return fail('"forma" deve ser avista, parcelado ou recorrente.')
       if (a.data_pagamento !== undefined && !isDate(a.data_pagamento)) return fail('"data_pagamento" deve estar no formato AAAA-MM-DD.')
@@ -132,15 +143,15 @@ export const FINANCE_TOOLS: Tool[] = [
         body.recurrence_end_date = a.meses !== undefined && Number.isInteger(m) && m >= 1 ? addMonthsClamped(a.vencimento, m) : null
       }
       const r = emp === 'owl'
-        ? await createOwlExpense({ ...body, due_date: a.vencimento })
+        ? await createOwlExpense({ ...body, due_date: a.vencimento, business_unit: unit })
         : await createFdmcEntry({ ...body, type: 'despesa', entry_date: a.vencimento })
       if (!r.ok) return fail(r.error)
-      return { lancado: true, empresa: emp, forma, ...shapeExpense(r.data, 'despesa', emp === 'owl' ? 'due_date' : 'entry_date'), parcelas_criadas: r.data.parcelas_criadas ?? null }
+      return { lancado: true, empresa: emp, ...(unit ? { frente: BUSINESS_UNITS[unit].label } : {}), forma, ...shapeExpense(r.data, 'despesa', emp === 'owl' ? 'due_date' : 'entry_date'), parcelas_criadas: r.data.parcelas_criadas ?? null }
     },
   },
   {
     name: 'fin_criar_receita',
-    description: 'Lança uma receita. OWL: é uma cobrança de um cliente (informe "cliente" pelo nome ou id). FDMC: receita com categoria (vendas, servicos, comissao, outro), pode ser recorrente. Confirme com o Gustavo antes de lançar.',
+    description: 'Lança uma receita. OWL: informe a "frente" (brands, creators ou films). OWL Brands é sempre de um cliente (informe "cliente" pelo nome ou id). OWL Creators é só a comissão da OWL (a marca paga o creator direto); cliente opcional, a marca e o creator podem ir na descrição. OWL Films = cobertura de evento; cliente opcional. FDMC: receita com categoria (vendas, servicos, comissao, outro), pode ser recorrente. Confirme com o Gustavo antes de lançar.',
     inputSchema: {
       type: 'object',
       properties: {
@@ -148,7 +159,8 @@ export const FINANCE_TOOLS: Tool[] = [
         descricao: { type: 'string' },
         valor: { type: 'number' },
         vencimento: { type: 'string', description: 'AAAA-MM-DD' },
-        cliente: { type: 'string', description: 'OWL: nome ou id do cliente (obrigatório na OWL).' },
+        cliente: { type: 'string', description: 'OWL: nome ou id do cliente (obrigatório na frente brands; opcional em creators e films).' },
+        frente: frenteProp,
         categoria: { type: 'string', description: 'FDMC: vendas, servicos, comissao ou outro.' },
         recorrente: { type: 'boolean', description: 'FDMC: repete todo mês.' },
         meses: { type: 'number', description: 'FDMC recorrente: por quantos meses.' },
@@ -169,18 +181,25 @@ export const FINANCE_TOOLS: Tool[] = [
 
       if (emp === 'owl') {
         if (a.recorrente) return fail('Receita recorrente da OWL é um serviço do cliente: cadastre na página do cliente (Serviços). Aqui eu lanço uma cobrança avulsa.')
-        if (typeof a.cliente !== 'string' || !a.cliente.trim()) return fail('Na OWL a receita é de um cliente: informe "cliente".')
+        const unit = frente(a.frente)
+        const hasClient = typeof a.cliente === 'string' && !!a.cliente.trim()
+        if (!hasClient && unit === 'brands') return fail('Receita da OWL Brands é de um cliente: informe "cliente".')
         const db = createServiceClient()
-        const { data: clients } = await db.from('clients').select('id, name')
-        const list = clients ?? []
-        const client = list.find(c => c.id === a.cliente) ?? matchByName(list, c => c.name, a.cliente as string)
-        if (!client) return fail(`Não achei o cliente "${a.cliente}". Clientes: ${list.map(c => c.name).join(', ')}.`)
-        const { data, error } = await db.from('charges').insert({
-          client_id: client.id, description: a.descricao.trim(), amount, due_date: a.vencimento,
+        let client: { id: string; name: string } | null = null
+        if (hasClient) {
+          const { data: clients } = await db.from('clients').select('id, name')
+          const list = clients ?? []
+          client = list.find(c => c.id === a.cliente) ?? matchByName(list, c => c.name, a.cliente as string) ?? null
+          if (!client) return fail(`Não achei o cliente "${a.cliente}". Clientes: ${list.map(c => c.name).join(', ')}.${unit !== 'brands' ? ' Se não for cliente cadastrado, lance sem "cliente".' : ''}`)
+        }
+        const row: Record<string, unknown> = {
+          client_id: client?.id ?? null, description: a.descricao.trim(), amount, due_date: a.vencimento,
           status: paidAt ? 'pago' : 'pendente', paid_at: paidAt,
-        }).select().single()
+        }
+        if (unit !== 'brands') row.business_unit = unit
+        const { data, error } = await db.from('charges').insert(row).select().single()
         if (error || !data) return fail(`Erro ao lançar: ${error?.message ?? 'desconhecido'}`)
-        return { lancado: true, empresa: emp, cliente: client.name, ...shapeExpense(data, 'receita', 'due_date') }
+        return { lancado: true, empresa: emp, frente: BUSINESS_UNITS[unit].label, cliente: client?.name ?? null, ...shapeExpense(data, 'receita', 'due_date') }
       }
 
       const body: Record<string, unknown> = {
@@ -208,6 +227,7 @@ export const FINANCE_TOOLS: Tool[] = [
         tipo: { type: 'string', enum: ['despesa', 'receita'] },
         status: { type: 'string', enum: ['pendente', 'pago', 'atrasado'] },
         busca: { type: 'string', description: 'Filtra pela descrição (ou cliente, na OWL).' },
+        frente: { type: 'string', enum: UNIT_KEYS, description: 'OWL: filtra por frente (brands, creators, films).' },
       },
       required: ['empresa'],
       additionalProperties: false,
@@ -224,9 +244,13 @@ export const FINANCE_TOOLS: Tool[] = [
           a.tipo === 'despesa' ? null : db.from('charges').select('*, clients(name)').gte('due_date', from).lte('due_date', to).order('due_date'),
         ])
         items = [
-          ...((exp?.data ?? []) as Row[]).map(r => shapeExpense(r, 'despesa', 'due_date')),
-          ...((chg?.data ?? []) as Row[]).map(r => ({ ...shapeExpense(r, 'receita', 'due_date'), cliente: (r.clients as { name?: string } | null)?.name ?? null })),
+          ...((exp?.data ?? []) as Row[]).map(r => ({ ...shapeExpense(r, 'despesa', 'due_date'), frente: unitOf(r as { business_unit?: string }) })),
+          ...((chg?.data ?? []) as Row[]).map(r => ({ ...shapeExpense(r, 'receita', 'due_date'), cliente: (r.clients as { name?: string } | null)?.name ?? null, frente: unitOf(r as { business_unit?: string }) })),
         ]
+        if (a.frente !== undefined) {
+          const u = isUnit(a.frente) ? a.frente : fail('"frente" deve ser brands, creators ou films.')
+          items = items.filter(i => (i as { frente?: string }).frente === u)
+        }
       } else {
         let q = db.from('fdmc_entries').select('*').gte('entry_date', from).lte('entry_date', to).order('entry_date')
         if (a.tipo) q = q.eq('type', a.tipo as string)
@@ -276,10 +300,10 @@ export const FINANCE_TOOLS: Tool[] = [
   },
   {
     name: 'fin_resumo_mes',
-    description: 'Resumo do mês: receitas (recebidas e previstas), custo operacional, pró-labore, reinvestimento, aplicação, total de despesas, sobra, o que falta pagar/receber e o que está atrasado.',
+    description: 'Resumo do mês: receitas (recebidas e previstas), custo operacional, separação por frente na OWL (OWL Brands, OWL Creators, OWL Films; use "frente" para ver só uma como empresa à parte), pró-labore, reinvestimento, aplicação, total de despesas, sobra, o que falta pagar/receber e o que está atrasado.',
     inputSchema: {
       type: 'object',
-      properties: { empresa: empresaProp, mes: { type: 'string', description: 'AAAA-MM (padrão: mês atual).' } },
+      properties: { empresa: empresaProp, mes: { type: 'string', description: 'AAAA-MM (padrão: mês atual).' }, frente: { type: 'string', enum: UNIT_KEYS, description: 'OWL: resumo só desta frente.' } },
       required: ['empresa'],
       additionalProperties: false,
     },
@@ -288,17 +312,18 @@ export const FINANCE_TOOLS: Tool[] = [
       const mes = a.mes === undefined ? todayBR().slice(0, 7) : (isMonth(a.mes) ? a.mes : fail('"mes" deve estar no formato AAAA-MM.'))
       const { from, to } = monthRange(mes)
       const db = createServiceClient()
-      let rev: { amount: number; paid: boolean; due: string }[] = []
-      let exp: { amount: number; paid: boolean; due: string; cat: string }[] = []
+      let rev: { amount: number; paid: boolean; due: string; unit?: BusinessUnit }[] = []
+      let exp: { amount: number; paid: boolean; due: string; cat: string; unit?: BusinessUnit }[] = []
+      const only = a.frente === undefined ? null : (isUnit(a.frente) ? a.frente : fail('"frente" deve ser brands, creators ou films.'))
       if (emp === 'owl') {
         const [e, c] = await Promise.all([
-          db.from('expenses').select('amount, paid_at, due_date, category').gte('due_date', from).lte('due_date', to),
-          db.from('charges').select('amount, paid_at, due_date, services(active)').gte('due_date', from).lte('due_date', to),
+          db.from('expenses').select('*').gte('due_date', from).lte('due_date', to),
+          db.from('charges').select('*, services(active)').gte('due_date', from).lte('due_date', to),
         ])
-        exp = (e.data ?? []).map(r => ({ amount: Number(r.amount), paid: !!r.paid_at, due: r.due_date, cat: r.category }))
-        rev = ((c.data ?? []) as unknown as { amount: number; paid_at: string | null; due_date: string; services: { active: boolean } | null }[])
+        exp = (e.data ?? []).map(r => ({ amount: Number(r.amount), paid: !!r.paid_at, due: r.due_date, cat: r.category, unit: unitOf(r) }))
+        rev = ((c.data ?? []) as unknown as { amount: number; paid_at: string | null; due_date: string; business_unit?: string; services: { active: boolean } | null }[])
           .filter(r => r.paid_at || r.services?.active !== false)
-          .map(r => ({ amount: Number(r.amount), paid: !!r.paid_at, due: r.due_date }))
+          .map(r => ({ amount: Number(r.amount), paid: !!r.paid_at, due: r.due_date, unit: unitOf(r) }))
       } else {
         const { data } = await db.from('fdmc_entries').select('type, amount, paid_at, entry_date, category').gte('entry_date', from).lte('entry_date', to)
         for (const r of data ?? []) {
@@ -307,6 +332,20 @@ export const FINANCE_TOOLS: Tool[] = [
         }
       }
       const sum = <T extends { amount: number }>(l: T[]) => Math.round(l.reduce((s, x) => s + x.amount, 0) * 100) / 100
+      // Visão por frente, sempre sobre a OWL inteira (antes de filtrar)
+      const totalRecebido = sum(rev.filter(x => x.paid))
+      const porFrente = emp === 'owl' ? Object.fromEntries(UNIT_KEYS.map(u => {
+        const r = rev.filter(x => x.unit === u)
+        const g = exp.filter(x => x.unit === u && !['prolabore', 'aplicacao', 'reinvestimento'].includes(x.cat))
+        const recebido = sum(r.filter(x => x.paid))
+        const gastos = sum(g.filter(x => x.paid))
+        return [BUSINESS_UNITS[u].label, {
+          recebido: brl(recebido), previsto: brl(sum(r)), a_receber: brl(sum(r.filter(x => !x.paid))),
+          gastos_pagos: brl(gastos), resultado: brl(recebido - gastos),
+          participacao_no_faturamento: totalRecebido > 0 ? `${((recebido / totalRecebido) * 100).toFixed(1)}%` : '0%',
+        }]
+      })) : null
+      if (only) { rev = rev.filter(x => x.unit === only); exp = exp.filter(x => x.unit === only) }
       const today = todayBR()
       const notAplic = exp.filter(x => x.cat !== 'aplicacao')
       const block = (onlyPaid: boolean) => {
@@ -319,6 +358,8 @@ export const FINANCE_TOOLS: Tool[] = [
       return {
         empresa: emp,
         mes,
+        ...(only ? { frente: BUSINESS_UNITS[only].label } : {}),
+        ...(porFrente && !only ? { por_frente: porFrente } : {}),
         realizado: block(true),
         previsto: block(false),
         pro_labore: brl(sum(exp.filter(x => x.cat === 'prolabore'))),
