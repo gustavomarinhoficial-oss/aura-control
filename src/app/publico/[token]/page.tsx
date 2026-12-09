@@ -452,6 +452,20 @@ function PostCard({ post, onApprove, onReject, onCaptionSave, acting, canReview 
           </p>
         )}
 
+        {/* Passou da data e ainda espera a aprovação do cliente: atraso do cliente */}
+        {post.scheduled_date && (post.status === 'aguardando_aprovacao' || post.status === 'ajustado') && (() => {
+          const now = new Date()
+          const today = Date.UTC(now.getFullYear(), now.getMonth(), now.getDate())
+          const [y, m, d] = post.scheduled_date.split('-').map(Number)
+          const days = Math.round((today - Date.UTC(y, m - 1, d)) / 86_400_000)
+          if (days <= 0) return null
+          return (
+            <p className="inline-flex items-center gap-1.5 text-[11px] font-semibold text-[#ef4444] bg-[#ef4444]/10 border border-[#ef4444]/30 rounded-full px-2.5 py-1">
+              <AlertCircle size={11} /> Atrasado há {days} {days === 1 ? 'dia' : 'dias'}, aguardando sua aprovação
+            </p>
+          )
+        })()}
+
         {(post.status === 'reprovado' || post.status === 'ajustado') && post.rejection_reason && (() => {
           const isAdjusted = post.status === 'ajustado'
           const tone = isAdjusted ? '#f97316' : '#ef4444'
@@ -827,9 +841,9 @@ export default function PublicCalendarPage() {
   const todayStr = `${new Date().getFullYear()}-${String(new Date().getMonth() + 1).padStart(2, '0')}-${String(new Date().getDate()).padStart(2, '0')}`
   const withDate = posts.filter(p => p.scheduled_date)
   const noDate = posts.filter(p => !p.scheduled_date)
-  // Só vai para "anteriores" o que já passou da data E está resolvido (aprovado, agendado ou publicado).
-  // Post com data passada que ainda espera aprovação ou ajuste continua na lista principal.
-  const isPast = (p: typeof posts[number]) => p.scheduled_date! < todayStr && ['aprovado', 'agendado', 'publicado'].includes(p.status)
+  // "Conteúdos já postados" = só o que está publicado. O resto fica na lista principal
+  // (o que passou da data sem aprovação do cliente aparece como atrasado no card).
+  const isPast = (p: typeof posts[number]) => p.status === 'publicado'
   const upcoming = [...withDate.filter(p => !isPast(p)), ...noDate]
   const past = withDate.filter(isPast).sort((a, b) => b.scheduled_date!.localeCompare(a.scheduled_date!))
 
@@ -966,7 +980,7 @@ export default function PublicCalendarPage() {
                   className="flex items-center gap-1.5 text-xs text-[#7a7a7a] hover:text-white transition-colors"
                 >
                   {showPast ? <ChevronDown size={13} /> : <ChevronRight size={13} />}
-                  Conteúdos anteriores ({past.length})
+                  Conteúdos já postados ({past.length})
                 </button>
                 {showPast && (
                   <div className="space-y-3 opacity-80">
