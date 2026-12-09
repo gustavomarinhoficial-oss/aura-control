@@ -827,8 +827,11 @@ export default function PublicCalendarPage() {
   const todayStr = `${new Date().getFullYear()}-${String(new Date().getMonth() + 1).padStart(2, '0')}-${String(new Date().getDate()).padStart(2, '0')}`
   const withDate = posts.filter(p => p.scheduled_date)
   const noDate = posts.filter(p => !p.scheduled_date)
-  const upcoming = [...withDate.filter(p => p.scheduled_date! >= todayStr), ...noDate]
-  const past = withDate.filter(p => p.scheduled_date! < todayStr).sort((a, b) => b.scheduled_date!.localeCompare(a.scheduled_date!))
+  // Só vai para "anteriores" o que já passou da data E está resolvido (aprovado, agendado ou publicado).
+  // Post com data passada que ainda espera aprovação ou ajuste continua na lista principal.
+  const isPast = (p: typeof posts[number]) => p.scheduled_date! < todayStr && ['aprovado', 'agendado', 'publicado'].includes(p.status)
+  const upcoming = [...withDate.filter(p => !isPast(p)), ...noDate]
+  const past = withDate.filter(isPast).sort((a, b) => b.scheduled_date!.localeCompare(a.scheduled_date!))
 
   return (
     <div className="min-h-screen bg-[#0d0d0d] text-white">
