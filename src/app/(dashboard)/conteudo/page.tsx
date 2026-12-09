@@ -1201,6 +1201,15 @@ function ContentCalendar({ posts, month, year, onPostClick, onPostMoved }: {
     }
   }
 
+  // Registro no dia original dos posts reagendados (prova de que estava previsto ali)
+  const ghostByDay: Record<number, ContentPost[]> = {}
+  for (const post of posts) {
+    const o = post.original_scheduled_date
+    if (!o || o === post.scheduled_date) continue
+    const [y, m, day] = o.split('-').map(Number)
+    if (y === year && m - 1 === month) (ghostByDay[day] ??= []).push(post)
+  }
+
   const cells: (number | null)[] = []
   for (let i = 0; i < firstDay; i++) cells.push(null)
   for (let d = 1; d <= daysInMonth; d++) cells.push(d)
@@ -1369,6 +1378,18 @@ function ContentCalendar({ posts, month, year, onPostClick, onPostMoved }: {
                         +{(byDay[day]?.length ?? 0) - 3} mais
                       </p>
                     )}
+                    {(ghostByDay[day] ?? []).map(post => (
+                      <button
+                        key={`ghost-${post.id}`}
+                        onClick={() => onPostClick(post)}
+                        title={`${displayTitle(post.title, post.content_type)} estava previsto para este dia e foi reagendado para ${post.scheduled_date ? fmtBR(post.scheduled_date) : 'outra data'}${post.reschedule_reason ? ` · Motivo: ${post.reschedule_reason}` : ''}`}
+                        className="w-full text-left rounded border border-dashed border-[#f59e0b]/50 bg-[#f59e0b]/5 px-1.5 py-1 hover:bg-[#f59e0b]/10 transition-colors"
+                      >
+                        <p className="text-[9px] font-semibold text-[#f59e0b] leading-tight">↪ Reagendado p/ {post.scheduled_date ? `${post.scheduled_date.slice(8, 10)}/${post.scheduled_date.slice(5, 7)}` : '—'}</p>
+                        <p className="text-[9px] text-muted-foreground truncate leading-tight line-through">{displayTitle(post.title, post.content_type)}</p>
+                        {post.reschedule_reason && <p className="text-[8px] text-muted-foreground/80 truncate leading-tight">{post.reschedule_reason}</p>}
+                      </button>
+                    ))}
                   </div>
                 </>
               )}

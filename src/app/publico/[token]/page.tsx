@@ -561,6 +561,15 @@ function CalendarView({ posts, onApprove, onReject, onCaptionSave, actingId, can
     }
   }
 
+  // Registro no dia original dos posts reagendados
+  const ghostByDay: Record<number, Post[]> = {}
+  for (const post of posts) {
+    const o = post.original_scheduled_date
+    if (!o || o === post.scheduled_date) continue
+    const [y, m, d] = o.split('-').map(Number)
+    if (y === year && m - 1 === month) (ghostByDay[d] ??= []).push(post)
+  }
+
   const cells: (number | null)[] = [...Array(firstDay).fill(null), ...Array.from({ length: daysInMonth }, (_, i) => i + 1)]
   while (cells.length % 7 !== 0) cells.push(null)
 
@@ -574,6 +583,7 @@ function CalendarView({ posts, onApprove, onReject, onCaptionSave, actingId, can
   }
 
   const selectedPosts = selectedDay ? (byDay[selectedDay] ?? []) : []
+  const selectedGhosts = selectedDay ? (ghostByDay[selectedDay] ?? []) : []
 
   return (
     <div className="space-y-4">
@@ -616,6 +626,9 @@ function CalendarView({ posts, onApprove, onReject, onCaptionSave, actingId, can
                       {dayPosts.slice(0, 3).map(p => (
                         <span key={p.id} className="w-1.5 h-1.5 rounded-full" style={{ background: (STATUS_LABEL[p.status] ?? STATUS_LABEL.rascunho).color }} />
                       ))}
+                      {(ghostByDay[day] ?? []).slice(0, 2).map(p => (
+                        <span key={`g-${p.id}`} className="w-1.5 h-1.5 rounded-full border border-[#f59e0b]" />
+                      ))}
                     </div>
                   </>
                 )}
@@ -628,8 +641,14 @@ function CalendarView({ posts, onApprove, onReject, onCaptionSave, actingId, can
       {selectedDay && (
         <div className="space-y-3">
           <p className="text-xs text-[#7a7a7a]">
-            {selectedPosts.length === 0 ? 'Nenhum post nesse dia' : `${selectedPosts.length} post${selectedPosts.length !== 1 ? 's' : ''} — ${selectedDay} de ${MONTH_NAMES[month]}`}
+            {selectedPosts.length === 0 ? (selectedGhosts.length ? `${selectedDay} de ${MONTH_NAMES[month]}` : 'Nenhum post nesse dia') : `${selectedPosts.length} post${selectedPosts.length !== 1 ? 's' : ''} — ${selectedDay} de ${MONTH_NAMES[month]}`}
           </p>
+          {selectedGhosts.map(p => (
+            <div key={`g-${p.id}`} className="rounded-xl border border-dashed border-[#f59e0b]/40 bg-[#f59e0b]/5 px-4 py-3">
+              <p className="text-xs font-semibold text-[#f59e0b] flex items-center gap-1.5"><CalendarDays size={12} /> Post reagendado</p>
+              <p className="text-sm mt-1">&ldquo;{p.title}&rdquo; estava previsto para este dia e foi reagendado para {p.scheduled_date ? formatDateLong(p.scheduled_date) : 'outra data'}.</p>
+            </div>
+          ))}
           {selectedPosts.map(post => (
             <PostCard key={post.id} post={post} onApprove={onApprove} onReject={onReject} onCaptionSave={onCaptionSave} acting={actingId === post.id} canReview={canReview} />
           ))}
