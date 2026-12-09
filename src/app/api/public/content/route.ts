@@ -24,7 +24,8 @@ export async function GET(request: Request) {
     .eq('client_id', client.id)
     .order('scheduled_date', { ascending: true, nullsFirst: false })
   // cover_url = capa do vídeo (migration 055); sem a coluna ainda, segue sem ela
-  let res = await fetchPosts(`${COLS}, cover_url`)
+  let res = await fetchPosts(`${COLS}, cover_url, original_scheduled_date`)
+  if (res.error) res = await fetchPosts(`${COLS}, cover_url`)
   if (res.error) res = await fetchPosts(COLS)
   const allPosts = res.data as unknown as { scheduled_date: string | null }[] | null
   const error = res.error

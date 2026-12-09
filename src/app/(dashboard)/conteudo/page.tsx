@@ -41,6 +41,8 @@ interface ContentPost {
   caption_edited_by_client: boolean
   created_at: string
   clients?: { id: string; name: string } | null
+  original_scheduled_date?: string | null
+  reschedule_reason?: string | null
 }
 
 // â"€â"€ constantes â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€
@@ -139,6 +141,81 @@ function displayTitle(title: string, contentType: string | null | undefined) {
   const label = ctLabel(contentType)
   return label ? `${label} — ${title}` : title
 }
+// Mês em que o post conta na meta: o previsto originalmente (se foi reagendado) ou a data atual
+function quotaDate(post: ContentPost) {
+  return post.original_scheduled_date ?? postDate(post)
+}
+const fmtBR = (d: string) => `${d.slice(8, 10)}/${d.slice(5, 7)}/${d.slice(0, 4)}`
+const RESCHEDULE_REASONS = ['O cliente não aprovou a tempo', 'O cliente pediu para mudar a data']
+
+// Reagendar: nova data + motivo (opcional). A data original fica guardada.
+function RescheduleBox({ post, onDone }: { post: ContentPost; onDone: (p: ContentPost) => void }) {
+  const [open, setOpen] = useState(false)
+  const [date, setDate] = useState(() => localTodayStr())
+  const [reason, setReason] = useState('')
+  const [saving, setSaving] = useState(false)
+  const [error, setError] = useState('')
+  const moved = post.original_scheduled_date && post.original_scheduled_date !== post.scheduled_date
+
+  async function confirm() {
+    setSaving(true); setError('')
+    const res = await fetch(`/api/content/${post.id}`, {
+      method: 'PATCH', headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ action: 'reschedule', new_date: date, reason }),
+    })
+    const d = await res.json().catch(() => ({}))
+    setSaving(false)
+    if (!res.ok) { setError(d.error ?? 'Não consegui reagendar.'); return }
+    setOpen(false); setReason('')
+    onDone(d)
+  }
+
+  return (
+    <div className="space-y-2">
+      {moved && (
+        <div className="rounded-lg border border-[#f59e0b]/30 bg-[#f59e0b]/10 px-3 py-2">
+          <p className="text-xs font-medium text-[#f59e0b]">Reagendado · estava previsto para {fmtBR(post.original_scheduled_date!)}</p>
+          {post.reschedule_reason && <p className="text-[11px] text-[#d4d4d4] mt-0.5">Motivo: {post.reschedule_reason}</p>}
+        </div>
+      )}
+      {!open ? (
+        <button type="button" onClick={() => setOpen(true)} className="flex items-center gap-1.5 text-xs border border-[#2a2a2a] hover:border-[#efefef] rounded-lg px-3 py-1.5 transition-colors">
+          <CalendarDays size={12} /> Reagendar
+        </button>
+      ) : (
+        <div className="rounded-lg border border-[#2a2a2a] bg-[#151515] p-3 space-y-2.5">
+          <div>
+            <label className="block text-[10px] text-muted-foreground mb-1 uppercase tracking-wider">Nova data</label>
+            <input type="date" value={date} onChange={e => setDate(e.target.value)}
+              className="w-full bg-[#1a1a1a] border border-[#2a2a2a] rounded-lg px-3 py-2 text-sm focus:outline-none focus:border-[#efefef]" />
+          </div>
+          <div>
+            <label className="block text-[10px] text-muted-foreground mb-1 uppercase tracking-wider">Motivo <span className="normal-case text-muted-foreground/50">(opcional)</span></label>
+            <div className="flex flex-wrap gap-1.5 mb-1.5">
+              {RESCHEDULE_REASONS.map(r => (
+                <button key={r} type="button" onClick={() => setReason(r)}
+                  className={`text-[11px] px-2 py-1 rounded-full border transition-colors ${reason === r ? 'border-[#efefef] text-[#efefef] bg-[#efefef]/10' : 'border-[#2a2a2a] text-muted-foreground hover:text-foreground'}`}>
+                  {r}
+                </button>
+              ))}
+            </div>
+            <textarea value={reason} onChange={e => setReason(e.target.value)} rows={2} placeholder="Por que mudou a data?"
+              className="w-full bg-[#1a1a1a] border border-[#2a2a2a] rounded-lg px-3 py-2 text-sm resize-none focus:outline-none focus:border-[#efefef] placeholder:text-muted-foreground" />
+          </div>
+          <p className="text-[11px] text-muted-foreground">A data original ({fmtBR(post.original_scheduled_date ?? post.scheduled_date ?? date)}) fica registrada e o post continua contando na meta daquele mês.</p>
+          {error && <p className="text-[11px] text-[#ef4444]">{error}</p>}
+          <div className="flex gap-2">
+            <button type="button" onClick={() => { setOpen(false); setError('') }} className="flex-1 text-xs border border-[#2a2a2a] py-1.5 rounded-lg hover:bg-[#222]">Cancelar</button>
+            <button type="button" onClick={confirm} disabled={saving || !date} className="flex-1 text-xs bg-[#efefef] hover:bg-[#d9d9d9] text-[#111111] py-1.5 rounded-lg disabled:opacity-40">
+              {saving ? 'Salvando...' : 'Reagendar'}
+            </button>
+          </div>
+        </div>
+      )}
+    </div>
+  )
+}
+
 function postDate(post: ContentPost) {
   return post.scheduled_date ?? (post.published_at ? post.published_at.split('T')[0] : null)
 }
@@ -683,6 +760,11 @@ function PostPanel({ post, clients, onClose, onSaved, onDeleted }: {
                 className="w-full bg-[#1a1a1a] border border-[#2a2a2a] rounded-lg px-3 py-2 text-sm focus:outline-none focus:border-[#efefef] transition-colors"
               />
             </div>
+            {form.scheduled_date && (
+              <div className="col-span-full">
+                <RescheduleBox post={form as ContentPost} onDone={u => { setForm(f => ({ ...f, ...u, media_urls: f.media_urls })); onSaved(u) }} />
+              </div>
+            )}
             {/* horário (opcional) */}
             <div>
               <label className="block text-[10px] text-muted-foreground mb-1.5 uppercase tracking-wider">Horário <span className="normal-case text-muted-foreground/50">(opcional)</span></label>
@@ -1413,6 +1495,11 @@ function ContentList({ posts, showClient, onPostClick, expandPast = false }: {
               Legenda ajustada
             </span>
           )}
+          {post.original_scheduled_date && post.original_scheduled_date !== post.scheduled_date && (
+            <span title={post.reschedule_reason ?? undefined} className="text-[9px] font-medium px-2 py-0.5 rounded-full whitespace-nowrap bg-[#f59e0b]/15 text-[#f59e0b]">
+              Reagendado · era {post.original_scheduled_date.slice(8, 10)}/{post.original_scheduled_date.slice(5, 7)}
+            </span>
+          )}
         </div>
 
         {/* data */}
@@ -1868,7 +1955,7 @@ export default function ConteudoPage() {
   // que está sendo visto no calendário (currentMonth), não o total geral
   const monthQuota = !isAllClients ? (activeClientObj?.monthly_content_quota ?? null) : null
   const monthPosts = !isAllClients ? posts.filter(p => {
-    const d = postDate(p)
+    const d = quotaDate(p)
     if (!d) return false
     const [y, m] = d.split('-').map(Number)
     return y === currentMonth.year && m - 1 === currentMonth.month
@@ -1878,7 +1965,7 @@ export default function ConteudoPage() {
 
   // Visão "todos os clientes": o mês de cada empresa, com a divisão por tipo
   const monthAll = isAllClients ? posts.filter(p => {
-    const d = postDate(p)
+    const d = quotaDate(p)
     if (!d) return false
     const [y, m] = d.split('-').map(Number)
     return y === currentMonth.year && m - 1 === currentMonth.month

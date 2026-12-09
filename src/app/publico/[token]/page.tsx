@@ -27,6 +27,7 @@ interface Post {
   rejection_images: string[] | null
   caption_edited_by_client: boolean
   created_at: string
+  original_scheduled_date?: string | null
 }
 
 interface ClientInfo { id: string; name: string; logo_url?: string | null }
@@ -451,12 +452,17 @@ function PostCard({ post, onApprove, onReject, onCaptionSave, acting, canReview 
             {formatDateLong(post.scheduled_date)}{post.scheduled_time && ` às ${post.scheduled_time.slice(0, 5)}`}
           </p>
         )}
+        {post.original_scheduled_date && post.original_scheduled_date !== post.scheduled_date && (
+          <p className="text-[11px] text-[#f59e0b] flex items-center gap-1.5">
+            <CalendarDays size={11} /> Reagendado · estava previsto para {formatDateLong(post.original_scheduled_date)}
+          </p>
+        )}
 
         {/* Passou da data e ainda espera a aprovação do cliente: atraso do cliente */}
         {post.scheduled_date && (post.status === 'aguardando_aprovacao' || post.status === 'ajustado') && (() => {
           const now = new Date()
           const today = Date.UTC(now.getFullYear(), now.getMonth(), now.getDate())
-          const [y, m, d] = post.scheduled_date.split('-').map(Number)
+          const [y, m, d] = (post.original_scheduled_date ?? post.scheduled_date).split('-').map(Number)
           const days = Math.round((today - Date.UTC(y, m - 1, d)) / 86_400_000)
           if (days <= 0) return null
           return (
