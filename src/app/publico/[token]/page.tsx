@@ -841,9 +841,9 @@ export default function PublicCalendarPage() {
   const todayStr = `${new Date().getFullYear()}-${String(new Date().getMonth() + 1).padStart(2, '0')}-${String(new Date().getDate()).padStart(2, '0')}`
   const withDate = posts.filter(p => p.scheduled_date)
   const noDate = posts.filter(p => !p.scheduled_date)
-  // "Conteúdos já postados" = só o que está publicado. O resto fica na lista principal
-  // (o que passou da data sem aprovação do cliente aparece como atrasado no card).
-  const isPast = (p: typeof posts[number]) => p.status === 'publicado'
+  // "Conteúdos já aprovados" = aprovado, agendado ou publicado: saem da lista principal.
+  // O resto fica na lista até ser aprovado (o que passou da data aparece como atrasado no card).
+  const isPast = (p: typeof posts[number]) => ['aprovado', 'agendado', 'publicado'].includes(p.status)
   const upcoming = [...withDate.filter(p => !isPast(p)), ...noDate]
   const past = withDate.filter(isPast).sort((a, b) => b.scheduled_date!.localeCompare(a.scheduled_date!))
 
@@ -980,7 +980,7 @@ export default function PublicCalendarPage() {
                   className="flex items-center gap-1.5 text-xs text-[#7a7a7a] hover:text-white transition-colors"
                 >
                   {showPast ? <ChevronDown size={13} /> : <ChevronRight size={13} />}
-                  Conteúdos já postados ({past.length})
+                  Conteúdos já aprovados ({past.length})
                 </button>
                 {showPast && (
                   <div className="space-y-3 opacity-80">
