@@ -105,8 +105,8 @@ export function VoiceDictation<T = VoiceDraft>({ me, onResult, endpoint = '/api/
   return (
     <div className={`flex flex-col gap-1 ${fullWidth ? 'items-stretch' : 'items-end'}`}>
       {state === 'idle' && (
-        <button type="button" onClick={start} className="flex items-center justify-center gap-2 border border-[#2a2a2a] hover:bg-[#1a1a1a] text-sm font-medium px-4 py-2 rounded-lg transition-colors">
-          <Mic size={14} /> {label}
+        <button type="button" onClick={start} className="flex items-center justify-center gap-2 border border-[#2a2a2a] hover:bg-[#1a1a1a] text-sm font-medium px-3 sm:px-4 py-2 rounded-lg transition-colors whitespace-nowrap">
+          <Mic size={14} /> {fullWidth ? label : <><span className="sm:hidden">Ditar</span><span className="hidden sm:inline">{label}</span></>}
         </button>
       )}
       {state === 'recording' && (
