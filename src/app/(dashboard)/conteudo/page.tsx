@@ -8,6 +8,7 @@ import {
   Download, Play, ExternalLink, Link2, Sparkles, ShieldCheck, ShieldOff, Search,
 } from 'lucide-react'
 import { formatDate } from '@/lib/utils/format'
+import { useRole } from '@/lib/hooks/useRole'
 import { VideoPackageCounter } from '@/components/domain/conteudo/VideoPackageCounter'
 import { effectiveUnlockedMonth, nextMonthStr } from '@/lib/utils/contentUnlock'
 import {
@@ -38,6 +39,7 @@ interface ContentPost {
   cover_url?: string | null
   rejection_reason: string | null
   rejection_images: string[] | null
+  internal_note?: string | null
   caption_edited_by_client: boolean
   created_at: string
   clients?: { id: string; name: string } | null
@@ -69,6 +71,7 @@ const CONTENT_TYPES = [
 const STATUSES = [
   { key: 'rascunho',              label: 'Rascunho',              color: '#6b7280' },
   { key: 'em_criacao',            label: 'Em criação',            color: '#f59e0b' },
+  { key: 'aguardando_interna',    label: 'Aprovação interna',     color: '#a855f7' },
   { key: 'aguardando_aprovacao',  label: 'Aguardando aprovação',  color: '#3b82f6' },
   { key: 'ajustado',              label: 'Ajustado',              color: '#f97316' },
   { key: 'aprovado',              label: 'Aprovado',              color: '#22c55e' },
@@ -594,6 +597,11 @@ function PostPanel({ post, clients, onClose, onSaved, onDeleted }: {
   const [rejectionLightbox, setRejectionLightbox] = useState<number | null>(null)
   const [showPostLinkModal, setShowPostLinkModal] = useState(false)
   const [postLinkInput, setPostLinkInput] = useState('')
+  const role = useRole()
+  const [reviewNote, setReviewNote] = useState('')
+  const [askAdjust, setAskAdjust] = useState(false)
+  const [reviewing, setReviewing] = useState(false)
+  const [reviewError, setReviewError] = useState('')
   const isMounted = useRef(true)
   useEffect(() => () => { isMounted.current = false }, [])
 
@@ -620,6 +628,21 @@ function PostPanel({ post, clients, onClose, onSaved, onDeleted }: {
     if (!isMounted.current) return
     if (res.ok) { const u = await res.json(); setForm(u); onSaved(u) }
     setSaving(false)
+  }
+
+  // Aprovação interna (Gustavo): aprovar manda para o cliente; pedir ajuste volta para criação
+  async function review(decision: 'aprovar' | 'ajuste') {
+    setReviewing(true); setReviewError('')
+    const res = await fetch(`/api/content/${post.id}`, {
+      method: 'PATCH',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ action: 'internal_review', decision, note: reviewNote }),
+    })
+    const j = await res.json().catch(() => ({}))
+    if (!isMounted.current) return
+    setReviewing(false)
+    if (!res.ok) { setReviewError(j.error ?? 'Não deu para salvar.'); return }
+    setForm(j); onSaved(j); setAskAdjust(false); setReviewNote('')
   }
 
   async function del() {
@@ -667,6 +690,53 @@ function PostPanel({ post, clients, onClose, onSaved, onDeleted }: {
             <p className="text-[10px] text-muted-foreground -mt-3">
               Vai aparecer pro cliente como: <span className="text-[#efefef]">{displayTitle(form.title || 'Título do post', form.content_type)}</span>
             </p>
+          )}
+
+          {/* aprovação interna: o Gustavo aprova antes de chegar no cliente */}
+          {form.status === 'aguardando_interna' && (
+            <div className="rounded-lg p-3 space-y-2.5 border bg-[#a855f7]/10 border-[#a855f7]/25">
+              <p className="text-[10px] font-medium uppercase tracking-wider text-[#a855f7]">Aprovação interna</p>
+              {role === 'gustavo' ? (
+                <>
+                  <p className="text-xs text-muted-foreground">O cliente ainda não vê este post. Aprovando, ele vai para a aprovação do cliente.</p>
+                  {form.internal_note && <p className="text-xs text-muted-foreground">Você tinha pedido: <span className="text-foreground">{form.internal_note}</span></p>}
+                  {askAdjust && (
+                    <textarea autoFocus value={reviewNote} onChange={e => setReviewNote(e.target.value)} rows={3}
+                      placeholder="O que precisa ajustar?"
+                      className="w-full bg-[#1a1a1a] border border-[#2a2a2a] rounded-lg px-3 py-2 text-sm focus:outline-none focus:border-[#efefef] resize-none" />
+                  )}
+                  {reviewError && <p className="text-xs text-[#ef4444]">{reviewError}</p>}
+                  <div className="flex gap-2">
+                    {askAdjust ? (
+                      <>
+                        <button disabled={reviewing || !reviewNote.trim()} onClick={() => review('ajuste')}
+                          className="flex-1 py-2 rounded-lg text-sm font-medium bg-[#f97316] text-black disabled:opacity-40">Enviar ajuste</button>
+                        <button onClick={() => { setAskAdjust(false); setReviewNote('') }}
+                          className="px-3 py-2 rounded-lg text-sm border border-[#2a2a2a] text-muted-foreground">Voltar</button>
+                      </>
+                    ) : (
+                      <>
+                        <button disabled={reviewing} onClick={() => review('aprovar')}
+                          className="flex-1 py-2 rounded-lg text-sm font-medium bg-[#22c55e] text-black disabled:opacity-40 flex items-center justify-center gap-1.5">
+                          <Check size={14} /> Aprovar e enviar ao cliente
+                        </button>
+                        <button disabled={reviewing} onClick={() => setAskAdjust(true)}
+                          className="px-3 py-2 rounded-lg text-sm border border-[#f97316]/40 text-[#f97316]">Pedir ajuste</button>
+                      </>
+                    )}
+                  </div>
+                </>
+              ) : (
+                <p className="text-xs text-muted-foreground">Esperando o Gustavo aprovar. O cliente só vê depois disso.</p>
+              )}
+            </div>
+          )}
+          {form.status !== 'aguardando_interna' && form.internal_note && (
+            <div className="rounded-lg p-3 space-y-1 border bg-[#a855f7]/10 border-[#a855f7]/25">
+              <p className="text-[10px] font-medium uppercase tracking-wider text-[#a855f7]">Ajuste pedido pelo Gustavo</p>
+              <p className="text-sm text-foreground whitespace-pre-wrap">{form.internal_note}</p>
+              <p className="text-[10px] text-muted-foreground">Depois de ajustar, mude o status para &quot;Aguardando aprovação&quot;: volta para ele aprovar.</p>
+            </div>
           )}
 
           {/* motivo da reprovação (informado pelo cliente no link público) */}
@@ -2010,15 +2080,29 @@ export default function ConteudoPage() {
   const [listMonth, setListMonth]           = useState('')
   const [search, setSearch]                 = useState('')
   const [showShare, setShowShare]           = useState(false)
+  // Posts esperando a aprovação interna (de todas as empresas), para o aviso no topo
+  const [pendingInternal, setPendingInternal] = useState<ContentPost[]>([])
+  const loadPending = useCallback(async () => {
+    const res = await fetch('/api/content?status=aguardando_interna').catch(() => null)
+    if (!res?.ok) return
+    const d = await res.json()
+    setPendingInternal(Array.isArray(d) ? d : [])
+  }, [])
+  const showInternal = useCallback(() => {
+    setActiveClient('todos'); setStatusFilter('aguardando_interna'); setViewMode('lista')
+  }, [])
   const loadClients = useCallback(async () => {
     const res = await fetch('/api/clients').catch(() => null)
+    // veio pela notificação das 16h: abre direto a lista para aprovar
+    if (new URLSearchParams(window.location.search).has('interna')) showInternal()
+    loadPending()
     if (!res?.ok) return
     const data = await res.json()
     const sorted = Array.isArray(data)
       ? [...data].sort((a: Client, b: Client) => (a.priority ?? 999) - (b.priority ?? 999))
       : []
     setClients(sorted)
-  }, [])
+  }, [showInternal, loadPending])
 
   async function toggleApproval(c: Client) {
     const next = !c.content_approval_enabled
@@ -2044,6 +2128,7 @@ export default function ConteudoPage() {
   function onSaved(updated: ContentPost) {
     setPosts(ps => ps.map(p => p.id === updated.id ? updated : p))
     setSelectedPost(prev => prev?.id === updated.id ? updated : prev)
+    loadPending()
   }
 
   async function onPostMoved(postId: string, newDate: string) {
@@ -2272,6 +2357,27 @@ export default function ConteudoPage() {
               <ChevronRight size={14} />
             </button>
           </div>
+
+          {/* aprovação interna: o que espera o Gustavo antes de ir para o cliente */}
+          {pendingInternal.length > 0 && statusFilter !== 'aguardando_interna' && (() => {
+            const byClient = new Map<string, number>()
+            for (const p of pendingInternal) { const n = p.clients?.name ?? 'OWL'; byClient.set(n, (byClient.get(n) ?? 0) + 1) }
+            return (
+              <button onClick={showInternal}
+                className="w-full mb-4 flex items-center gap-3 rounded-xl border border-[#a855f7]/30 bg-[#a855f7]/10 px-4 py-3 text-left hover:bg-[#a855f7]/15 transition-colors">
+                <ShieldCheck size={18} className="text-[#a855f7] shrink-0" />
+                <div className="min-w-0 flex-1">
+                  <p className="text-sm font-medium text-foreground">
+                    {pendingInternal.length} post{pendingInternal.length > 1 ? 's' : ''} na aprovação interna
+                  </p>
+                  <p className="text-xs text-muted-foreground truncate">
+                    {[...byClient.entries()].map(([n, c]) => `${n} ${c}`).join(' · ')}
+                  </p>
+                </div>
+                <span className="text-xs text-[#a855f7] shrink-0">Revisar</span>
+              </button>
+            )
+          })()}
 
           {/* KPI cards */}
           <div className="grid grid-cols-3 md:grid-cols-5 gap-2 md:gap-4 mb-4 md:mb-6">

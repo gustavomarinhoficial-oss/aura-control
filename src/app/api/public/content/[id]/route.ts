@@ -81,8 +81,8 @@ export async function PATCH(request: Request, { params }: { params: Promise<{ id
     return NextResponse.json({ error: 'Aprovação/reprovação não está disponível pra esse cliente' }, { status: 403 })
   }
 
-  const { data: post } = await supabase.from('content_posts').select('id, client_id').eq('id', id).maybeSingle()
-  if (!post || post.client_id !== client.id) {
+  const { data: post } = await supabase.from('content_posts').select('id, client_id, status').eq('id', id).maybeSingle()
+  if (!post || post.client_id !== client.id || post.status === 'aguardando_interna') {
     return NextResponse.json({ error: 'Post não encontrado' }, { status: 404 })
   }
 

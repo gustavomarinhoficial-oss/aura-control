@@ -1,5 +1,6 @@
 ﻿import { NextResponse } from 'next/server'
 import { createServiceClient } from '@/lib/supabase/server'
+import { gateStatus, isGustavo, isInternalMigrationError, INTERNAL_MIGRATION_ERROR, INTERNAL_STATUS } from '@/lib/content/internalReview'
 
 export async function PATCH(request: Request, { params }: { params: Promise<{ id: string }> }) {
   const { id } = await params
@@ -27,6 +28,21 @@ export async function PATCH(request: Request, { params }: { params: Promise<{ id
     return NextResponse.json(data)
   }
 
+  // Aprovação interna (só o Gustavo): aprovar manda para o cliente; pedir ajuste volta para criação com o comentário
+  if (body.action === 'internal_review') {
+    if (!(await isGustavo())) return NextResponse.json({ error: 'Só o Gustavo aprova internamente.' }, { status: 403 })
+    const approve = body.decision === 'aprovar'
+    const note = typeof body.note === 'string' ? body.note.trim().slice(0, 2000) : ''
+    if (!approve && !note) return NextResponse.json({ error: 'Escreva o que precisa ajustar.' }, { status: 400 })
+    const { data, error } = await supabase.from('content_posts').update({
+      status: approve ? 'aguardando_aprovacao' : 'em_criacao',
+      internal_note: approve ? null : note,
+      updated_at: new Date().toISOString(),
+    }).eq('id', id).select('*, clients(id, name)').single()
+    if (error) return NextResponse.json({ error: isInternalMigrationError(error.message) ? INTERNAL_MIGRATION_ERROR : error.message }, { status: 500 })
+    return NextResponse.json(data)
+  }
+
   const allowed = ['title', 'caption', 'platform', 'content_type', 'status', 'scheduled_date', 'scheduled_time', 'published_at', 'responsible', 'result', 'notes', 'client_id', 'media_url', 'media_urls', 'rejection_reason', 'rejection_images', 'post_link']
   const update: Record<string, unknown> = { updated_at: new Date().toISOString() }
   for (const key of allowed) {
@@ -35,6 +51,12 @@ export async function PATCH(request: Request, { params }: { params: Promise<{ id
   // Time editou a legenda aqui dentro (rota interna) — já "viu" o ajuste do
   // cliente, então some com o aviso "Legenda ajustada"
   if ('caption' in body) update.caption_edited_by_client = false
+  // Só o Gustavo manda direto para o cliente; os outros caem na aprovação interna
+  if (update.status === 'aguardando_aprovacao') {
+    const { data: cur } = await supabase.from('content_posts').select('status').eq('id', id).maybeSingle()
+    update.status = gateStatus(update.status, cur?.status ?? null, await isGustavo())
+  }
+  if (update.status === INTERNAL_STATUS) update.updated_at = new Date().toISOString()
 
   const { data, error } = await supabase
     .from('content_posts')
@@ -43,7 +65,7 @@ export async function PATCH(request: Request, { params }: { params: Promise<{ id
     .select('*, clients(id, name)')
     .single()
 
-  if (error) return NextResponse.json({ error: error.message }, { status: 500 })
+  if (error) return NextResponse.json({ error: isInternalMigrationError(error.message) ? INTERNAL_MIGRATION_ERROR : error.message }, { status: 500 })
   return NextResponse.json(data)
 }
 

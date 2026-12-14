@@ -33,8 +33,10 @@ export async function GET(request: Request) {
   if (error) return NextResponse.json({ error: error.message }, { status: 500 })
 
   const unlockedMonth = effectiveUnlockedMonth(client.content_unlocked_month)
-  const posts = (allPosts ?? []).filter(p => !p.scheduled_date || p.scheduled_date.slice(0, 7) <= unlockedMonth)
-  const hiddenCount = (allPosts?.length ?? 0) - posts.length
+  // O que ainda está na aprovação interna (Gustavo) não aparece para o cliente
+  const visible = ((allPosts ?? []) as unknown as { scheduled_date: string | null; status: string }[]).filter(p => p.status !== 'aguardando_interna')
+  const posts = visible.filter(p => !p.scheduled_date || p.scheduled_date.slice(0, 7) <= unlockedMonth)
+  const hiddenCount = visible.length - posts.length
 
   return NextResponse.json({
     client: { id: client.id, name: client.name, logo_url: client.logo_url ?? null },

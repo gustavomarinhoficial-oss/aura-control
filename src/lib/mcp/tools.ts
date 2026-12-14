@@ -12,6 +12,7 @@ const FORMAT_OUT: Record<string, string> = { feed: 'feed', carrossel: 'carrossel
 const STATUS_LABEL: Record<string, string> = {
   rascunho: 'rascunho',
   em_criacao: 'em criação',
+  aguardando_interna: 'aguardando a aprovação interna do Gustavo (o cliente ainda não vê)',
   aguardando_aprovacao: 'aguardando aprovação do cliente',
   ajustado: 'ajustado',
   aprovado: 'aprovado pelo cliente',
@@ -23,6 +24,7 @@ const STATUS_ALIAS: Record<string, string> = {
   aguardando: 'aguardando_aprovacao', aguardando_aprovacao: 'aguardando_aprovacao', 'aguardando aprovação': 'aguardando_aprovacao',
   aprovado: 'aprovado', reprovado: 'reprovado', ajuste: 'reprovado', rascunho: 'rascunho', agendado: 'agendado', publicado: 'publicado',
   ajustado: 'ajustado', em_criacao: 'em_criacao',
+  aguardando_interna: 'aguardando_interna', interna: 'aguardando_interna', 'aprovação interna': 'aguardando_interna',
 }
 
 const fail = (msg: string): never => { throw new ToolError(msg) }
@@ -200,7 +202,7 @@ export const TOOLS: Tool[] = [
         cliente_id: { type: 'string', description: 'Id do cliente (de listar_clientes).' },
         de: { type: 'string', description: 'Data inicial (AAAA-MM-DD), opcional.' },
         ate: { type: 'string', description: 'Data final (AAAA-MM-DD), opcional.' },
-        status: { type: 'string', enum: ['rascunho', 'em_criacao', 'aguardando_aprovacao', 'ajustado', 'aprovado', 'agendado', 'publicado', 'reprovado'], description: 'Filtrar por status, opcional.' },
+        status: { type: 'string', enum: ['rascunho', 'em_criacao', 'aguardando_interna', 'aguardando_aprovacao', 'ajustado', 'aprovado', 'agendado', 'publicado', 'reprovado'], description: 'Filtrar por status, opcional.' },
       },
       required: ['cliente_id'],
       additionalProperties: false,
@@ -272,7 +274,7 @@ export const TOOLS: Tool[] = [
   },
   {
     name: 'criar_post',
-    description: 'Cria um post no calendário editorial do cliente já como "aguardando aprovação do cliente" (ele aprova ou pede ajuste pelo link do hub). Salva as mídias no armazenamento do Hub. Mídia = imagem (base64 ou url) ou, em story/reels, UM vídeo (url de gerar_url_upload), com "capa" opcional. Só chame depois do Gustavo aprovar a arte. Retorna o id do post e o link do hub do cliente.',
+    description: 'Cria um post no calendário editorial do cliente primeiro na aprovação interna do Gustavo no Hub ("aguardando_interna"); depois que ele aprovar, vai para o cliente aprovar ou pedir ajuste pelo link do hub. Salva as mídias no armazenamento do Hub. Mídia = imagem (base64 ou url) ou, em story/reels, UM vídeo (url de gerar_url_upload), com "capa" opcional. Só chame depois do Gustavo aprovar a arte. Retorna o id do post e o link do hub do cliente.',
     inputSchema: {
       type: 'object',
       properties: {
@@ -320,7 +322,7 @@ export const TOOLS: Tool[] = [
         caption,
         platform: 'instagram',
         content_type,
-        status: 'aguardando_aprovacao',
+        status: 'aguardando_interna',
         scheduled_date: a.data_publicacao,
         scheduled_time: a.horario ?? null,
         media_url: urls[0],
@@ -336,7 +338,8 @@ export const TOOLS: Tool[] = [
       const vis = clientVisibility(client, a.data_publicacao)
       return {
         post_id: data.id,
-        status: 'aguardando_aprovacao',
+        status: 'aguardando_interna',
+        proximo_passo: 'O post foi para a aprovação interna do Gustavo no Hub; o cliente só vê depois que ele aprovar.',
         cliente: client.name,
         link_hub_do_cliente: publicLink(client),
         link_central_de_conteudo: `${BASE_URL}/conteudo`,
@@ -347,7 +350,7 @@ export const TOOLS: Tool[] = [
   },
   {
     name: 'atualizar_post',
-    description: 'Ajusta um post existente: troca legenda, título, data, horário, formato, a capa e/ou substitui TODA a lista de mídias (imagens ou o vídeo). Por padrão o post volta para "aguardando aprovação do cliente" (use reenviar_para_aprovacao=false para não mudar o status). Não mexe em posts já publicados.',
+    description: 'Ajusta um post existente: troca legenda, título, data, horário, formato, a capa e/ou substitui TODA a lista de mídias (imagens ou o vídeo). Por padrão o post volta para a aprovação interna do Gustavo (use reenviar_para_aprovacao=false para não mudar o status). Não mexe em posts já publicados.',
     inputSchema: {
       type: 'object',
       properties: {
@@ -359,7 +362,7 @@ export const TOOLS: Tool[] = [
         formato: { type: 'string', enum: ['feed', 'carrossel', 'story', 'reels'] },
         imagens: { type: 'array', items: imageItemSchema, description: 'Nova lista COMPLETA de mídias (substitui a anterior). Vídeo só em story/reels.' },
         capa: { ...imageItemSchema, description: 'Nova capa (imagem JPEG/PNG), opcional.' },
-        reenviar_para_aprovacao: { type: 'boolean', description: 'Padrão true: volta o status para aguardando aprovação.' },
+        reenviar_para_aprovacao: { type: 'boolean', description: 'Padrão true: volta para a aprovação interna do Gustavo (depois vai ao cliente).' },
       },
       required: ['post_id'],
       additionalProperties: false,
@@ -408,7 +411,7 @@ export const TOOLS: Tool[] = [
       if (Object.keys(update).length === 0) return fail('Nada para atualizar: informe pelo menos um campo além de post_id.')
 
       const resubmit = a.reenviar_para_aprovacao !== false
-      if (resubmit) update.status = 'aguardando_aprovacao'
+      if (resubmit) update.status = 'aguardando_interna'
       update.updated_at = new Date().toISOString()
 
       const { data, error } = await db.from('content_posts').update(update).eq('id', post.id).select(POST_COLS).single()
