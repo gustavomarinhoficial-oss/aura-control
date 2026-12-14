@@ -1348,25 +1348,28 @@ function NewTaskModal({ clients, leads, members, workspace, templates, initialMo
             ))}
           </div>
         )}
-        {mode !== 'modelo' && templates.length > 0 && (
-          <div className="mb-3 sm:mb-4">
-            <select value={templateId} onChange={e => (e.target.value ? pickTemplate(e.target.value) : setTemplateId(''))}
-              className={`w-full bg-[#111111] border border-[#2a2a2a] rounded-lg px-3 py-2.5 text-sm focus:outline-none focus:border-[#efefef] ${templateId ? 'text-foreground' : 'text-muted-foreground'}`}>
-              <option value="">Criar a partir de modelo (opcional)…</option>
-              {templates.map(t => <option key={t.id} value={t.id}>{t.title}</option>)}
-            </select>
-            {template && <p className="text-[11px] text-muted-foreground mt-1">Copia título, descrição{(template.items_total ?? 0) > 0 ? ` e os ${template.items_total} itens do checklist` : ''}. Escolha cliente, prazo e responsáveis.</p>}
+        {/* modelo + ditado na mesma linha (economiza espaço no celular) */}
+        <div className="flex items-start gap-2 mb-3 sm:mb-4">
+          {mode !== 'modelo' && templates.length > 0 && (
+            <div className="flex-1 min-w-0">
+              <select value={templateId} onChange={e => (e.target.value ? pickTemplate(e.target.value) : setTemplateId(''))}
+                className={`w-full bg-[#111111] border border-[#2a2a2a] rounded-lg px-3 py-2 text-sm focus:outline-none focus:border-[#efefef] ${templateId ? 'text-foreground' : 'text-muted-foreground'}`}>
+                <option value="">Usar modelo…</option>
+                {templates.map(t => <option key={t.id} value={t.id}>{t.title}</option>)}
+              </select>
+              {template && <p className="text-[11px] text-muted-foreground mt-1">Copia título, descrição{(template.items_total ?? 0) > 0 ? ` e os ${template.items_total} itens do checklist` : ''}. Escolha cliente, prazo e responsáveis.</p>}
+            </div>
+          )}
+          <div className={mode !== 'modelo' && templates.length > 0 ? 'shrink-0' : 'flex-1'}>
+            <VoiceDictation<{ title: string; description: string | null; client_select: string; assignee_ids: string[]; priority: string; due_date: string | null }>
+              me={ROLE_NAME[role] || ''}
+              endpoint="/api/tasks/voice"
+              label="Ditar tarefa"
+              example="Ex: “criar relatório mensal da iMoowe pro Gabriel, prazo sexta”"
+              fullWidth={!(mode !== 'modelo' && templates.length > 0)}
+              onResult={applyVoice}
+            />
           </div>
-        )}
-        <div className="mb-3 sm:mb-4">
-          <VoiceDictation<{ title: string; description: string | null; client_select: string; assignee_ids: string[]; priority: string; due_date: string | null }>
-            me={ROLE_NAME[role] || ''}
-            endpoint="/api/tasks/voice"
-            label="Ditar tarefa"
-            example="Ex: “criar relatório mensal da iMoowe pro Gabriel, prazo sexta”"
-            fullWidth
-            onResult={applyVoice}
-          />
         </div>
         {voiceTranscript && (
           <div className="mb-4 rounded-lg border border-[#2a2a2a] bg-[#111111] px-3 py-2">

@@ -383,7 +383,7 @@ export function MeetingsCalendar({ meetings, clients, onSelect, onCreateAt }: {
             <button type="button" onClick={() => go(1)} className="p-2 hover:bg-[#222] rounded-r-lg" aria-label="Próximo"><ChevronRight size={14} /></button>
           </div>
           <h2 className="text-sm font-semibold hidden md:block">{title}</h2>
-          <h2 className="text-sm font-semibold md:hidden whitespace-nowrap">{MONTHS[(view === 'semana' ? new Date(selected + 'T12:00:00') : cursor).getMonth()]} {(view === 'semana' ? new Date(selected + 'T12:00:00') : cursor).getFullYear()}</h2>
+          <h2 className="text-sm font-semibold md:hidden whitespace-nowrap">{MONTHS[(view === 'semana' ? new Date(selected + 'T12:00:00') : cursor).getMonth()].slice(0, 3)} {(view === 'semana' ? new Date(selected + 'T12:00:00') : cursor).getFullYear()}</h2>
         </div>
         <div className="flex gap-1 bg-[#1a1a1a] border border-[#2a2a2a] rounded-lg p-1">
           {(['semana', 'mes'] as const).map(v => (
