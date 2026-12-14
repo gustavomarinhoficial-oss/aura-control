@@ -291,6 +291,7 @@ export const TOOLS: Tool[] = [
     async run(a) {
       const db = createServiceClient()
       const client = await getClient(db, a.cliente_id)
+      if (client.status === 'encerrado') return fail(`${client.name} está encerrada (saiu da OWL). Não dá para criar post para ela.`)
       if (!isDate(a.data_publicacao)) return fail('"data_publicacao" deve estar no formato AAAA-MM-DD (data válida).')
       const content_type = parseFormat(a.formato)
       const title = str(a.titulo, 'titulo', 200)

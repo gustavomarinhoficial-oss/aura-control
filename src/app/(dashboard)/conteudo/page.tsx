@@ -1986,7 +1986,9 @@ function monthLabel(key: string) {
 export default function ConteudoPage() {
   const router = useRouter()
   const [clients, setClients]         = useState<Client[]>([])
-  const [posts, setPosts]             = useState<ContentPost[]>([])
+  const [rawPosts, setPosts]          = useState<ContentPost[]>([])
+  // Empresas encerradas saem do Conteúdo (abas, filtros, "Todos" e novo post); o histórico fica em "Encerradas"
+  const [showEnded, setShowEnded]     = useState(false)
   const [loading, setLoading]         = useState(true)
   const [activeClient, setActiveClient] = useState<string>('todos')
   const [viewMode, setViewMode]       = useState<'calendario' | 'lista' | 'metricas'>('calendario')
@@ -2081,6 +2083,11 @@ export default function ConteudoPage() {
 
   const isAllClients    = activeClient === 'todos'
   const activeClientObj = clients.find(c => c.id === activeClient)
+  const endedClients    = clients.filter(c => c.status === 'encerrado')
+  const endedIds        = new Set(endedClients.map(c => c.id))
+  const liveClients     = clients.filter(c => c.status !== 'encerrado')
+  const tabClients      = showEnded ? clients : clients.filter(c => c.status !== 'encerrado' || c.id === activeClient)
+  const posts = isAllClients && !showEnded ? rawPosts.filter(p => !p.client_id || !endedIds.has(p.client_id)) : rawPosts
 
   // KPI (all loaded posts)
   const kpis = {
@@ -2113,7 +2120,7 @@ export default function ConteudoPage() {
   const monthByClient = isAllClients
     ? clients
         .map(c => ({ c, list: monthAll.filter(p => p.client_id === c.id) }))
-        .filter(x => x.c.status === 'ativo' || x.list.length > 0)
+        .filter(x => (x.c.status === 'ativo' || x.list.length > 0) && (showEnded || x.c.status !== 'encerrado'))
         .sort((a, b) => a.c.name.localeCompare(b.c.name))
     : []
 
@@ -2194,7 +2201,7 @@ export default function ConteudoPage() {
               className="shrink-0 bg-[#1a1a1a] border border-[#2a2a2a] rounded-lg pl-3 pr-8 py-1.5 text-sm focus:outline-none focus:border-[#efefef] transition-colors max-w-[180px]"
             >
               <option value="todos">Todos os clientes</option>
-              {clients.map(c => <option key={c.id} value={c.id}>{c.name}</option>)}
+              {tabClients.map(c => <option key={c.id} value={c.id}>{c.name}{c.status === 'encerrado' ? ' (encerrada)' : ''}</option>)}
             </select>
             <button
               onClick={() => scrollClientTabs(-1)}
@@ -2221,7 +2228,7 @@ export default function ConteudoPage() {
                 )}
               </button>
               {/* one tab per client */}
-              {clients.map(client => {
+              {tabClients.map(client => {
                 const isActive = activeClient === client.id
                 const count = isAllClients
                   ? posts.filter(p => p.client_id === client.id).length
@@ -2236,7 +2243,7 @@ export default function ConteudoPage() {
                         : 'text-muted-foreground hover:text-foreground hover:bg-[#1a1a1a]'
                     }`}
                   >
-                    {client.name}
+                    <span className={client.status === 'encerrado' ? 'line-through opacity-60' : ''}>{client.name}</span>
                     {(isActive || isAllClients) && count > 0 && (
                       <span className={`text-[10px] px-1.5 py-0.5 rounded-full ${
                         isActive ? 'bg-[#efefef]/20 text-[#efefef]' : 'bg-[#2a2a2a] text-muted-foreground'
@@ -2248,6 +2255,15 @@ export default function ConteudoPage() {
                 )
               })}
             </div>
+            {endedClients.length > 0 && (
+              <button
+                onClick={() => { setShowEnded(v => !v); if (showEnded && endedIds.has(activeClient)) setActiveClient('todos') }}
+                className={`shrink-0 text-[11px] px-2 py-1.5 rounded-lg border transition-colors whitespace-nowrap ${showEnded ? 'border-[#efefef]/30 text-foreground' : 'border-[#2a2a2a] text-muted-foreground hover:text-foreground'}`}
+                title="Empresas que encerraram: ficam fora do Conteúdo, mas o histórico continua aqui"
+              >
+                {showEnded ? 'Esconder encerradas' : `Encerradas (${endedClients.length})`}
+              </button>
+            )}
             <button
               onClick={() => scrollClientTabs(1)}
               className="shrink-0 p-1.5 rounded-lg border border-[#2a2a2a] text-muted-foreground hover:text-foreground hover:bg-[#1a1a1a] transition-colors"
@@ -2499,7 +2515,7 @@ export default function ConteudoPage() {
 
       {showNew && (
         <NewPostModal
-          clients={clients}
+          clients={liveClients}
           activeClientId={isAllClients ? null : activeClient}
           onClose={() => setShowNew(false)}
           onCreated={onCreated}

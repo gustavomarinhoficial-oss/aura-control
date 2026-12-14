@@ -44,6 +44,8 @@ export async function PATCH(request: Request, { params }: { params: Promise<{ id
       // Cliente encerrado = baixa de verdade: os serviços dele saem do MRR (viram churn de MRR) e
       // param de gerar cobranças. As cobranças já em aberto continuam valendo (aparecem como encerradas).
       if (body.status === 'encerrado') {
+        // Conteúdo também desliga: o cliente não aprova mais nada pelo link e some da tela de Conteúdo
+        body.content_approval_enabled = false
         await supabase.from('services').update({
           active: false,
           ended_at: new Date().toLocaleDateString('en-CA', { timeZone: 'America/Sao_Paulo' }),
