@@ -141,6 +141,7 @@ export interface Task {
   is_template?: boolean
   // Criada por uma tarefa recorrente
   recurrence_id?: string | null
+  comments_count?: number
   clients?: { id: string; name: string } | null
   leads?: { id: string; company_name: string } | null
   assignees?: Array<{ id: string; name: string; initials: string; color: string; avatar_url?: string | null }>

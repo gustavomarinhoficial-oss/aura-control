@@ -4,6 +4,7 @@ import type { Tool } from './tools'
 import { countPostponed, fridayOf, isPostponement, logDueChange, needsReview, type DueChange } from '@/lib/tasks/due'
 import { describeRecurrence, initialLastRun, nextRun, parseSchedule, WEEKDAY_LONG, type Recurrence } from '@/lib/tasks/recurrence'
 import { templateChecklist } from '@/lib/tasks/recurrenceRunner'
+import { addComment, listComments } from '@/lib/tasks/comments'
 
 // Tarefas pelo conector (somente leitura): o que foi pedido, o que está aberto e o que foi concluído.
 // Mesmo escopo "conteudo" das ferramentas de posts. Datas em AAAA-MM-DD no fuso de Brasília.
@@ -90,6 +91,15 @@ function shapeTask(t: TaskRow) {
     concluido_por: null, // o Hub não registra quem concluiu
     link: `${BASE_URL}${t.workspace === 'fdmc' ? '/fdmc/tarefas' : '/tarefas'}?task=${t.id}`,
   }
+}
+
+// Comentários da tarefa (os links dos anexos valem 1 hora)
+async function comentarios(db: DB, taskId: string) {
+  const list = await listComments(db, taskId).catch(() => [])
+  return list.map(c => ({
+    id: c.id, autor: c.author, quando: new Date(c.created_at).toLocaleString('pt-BR', { timeZone: 'America/Sao_Paulo' }),
+    texto: c.body, link: c.link, ...(c.attachment_name && { anexo: { nome: c.attachment_name, link_1h: c.attachment_url } }),
+  }))
 }
 
 function historicoPrazo(t: TaskRow) {
@@ -183,7 +193,7 @@ export const TASK_TOOLS: Tool[] = [
   },
   {
     name: 'ver_tarefa',
-    description: 'Mostra tudo de uma tarefa: descrição, cliente, responsáveis, status (inclusive aguardando cliente e a data de retorno), prazo e tipo de prazo, histórico de mudanças de prazo (com motivo), datas de criação e conclusão e o checklist (subtarefas).',
+    description: 'Mostra tudo de uma tarefa: descrição, cliente, responsáveis, status (inclusive aguardando cliente e a data de retorno), prazo e tipo de prazo, histórico de mudanças de prazo (com motivo), datas de criação e conclusão, o checklist (subtarefas) e os comentários (texto, link e anexo, com autor e data).',
     inputSchema: {
       type: 'object',
       properties: { tarefa_id: { type: 'string', description: 'Id da tarefa (de listar_tarefas).' } },
@@ -203,6 +213,7 @@ export const TASK_TOOLS: Tool[] = [
         checklist: list.map(i => ({ id: i.id, item: i.title, feito: i.completed })),
         checklist_resumo: list.length ? `${list.filter(i => i.completed).length} de ${list.length} feitos` : null,
         historico_prazo: historicoPrazo(data as unknown as TaskRow),
+        comentarios: await comentarios(db, (data as unknown as TaskRow).id),
         observacao: 'O Hub registra o histórico de prazo, mas não o histórico de status nem quem concluiu a tarefa; só a data de conclusão.',
       }
     },
@@ -719,6 +730,33 @@ export const TASK_WRITE_TOOLS: Tool[] = [
       const { data, error } = await db.from('task_recurrences').update(fields).eq('id', cur.id).select('*, clients(name)').single()
       if (error) return fail(`Erro ao atualizar: ${error.message}`)
       return { atualizada: true, ...(await shapeRecurrence(db, data as Recurrence)) }
+    },
+  },
+  {
+    name: 'comentar_tarefa',
+    description: 'Deixa um comentário numa tarefa (texto e/ou link), assinado como "Claude (conector)". Os responsáveis recebem notificação no celular. Anexo de arquivo só pela tela do Hub.',
+    inputSchema: {
+      type: 'object',
+      properties: {
+        tarefa_id: { type: 'string', description: 'Id da tarefa (de listar_tarefas).' },
+        texto: { type: 'string', description: 'O comentário.' },
+        link: { type: 'string', description: 'Link opcional (Drive, Canva, Figma...).' },
+      },
+      required: ['tarefa_id'],
+      additionalProperties: false,
+    },
+    async run(a) {
+      const db = createServiceClient()
+      const t = await loadTask(db, a.tarefa_id)
+      const texto = strOpt(a.texto, 'texto', 5000)
+      const link = strOpt(a.link, 'link', 2000)
+      if (!texto && !link) return fail('Informe "texto" ou "link".')
+      try {
+        await addComment(db, t.id, { author: MCP_AUTHOR, body: texto, link })
+      } catch (e) {
+        return fail((e as Error).message)
+      }
+      return { comentado: true, tarefa: t.title, comentarios: await comentarios(db, t.id) }
     },
   },
 ]

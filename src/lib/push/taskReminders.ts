@@ -5,6 +5,7 @@ import { sendPushToMembers } from '@/lib/push/send'
 // cada aviso é reservado em task_reminders_sent antes de sair.
 // - Resumo do dia, às 9h30: pra cada pessoa, as tarefas dela que vencem hoje, as atrasadas e as de amanhã.
 // - Tarefa atrasada, uma vez só: a partir das 9h do dia seguinte ao prazo.
+// - Prazo acabando: tarefa de hoje com horário avisa faltando 2h e faltando 1h.
 // - Passou do horário: se a tarefa tem horário e não foi concluída até ele, avisa na hora (qualquer hora do dia), uma vez.
 // - Aguardando cliente: no dia da data de retorno entra no resumo do dia ("cobrar o cliente"); não conta como atrasada.
 // Tarefa sem ninguém marcado vai pros sócios. Tarefa fixa (sem prazo) não entra.
@@ -70,6 +71,24 @@ export async function sendTaskReminders(date: string, nowMin: number) {
 
   const out: { kind: string; to: string; sent: number }[] = []
   const urlOf = (t: TaskRow) => `${t.workspace === 'fdmc' ? '/fdmc/tarefas' : '/tarefas'}?task=${t.id}`
+
+  // Prazo acabando (hoje, com horário): avisa faltando 2h e faltando 1h, uma vez cada
+  for (const t of tasks.filter(t => t.due_date === date && t.due_time)) {
+    const [h, m] = t.due_time!.split(':').map(Number)
+    const left = h * 60 + m - nowMin
+    if (left <= 0 || left > 120) continue
+    const stage = left <= 60 ? '1h' : '2h'
+    // se o de 1h já saiu, não manda o de 2h atrasado
+    if (!(await claim(`soon${stage}|${t.id}|${t.due_date}|${t.due_time!.slice(0, 5)}`))) continue
+    const falta = left >= 60 ? `${Math.floor(left / 60)}h${left % 60 ? String(left % 60).padStart(2, '0') : ''}` : `${left} min`
+    const { sent } = await sendPushToMembers(ownersOf(t), {
+      title: `⏰ Faltam ${falta} para o prazo`,
+      body: `${label(t)} · vence às ${h}h${m ? String(m).padStart(2, '0') : ''}. Corre que dá tempo!`,
+      url: urlOf(t),
+      tag: `soon-${t.id}`,
+    })
+    out.push({ kind: `faltam_${stage}`, to: t.title, sent })
+  }
 
   // Passou do horário (hoje), uma vez por tarefa, dia e horário
   for (const t of tasks.filter(t => t.due_date === date && t.due_time)) {

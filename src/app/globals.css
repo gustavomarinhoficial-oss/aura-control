@@ -108,3 +108,12 @@
     color-scheme: dark;
   }
 }
+
+/* Tarefa com prazo acabando (faltam 2h ou menos): pisca em vermelho; na última hora, mais rápido */
+@keyframes task-urgent-blink {
+  0%, 100% { box-shadow: 0 0 0 1px rgba(239, 68, 68, 0.7), 0 0 16px rgba(239, 68, 68, 0.3); }
+  50% { box-shadow: 0 0 0 1px rgba(239, 68, 68, 0.15), 0 0 0 rgba(239, 68, 68, 0); }
+}
+.task-urgent { animation: task-urgent-blink 1.6s ease-in-out infinite; border-color: rgba(239, 68, 68, 0.6) !important; }
+.task-critical { animation-duration: 0.9s; background-color: rgba(239, 68, 68, 0.07) !important; }
+@media (prefers-reduced-motion: reduce) { .task-urgent { animation: none; } }

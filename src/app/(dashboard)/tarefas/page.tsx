@@ -3,7 +3,7 @@
 import { useEffect, useState, useCallback, useRef } from 'react'
 import { useSearchParams } from 'next/navigation'
 import Link from 'next/link'
-import { Plus, Circle, Loader2, CheckCircle2, Trash2, AlertCircle, Calendar, ChevronDown, ChevronRight, Check, Edit2, Upload, Download, X, FileSpreadsheet, Hourglass, History, RotateCcw, FileText, Repeat, Copy, Pause, Play } from 'lucide-react'
+import { Plus, Circle, Loader2, CheckCircle2, Trash2, AlertCircle, Calendar, ChevronDown, ChevronRight, Check, Edit2, Upload, Download, X, FileSpreadsheet, Hourglass, History, RotateCcw, FileText, Repeat, Copy, Pause, Play, MessageSquare, Paperclip, Link2, Send, AlarmClock } from 'lucide-react'
 import { fridayOf, needsReview } from '@/lib/tasks/due'
 import { describeRecurrence, nextRun, WEEKDAY_SHORT, type Recurrence } from '@/lib/tasks/recurrence'
 import { leadOptionValue, decodeEntitySelect } from '@/lib/utils/entitySelect'
@@ -12,6 +12,7 @@ import { JULIA_TASK_MEMBERS, ROLE_NAME } from '@/lib/roles'
 import { VoiceDictation } from '@/components/domain/reunioes/VoiceDictation'
 import { ClientAvatar } from '@/components/domain/ClientAvatar'
 import { useLogoColors } from '@/lib/logoColor'
+import { createClient } from '@/lib/supabase/client'
 import type { Task, TaskStatus, Member, TaskItem } from '@/lib/supabase/types'
 
 interface Client { id: string; name: string; logo_url?: string | null }
@@ -253,6 +254,13 @@ export function TarefasView({ workspace = 'owl' }: { workspace?: 'owl' | 'fdmc' 
 
   useEffect(() => { load() }, [load])
 
+  // atualiza a tela a cada 30s: "faltam X" e o piscar do prazo acabando
+  const [, setClock] = useState(0)
+  useEffect(() => {
+    const i = setInterval(() => setClock(c => c + 1), 30_000)
+    return () => clearInterval(i)
+  }, [])
+
   // Para Julia: mostrar apenas tarefas e pessoas da Julia e do Gabriel
   const baseTasks = isJulia
     ? tasks.filter(t => t.assignees?.some(a => JULIA_TASK_MEMBERS.includes(a.name)))
@@ -275,6 +283,7 @@ export function TarefasView({ workspace = 'owl' }: { workspace?: 'owl' | 'fdmc' 
     setActiveTab(target.status === 'concluido' ? 'concluidas' : 'todas')
     if (activeOwner !== 'todos' && !target.assignees?.some(a => a.name === activeOwner)) setOwnerChoice('todos')
     setPulseTask(highlightId)
+    setExpandedTask(highlightId)
     const timer = setTimeout(() => {
       document.getElementById(`task-${highlightId}`)?.scrollIntoView({ behavior: 'smooth', block: 'center' })
     }, 80)
@@ -452,6 +461,7 @@ export function TarefasView({ workspace = 'owl' }: { workspace?: 'owl' | 'fdmc' 
         onToggleProgress={() => updateStatus(task.id, task.status === 'em_andamento' ? 'pendente' : 'em_andamento')}
         onWait={() => (task.status === 'aguardando_cliente' ? clientAnswered(task) : setWaitTask(task))}
         onCounts={(done, total) => setTasks(ts => ts.map(t => t.id === task.id ? { ...t, items_done: done, items_total: total } : t))}
+        onCommentsCount={n => setTasks(ts => ts.map(t => t.id === task.id ? { ...t, comments_count: n } : t))}
       />
     )
   }
@@ -797,7 +807,7 @@ function EmptyState({ title, text }: { title: string; text: string }) {
   )
 }
 
-function TaskCard({ task, today, overdue, done, pulse, expanded, clientLogo, brand, onToggleExpand, onCheck, onEdit, onDelete, onToggleProgress, onWait, onCounts }: {
+function TaskCard({ task, today, overdue, done, pulse, expanded, clientLogo, brand, onToggleExpand, onCheck, onEdit, onDelete, onToggleProgress, onWait, onCounts, onCommentsCount }: {
   task: Task
   today: string
   overdue: boolean
@@ -813,18 +823,26 @@ function TaskCard({ task, today, overdue, done, pulse, expanded, clientLogo, bra
   onToggleProgress: () => void
   onWait: () => void
   onCounts: (done: number, total: number) => void
+  onCommentsCount: (n: number) => void
 }) {
   const hasChecklist = (task.items_total ?? 0) > 0
+  const comments = task.comments_count ?? 0
   const waiting = task.status === 'aguardando_cliente'
   const followDue = waiting && !!task.follow_up_date && task.follow_up_date <= today
   const review = !done && needsReview(task, today)
   const due = dueLabel(task, today)
   const isDoneForReal = task.status === 'concluido'
+  // Prazo acabando: hoje, com horário, faltando 2h ou menos
+  const minutesLeft = !done && !waiting && task.due_date === today && task.due_time
+    ? (() => { const [h, m] = task.due_time!.split(':').map(Number); const [nh, nm] = brNowHHMM().split(':').map(Number); return h * 60 + m - (nh * 60 + nm) })()
+    : null
+  const urgent = minutesLeft !== null && minutesLeft > 0 && minutesLeft <= 120
+  const leftLabel = urgent ? (minutesLeft! >= 60 ? `${Math.floor(minutesLeft! / 60)}h${minutesLeft! % 60 ? String(minutesLeft! % 60).padStart(2, '0') : ''}` : `${minutesLeft} min`) : ''
   return (
     <div
       id={`task-${task.id}`}
       style={brand ? { borderLeftColor: brand, borderLeftWidth: 3 } : undefined}
-      className={`group bg-[#1a1a1a] border rounded-xl px-3.5 sm:px-4 py-3 transition-all duration-500 ${
+      className={`group bg-[#1a1a1a] border rounded-xl px-3.5 sm:px-4 py-3 transition-all duration-500 ${urgent && !pulse ? `task-urgent ${minutesLeft! <= 60 ? 'task-critical' : ''}` : ''} ${
         pulse ? 'border-[#efefef] ring-2 ring-[#efefef]/40'
           : done ? 'border-[#2a2a2a] opacity-60'
           : overdue ? 'border-[#ef4444]/25 hover:border-[#ef4444]/45'
@@ -852,7 +870,7 @@ function TaskCard({ task, today, overdue, done, pulse, expanded, clientLogo, bra
         <div className="flex-1 min-w-0">
           <div className="flex items-start gap-2">
             <p
-              onClick={() => (hasChecklist ? onToggleExpand() : onEdit())}
+              onClick={onToggleExpand}
               className={`text-sm font-medium cursor-pointer leading-snug transition-colors ${done ? 'line-through text-muted-foreground' : 'text-foreground'}`}
             >
               {task.title}
@@ -865,6 +883,12 @@ function TaskCard({ task, today, overdue, done, pulse, expanded, clientLogo, bra
             <p className="text-xs text-muted-foreground mt-0.5 line-clamp-1">{task.description}</p>
           )}
           <div className="flex items-center gap-x-2.5 gap-y-1.5 mt-2 flex-wrap">
+            {urgent && (
+              <span className="flex items-center gap-1.5 text-[11px] font-semibold text-white bg-[#ef4444] px-2 py-0.5 rounded-full" title="O prazo desta tarefa está acabando">
+                <span className="relative flex w-1.5 h-1.5"><span className="absolute inset-0 rounded-full bg-white animate-ping" /><span className="relative w-1.5 h-1.5 rounded-full bg-white" /></span>
+                <AlarmClock size={10} /> faltam {leftLabel}
+              </span>
+            )}
             {task.is_global ? (
               <span className="text-[11px] text-[#60a5fa] bg-[#60a5fa]/10 px-2 py-0.5 rounded-full">🌐 Todos os clientes</span>
             ) : task.clients ? (
@@ -932,6 +956,11 @@ function TaskCard({ task, today, overdue, done, pulse, expanded, clientLogo, bra
                 <Check size={10} /> {task.items_done}/{task.items_total}
               </button>
             )}
+            {comments > 0 && (
+              <button onClick={onToggleExpand} className="flex items-center gap-1 text-[11px] text-muted-foreground hover:text-foreground" title="Comentários">
+                <MessageSquare size={10} /> {comments}
+              </button>
+            )}
             {isDoneForReal && task.completed_at && (
               <span className="text-[11px] text-[#22c55e]/80">concluída {ddmm(brDateOf(task.completed_at))}</span>
             )}
@@ -950,11 +979,9 @@ function TaskCard({ task, today, overdue, done, pulse, expanded, clientLogo, bra
               {waiting ? <Check size={13} style={{ color: WAIT_COLOR }} /> : <Hourglass size={13} />}
             </button>
           )}
-          {hasChecklist && (
-            <button onClick={onToggleExpand} className="p-1 text-muted-foreground hover:text-foreground transition-colors" title="Checklist">
-              {expanded ? <ChevronDown size={14} /> : <ChevronRight size={14} />}
-            </button>
-          )}
+          <button onClick={onToggleExpand} className="p-1 text-muted-foreground hover:text-foreground transition-colors" title={hasChecklist ? 'Checklist e comentários' : 'Comentários'}>
+            {expanded ? <ChevronDown size={14} /> : <ChevronRight size={14} />}
+          </button>
           <button onClick={onDelete} className="opacity-100 md:opacity-0 md:group-hover:opacity-100 p-1 text-muted-foreground hover:text-[#ef4444] transition-all" title="Apagar tarefa">
             <Trash2 size={13} />
           </button>
@@ -967,7 +994,130 @@ function TaskCard({ task, today, overdue, done, pulse, expanded, clientLogo, bra
         </div>
       )}
 
-      {expanded && hasChecklist && <div className="ml-8"><TaskChecklist taskId={task.id} onCounts={onCounts} /></div>}
+      {expanded && (
+        <div className="ml-8">
+          {hasChecklist && <TaskChecklist taskId={task.id} onCounts={onCounts} />}
+          <TaskComments taskId={task.id} onCount={onCommentsCount} />
+        </div>
+      )}
+    </div>
+  )
+}
+
+interface TaskComment {
+  id: string; author: string | null; body: string | null; link: string | null
+  attachment_name: string | null; attachment_size: number | null; attachment_url: string | null; created_at: string
+}
+const fmtSize = (n: number | null) => (!n ? '' : n > 1024 * 1024 ? `${(n / 1024 / 1024).toFixed(1)} MB` : `${Math.max(1, Math.round(n / 1024))} KB`)
+const MAX_FILE = 50 * 1024 * 1024
+
+// Comentários da tarefa: texto, link e anexo, com autor e data
+function TaskComments({ taskId, onCount }: { taskId: string; onCount: (n: number) => void }) {
+  const [list, setList] = useState<TaskComment[] | null>(null)
+  const [error, setError] = useState('')
+  const [text, setText] = useState('')
+  const [link, setLink] = useState('')
+  const [showLink, setShowLink] = useState(false)
+  const [file, setFile] = useState<File | null>(null)
+  const [sending, setSending] = useState(false)
+  const fileRef = useRef<HTMLInputElement>(null)
+
+  useEffect(() => {
+    let alive = true
+    fetch(`/api/tasks/${taskId}/comments`).then(async r => {
+      const j = await r.json().catch(() => [])
+      if (!alive) return
+      if (!r.ok) { setError(j.error ?? 'Não consegui carregar os comentários.'); setList([]); return }
+      setList(j)
+    })
+    return () => { alive = false }
+  }, [taskId])
+
+  async function send() {
+    if (!text.trim() && !link.trim() && !file) return
+    if (file && file.size > MAX_FILE) { setError('Arquivo maior que 50 MB.'); return }
+    setSending(true); setError('')
+    let attachment: Record<string, unknown> = {}
+    if (file) {
+      const up = await fetch(`/api/tasks/${taskId}/comments`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ upload: file.name }) })
+      const u = await up.json().catch(() => ({}))
+      if (!up.ok) { setError(u.error ?? 'Não consegui enviar o arquivo.'); setSending(false); return }
+      const { error: upErr } = await createClient().storage.from('task-files').uploadToSignedUrl(u.path, u.token, file)
+      if (upErr) { setError('Não consegui enviar o arquivo.'); setSending(false); return }
+      attachment = { attachment_path: u.path, attachment_name: file.name, attachment_size: file.size }
+    }
+    const res = await fetch(`/api/tasks/${taskId}/comments`, {
+      method: 'POST', headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ body: text, link: showLink ? link : '', ...attachment }),
+    })
+    const j = await res.json().catch(() => ({}))
+    setSending(false)
+    if (!res.ok) { setError(j.error ?? 'Não consegui comentar.'); return }
+    // recarrega para vir o link do anexo
+    const fresh = await fetch(`/api/tasks/${taskId}/comments`).then(r => r.json()).catch(() => null)
+    const next = Array.isArray(fresh) ? fresh : [...(list ?? []), j]
+    setList(next); onCount(next.length)
+    setText(''); setLink(''); setShowLink(false); setFile(null)
+    if (fileRef.current) fileRef.current.value = ''
+  }
+
+  async function remove(c: TaskComment) {
+    if (!confirm('Apagar este comentário?')) return
+    const next = (list ?? []).filter(x => x.id !== c.id)
+    setList(next); onCount(next.length)
+    await fetch(`/api/tasks/${taskId}/comments/${c.id}`, { method: 'DELETE' })
+  }
+
+  const when = (iso: string) => new Date(iso).toLocaleString('pt-BR', { timeZone: 'America/Sao_Paulo', day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' })
+
+  return (
+    <div className="mt-3 pt-3 border-t border-[#2a2a2a] space-y-2.5">
+      <p className="text-[10px] uppercase tracking-wider text-muted-foreground flex items-center gap-1.5"><MessageSquare size={11} /> Comentários {list && list.length > 0 && `(${list.length})`}</p>
+      {list === null ? (
+        <p className="text-xs text-muted-foreground">Carregando…</p>
+      ) : list.map(c => (
+        <div key={c.id} className="group/c text-xs bg-[#111111] border border-[#2a2a2a] rounded-lg px-3 py-2">
+          <div className="flex items-center gap-2 text-[11px] text-muted-foreground">
+            <span className="font-medium text-foreground">{c.author ?? 'Alguém'}</span>
+            <span>{when(c.created_at)}</span>
+            <button onClick={() => remove(c)} className="ml-auto opacity-100 md:opacity-0 md:group-hover/c:opacity-100 hover:text-[#ef4444]" title="Apagar comentário"><Trash2 size={11} /></button>
+          </div>
+          {c.body && <p className="mt-1 whitespace-pre-wrap break-words text-[#d4d4d4]">{c.body}</p>}
+          {c.link && (
+            <a href={c.link} target="_blank" rel="noopener noreferrer" className="mt-1 flex items-center gap-1 text-[#60a5fa] hover:underline break-all"><Link2 size={11} className="shrink-0" /> {c.link}</a>
+          )}
+          {c.attachment_name && (
+            <a href={c.attachment_url ?? undefined} target="_blank" rel="noopener noreferrer" className="mt-1.5 inline-flex items-center gap-1.5 border border-[#2a2a2a] hover:border-[#efefef] rounded-md px-2 py-1 max-w-full">
+              <Paperclip size={11} className="shrink-0" /> <span className="truncate">{c.attachment_name}</span> <span className="text-muted-foreground shrink-0">{fmtSize(c.attachment_size)}</span>
+            </a>
+          )}
+        </div>
+      ))}
+      <div className="space-y-1.5">
+        <textarea value={text} onChange={e => setText(e.target.value)} rows={2} placeholder="Escreva um comentário…"
+          onKeyDown={e => { if (e.key === 'Enter' && (e.metaKey || e.ctrlKey)) send() }}
+          className="w-full bg-[#111111] border border-[#2a2a2a] rounded-lg px-3 py-2 text-xs text-foreground placeholder:text-muted-foreground focus:outline-none focus:border-[#efefef] resize-none" />
+        {showLink && (
+          <input value={link} onChange={e => setLink(e.target.value)} placeholder="Cole o link (Drive, Canva, Figma…)"
+            className="w-full bg-[#111111] border border-[#2a2a2a] rounded-lg px-3 py-2 text-xs text-foreground placeholder:text-muted-foreground focus:outline-none focus:border-[#efefef]" />
+        )}
+        {file && (
+          <p className="flex items-center gap-1.5 text-[11px] text-muted-foreground">
+            <Paperclip size={11} /> {file.name} · {fmtSize(file.size)}
+            <button onClick={() => { setFile(null); if (fileRef.current) fileRef.current.value = '' }} className="hover:text-foreground"><X size={11} /></button>
+          </p>
+        )}
+        <div className="flex items-center gap-1">
+          <button type="button" onClick={() => setShowLink(v => !v)} className={`p-1.5 rounded-md hover:bg-[#222] ${showLink ? 'text-[#60a5fa]' : 'text-muted-foreground'}`} title="Adicionar link"><Link2 size={13} /></button>
+          <button type="button" onClick={() => fileRef.current?.click()} className="p-1.5 rounded-md hover:bg-[#222] text-muted-foreground" title="Anexar arquivo (até 50 MB)"><Paperclip size={13} /></button>
+          <input ref={fileRef} type="file" className="hidden" onChange={e => setFile(e.target.files?.[0] ?? null)} />
+          {error && <span className="text-[11px] text-[#ef4444] ml-1">{error}</span>}
+          <button type="button" onClick={send} disabled={sending || (!text.trim() && !link.trim() && !file)}
+            className="ml-auto flex items-center gap-1.5 bg-[#efefef] hover:bg-[#d9d9d9] text-[#111111] text-xs font-medium px-3 py-1.5 rounded-lg disabled:opacity-40">
+            {sending ? <Loader2 size={12} className="animate-spin" /> : <Send size={12} />} Comentar
+          </button>
+        </div>
+      </div>
     </div>
   )
 }

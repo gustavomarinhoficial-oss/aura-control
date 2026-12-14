@@ -1,6 +1,6 @@
 import { NextResponse } from 'next/server'
 import { createServiceClient } from '@/lib/supabase/server'
-import { flattenAssignees, TASK_SELECT, TASK_SELECT_BASE } from '@/lib/utils/tasks'
+import { flattenAssignees, TASK_SELECT, TASK_SELECT_BASE, TASK_SELECT_DUE } from '@/lib/utils/tasks'
 import { DUE_MIGRATION_ERROR, fridayOf, isDueMigrationError, todayBR } from '@/lib/tasks/due'
 import { templateChecklist } from '@/lib/tasks/recurrenceRunner'
 
@@ -27,12 +27,13 @@ export async function GET(request: Request) {
 
   // histórico de prazo (migration 070); sem a tabela ainda, segue sem ele
   let res = await run(TASK_SELECT)
+  if (res.error?.message?.includes('task_comments')) res = await run(TASK_SELECT_DUE)
   if (res.error?.message?.includes('task_due_changes')) res = await run(TASK_SELECT_BASE)
   // sem a coluna de modelo ainda (migration 072): lista tudo, e não há modelos
   if (res.error?.message?.includes('is_template')) {
     if (onlyTemplates) return NextResponse.json([])
     templateFilter = false
-    res = await run(TASK_SELECT)
+    res = await run(TASK_SELECT_DUE)
     if (res.error?.message?.includes('task_due_changes')) res = await run(TASK_SELECT_BASE)
   }
   const { data, error } = res

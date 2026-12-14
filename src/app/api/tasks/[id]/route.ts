@@ -1,18 +1,12 @@
 import { NextResponse } from 'next/server'
-import { createServiceClient, requireUser } from '@/lib/supabase/server'
-import { flattenAssignees, TASK_SELECT, TASK_SELECT_BASE } from '@/lib/utils/tasks'
-import { getRole, ROLE_NAME } from '@/lib/roles'
+import { createServiceClient } from '@/lib/supabase/server'
+import { flattenAssignees, TASK_SELECT, TASK_SELECT_BASE, TASK_SELECT_DUE } from '@/lib/utils/tasks'
+import { TASK_FILES_BUCKET } from '@/lib/tasks/comments'
+import { whoIsLogged } from '@/lib/tasks/who'
 import { DUE_MIGRATION_ERROR, fridayOf, isDueMigrationError, logDueChange, todayBR } from '@/lib/tasks/due'
 
 const STATUSES = ['pendente', 'em_andamento', 'aguardando_cliente', 'concluido']
 const isDate = (v: unknown): v is string => typeof v === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(v)
-
-// Nome de quem está logado, para o histórico de prazo
-async function whoIsLogged(): Promise<string | null> {
-  const user = await requireUser().catch(() => null)
-  if (!user) return null
-  return ROLE_NAME[getRole(user.user_metadata)] || (user.user_metadata?.name as string | undefined) || user.email?.split('@')[0] || null
-}
 
 export async function PATCH(request: Request, { params }: { params: Promise<{ id: string }> }) {
   const { id } = await params
@@ -81,6 +75,7 @@ export async function PATCH(request: Request, { params }: { params: Promise<{ id
   }
 
   let res = await supabase.from('tasks').select(TASK_SELECT).eq('id', id).single()
+  if (res.error?.message?.includes('task_comments')) res = await supabase.from('tasks').select(TASK_SELECT_DUE).eq('id', id).single()
   if (res.error?.message?.includes('task_due_changes')) res = await supabase.from('tasks').select(TASK_SELECT_BASE).eq('id', id).single()
   if (res.error) {
     if (res.error.message?.includes('task_assignees')) {
@@ -98,5 +93,8 @@ export async function DELETE(_: Request, { params }: { params: Promise<{ id: str
   const supabase = createServiceClient()
   const { error } = await supabase.from('tasks').delete().eq('id', id)
   if (error) return NextResponse.json({ error: error.message }, { status: 500 })
+  // anexos dos comentários da tarefa
+  const { data: files } = await supabase.storage.from(TASK_FILES_BUCKET).list(id, { limit: 1000 })
+  if (files?.length) await supabase.storage.from(TASK_FILES_BUCKET).remove(files.map(f => `${id}/${f.name}`))
   return NextResponse.json({ ok: true })
 }
