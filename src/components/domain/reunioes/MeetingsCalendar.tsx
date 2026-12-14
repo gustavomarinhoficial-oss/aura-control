@@ -1,7 +1,7 @@
 'use client'
 
 import { useMemo, useState } from 'react'
-import { ChevronLeft, ChevronRight, Video, Users, Link2 } from 'lucide-react'
+import { ChevronLeft, ChevronRight, Video, Users, Link2, Plus, MapPin } from 'lucide-react'
 import type { Meeting } from '@/lib/supabase/types'
 
 interface Client { id: string; name: string }
@@ -66,6 +66,8 @@ export function MeetingsCalendar({ meetings, clients, onSelect, onCreateAt }: {
   const [view, setView] = useState<'semana' | 'mes'>('semana')
   const [cursor, setCursor] = useState(() => { const d = new Date(); d.setHours(12, 0, 0, 0); return d })
   const todayStr = dateStr(new Date())
+  // celular: dia escolhido (a agenda do dia aparece embaixo do calendário)
+  const [selected, setSelected] = useState(todayStr)
 
   const clientColor = useMemo(() => {
     const sorted = [...clients].sort((a, b) => a.id.localeCompare(b.id))
@@ -98,8 +100,10 @@ export function MeetingsCalendar({ meetings, clients, onSelect, onCreateAt }: {
 
   function go(delta: number) {
     const d = new Date(cursor)
-    if (view === 'semana') d.setDate(d.getDate() + delta * 7)
-    else d.setMonth(d.getMonth() + delta, 1)
+    if (view === 'semana') {
+      d.setDate(d.getDate() + delta * 7)
+      const sel = new Date(selected + 'T12:00:00'); sel.setDate(sel.getDate() + delta * 7); setSelected(dateStr(sel))
+    } else d.setMonth(d.getMonth() + delta, 1)
     setCursor(d)
   }
 
@@ -248,22 +252,77 @@ export function MeetingsCalendar({ meetings, clients, onSelect, onCreateAt }: {
     )
   }
 
-  // ── semana: lista por dia (celular) ──
-  function renderWeekAgenda() {
+  // ── celular: faixa da semana (dias para tocar) ──
+  function renderWeekStrip() {
     return (
-      <div className="md:hidden space-y-2">
+      <div className="md:hidden grid grid-cols-7 gap-1 rounded-xl border border-[#2a2a2a] bg-[#141414] p-1.5">
         {weekDays.map((d, i) => {
           const ds = dateStr(d)
-          const list = byDay.get(ds) ?? []
-          const n = list.filter(m => m.status !== 'cancelada').length
+          const list = (byDay.get(ds) ?? []).filter(m => m.status !== 'cancelada')
+          const sel = ds === selected
           const isToday = ds === todayStr
           return (
-            <div key={ds} className={`rounded-xl border p-3 ${isToday ? 'border-[#efefef]/40 bg-[#1a1a1a]' : 'border-[#2a2a2a] bg-[#141414]'}`}>
-              <button type="button" onClick={() => onCreateAt(ds, null)} className="w-full flex items-center justify-between mb-2 text-left">
-                <span className="text-sm font-medium">{WEEKDAYS[i]} <span className="text-muted-foreground">{d.getDate()}/{pad(d.getMonth() + 1)}</span>{isToday && <span className="ml-2 text-[10px] text-[#111] bg-[#efefef] rounded-full px-1.5 py-0.5">hoje</span>}</span>
-                <span className="text-[11px]" style={{ color: n === 0 ? '#6b7280' : busyColor(n) }}>{busyLabel(n)}</span>
+            <button key={ds} type="button" onClick={() => setSelected(ds)}
+              className={`flex flex-col items-center gap-1 rounded-lg py-2 transition-colors touch-manipulation ${sel ? 'bg-[#efefef] text-[#111]' : 'active:bg-[#222]'}`}>
+              <span className={`text-[10px] uppercase ${sel ? 'text-[#111]/70' : 'text-muted-foreground'}`}>{WEEKDAYS[i]}</span>
+              <span className={`text-base font-semibold leading-none ${!sel && isToday ? 'text-[#efefef] underline underline-offset-4' : ''}`}>{d.getDate()}</span>
+              <span className="flex gap-0.5 h-1.5">
+                {list.slice(0, 3).map(m => <span key={m.id} className="w-1.5 h-1.5 rounded-full" style={{ backgroundColor: sel ? '#111' : colorOf(m) }} />)}
+              </span>
+            </button>
+          )
+        })}
+      </div>
+    )
+  }
+
+  // ── celular: agenda do dia escolhido ──
+  function renderDayAgenda() {
+    const d = new Date(selected + 'T12:00:00')
+    const list = byDay.get(selected) ?? []
+    const wd = WEEKDAYS[(d.getDay() + 6) % 7]
+    return (
+      <div className="md:hidden rounded-xl border border-[#2a2a2a] bg-[#141414] overflow-hidden">
+        <div className="flex items-center justify-between px-3.5 py-2.5 border-b border-[#2a2a2a]">
+          <p className="text-sm font-medium">
+            {wd}, {d.getDate()} de {MONTHS[d.getMonth()].toLowerCase()}
+            {selected === todayStr && <span className="ml-2 text-[10px] text-[#111] bg-[#efefef] rounded-full px-1.5 py-0.5 align-middle">hoje</span>}
+          </p>
+          <button type="button" onClick={() => onCreateAt(selected, null)} className="flex items-center gap-1 text-xs text-muted-foreground active:text-foreground px-2 py-1 -mr-2">
+            <Plus size={13} /> Marcar
+          </button>
+        </div>
+        {list.length === 0 ? (
+          <button type="button" onClick={() => onCreateAt(selected, null)} className="w-full px-4 py-6 text-xs text-muted-foreground text-center active:bg-[#1a1a1a]">
+            Nada marcado neste dia. Toque para agendar.
+          </button>
+        ) : list.map(m => {
+          const color = colorOf(m)
+          const Icon = m.type === 'captacao' ? Video : Users
+          const cancelled = m.status === 'cancelada'
+          return (
+            <div key={m.id} className={`flex items-stretch gap-3 px-3.5 py-3 border-b border-[#1f1f1f] last:border-b-0 ${cancelled ? 'opacity-40' : m.status === 'realizada' ? 'opacity-70' : ''}`}>
+              <div className="w-11 shrink-0 text-right">
+                <p className="text-sm font-semibold leading-tight">{m.start_time ? m.start_time.slice(0, 5) : '—'}</p>
+                {m.end_time && <p className="text-[10px] text-muted-foreground">{m.end_time.slice(0, 5)}</p>}
+              </div>
+              <span className="w-[3px] rounded-full shrink-0" style={{ backgroundColor: color, opacity: m.type === 'captacao' ? 0.6 : 1 }} />
+              <button type="button" onClick={() => onSelect(m)} className="flex-1 min-w-0 text-left">
+                <p className={`text-sm font-medium truncate ${cancelled ? 'line-through' : ''}`}>{m.title}</p>
+                <p className="text-[11px] text-muted-foreground flex items-center gap-1.5 mt-0.5 min-w-0">
+                  <Icon size={11} style={{ color }} className="shrink-0" />
+                  <span className="truncate">{[m.type === 'captacao' ? 'Captação' : 'Reunião', labelOf(m)].filter(Boolean).join(' · ')}</span>
+                </p>
+                {m.location && !/^https?:\/\//i.test(m.location.trim()) && (
+                  <p className="text-[11px] text-muted-foreground flex items-center gap-1 mt-0.5 truncate"><MapPin size={10} className="shrink-0" />{m.location}</p>
+                )}
               </button>
-              {list.length > 0 ? <div className="space-y-1.5">{list.map(m => chip(m))}</div> : <p className="text-[11px] text-muted-foreground">Nada marcado</p>}
+              {m.meeting_link && !cancelled && (
+                <a href={m.meeting_link} target="_blank" rel="noopener noreferrer"
+                  className="self-center shrink-0 flex items-center gap-1 text-[11px] font-medium text-[#60a5fa] bg-[#60a5fa]/10 px-2.5 py-1.5 rounded-full">
+                  <Video size={11} /> Entrar
+                </a>
+              )}
             </div>
           )
         })}
@@ -291,7 +350,7 @@ export function MeetingsCalendar({ meetings, clients, onSelect, onCreateAt }: {
             return (
               <div
                 key={ds}
-                onClick={() => { setCursor(d); setView('semana') }}
+                onClick={() => { setCursor(d); setSelected(ds); setView('semana') }}
                 className={`min-h-[64px] md:min-h-[96px] border-b border-l border-[#222] p-1 cursor-pointer hover:bg-[#1a1a1a] transition-colors ${inMonth ? '' : 'opacity-40'}`}
               >
                 <div className="flex items-center justify-between mb-1">
@@ -316,14 +375,15 @@ export function MeetingsCalendar({ meetings, clients, onSelect, onCreateAt }: {
 
   return (
     <div className="space-y-3">
-      <div className="flex items-center justify-between gap-3 flex-wrap">
-        <div className="flex items-center gap-2">
+      <div className="flex items-center justify-between gap-2">
+        <div className="flex items-center gap-2 min-w-0">
           <div className="flex items-center bg-[#1a1a1a] border border-[#2a2a2a] rounded-lg">
             <button type="button" onClick={() => go(-1)} className="p-2 hover:bg-[#222] rounded-l-lg" aria-label="Anterior"><ChevronLeft size={14} /></button>
-            <button type="button" onClick={() => { const d = new Date(); d.setHours(12, 0, 0, 0); setCursor(d) }} className="px-3 text-xs hover:bg-[#222] h-[30px]">Hoje</button>
+            <button type="button" onClick={() => { const d = new Date(); d.setHours(12, 0, 0, 0); setCursor(d); setSelected(todayStr) }} className="px-3 text-xs hover:bg-[#222] h-[34px] md:h-[30px]">Hoje</button>
             <button type="button" onClick={() => go(1)} className="p-2 hover:bg-[#222] rounded-r-lg" aria-label="Próximo"><ChevronRight size={14} /></button>
           </div>
-          <h2 className="text-sm font-semibold">{title}</h2>
+          <h2 className="text-sm font-semibold hidden md:block">{title}</h2>
+          <h2 className="text-sm font-semibold md:hidden">{MONTHS[(view === 'semana' ? new Date(selected + 'T12:00:00') : cursor).getMonth()]} {(view === 'semana' ? new Date(selected + 'T12:00:00') : cursor).getFullYear()}</h2>
         </div>
         <div className="flex gap-1 bg-[#1a1a1a] border border-[#2a2a2a] rounded-lg p-1">
           {(['semana', 'mes'] as const).map(v => (
@@ -336,7 +396,7 @@ export function MeetingsCalendar({ meetings, clients, onSelect, onCreateAt }: {
       </div>
 
       {view === 'semana' && (
-        <p className="text-xs text-muted-foreground">
+        <p className="text-xs text-muted-foreground hidden md:block">
           {weekMeetings.length === 0
             ? 'Semana livre: nenhum compromisso marcado.'
             : <>
@@ -348,9 +408,9 @@ export function MeetingsCalendar({ meetings, clients, onSelect, onCreateAt }: {
         </p>
       )}
 
-      {view === 'semana' ? <>{renderWeekGrid()}{renderWeekAgenda()}</> : renderMonthGrid()}
+      {view === 'semana' ? <>{renderWeekGrid()}{renderWeekStrip()}{renderDayAgenda()}</> : renderMonthGrid()}
 
-      <div className="flex flex-wrap items-center gap-x-4 gap-y-1.5 text-[11px] text-muted-foreground">
+      <div className="flex flex-wrap items-center gap-x-4 gap-y-1.5 text-[11px] text-muted-foreground max-md:gap-x-3 max-md:text-[10px]">
         {[...legend.entries()].map(([name, color]) => (
           <span key={name} className="flex items-center gap-1.5"><span className="w-2.5 h-2.5 rounded-sm" style={{ backgroundColor: color }} />{name}</span>
         ))}

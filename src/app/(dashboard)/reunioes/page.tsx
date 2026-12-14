@@ -276,6 +276,8 @@ export function ReunioesView({ workspace = 'owl' }: { workspace?: 'owl' | 'fdmc'
   const [voiceTranscript, setVoiceTranscript] = useState('')
   // Filtro por pessoa: 'todos' ou o id do membro
   const [activeOwner, setActiveOwner] = useState<string>('todos')
+  // celular: a lista fica recolhida (o calendário vem primeiro)
+  const [showList, setShowList] = useState(false)
 
   const load = useCallback(async () => {
     setLoading(true)
@@ -414,11 +416,11 @@ export function ReunioesView({ workspace = 'owl' }: { workspace?: 'owl' | 'fdmc'
     return (
       <div
         id={`meeting-${meeting.id}`}
-        className={`group bg-[#1a1a1a] border rounded-xl px-5 py-4 transition-all duration-500 ${
+        className={`group bg-[#1a1a1a] border rounded-xl px-4 md:px-5 py-3.5 md:py-4 transition-all duration-500 ${
           pulseMeeting === meeting.id ? 'border-[#efefef] ring-2 ring-[#efefef]/40' : 'border-[#2a2a2a] hover:border-[#3a3a3a]'
         }`}
       >
-        <div className="flex items-start gap-4">
+        <div className="flex items-start gap-3 md:gap-4">
           <Select value={meeting.status} onValueChange={v => updateStatus(meeting.id, v as MeetingStatus)}>
             <SelectTrigger
               aria-label="Alterar status da reunião"
@@ -508,28 +510,28 @@ export function ReunioesView({ workspace = 'owl' }: { workspace?: 'owl' | 'fdmc'
   }
 
   return (
-    <div className="space-y-6">
-      <div className="flex items-center justify-between">
-        <div>
+    <div className="space-y-4 md:space-y-6">
+      <div className="flex flex-col md:flex-row md:items-center justify-between gap-3">
+        <div className="min-w-0">
           <h1 className="text-xl font-semibold tracking-tight">{workspace === 'fdmc' ? 'Reuniões e Captações — FDMC' : 'Reuniões e Captações'}</h1>
           <p className="text-sm text-muted-foreground mt-1">
             {upcoming.length} próxima{upcoming.length !== 1 ? 's' : ''}
           </p>
           {workspace === 'owl' && <GoogleSyncBadge onSynced={load} />}
         </div>
-        <div className="flex items-start gap-2 flex-wrap justify-end">
+        <div className="flex items-center gap-2 md:flex-wrap md:justify-end">
           <VoiceDictation me={ROLE_NAME[role] || ''} onResult={applyVoice} />
           {workspace === 'owl' && (
-            <Link href="/reunioes/agendamento" className="flex items-center gap-2 border border-[#2a2a2a] hover:border-[#3a3a3a] text-sm px-4 py-2 rounded-lg transition-colors">
-              <Link2 size={14} /> Links de agendamento
+            <Link href="/reunioes/agendamento" title="Links de agendamento" className="flex items-center gap-2 border border-[#2a2a2a] hover:border-[#3a3a3a] text-sm px-3 md:px-4 py-2 rounded-lg transition-colors shrink-0">
+              <Link2 size={14} /> <span className="hidden md:inline">Links de agendamento</span><span className="md:hidden">Links</span>
             </Link>
           )}
           <button
             onClick={() => { setCreateInit(undefined); setVoiceTranscript(''); setShowNew(true) }}
-            className="flex items-center gap-2 bg-[#efefef] hover:bg-[#d9d9d9] text-[#111111] text-sm font-medium px-4 py-2 rounded-lg transition-colors"
+            className="flex flex-1 md:flex-none items-center justify-center gap-2 bg-[#efefef] hover:bg-[#d9d9d9] text-[#111111] text-sm font-medium px-4 py-2 rounded-lg transition-colors whitespace-nowrap"
           >
             <Plus size={14} />
-            Novo compromisso
+            <span className="md:hidden">Agendar</span><span className="hidden md:inline">Novo compromisso</span>
           </button>
         </div>
       </div>
@@ -558,8 +560,15 @@ export function ReunioesView({ workspace = 'owl' }: { workspace?: 'owl' | 'fdmc'
       )}
 
       {!loading && upcoming.length > 0 && (
-        <h2 className="text-sm font-semibold pt-2">Lista de compromissos</h2>
+        <>
+          <h2 className="text-sm font-semibold pt-2 hidden md:block">Lista de compromissos</h2>
+          <button type="button" onClick={() => setShowList(v => !v)} className="md:hidden w-full flex items-center justify-between text-sm font-medium px-3.5 py-3 rounded-xl border border-[#2a2a2a] bg-[#141414]">
+            <span>Ver em lista <span className="text-muted-foreground font-normal">· {upcoming.length} próximo{upcoming.length !== 1 ? 's' : ''}</span></span>
+            {showList ? <ChevronDown size={15} /> : <ChevronRight size={15} />}
+          </button>
+        </>
       )}
+      <div className={showList ? 'space-y-4' : 'hidden md:block space-y-6'}>
 
       {loading ? (
         <div className="flex items-center justify-center h-40">
@@ -594,10 +603,12 @@ export function ReunioesView({ workspace = 'owl' }: { workspace?: 'owl' | 'fdmc'
         </div>
       )}
 
+      </div>
+
       {showNew && (
-        <div className="fixed inset-0 bg-black/60 z-50 flex items-center justify-center p-4">
-          <div className="bg-[#1a1a1a] border border-[#2a2a2a] rounded-xl w-full max-w-md p-6">
-            <h2 className="text-base font-semibold mb-5">Novo compromisso</h2>
+        <div className="fixed inset-0 bg-black/60 z-50 flex items-end sm:items-center justify-center sm:p-4">
+          <div className="bg-[#1a1a1a] border border-[#2a2a2a] rounded-t-2xl sm:rounded-xl w-full max-w-md p-5 sm:p-6 max-h-[92dvh] overflow-y-auto overscroll-contain pb-[max(1.25rem,env(safe-area-inset-bottom))]">
+            <h2 className="text-base font-semibold mb-4 sm:mb-5">Novo compromisso</h2>
             {voiceTranscript && (
               <div className="mb-4 rounded-lg border border-[#2a2a2a] bg-[#111111] px-3 py-2">
                 <p className="text-[10px] uppercase tracking-wider text-muted-foreground mb-1">Você disse</p>
@@ -612,9 +623,9 @@ export function ReunioesView({ workspace = 'owl' }: { workspace?: 'owl' | 'fdmc'
       )}
 
       {editing && (
-        <div className="fixed inset-0 bg-black/60 z-50 flex items-center justify-center p-4">
-          <div className="bg-[#1a1a1a] border border-[#2a2a2a] rounded-xl w-full max-w-md p-6">
-            <h2 className="text-base font-semibold mb-5">Editar compromisso</h2>
+        <div className="fixed inset-0 bg-black/60 z-50 flex items-end sm:items-center justify-center sm:p-4">
+          <div className="bg-[#1a1a1a] border border-[#2a2a2a] rounded-t-2xl sm:rounded-xl w-full max-w-md p-5 sm:p-6 max-h-[92dvh] overflow-y-auto overscroll-contain pb-[max(1.25rem,env(safe-area-inset-bottom))]">
+            <h2 className="text-base font-semibold mb-4 sm:mb-5">Editar compromisso</h2>
             <MeetingForm initial={editing} clients={clients} leads={leads} members={members} onSubmit={d => updateMeeting(editing.id, d)} submitLabel="Salvar" saving={saving} error={error} />
             <button onClick={() => { setEditing(null); setError('') }} className="w-full text-center text-sm text-muted-foreground hover:text-foreground mt-3 py-1">Cancelar</button>
           </div>

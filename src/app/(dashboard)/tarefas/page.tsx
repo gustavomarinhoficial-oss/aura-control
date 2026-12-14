@@ -1335,11 +1335,11 @@ function NewTaskModal({ clients, leads, members, workspace, templates, initialMo
   }
 
   return (
-    <div className="fixed inset-0 bg-black/60 z-50 flex items-center justify-center p-4">
-      <div className="bg-[#1a1a1a] border border-[#2a2a2a] rounded-xl w-full max-w-md p-5 sm:p-6 max-h-[88dvh] overflow-y-auto overscroll-contain">
-        <h2 className="text-base font-semibold mb-4">{mode === 'modelo' ? 'Novo modelo' : mode === 'recorrente' ? 'Nova tarefa recorrente' : 'Nova tarefa'}</h2>
+    <div className="fixed inset-0 bg-black/60 z-50 flex items-end sm:items-center justify-center sm:p-4">
+      <div className="bg-[#1a1a1a] border border-[#2a2a2a] rounded-t-2xl sm:rounded-xl w-full max-w-md px-4 pt-4 sm:p-6 max-h-[94dvh] sm:max-h-[88dvh] overflow-y-auto overscroll-contain">
+        <h2 className="text-base font-semibold mb-3 sm:mb-4">{mode === 'modelo' ? 'Novo modelo' : mode === 'recorrente' ? 'Nova tarefa recorrente' : 'Nova tarefa'}</h2>
         {mode !== 'modelo' && (
-          <div className="grid grid-cols-2 gap-1 bg-[#111111] border border-[#2a2a2a] rounded-lg p-1 mb-4">
+          <div className="grid grid-cols-2 gap-1 bg-[#111111] border border-[#2a2a2a] rounded-lg p-1 mb-3 sm:mb-4">
             {([['unica', 'Tarefa única'], ['recorrente', 'Recorrente']] as const).map(([k, lbl]) => (
               <button key={k} type="button" onClick={() => setMode(k)}
                 className={`flex items-center justify-center gap-1.5 text-xs font-medium py-2 rounded-md transition-colors ${mode === k ? 'bg-[#2a2a2a] text-foreground' : 'text-muted-foreground hover:text-foreground'}`}>
@@ -1349,7 +1349,7 @@ function NewTaskModal({ clients, leads, members, workspace, templates, initialMo
           </div>
         )}
         {mode !== 'modelo' && templates.length > 0 && (
-          <div className="mb-4">
+          <div className="mb-3 sm:mb-4">
             <select value={templateId} onChange={e => (e.target.value ? pickTemplate(e.target.value) : setTemplateId(''))}
               className={`w-full bg-[#111111] border border-[#2a2a2a] rounded-lg px-3 py-2.5 text-sm focus:outline-none focus:border-[#efefef] ${templateId ? 'text-foreground' : 'text-muted-foreground'}`}>
               <option value="">Criar a partir de modelo (opcional)…</option>
@@ -1358,7 +1358,7 @@ function NewTaskModal({ clients, leads, members, workspace, templates, initialMo
             {template && <p className="text-[11px] text-muted-foreground mt-1">Copia título, descrição{(template.items_total ?? 0) > 0 ? ` e os ${template.items_total} itens do checklist` : ''}. Escolha cliente, prazo e responsáveis.</p>}
           </div>
         )}
-        <div className="mb-4">
+        <div className="mb-3 sm:mb-4">
           <VoiceDictation<{ title: string; description: string | null; client_select: string; assignee_ids: string[]; priority: string; due_date: string | null }>
             me={ROLE_NAME[role] || ''}
             endpoint="/api/tasks/voice"
@@ -1375,7 +1375,7 @@ function NewTaskModal({ clients, leads, members, workspace, templates, initialMo
             <p className="text-[10px] text-muted-foreground mt-1.5">Confira os campos abaixo e corrija se precisar.</p>
           </div>
         )}
-        <form onSubmit={submit} className="space-y-4">
+        <form onSubmit={submit} className="space-y-3 sm:space-y-4">
           <div>
             <label className="block text-xs text-muted-foreground mb-1">Título *</label>
             <input
@@ -1395,6 +1395,7 @@ function NewTaskModal({ clients, leads, members, workspace, templates, initialMo
               onChange={e => set('description', e.target.value)}
               rows={2}
               placeholder="Detalhes opcionais..."
+              onFocus={e => { e.currentTarget.rows = 3 }}
               className="w-full bg-[#111111] border border-[#2a2a2a] rounded-lg px-3 py-2.5 text-sm text-foreground placeholder:text-muted-foreground focus:outline-none focus:border-[#efefef] transition-colors resize-none"
             />
           </div>
@@ -1451,19 +1452,15 @@ function NewTaskModal({ clients, leads, members, workspace, templates, initialMo
             <label className="block text-xs text-muted-foreground mb-1">Responsáveis</label>
             <AssigneeMultiSelect members={members} value={assigneeIds} onChange={setAssigneeIds} />
           </div>
-          <div className="grid grid-cols-2 gap-3">
-            <div>
-              <label className="block text-xs text-muted-foreground mb-1">Prioridade</label>
-              <select
-                name="priority"
-                value={form.priority}
-                onChange={e => set('priority', e.target.value)}
-                className="w-full bg-[#111111] border border-[#2a2a2a] rounded-lg px-3 py-2.5 text-sm text-foreground focus:outline-none focus:border-[#efefef] transition-colors"
-              >
-                <option value="baixa">Baixa</option>
-                <option value="media">Média</option>
-                <option value="alta">Alta</option>
-              </select>
+          <div>
+            <label className="block text-xs text-muted-foreground mb-1">Prioridade</label>
+            <div className="grid grid-cols-3 gap-1 bg-[#111111] border border-[#2a2a2a] rounded-lg p-1">
+              {([['baixa', 'Baixa'], ['media', 'Média'], ['alta', 'Alta']] as const).map(([k, lbl]) => (
+                <button key={k} type="button" onClick={() => set('priority', k)}
+                  className={`text-xs font-medium py-1.5 rounded-md transition-colors ${form.priority === k ? (k === 'alta' ? 'bg-[#ef4444]/15 text-[#ef4444]' : 'bg-[#2a2a2a] text-foreground') : 'text-muted-foreground hover:text-foreground'}`}>
+                  {lbl}
+                </button>
+              ))}
             </div>
           </div>
           {mode === 'recorrente' && (
@@ -1497,7 +1494,7 @@ function NewTaskModal({ clients, leads, members, workspace, templates, initialMo
                     className="w-[92px] shrink-0 bg-[#111111] border border-[#2a2a2a] rounded-lg px-2 py-2.5 text-sm text-foreground focus:outline-none focus:border-[#efefef] transition-colors disabled:opacity-40"
                   />
                 </div>
-                <p className="text-[11px] text-muted-foreground/70 mt-1">Vazio = tarefa fixa (sem prazo). Horário é opcional.</p>
+                <p className="text-[11px] text-muted-foreground/70 mt-1 hidden sm:block">Vazio = tarefa fixa (sem prazo). Horário é opcional.</p>
               </>
             )}
           </div>
@@ -1507,7 +1504,7 @@ function NewTaskModal({ clients, leads, members, workspace, templates, initialMo
               <AlertCircle size={12} /> {error}
             </div>
           )}
-          <div className="flex gap-3 pt-1">
+          <div className="flex gap-3 pt-3 pb-[max(1rem,env(safe-area-inset-bottom))] sm:pb-0 sm:pt-1 sticky bottom-0 bg-[#1a1a1a] -mx-4 px-4 sm:mx-0 sm:px-0 sm:static border-t border-[#2a2a2a] sm:border-0">
             <button type="button" onClick={onClose} className="flex-1 border border-[#2a2a2a] text-sm py-2.5 rounded-lg hover:bg-[#222222] transition-colors">
               Cancelar
             </button>
