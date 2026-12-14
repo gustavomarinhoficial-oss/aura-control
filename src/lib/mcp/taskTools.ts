@@ -55,6 +55,7 @@ function shapeTask(t: TaskRow) {
     cliente: t.clients ? { id: t.clients.id, nome: t.clients.name } : null,
     lead: t.leads ? { id: t.leads.id, nome: t.leads.company_name } : null,
     todos_os_clientes: !!t.is_global,
+    sem_cliente: !t.client_id && !t.lead_id && !t.is_global,
     empresa: t.workspace === 'fdmc' ? 'FDMC' : 'OWL',
     status: t.status,
     status_descricao: STATUS_LABEL[t.status] ?? t.status,
@@ -290,13 +291,13 @@ const checklistList = (v: unknown, name: string): string[] => {
 export const TASK_WRITE_TOOLS: Tool[] = [
   {
     name: 'criar_tarefa',
-    description: 'Cria uma tarefa na aba Tarefas (board da OWL ou do FDMC). Responsáveis por nome da equipe (aceita parte do nome, ex.: "Julia"). Retorna o id e o link da tarefa.',
+    description: 'Cria uma tarefa na aba Tarefas (board da OWL ou do FDMC). No board da OWL o cliente é obrigatório: para tarefa interna use o cliente "OWL Creative Club" (pegue o id em listar_clientes). Responsáveis por nome da equipe (aceita parte do nome, ex.: "Julia"); a equipe combinou no máximo 2. Retorna o id e o link da tarefa.',
     inputSchema: {
       type: 'object',
       properties: {
         titulo: { type: 'string', description: 'Título da tarefa.' },
         descricao: { type: 'string', description: 'Detalhes, opcional.' },
-        cliente_id: { type: 'string', description: 'Id do cliente (de listar_clientes), opcional.' },
+        cliente_id: { type: 'string', description: 'Id do cliente (de listar_clientes). Obrigatório no board da OWL; tarefa interna = "OWL Creative Club".' },
         responsaveis: { type: 'array', items: { type: 'string' }, description: 'Nomes da equipe, opcional. Ex.: ["Julia", "Thomas"].' },
         prazo: { type: 'string', description: 'AAAA-MM-DD, opcional. Sem prazo = tarefa fixa (fica no topo).' },
         prazo_horario: { type: 'string', description: 'HH:MM, opcional (só com prazo). Avisa no celular se passar do horário sem concluir.' },
@@ -314,6 +315,7 @@ export const TASK_WRITE_TOOLS: Tool[] = [
       if (a.titulo.length > 300) return fail('"titulo" passou de 300 caracteres.')
       const empresa = a.empresa === undefined ? 'owl' : a.empresa === 'owl' || a.empresa === 'fdmc' ? a.empresa : fail('"empresa" deve ser owl ou fdmc.')
       const client = a.cliente_id !== undefined && a.cliente_id !== null && a.cliente_id !== '' ? await getClientName(db, a.cliente_id) : null
+      if (empresa === 'owl' && !client) return fail('Informe "cliente_id" (de listar_clientes). Na OWL toda tarefa tem cliente; para tarefa interna use o cliente "OWL Creative Club".')
       const status = a.status === undefined ? 'pendente' : parseStatus(a.status)
       const prazo = a.prazo === undefined ? null : parsePrazo(a.prazo)
       if (a.prazo_horario !== undefined && a.prazo_horario !== null && !isTime(a.prazo_horario)) return fail('"prazo_horario" deve estar no formato HH:MM.')

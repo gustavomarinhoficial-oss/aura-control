@@ -43,6 +43,13 @@ export async function POST(request: Request) {
   const supabase = createServiceClient()
   const body = await request.json()
 
+  // Na OWL toda tarefa nova tem cliente (tarefa interna = cliente "OWL Creative Club").
+  // "Todos os clientes" e "várias empresas" (checklist) também valem.
+  const hasChecklist = Array.isArray(body.checklist) && body.checklist.some((t: unknown) => typeof t === 'string' && t.trim())
+  if (body.workspace !== 'fdmc' && !body.client_id && !body.lead_id && !body.is_global && !hasChecklist) {
+    return NextResponse.json({ error: 'Escolha o cliente. Para tarefa interna, use "OWL Creative Club".' }, { status: 400 })
+  }
+
   const insert: Record<string, unknown> = {
     title: body.title,
     description: body.description || null,

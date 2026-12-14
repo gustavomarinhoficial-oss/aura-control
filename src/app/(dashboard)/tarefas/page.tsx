@@ -3,29 +3,18 @@
 import { useEffect, useState, useCallback, useRef } from 'react'
 import { useSearchParams } from 'next/navigation'
 import { Plus, Circle, Loader2, CheckCircle2, Trash2, AlertCircle, Calendar, ChevronDown, ChevronRight, Check, Edit2, Upload, Download, X, FileSpreadsheet } from 'lucide-react'
-import { formatDate } from '@/lib/utils/format'
 import { leadOptionValue, decodeEntitySelect } from '@/lib/utils/entitySelect'
 import { useRole } from '@/lib/hooks/useRole'
 import { JULIA_TASK_MEMBERS, ROLE_NAME } from '@/lib/roles'
 import { VoiceDictation } from '@/components/domain/reunioes/VoiceDictation'
-import { Select, SelectContent, SelectItem, SelectTrigger } from '@/components/ui/select'
 import { ClientAvatar } from '@/components/domain/ClientAvatar'
 import { useLogoColors } from '@/lib/logoColor'
-import type { Task, TaskStatus, TaskPriority, Member, TaskItem } from '@/lib/supabase/types'
-
-const statusConfig: Record<TaskStatus, { label: string; icon: React.ElementType; color: string }> = {
-  pendente: { label: 'Pendente', icon: Circle, color: 'text-muted-foreground' },
-  em_andamento: { label: 'Em andamento', icon: Loader2, color: 'text-[#f59e0b]' },
-  concluido: { label: 'Concluído', icon: CheckCircle2, color: 'text-[#22c55e]' },
-}
-
-const priorityConfig: Record<TaskPriority, { label: string; color: string }> = {
-  baixa: { label: 'Baixa', color: 'text-muted-foreground' },
-  media: { label: 'Média', color: 'text-[#f59e0b]' },
-  alta: { label: 'Alta', color: 'text-[#ef4444]' },
-}
+import type { Task, TaskStatus, Member, TaskItem } from '@/lib/supabase/types'
 
 interface Client { id: string; name: string; logo_url?: string | null }
+
+// Cliente usado nas tarefas internas
+const isOwlClient = (name: string) => name.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().includes('owl creative')
 interface Lead { id: string; company_name: string }
 
 // "14:30:00" -> "14h30"; "09:00" -> "9h"
@@ -151,11 +140,57 @@ function TaskChecklist({ taskId, onCounts }: { taskId: string; onCounts?: (done:
   )
 }
 
+// ── datas no fuso de Brasília ──────────────────────────────────────────────
+const brToday = () => new Date().toLocaleDateString('en-CA', { timeZone: 'America/Sao_Paulo' })
+const brNowHHMM = () => new Date().toLocaleTimeString('en-GB', { timeZone: 'America/Sao_Paulo', hour: '2-digit', minute: '2-digit' })
+const brDateOf = (iso: string) => new Date(iso).toLocaleDateString('en-CA', { timeZone: 'America/Sao_Paulo' })
+function addDaysStr(date: string, n: number): string {
+  const d = new Date(date + 'T12:00:00Z')
+  d.setUTCDate(d.getUTCDate() + n)
+  return d.toISOString().slice(0, 10)
+}
+const dayDiff = (from: string, to: string) => Math.round((Date.parse(to + 'T12:00:00Z') - Date.parse(from + 'T12:00:00Z')) / 86_400_000)
+// segunda e domingo da semana de "today"
+function weekOf(today: string) {
+  const dow = new Date(today + 'T12:00:00Z').getUTCDay() // 0 = domingo
+  const monday = addDaysStr(today, dow === 0 ? -6 : 1 - dow)
+  return { monday, sunday: addDaysStr(monday, 6) }
+}
+const ddmm = (d: string) => `${d.slice(8, 10)}/${d.slice(5, 7)}`
+const firstName = (s: string) => s.trim().split(/\s+/)[0]?.toLowerCase() ?? ''
+
+function dueLabel(t: Task, today: string): string | null {
+  if (!t.due_date) return null
+  const time = t.due_time ? ` · ${formatTime(t.due_time)}` : ''
+  if (t.due_date === today) return `Hoje${time}`
+  if (t.due_date === addDaysStr(today, 1)) return `Amanhã${time}`
+  if (t.due_date === addDaysStr(today, -1)) return `Ontem${time}`
+  if (t.due_date < today) {
+    const n = dayDiff(t.due_date, today)
+    return `${ddmm(t.due_date)} · ${n} dias de atraso`
+  }
+  const wd = new Date(t.due_date + 'T12:00:00').toLocaleDateString('pt-BR', { weekday: 'short' }).replace('.', '')
+  return `${wd}, ${ddmm(t.due_date)}${time}`
+}
+
+// Tarefa da OWL sem cliente (nem lead, nem "todos os clientes", nem várias empresas no checklist)
+const missingClient = (t: Task) => (t.workspace ?? 'owl') === 'owl' && !t.client_id && !t.lead_id && !t.is_global && !(t.items_total ?? 0)
+
+function sortByDue(a: Task, b: Task) {
+  if (!a.due_date && !b.due_date) return a.title.localeCompare(b.title)
+  if (!a.due_date) return 1
+  if (!b.due_date) return -1
+  return a.due_date.localeCompare(b.due_date) || (a.due_time ?? '99').localeCompare(b.due_time ?? '99')
+}
+
+type Block = { key: string; title: string; hint?: string; tone?: 'red' | 'muted'; items: Task[] }
+
 export function TarefasView({ workspace = 'owl' }: { workspace?: 'owl' | 'fdmc' } = {}) {
   const role = useRole()
   const isJulia = role === 'julia'
   const searchParams = useSearchParams()
   const highlightId = searchParams.get('task')
+  const pessoaParam = searchParams.get('pessoa')
 
   const [tasks, setTasks] = useState<Task[]>([])
   const [clients, setClients] = useState<Client[]>([])
@@ -165,10 +200,18 @@ export function TarefasView({ workspace = 'owl' }: { workspace?: 'owl' | 'fdmc' 
   const [showNew, setShowNew] = useState(false)
   const [showImport, setShowImport] = useState(false)
   const [activeTab, setActiveTab] = useState<'todas' | 'concluidas'>('todas')
-  const [activeOwner, setActiveOwner] = useState<string>('todos')
+  // null = ainda não escolheu: usa a pessoa do link (?pessoa=) ou quem está logado
+  const [ownerChoice, setOwnerChoice] = useState<string | null>(null)
   const [expandedTask, setExpandedTask] = useState<string | null>(null)
   const [editingTask, setEditingTask] = useState<Task | null>(null)
   const [pulseTask, setPulseTask] = useState<string | null>(null)
+  const [showDoneWeek, setShowDoneWeek] = useState(false)
+  // Concluir com um clique: a tarefa fica marcada por ~2,5s e depois sai da lista
+  const [leaving, setLeaving] = useState<Record<string, true>>({})
+  const [toast, setToast] = useState<{ id: string; title: string; prev: TaskStatus } | null>(null)
+  const [askComplete, setAskComplete] = useState<Task | null>(null)
+  const leaveTimers = useRef(new Map<string, ReturnType<typeof setTimeout>>())
+  const toastTimer = useRef<ReturnType<typeof setTimeout> | null>(null)
   // logo e cor principal da logo de cada cliente, pra identificar a tarefa de longe
   const logoColors = useLogoColors(clients.map(c => c.logo_url))
   const clientById = new Map(clients.map(c => [c.id, c]))
@@ -190,82 +233,180 @@ export function TarefasView({ workspace = 'owl' }: { workspace?: 'owl' | 'fdmc' 
 
   useEffect(() => { load() }, [load])
 
-  // Veio de um link "Ver tarefa" (ex: do Omar) — acha a tarefa, foca a aba certa e destaca
+  // Para Julia: mostrar apenas tarefas e pessoas da Julia e do Gabriel
+  const baseTasks = isJulia
+    ? tasks.filter(t => t.assignees?.some(a => JULIA_TASK_MEMBERS.includes(a.name)))
+    : tasks
+  const visibleMembers = isJulia
+    ? members.filter(m => JULIA_TASK_MEMBERS.includes(m.name))
+    : members
+
+  // Quem está logado aparece primeiro e a tela abre nas tarefas dele; "Todos" fica por último
+  const me = ROLE_NAME[role] ? visibleMembers.find(m => firstName(m.name) === firstName(ROLE_NAME[role])) : undefined
+  const fromLink = pessoaParam ? visibleMembers.find(m => firstName(m.name) === firstName(pessoaParam)) : undefined
+  const activeOwner = ownerChoice ?? fromLink?.name ?? me?.name ?? 'todos'
+  const people = [...(me ? [me] : []), ...visibleMembers.filter(m => m.id !== me?.id)]
+
+  // Veio de um link "Ver tarefa" (ex: do Omar ou de uma notificação) — acha a tarefa, foca a aba certa e destaca
   useEffect(() => {
     if (!highlightId || loading || tasks.length === 0) return
     const target = tasks.find(t => t.id === highlightId)
     if (!target) return
     setActiveTab(target.status === 'concluido' ? 'concluidas' : 'todas')
+    if (activeOwner !== 'todos' && !target.assignees?.some(a => a.name === activeOwner)) setOwnerChoice('todos')
     setPulseTask(highlightId)
     const timer = setTimeout(() => {
       document.getElementById(`task-${highlightId}`)?.scrollIntoView({ behavior: 'smooth', block: 'center' })
-    }, 50)
+    }, 80)
     const clear = setTimeout(() => setPulseTask(null), 2500)
     return () => { clearTimeout(timer); clearTimeout(clear) }
   // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [highlightId, loading, tasks.length])
 
-  async function updateStatus(id: string, status: TaskStatus) {
-    setTasks(prev => prev.map(t => t.id === id ? { ...t, status } : t))
-    await fetch(`/api/tasks/${id}`, {
+  useEffect(() => {
+    const timers = leaveTimers.current
+    return () => { timers.forEach(clearTimeout); if (toastTimer.current) clearTimeout(toastTimer.current) }
+  }, [])
+
+  async function patchTask(id: string, body: Record<string, unknown>) {
+    const res = await fetch(`/api/tasks/${id}`, {
       method: 'PATCH',
       headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ status }),
+      body: JSON.stringify(body),
     })
-    load()
+    return res.ok
   }
 
-  async function deleteTask(id: string) {
-    setTasks(prev => prev.filter(t => t.id !== id))
-    await fetch(`/api/tasks/${id}`, { method: 'DELETE' })
+  async function updateStatus(id: string, status: TaskStatus) {
+    setTasks(prev => prev.map(t => t.id === id ? { ...t, status } : t))
+    await patchTask(id, { status })
   }
 
-  const today = new Date().toISOString().split('T')[0]
-  const nowHHMM = new Date().toTimeString().slice(0, 5)
+  function dropLeaving(id: string) {
+    setLeaving(l => { const next = { ...l }; delete next[id]; return next })
+  }
 
-  // Para Julia: mostrar apenas tarefas da Julia e do Gabriel
-  const baseTasks = isJulia
-    ? tasks.filter(t => t.assignees?.some(a => JULIA_TASK_MEMBERS.includes(a.name)))
-    : tasks
+  function requestComplete(task: Task) {
+    const open = (task.items_total ?? 0) - (task.items_done ?? 0)
+    if (open > 0) { setAskComplete(task); return }
+    complete(task)
+  }
 
-  const fixedCount = baseTasks.filter(t => !t.due_date && t.status !== 'concluido').length
-  const overdueCount = baseTasks.filter(t => t.due_date && t.due_date < today && t.status !== 'concluido').length
+  async function complete(task: Task) {
+    const prev = task.status
+    setLeaving(l => ({ ...l, [task.id]: true }))
+    setToast({ id: task.id, title: task.title, prev })
+    if (toastTimer.current) clearTimeout(toastTimer.current)
+    toastTimer.current = setTimeout(() => setToast(null), 6000)
+    leaveTimers.current.set(task.id, setTimeout(() => {
+      setTasks(ts => ts.map(x => x.id === task.id ? { ...x, status: 'concluido', completed_at: new Date().toISOString() } : x))
+      dropLeaving(task.id)
+      leaveTimers.current.delete(task.id)
+    }, 2500))
+    if (!(await patchTask(task.id, { status: 'concluido' }))) {
+      clearTimeout(leaveTimers.current.get(task.id)); leaveTimers.current.delete(task.id)
+      dropLeaving(task.id)
+      setTasks(ts => ts.map(x => x.id === task.id ? { ...x, status: prev, completed_at: null } : x))
+      setToast(null)
+      alert('Não consegui concluir a tarefa. Tente de novo.')
+    }
+  }
+
+  async function undoComplete() {
+    if (!toast) return
+    const { id, prev } = toast
+    clearTimeout(leaveTimers.current.get(id)); leaveTimers.current.delete(id)
+    dropLeaving(id)
+    setTasks(ts => ts.map(x => x.id === id ? { ...x, status: prev, completed_at: null } : x))
+    setToast(null)
+    await patchTask(id, { status: prev })
+  }
+
+  async function reopen(task: Task) {
+    setTasks(ts => ts.map(x => x.id === task.id ? { ...x, status: 'pendente', completed_at: null } : x))
+    await patchTask(task.id, { status: 'pendente' })
+  }
+
+  async function deleteTask(task: Task) {
+    if (!confirm(`Apagar a tarefa "${task.title}"?`)) return
+    setTasks(prev => prev.filter(t => t.id !== task.id))
+    await fetch(`/api/tasks/${task.id}`, { method: 'DELETE' })
+  }
+
+  const today = brToday()
+  const nowHHMM = brNowHHMM()
+  const { monday, sunday } = weekOf(today)
+  const isOverdue = (t: Task) => t.status !== 'concluido' && !!t.due_date && (t.due_date < today || (t.due_date === today && !!t.due_time && t.due_time.slice(0, 5) < nowHHMM))
 
   const ownerFiltered = activeOwner === 'todos'
     ? baseTasks
     : baseTasks.filter(t => t.assignees?.some(a => a.name === activeOwner))
 
-  // Para Julia: filtrar botões de membro para mostrar só Julia e Gabriel
-  const visibleMembers = isJulia
-    ? members.filter(m => JULIA_TASK_MEMBERS.includes(m.name))
-    : members
-
-  const openTasks = ownerFiltered
-    .filter(t => t.status !== 'concluido')
-    .sort((a, b) => {
-      // Sem prazo = tarefa fixa/diária: fica sempre no topo.
-      if (!a.due_date && !b.due_date) return 0
-      if (!a.due_date) return -1
-      if (!b.due_date) return 1
-      return a.due_date.localeCompare(b.due_date) || (a.due_time ?? '99').localeCompare(b.due_time ?? '99')
-    })
-  const doneTasks = ownerFiltered.filter(t => t.status === 'concluido')
-  const filtered = activeTab === 'todas' ? openTasks : doneTasks
+  // tarefas abertas (as que acabaram de ser marcadas ficam no lugar até sair)
+  const openTasks = ownerFiltered.filter(t => t.status !== 'concluido').sort(sortByDue)
+  const blocks: Block[] = [
+    { key: 'atrasadas', title: 'Atrasadas', tone: 'red', items: openTasks.filter(isOverdue) },
+    { key: 'hoje', title: 'Hoje', items: openTasks.filter(t => t.due_date === today && !isOverdue(t)) },
+    { key: 'fixas', title: 'Fixas', hint: 'sem prazo', tone: 'muted', items: openTasks.filter(t => !t.due_date) },
+    { key: 'semana', title: 'Esta semana', items: openTasks.filter(t => !!t.due_date && t.due_date > today && t.due_date <= sunday) },
+    { key: 'depois', title: 'Mais pra frente', items: openTasks.filter(t => !!t.due_date && t.due_date > sunday) },
+  ]
+  const doneAt = (t: Task) => (t.completed_at ? brDateOf(t.completed_at) : null)
+  const doneWeek = ownerFiltered
+    .filter(t => t.status === 'concluido' && (doneAt(t) ?? '') >= monday)
+    .sort((a, b) => (b.completed_at ?? '').localeCompare(a.completed_at ?? ''))
+  const doneHistory = ownerFiltered
+    .filter(t => t.status === 'concluido')
+    .sort((a, b) => (b.completed_at ?? b.created_at).localeCompare(a.completed_at ?? a.created_at))
 
   const counts = {
     open: baseTasks.filter(t => t.status !== 'concluido').length,
     concluido: baseTasks.filter(t => t.status === 'concluido').length,
+    overdue: baseTasks.filter(isOverdue).length,
+    noClient: baseTasks.filter(t => t.status !== 'concluido' && missingClient(t)).length,
   }
+  const ownerOpenCount = (name: string) => baseTasks.filter(t => t.status !== 'concluido' && (name === 'todos' || t.assignees?.some(a => a.name === name))).length
+
+  function renderCard(task: Task) {
+    const client = !task.is_global && task.client_id ? clientById.get(task.client_id) : undefined
+    const brand = client?.logo_url ? logoColors[client.logo_url] ?? null : null
+    return (
+      <TaskCard
+        key={task.id}
+        task={task}
+        today={today}
+        overdue={isOverdue(task)}
+        done={task.status === 'concluido' || !!leaving[task.id]}
+        pulse={pulseTask === task.id}
+        expanded={expandedTask === task.id}
+        clientLogo={client?.logo_url ?? null}
+        brand={brand}
+        onToggleExpand={() => setExpandedTask(expandedTask === task.id ? null : task.id)}
+        onCheck={() => (task.status === 'concluido' ? reopen(task) : leaving[task.id] ? undoCompleteFor(task.id) : requestComplete(task))}
+        onEdit={() => setEditingTask(task)}
+        onDelete={() => deleteTask(task)}
+        onToggleProgress={() => updateStatus(task.id, task.status === 'em_andamento' ? 'pendente' : 'em_andamento')}
+        onCounts={(done, total) => setTasks(ts => ts.map(t => t.id === task.id ? { ...t, items_done: done, items_total: total } : t))}
+      />
+    )
+  }
+
+  // clicou de novo no círculo enquanto a tarefa ainda está saindo = desfazer
+  function undoCompleteFor(id: string) {
+    if (toast?.id === id) undoComplete()
+  }
+
+  const nothingOpen = blocks.every(b => b.items.length === 0)
 
   return (
     <div className="space-y-6">
-      <div className="flex items-center justify-between">
+      <div className="flex items-center justify-between gap-3">
         <div>
           <h1 className="text-xl font-semibold tracking-tight">{workspace === 'fdmc' ? 'Tarefas — FDMC' : 'Tarefas'}</h1>
           <p className="text-sm text-muted-foreground mt-1">
             {counts.open} abertas · {counts.concluido} concluídas
-            {fixedCount > 0 && <span className="text-[#efefef] ml-2">· {fixedCount} fixas (sem prazo)</span>}
-            {overdueCount > 0 && <span className="text-[#ef4444] ml-2">· {overdueCount} atrasadas</span>}
+            {counts.overdue > 0 && <span className="text-[#ef4444] ml-2">· {counts.overdue} atrasadas</span>}
+            {counts.noClient > 0 && <span className="text-[#f59e0b] ml-2">· {counts.noClient} sem cliente</span>}
           </p>
         </div>
         <div className="flex items-center gap-2">
@@ -288,10 +429,34 @@ export function TarefasView({ workspace = 'owl' }: { workspace?: 'owl' | 'fdmc' 
         </div>
       </div>
 
-      {/* Tabs */}
       <div className="space-y-3">
+        {/* Filtro por pessoa: quem está logado primeiro, "Todos" por último */}
+        {people.length > 0 && (
+          <div className="flex items-center gap-1 overflow-x-auto" style={{ scrollbarWidth: 'none' }}>
+            {[...people.map(m => m.name), 'todos'].map(person => {
+              const on = activeOwner === person
+              const member = people.find(m => m.name === person)
+              return (
+                <button
+                  key={person}
+                  onClick={() => setOwnerChoice(person)}
+                  className={`flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-sm whitespace-nowrap transition-colors shrink-0 ${
+                    on ? 'bg-[#efefef]/15 text-[#efefef] font-medium' : 'text-muted-foreground hover:text-foreground hover:bg-[#1a1a1a]'
+                  }`}
+                >
+                  {member && <MemberAvatar member={member} size={16} />}
+                  {person === 'todos' ? 'Todos' : member && me?.id === member.id ? `${person} (você)` : person}
+                  {on && (
+                    <span className="text-[10px] bg-[#efefef]/20 text-[#efefef] px-1.5 py-0.5 rounded-full">{ownerOpenCount(person)}</span>
+                  )}
+                </button>
+              )
+            })}
+          </div>
+        )}
+
         <div className="flex gap-1 bg-[#1a1a1a] border border-[#2a2a2a] rounded-lg p-1 w-fit">
-          {([['todas', 'Todas'], ['concluidas', 'Concluídas']] as const).map(([val, lbl]) => (
+          {([['todas', 'Abertas'], ['concluidas', 'Histórico de concluídas']] as const).map(([val, lbl]) => (
             <button
               key={val}
               onClick={() => setActiveTab(val)}
@@ -303,180 +468,75 @@ export function TarefasView({ workspace = 'owl' }: { workspace?: 'owl' | 'fdmc' 
             </button>
           ))}
         </div>
-
-        {/* Filtro por pessoa */}
-        {visibleMembers.length > 0 && (
-          <div className="flex items-center gap-1 overflow-x-auto" style={{ scrollbarWidth: 'none' }}>
-            {(['todos', ...visibleMembers.map(m => m.name)]).map(person => (
-              <button
-                key={person}
-                onClick={() => setActiveOwner(person)}
-                className={`px-3 py-1.5 rounded-lg text-sm whitespace-nowrap transition-colors shrink-0 ${
-                  activeOwner === person
-                    ? 'bg-[#efefef]/15 text-[#efefef] font-medium'
-                    : 'text-muted-foreground hover:text-foreground hover:bg-[#1a1a1a]'
-                }`}
-              >
-                {person === 'todos' ? 'Todos' : person}
-                {activeOwner === person && person !== 'todos' && (
-                  <span className="ml-1.5 text-[10px] bg-[#efefef]/20 text-[#efefef] px-1.5 py-0.5 rounded-full">
-                    {filtered.length}
-                  </span>
-                )}
-              </button>
-            ))}
-          </div>
-        )}
       </div>
 
       {loading ? (
         <div className="flex items-center justify-center h-40">
           <div className="w-5 h-5 border-2 border-[#efefef] border-t-transparent rounded-full animate-spin" />
         </div>
-      ) : filtered.length === 0 ? (
-        <div className="flex flex-col items-center justify-center h-48 gap-3 text-center bg-[#1a1a1a] border border-[#2a2a2a] rounded-xl">
-          <CheckCircle2 size={28} className="text-muted-foreground" strokeWidth={1} />
-          <div>
-            <p className="text-sm font-medium">Nenhuma tarefa</p>
-            <p className="text-xs text-muted-foreground mt-0.5">
-              {activeTab === 'concluidas' ? 'Nenhuma tarefa concluída ainda' : 'Crie sua primeira tarefa'}
-            </p>
-          </div>
-        </div>
+      ) : activeTab === 'concluidas' ? (
+        doneHistory.length === 0 ? (
+          <EmptyState title="Nenhuma tarefa concluída" text="As tarefas concluídas aparecem aqui." />
+        ) : (
+          <div className="space-y-2">{doneHistory.map(renderCard)}</div>
+        )
       ) : (
-        <div className="space-y-2">
-          {filtered.map(task => {
-            const sc = statusConfig[task.status]
-            const pc = priorityConfig[task.priority]
-            const isOverdue = task.status !== 'concluido' && !!task.due_date && (task.due_date < today || (task.due_date === today && !!task.due_time && task.due_time.slice(0, 5) < nowHHMM))
-            const isExpanded = expandedTask === task.id
-            const client = !task.is_global && task.client_id ? clientById.get(task.client_id) : undefined
-            const brand = client?.logo_url ? logoColors[client.logo_url] ?? null : null
-            return (
-              <div
-                key={task.id}
-                id={`task-${task.id}`}
-                style={brand ? { borderLeftColor: brand, borderLeftWidth: 3 } : undefined}
-                className={`group bg-[#1a1a1a] border rounded-xl px-5 py-4 transition-all duration-500 ${
-                  pulseTask === task.id
-                    ? 'border-[#efefef] ring-2 ring-[#efefef]/40'
-                    : task.status === 'concluido' ? 'border-[#2a2a2a] opacity-60' : 'border-[#2a2a2a] hover:border-[#3a3a3a]'
-                }`}
-              >
-                <div className="flex items-start gap-4">
-                  {/* Status toggle */}
-                  <Select value={task.status} onValueChange={v => updateStatus(task.id, v as TaskStatus)}>
-                    <SelectTrigger
-                      aria-label="Alterar status da tarefa"
-                      className="h-auto w-auto gap-0.5 p-0.5 border-0 bg-transparent rounded-md mt-0.5 hover:bg-[#2a2a2a] data-[size=default]:h-auto [&_svg:not([class*='size-'])]:size-3"
-                    >
-                      <sc.icon size={18} className={`${sc.color} ${task.status === 'em_andamento' ? 'animate-spin' : ''}`} strokeWidth={1.5} />
-                    </SelectTrigger>
-                    <SelectContent align="start" alignItemWithTrigger={false}>
-                      {(Object.keys(statusConfig) as TaskStatus[]).map(s => {
-                        const opt = statusConfig[s]
-                        return (
-                          <SelectItem key={s} value={s}>
-                            <opt.icon size={14} className={opt.color} strokeWidth={1.5} />
-                            {opt.label}
-                          </SelectItem>
-                        )
-                      })}
-                    </SelectContent>
-                  </Select>
-
-                  {/* Conteúdo */}
-                  <div className="flex-1 min-w-0">
-                    <div className="flex items-center gap-2">
-                      <p
-                        onClick={() => ((task.items_total ?? 0) > 0 ? setExpandedTask(isExpanded ? null : task.id) : setEditingTask(task))}
-                        className={`text-sm font-medium cursor-pointer ${task.status === 'concluido' ? 'line-through text-muted-foreground' : 'text-foreground'}`}
-                      >
-                        {task.title}
-                      </p>
-                      <button
-                        onClick={() => setEditingTask(task)}
-                        className="opacity-100 md:opacity-0 md:group-hover:opacity-100 text-muted-foreground hover:text-[#efefef] transition-all shrink-0"
-                        title="Editar tarefa"
-                      >
-                        <Edit2 size={11} />
-                      </button>
-                    </div>
-                    {task.description && (
-                      <p className="text-xs text-muted-foreground mt-0.5 line-clamp-1">{task.description}</p>
-                    )}
-                    <div className="flex items-center gap-3 mt-2 flex-wrap">
-                      {task.is_global ? (
-                        <span className="text-[11px] text-[#60a5fa] bg-[#60a5fa]/10 px-2 py-0.5 rounded-full">
-                          🌐 Todos os clientes
-                        </span>
-                      ) : task.clients ? (
-                        <span
-                          className="flex items-center gap-1.5 text-[11px] font-medium text-[#efefef] bg-[#efefef]/10 pl-0.5 pr-2 py-0.5 rounded-full"
-                          style={brand ? { color: brand, background: `color-mix(in srgb, ${brand} 14%, transparent)` } : undefined}
-                        >
-                          <ClientAvatar name={task.clients.name} logoUrl={client?.logo_url} size={16} />
-                          {task.clients.name}
-                        </span>
-                      ) : task.leads && (
-                        <span className="text-[11px] text-[#f59e0b] bg-[#f59e0b]/10 px-2 py-0.5 rounded-full">
-                          (Lead) {task.leads.company_name}
-                        </span>
-                      )}
-                      <span className={`text-[11px] font-medium ${pc.color}`}>{pc.label}</span>
-                      {(task.items_total ?? 0) > 0 && (
-                        <button
-                          onClick={() => setExpandedTask(isExpanded ? null : task.id)}
-                          className={`flex items-center gap-1 text-[11px] font-medium px-2 py-0.5 rounded-full ${task.items_done === task.items_total ? 'text-[#22c55e] bg-[#22c55e]/10' : 'text-muted-foreground bg-[#2a2a2a]'}`}
-                          title="Abrir checklist"
-                        >
-                          <Check size={10} /> {task.items_done}/{task.items_total}
-                        </button>
-                      )}
-                      {!task.due_date && task.status !== 'concluido' && (
-                        <span className="text-[11px] font-medium text-[#efefef] bg-[#efefef]/10 px-2 py-0.5 rounded-full">Fixa · sem prazo</span>
-                      )}
-                      {task.due_date && (
-                        <span className={`flex items-center gap-1 text-[11px] ${isOverdue ? 'text-[#ef4444]' : 'text-muted-foreground'}`}>
-                          {isOverdue && <AlertCircle size={10} />}
-                          <Calendar size={10} />
-                          {formatDate(task.due_date)}{task.due_time && ` · ${formatTime(task.due_time)}`}
-                        </span>
-                      )}
-                      <AssigneeAvatars assignees={task.assignees} size={18} />
-                    </div>
-                  </div>
-
-                  {/* Abre a lista de empresas (só nas tarefas que têm) */}
-                  {(task.items_total ?? 0) > 0 && (
-                    <button
-                      onClick={() => setExpandedTask(isExpanded ? null : task.id)}
-                      className="text-muted-foreground hover:text-foreground transition-colors mt-0.5"
-                      title="Empresas"
-                    >
-                      {isExpanded ? <ChevronDown size={14} /> : <ChevronRight size={14} />}
-                    </button>
-                  )}
-
-                  {/* Delete */}
-                  <button
-                    onClick={() => deleteTask(task.id)}
-                    className="opacity-100 md:opacity-0 md:group-hover:opacity-100 text-muted-foreground hover:text-[#ef4444] transition-all mt-0.5"
-                  >
-                    <Trash2 size={14} />
-                  </button>
-                </div>
-
-                {(task.items_total ?? 0) > 0 && (
-                  <div className="mt-3 h-1 bg-[#2a2a2a] rounded-full overflow-hidden" title={`${task.items_done}/${task.items_total}`}>
-                    <div className="h-full bg-[#22c55e] rounded-full transition-all" style={{ width: `${Math.round(((task.items_done ?? 0) / (task.items_total ?? 1)) * 100)}%` }} />
-                  </div>
-                )}
-
-                {isExpanded && (task.items_total ?? 0) > 0 && <TaskChecklist taskId={task.id} onCounts={(done, total) => setTasks(ts => ts.map(t => t.id === task.id ? { ...t, items_done: done, items_total: total } : t))} />}
+        <div className="space-y-6">
+          {nothingOpen && (
+            <EmptyState title="Nada pendente" text={activeOwner === 'todos' ? 'Nenhuma tarefa aberta.' : `${activeOwner} não tem tarefa aberta.`} />
+          )}
+          {blocks.filter(b => b.items.length > 0).map(b => (
+            <section key={b.key} className="space-y-2">
+              <div className="flex items-center gap-2 px-1">
+                <h2 className={`text-xs font-semibold uppercase tracking-wider ${b.tone === 'red' ? 'text-[#ef4444]' : 'text-muted-foreground'}`}>{b.title}</h2>
+                <span className={`text-[10px] font-semibold px-1.5 py-0.5 rounded-full ${b.tone === 'red' ? 'bg-[#ef4444]/15 text-[#ef4444]' : 'bg-[#2a2a2a] text-muted-foreground'}`}>{b.items.length}</span>
+                {b.hint && <span className="text-[11px] text-muted-foreground/60">{b.hint}</span>}
+                <div className={`flex-1 h-px ${b.tone === 'red' ? 'bg-[#ef4444]/20' : 'bg-[#222]'}`} />
               </div>
-            )
-          })}
+              <div className="space-y-2">{b.items.map(renderCard)}</div>
+            </section>
+          ))}
+
+          {doneWeek.length > 0 && (
+            <section className="space-y-2">
+              <button onClick={() => setShowDoneWeek(v => !v)} className="w-full flex items-center gap-2 px-1 text-left">
+                {showDoneWeek ? <ChevronDown size={12} className="text-muted-foreground" /> : <ChevronRight size={12} className="text-muted-foreground" />}
+                <h2 className="text-xs font-semibold uppercase tracking-wider text-[#22c55e]/80">Concluídas da semana</h2>
+                <span className="text-[10px] font-semibold px-1.5 py-0.5 rounded-full bg-[#22c55e]/10 text-[#22c55e]">{doneWeek.length}</span>
+                <div className="flex-1 h-px bg-[#222]" />
+              </button>
+              {showDoneWeek && <div className="space-y-2">{doneWeek.map(renderCard)}</div>}
+            </section>
+          )}
+        </div>
+      )}
+
+      {/* Aviso de tarefa concluída, com desfazer */}
+      {toast && (
+        <div className="fixed bottom-20 md:bottom-6 left-1/2 -translate-x-1/2 z-50 flex items-center gap-3 bg-[#222222] border border-[#333] shadow-xl rounded-full pl-4 pr-2 py-2 text-sm max-w-[92vw]">
+          <CheckCircle2 size={16} className="text-[#22c55e] shrink-0" />
+          <span className="truncate">Tarefa concluída</span>
+          <button onClick={undoComplete} className="shrink-0 text-xs font-semibold text-[#efefef] bg-[#efefef]/10 hover:bg-[#efefef]/20 px-3 py-1.5 rounded-full transition-colors">
+            Desfazer
+          </button>
+        </div>
+      )}
+
+      {/* Checklist com itens abertos: confirma antes */}
+      {askComplete && (
+        <div className="fixed inset-0 bg-black/60 z-50 flex items-center justify-center p-4" onClick={e => { if (e.target === e.currentTarget) setAskComplete(null) }}>
+          <div className="bg-[#1a1a1a] border border-[#2a2a2a] rounded-xl w-full max-w-sm p-5 space-y-4">
+            <div>
+              <p className="text-sm font-semibold">Concluir “{askComplete.title}”?</p>
+              <p className="text-xs text-muted-foreground mt-1">
+                Ainda tem {(askComplete.items_total ?? 0) - (askComplete.items_done ?? 0)} {(askComplete.items_total ?? 0) - (askComplete.items_done ?? 0) === 1 ? 'item aberto' : 'itens abertos'} no checklist. Concluir mesmo assim?
+              </p>
+            </div>
+            <div className="flex gap-2">
+              <button onClick={() => setAskComplete(null)} className="flex-1 border border-[#2a2a2a] text-sm py-2 rounded-lg hover:bg-[#222]">Cancelar</button>
+              <button onClick={() => { const t = askComplete; setAskComplete(null); complete(t) }} className="flex-1 bg-[#efefef] hover:bg-[#d9d9d9] text-[#111111] text-sm font-medium py-2 rounded-lg">Concluir</button>
+            </div>
+          </div>
         </div>
       )}
 
@@ -486,6 +546,7 @@ export function TarefasView({ workspace = 'owl' }: { workspace?: 'owl' | 'fdmc' 
           leads={leads}
           members={members}
           workspace={workspace}
+          defaultAssigneeId={activeOwner !== 'todos' ? members.find(m => m.name === activeOwner)?.id : undefined}
           onClose={() => setShowNew(false)}
           onCreated={() => { setShowNew(false); load() }}
         />
@@ -512,17 +573,173 @@ export function TarefasView({ workspace = 'owl' }: { workspace?: 'owl' | 'fdmc' 
   )
 }
 
-function NewTaskModal({ clients, leads, members, workspace, onClose, onCreated }: {
+function EmptyState({ title, text }: { title: string; text: string }) {
+  return (
+    <div className="flex flex-col items-center justify-center h-44 gap-3 text-center bg-[#1a1a1a] border border-[#2a2a2a] rounded-xl">
+      <CheckCircle2 size={28} className="text-muted-foreground" strokeWidth={1} />
+      <div>
+        <p className="text-sm font-medium">{title}</p>
+        <p className="text-xs text-muted-foreground mt-0.5">{text}</p>
+      </div>
+    </div>
+  )
+}
+
+function TaskCard({ task, today, overdue, done, pulse, expanded, clientLogo, brand, onToggleExpand, onCheck, onEdit, onDelete, onToggleProgress, onCounts }: {
+  task: Task
+  today: string
+  overdue: boolean
+  done: boolean
+  pulse: boolean
+  expanded: boolean
+  clientLogo: string | null
+  brand: string | null
+  onToggleExpand: () => void
+  onCheck: () => void
+  onEdit: () => void
+  onDelete: () => void
+  onToggleProgress: () => void
+  onCounts: (done: number, total: number) => void
+}) {
+  const hasChecklist = (task.items_total ?? 0) > 0
+  const due = dueLabel(task, today)
+  const isDoneForReal = task.status === 'concluido'
+  return (
+    <div
+      id={`task-${task.id}`}
+      style={brand ? { borderLeftColor: brand, borderLeftWidth: 3 } : undefined}
+      className={`group bg-[#1a1a1a] border rounded-xl px-3.5 sm:px-4 py-3 transition-all duration-500 ${
+        pulse ? 'border-[#efefef] ring-2 ring-[#efefef]/40'
+          : done ? 'border-[#2a2a2a] opacity-60'
+          : overdue ? 'border-[#ef4444]/25 hover:border-[#ef4444]/45'
+          : 'border-[#2a2a2a] hover:border-[#3a3a3a]'
+      }`}
+    >
+      <div className="flex items-start gap-3">
+        {/* Concluir com um clique */}
+        <button
+          type="button"
+          onClick={onCheck}
+          aria-label={done ? 'Reabrir tarefa' : 'Concluir tarefa'}
+          title={isDoneForReal ? 'Reabrir' : done ? 'Desfazer' : 'Concluir'}
+          className="-m-1.5 p-1.5 mt-[-3px] shrink-0 touch-manipulation"
+        >
+          <span className={`w-[19px] h-[19px] rounded-full border-[1.5px] flex items-center justify-center transition-all duration-200 ${
+            done ? 'bg-[#22c55e] border-[#22c55e] scale-105'
+              : overdue ? 'border-[#ef4444]/70 hover:bg-[#ef4444]/10'
+              : 'border-[#555] hover:border-[#22c55e] hover:bg-[#22c55e]/10'
+          }`}>
+            {done && <Check size={12} className="text-[#111111]" strokeWidth={3} />}
+          </span>
+        </button>
+
+        <div className="flex-1 min-w-0">
+          <div className="flex items-start gap-2">
+            <p
+              onClick={() => (hasChecklist ? onToggleExpand() : onEdit())}
+              className={`text-sm font-medium cursor-pointer leading-snug transition-colors ${done ? 'line-through text-muted-foreground' : 'text-foreground'}`}
+            >
+              {task.title}
+            </p>
+            <button onClick={onEdit} className="opacity-100 md:opacity-0 md:group-hover:opacity-100 text-muted-foreground hover:text-[#efefef] transition-all shrink-0 mt-0.5" title="Editar tarefa">
+              <Edit2 size={11} />
+            </button>
+          </div>
+          {task.description && !done && (
+            <p className="text-xs text-muted-foreground mt-0.5 line-clamp-1">{task.description}</p>
+          )}
+          <div className="flex items-center gap-x-2.5 gap-y-1.5 mt-2 flex-wrap">
+            {task.is_global ? (
+              <span className="text-[11px] text-[#60a5fa] bg-[#60a5fa]/10 px-2 py-0.5 rounded-full">🌐 Todos os clientes</span>
+            ) : task.clients ? (
+              <span
+                className="flex items-center gap-1.5 text-[11px] font-medium text-[#efefef] bg-[#efefef]/10 pl-0.5 pr-2 py-0.5 rounded-full"
+                style={brand ? { color: brand, background: `color-mix(in srgb, ${brand} 14%, transparent)` } : undefined}
+              >
+                <ClientAvatar name={task.clients.name} logoUrl={clientLogo} size={16} />
+                {task.clients.name}
+              </span>
+            ) : task.leads ? (
+              <span className="text-[11px] text-[#f59e0b] bg-[#f59e0b]/10 px-2 py-0.5 rounded-full">(Lead) {task.leads.company_name}</span>
+            ) : missingClient(task) && (
+              <button onClick={onEdit} className="flex items-center gap-1 text-[11px] font-medium text-[#f59e0b] bg-[#f59e0b]/10 border border-dashed border-[#f59e0b]/40 px-2 py-0.5 rounded-full" title="Tarefa sem cliente: clique para escolher">
+                <AlertCircle size={10} /> sem cliente
+              </button>
+            )}
+            {due && (
+              <span className={`flex items-center gap-1 text-[11px] ${overdue && !done ? 'text-[#ef4444] font-medium' : 'text-muted-foreground'}`}>
+                {overdue && !done ? <AlertCircle size={10} /> : <Calendar size={10} />}
+                {due}
+              </span>
+            )}
+            {task.status === 'em_andamento' && !done && (
+              <span className="flex items-center gap-1 text-[11px] font-medium text-[#f59e0b] bg-[#f59e0b]/10 px-2 py-0.5 rounded-full">
+                <Loader2 size={10} /> Em andamento
+              </span>
+            )}
+            {task.priority === 'alta' && !done && (
+              <span className="text-[11px] font-medium text-[#ef4444] bg-[#ef4444]/10 px-2 py-0.5 rounded-full">Alta</span>
+            )}
+            {hasChecklist && (
+              <button
+                onClick={onToggleExpand}
+                className={`flex items-center gap-1 text-[11px] font-medium px-2 py-0.5 rounded-full ${task.items_done === task.items_total ? 'text-[#22c55e] bg-[#22c55e]/10' : 'text-muted-foreground bg-[#2a2a2a]'}`}
+                title="Abrir checklist"
+              >
+                <Check size={10} /> {task.items_done}/{task.items_total}
+              </button>
+            )}
+            {isDoneForReal && task.completed_at && (
+              <span className="text-[11px] text-[#22c55e]/80">concluída {ddmm(brDateOf(task.completed_at))}</span>
+            )}
+            <span className="ml-auto"><AssigneeAvatars assignees={task.assignees} size={20} /></span>
+          </div>
+        </div>
+
+        <div className="flex items-center gap-0.5 shrink-0 -mr-1">
+          {!done && (
+            <button onClick={onToggleProgress} className="opacity-100 md:opacity-0 md:group-hover:opacity-100 p-1 text-muted-foreground hover:text-[#f59e0b] transition-all" title={task.status === 'em_andamento' ? 'Voltar para a fazer' : 'Marcar em andamento'}>
+              {task.status === 'em_andamento' ? <Circle size={13} /> : <Loader2 size={13} />}
+            </button>
+          )}
+          {hasChecklist && (
+            <button onClick={onToggleExpand} className="p-1 text-muted-foreground hover:text-foreground transition-colors" title="Checklist">
+              {expanded ? <ChevronDown size={14} /> : <ChevronRight size={14} />}
+            </button>
+          )}
+          <button onClick={onDelete} className="opacity-100 md:opacity-0 md:group-hover:opacity-100 p-1 text-muted-foreground hover:text-[#ef4444] transition-all" title="Apagar tarefa">
+            <Trash2 size={13} />
+          </button>
+        </div>
+      </div>
+
+      {hasChecklist && !done && (
+        <div className="mt-2.5 ml-8 h-1 bg-[#2a2a2a] rounded-full overflow-hidden" title={`${task.items_done}/${task.items_total}`}>
+          <div className="h-full bg-[#22c55e] rounded-full transition-all" style={{ width: `${Math.round(((task.items_done ?? 0) / (task.items_total ?? 1)) * 100)}%` }} />
+        </div>
+      )}
+
+      {expanded && hasChecklist && <div className="ml-8"><TaskChecklist taskId={task.id} onCounts={onCounts} /></div>}
+    </div>
+  )
+}
+
+function NewTaskModal({ clients, leads, members, workspace, defaultAssigneeId, onClose, onCreated }: {
   clients: Client[]
   leads: Lead[]
   members: Member[]
   workspace: 'owl' | 'fdmc'
+  defaultAssigneeId?: string
   onClose: () => void
   onCreated: () => void
 }) {
   const [saving, setSaving] = useState(false)
   const [error, setError] = useState('')
-  const [assigneeIds, setAssigneeIds] = useState<string[]>([])
+  const [assigneeIds, setAssigneeIds] = useState<string[]>(defaultAssigneeId ? [defaultAssigneeId] : [])
+  // Na OWL o cliente é obrigatório; tarefa interna usa o cliente "OWL Creative Club"
+  const clientRequired = workspace === 'owl'
+  const owlClient = clients.find(c => isOwlClient(c.name))
+  const otherClients = clients.filter(c => c.id !== owlClient?.id)
   const [form, setForm] = useState({ title: '', description: '', client_id: '', priority: 'media', due_date: '', due_time: '' })
   // Tarefa pra várias empresas: cada uma vira um item do checklist
   const [pickedClients, setPickedClients] = useState<string[]>([])
@@ -551,6 +768,7 @@ function NewTaskModal({ clients, leads, members, workspace, onClose, onCreated }
     const due_time = due_date && form.due_time ? form.due_time : null
 
     if (!title) { setError('Informe o título'); return }
+    if (clientRequired && !clientRaw) { setError('Escolha o cliente. Para tarefa interna, use "OWL Creative Club".'); return }
     if (multi && checklist.length === 0) { setError('Escolha pelo menos uma empresa'); return }
     setSaving(true)
     const res = await fetch('/api/tasks', {
@@ -558,7 +776,7 @@ function NewTaskModal({ clients, leads, members, workspace, onClose, onCreated }
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ title, description: description || null, client_id, lead_id, is_global, checklist, assignee_ids: assigneeIds, priority, due_date, due_time, workspace }),
     })
-    if (!res.ok) { const j = await res.json().catch(() => ({})); setError(j.error?.includes('migration') ? j.error : 'Erro ao criar tarefa'); setSaving(false); return }
+    if (!res.ok) { const j = await res.json().catch(() => ({})); setError(j.error?.includes('migration') || j.error?.includes('cliente') ? j.error : 'Erro ao criar tarefa'); setSaving(false); return }
     onCreated()
   }
 
@@ -607,17 +825,18 @@ function NewTaskModal({ clients, leads, members, workspace, onClose, onCreated }
             />
           </div>
           <div>
-            <label className="block text-xs text-muted-foreground mb-1">Cliente</label>
+            <label className="block text-xs text-muted-foreground mb-1">Cliente {clientRequired && '*'}</label>
             <select
               name="client_id"
               value={form.client_id}
               onChange={e => set('client_id', e.target.value)}
-              className="w-full bg-[#111111] border border-[#2a2a2a] rounded-lg px-3 py-2.5 text-sm text-foreground focus:outline-none focus:border-[#efefef] transition-colors"
+              className={`w-full bg-[#111111] border border-[#2a2a2a] rounded-lg px-3 py-2.5 text-sm focus:outline-none focus:border-[#efefef] transition-colors ${form.client_id ? 'text-foreground' : 'text-muted-foreground'}`}
             >
-              <option value="">— Nenhum cliente —</option>
+              <option value="" disabled={clientRequired}>{clientRequired ? 'Escolha o cliente…' : '— Nenhum cliente —'}</option>
+              {owlClient && <option value={owlClient.id}>{owlClient.name} · tarefa interna</option>}
               <option value="todos">🌐 Todos os clientes</option>
               <option value="varias">☑ Várias empresas (um check para cada)</option>
-              {clients.map(c => <option key={c.id} value={c.id}>{c.name}</option>)}
+              {otherClients.map(c => <option key={c.id} value={c.id}>{c.name}</option>)}
               {leads.length > 0 && (
                 <optgroup label="Leads">
                   {leads.map(l => <option key={l.id} value={leadOptionValue(l.id)}>(Lead) {l.company_name}</option>)}
@@ -787,8 +1006,9 @@ function EditTaskModal({ task, clients, leads, members, onClose, onSaved }: {
             <label className="block text-xs text-muted-foreground mb-1">Cliente</label>
             <select value={form.client_id} onChange={e => set('client_id', e.target.value)} className={inputCls}>
               <option value="">— Nenhum cliente —</option>
+              {clients.filter(c => isOwlClient(c.name)).map(c => <option key={c.id} value={c.id}>{c.name} · tarefa interna</option>)}
               <option value="todos">🌐 Todos os clientes</option>
-              {clients.map(c => <option key={c.id} value={c.id}>{c.name}</option>)}
+              {clients.filter(c => !isOwlClient(c.name)).map(c => <option key={c.id} value={c.id}>{c.name}</option>)}
               {leads.length > 0 && (
                 <optgroup label="Leads">
                   {leads.map(l => <option key={l.id} value={leadOptionValue(l.id)}>(Lead) {l.company_name}</option>)}
@@ -820,7 +1040,7 @@ function EditTaskModal({ task, clients, leads, members, onClose, onSaved }: {
           <div>
             <label className="block text-xs text-muted-foreground mb-1">Status</label>
             <select value={form.status} onChange={e => set('status', e.target.value)} className={inputCls}>
-              <option value="pendente">Pendente</option>
+              <option value="pendente">A fazer</option>
               <option value="em_andamento">Em andamento</option>
               <option value="concluido">Concluído</option>
             </select>

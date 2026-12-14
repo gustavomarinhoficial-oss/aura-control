@@ -128,6 +128,8 @@ export interface Task {
   due_time?: string | null
   is_global: boolean
   created_at: string
+  completed_at?: string | null
+  workspace?: string | null
   clients?: { id: string; name: string } | null
   leads?: { id: string; company_name: string } | null
   assignees?: Array<{ id: string; name: string; initials: string; color: string; avatar_url?: string | null }>
