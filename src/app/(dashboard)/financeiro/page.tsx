@@ -12,6 +12,7 @@ import { CashFlowPanel } from '@/components/domain/financeiro/CashFlowPanel'
 import { AvailableCashCard } from '@/components/domain/financeiro/AvailableCashCard'
 import { FreelancerPackages } from '@/components/domain/financeiro/FreelancerPackages'
 import { NewChargeModal } from '@/components/domain/NewChargeModal'
+import { effectiveChargeDue, effectiveExpenseDue } from '@/lib/finance/businessDay'
 import { MoneyInput } from '@/components/ui/MoneyInput'
 import { AssetsTab } from '@/components/domain/financeiro/AssetsTab'
 import { MonthClosing } from '@/components/domain/financeiro/MonthClosing'
@@ -76,16 +77,18 @@ const chargeStatusLabel: Record<string, string> = { pago: 'Pago', pendente: 'Pen
 const EMPTY_EXPENSE = { description: '', amount: '', category: 'outro', due_date: '', recurrent: false, recurrence_end_date: '', notes: '' }
 
 // ── helpers ─────────────────────────────────────────────────────────────────
+const todayBRT = () => new Date().toLocaleDateString('en-CA', { timeZone: 'America/Sao_Paulo' })
 function resolveStatus(c: ChargeWithStatus): string {
   if (c.paid_at) return 'pago'
   if (c.services && c.services.active === false) return 'encerrado'
-  if (new Date(c.due_date) < new Date(new Date().toDateString())) return 'atrasado'
+  // atrasado só depois do dia útil (sábado/domingo conta a partir da segunda), no fuso de Brasília
+  if (effectiveChargeDue(c.due_date) < todayBRT()) return 'atrasado'
   return 'pendente'
 }
 
 function buildWhatsAppMessage(charge: ChargeWithStatus, pixKey: string, agencyName: string): string {
   const clientName = charge.clients?.name ?? 'Cliente'
-  const isOverdue = !charge.paid_at && new Date(charge.due_date) < new Date()
+  const isOverdue = !charge.paid_at && effectiveChargeDue(charge.due_date) < todayBRT()
   const dueFormatted = new Date(charge.due_date + 'T12:00:00').toLocaleDateString('pt-BR')
   return `Olá, ${clientName}! 👋\n\n${isOverdue ? '⚠️ Identificamos uma cobrança em aberto:' : 'Passando pra lembrar sobre a cobrança:'}\n\n📋 *${charge.description}*\n💰 *${formatBRL(Number(charge.amount))}*\n📅 Vencimento: ${dueFormatted}${isOverdue ? ' _(em atraso)_' : ''}\n\nPara realizar o pagamento via *PIX*:\n🔑 \`${pixKey || 'chave não configurada — acesse Configurações'}\`\n${pixKey ? '\nÉ só copiar a chave acima e realizar o pagamento pelo seu banco. ✅' : ''}\n\nQualquer dúvida, estamos à disposição! 😊\n\n_${agencyName}_`
 }
@@ -113,7 +116,7 @@ function PayChargeModal({ charge, onClose, onPaid }: { charge: ChargeWithStatus;
 
   return (
     <div className="fixed inset-0 bg-black/60 flex items-center justify-center z-50 p-4" onClick={e => { if (e.target === e.currentTarget) onClose() }}>
-      <div className="bg-[#1a1a1a] border border-[#2a2a2a] rounded-xl w-full max-w-sm p-6 space-y-4">
+      <div className="bg-[#1a1a1a] border border-[#2a2a2a] rounded-xl w-full max-w-sm p-5 sm:p-6 space-y-4 max-h-[88dvh] overflow-y-auto overscroll-contain">
         <div className="flex items-center justify-between">
           <h2 className="text-sm font-semibold">Marcar como pago</h2>
           <button onClick={onClose} className="text-muted-foreground hover:text-foreground transition-colors"><X size={16} /></button>
@@ -170,7 +173,7 @@ function DeleteChargeModal({ charge, onClose, onDeleted }: {
 
   return (
     <div className="fixed inset-0 bg-black/60 flex items-center justify-center z-50 p-4" onClick={e => { if (e.target === e.currentTarget) onClose() }}>
-      <div className="bg-[#1a1a1a] border border-[#2a2a2a] rounded-xl w-full max-w-sm p-6 space-y-4">
+      <div className="bg-[#1a1a1a] border border-[#2a2a2a] rounded-xl w-full max-w-sm p-5 sm:p-6 space-y-4 max-h-[88dvh] overflow-y-auto overscroll-contain">
         <div className="flex items-center justify-between">
           <h2 className="text-sm font-semibold">Apagar cobrança</h2>
           <button onClick={onClose} className="text-muted-foreground hover:text-foreground transition-colors"><X size={16} /></button>
@@ -212,7 +215,7 @@ function WhatsAppModal({ charge, onClose }: { charge: ChargeWithStatus; onClose:
 
   return (
     <div className="fixed inset-0 bg-black/60 z-50 flex items-center justify-center p-4" onClick={e => { if (e.target === e.currentTarget) onClose() }}>
-      <div className="bg-[#1a1a1a] border border-[#2a2a2a] rounded-xl w-full max-w-lg p-6 space-y-4">
+      <div className="bg-[#1a1a1a] border border-[#2a2a2a] rounded-xl w-full max-w-lg p-5 sm:p-6 space-y-4 max-h-[88dvh] overflow-y-auto overscroll-contain">
         <div className="flex items-center justify-between">
           <div className="flex items-center gap-2"><MessageCircle size={15} className="text-[#25d366]" /><h2 className="text-sm font-semibold">Mensagem de cobrança</h2></div>
           <button onClick={onClose} className="text-muted-foreground hover:text-foreground"><X size={15} /></button>
@@ -321,7 +324,7 @@ function ExpenseModal({ initial, prefill, onClose, onSaved, defaultUnit }: {
 
   return (
     <div className="fixed inset-0 bg-black/60 z-50 flex items-center justify-center p-4" onClick={e => { if (e.target === e.currentTarget) onClose() }}>
-      <div className="bg-[#1a1a1a] border border-[#2a2a2a] rounded-xl w-full max-w-md p-6 space-y-4">
+      <div className="bg-[#1a1a1a] border border-[#2a2a2a] rounded-xl w-full max-w-md p-5 sm:p-6 space-y-4 max-h-[88dvh] overflow-y-auto overscroll-contain">
         <div className="flex items-center justify-between">
           <h2 className="text-sm font-semibold">{initial ? 'Editar despesa' : prefill ? 'Repetir despesa' : 'Nova despesa'}</h2>
           <button onClick={onClose} className="text-muted-foreground hover:text-foreground"><X size={15} /></button>
@@ -594,7 +597,7 @@ export default function FinanceiroPage() {
   })
 
   // ── próximos vencimentos (14 dias) ───────────────────────────────────────
-  const hoje = today.toISOString().split('T')[0]
+  const hoje = todayBRT()
   const limite = new Date(today.getTime() + 14 * 86400000).toISOString().split('T')[0]
   const vencimentosCharges = withStatus.filter(c => !c.paid_at && c.due_date >= hoje && c.due_date <= limite && c.status !== 'encerrado')
   const vencimentosExp = expenses.filter(e => !e.paid_at && e.due_date >= hoje && e.due_date <= limite)
@@ -645,41 +648,41 @@ export default function FinanceiroPage() {
           <h1 className="text-xl font-semibold tracking-tight">Financeiro{unitFilter !== 'tudo' && <span style={{ color: BUSINESS_UNITS[unitFilter].color }}> · {BUSINESS_UNITS[unitFilter].label}</span>}</h1>
           <p className="text-sm text-muted-foreground mt-1 capitalize">{monthName}</p>
         </div>
-        <div className="flex items-center gap-2 flex-wrap">
-          <div className="flex items-center gap-1 bg-[#1a1a1a] border border-[#2a2a2a] rounded-lg">
-            <button onClick={prevMonth} className="p-2 hover:bg-[#222222] rounded-l-lg transition-colors"><ChevronLeft size={14} /></button>
+        <div className="flex items-center gap-2 flex-wrap w-full sm:w-auto">
+          <div className="flex items-center justify-between gap-1 bg-[#1a1a1a] border border-[#2a2a2a] rounded-lg w-full sm:w-auto">
+            <button onClick={prevMonth} className="p-2.5 sm:p-2 hover:bg-[#222222] rounded-l-lg transition-colors"><ChevronLeft size={14} /></button>
             <span className="text-xs px-3 capitalize min-w-[130px] text-center">{monthName}</span>
-            <button onClick={nextMonth} className="p-2 hover:bg-[#222222] rounded-r-lg transition-colors"><ChevronRight size={14} /></button>
+            <button onClick={nextMonth} className="p-2.5 sm:p-2 hover:bg-[#222222] rounded-r-lg transition-colors"><ChevronRight size={14} /></button>
           </div>
           <button onClick={() => setShowNewExpense(true)}
-            className="flex items-center gap-2 border border-[#2a2a2a] hover:bg-[#1a1a1a] text-sm font-medium px-4 py-2 rounded-lg transition-colors">
+            className="flex flex-1 sm:flex-none items-center justify-center gap-2 border border-[#2a2a2a] hover:bg-[#1a1a1a] text-sm font-medium px-4 py-2 rounded-lg transition-colors whitespace-nowrap">
             <Plus size={14} /> Nova despesa
           </button>
           <button onClick={() => setShowNewCharge(true)}
-            className="flex items-center gap-2 bg-[#efefef] hover:bg-[#d9d9d9] text-[#111111] text-sm font-medium px-4 py-2 rounded-lg transition-colors">
+            className="flex flex-1 sm:flex-none items-center justify-center gap-2 bg-[#efefef] hover:bg-[#d9d9d9] text-[#111111] text-sm font-medium px-4 py-2 rounded-lg transition-colors whitespace-nowrap">
             <Plus size={14} /> Nova receita
           </button>
         </div>
       </div>
 
       {/* Frentes de negócio */}
-      <div className="flex gap-1 bg-[#1a1a1a] border border-[#2a2a2a] rounded-lg p-1 w-fit flex-wrap">
+      <div className="flex gap-1 bg-[#1a1a1a] border border-[#2a2a2a] rounded-lg p-1 w-full sm:w-fit overflow-x-auto no-scrollbar">
         {([['tudo', 'OWL inteira', '#efefef'] as const, ...UNIT_KEYS.map(u => [u, BUSINESS_UNITS[u].label, BUSINESS_UNITS[u].color] as const)]).map(([k, lbl, color]) => (
           <button key={k} onClick={() => setUnitFilter(k)}
             style={unitFilter === k && k !== 'tudo' ? { background: color + '22', color } : undefined}
-            className={`px-3 py-1.5 text-xs font-medium rounded-md transition-colors ${unitFilter === k ? (k === 'tudo' ? 'bg-[#2a2a2a] text-foreground' : '') : 'text-muted-foreground hover:text-foreground'}`}>
+            className={`px-3 py-2 sm:py-1.5 text-xs font-medium rounded-md transition-colors whitespace-nowrap shrink-0 ${unitFilter === k ? (k === 'tudo' ? 'bg-[#2a2a2a] text-foreground' : '') : 'text-muted-foreground hover:text-foreground'}`}>
             {lbl}
           </button>
         ))}
       </div>
 
       {unitFilter === 'tudo' ? (
-        <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+        <div className="flex sm:grid sm:grid-cols-3 gap-2.5 sm:gap-3 overflow-x-auto no-scrollbar snap-x snap-mandatory -mx-4 px-4 sm:mx-0 sm:px-0">
           {porFrente.map(f => {
             const info = BUSINESS_UNITS[f.unit]
             return (
               <button key={f.unit} type="button" onClick={() => setUnitFilter(f.unit)}
-                className="text-left bg-[#1a1a1a] border rounded-xl p-4 transition-colors hover:bg-[#1f1f1f]"
+                className="text-left bg-[#1a1a1a] border rounded-xl p-3.5 sm:p-4 transition-colors hover:bg-[#1f1f1f] min-w-[72%] sm:min-w-0 snap-start shrink-0 sm:shrink"
                 style={{ borderColor: info.color + '30' }}>
                 <div className="flex items-center justify-between gap-2">
                   <p className="text-xs font-semibold uppercase tracking-wider" style={{ color: info.color }}>{info.label}</p>
@@ -706,73 +709,73 @@ export default function FinanceiroPage() {
       )}
 
       {/* KPI cards */}
-      <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
+      <div className="grid grid-cols-2 lg:grid-cols-4 gap-2.5 sm:gap-4">
         <AvailableCashCard workspace="owl" />
-        <div className="bg-[#1a1a1a] border border-[#2a2a2a] rounded-xl p-5">
-          <div className="flex items-center gap-2 mb-3">
+        <div className="bg-[#1a1a1a] border border-[#2a2a2a] rounded-xl p-3.5 sm:p-5">
+          <div className="flex items-center gap-1.5 sm:gap-2 mb-2 sm:mb-3">
             <ArrowUpCircle size={13} className="text-[#22c55e]" />
-            <p className="text-xs text-muted-foreground uppercase tracking-wider">Faturamento</p>
+            <p className="text-[10px] sm:text-xs text-muted-foreground uppercase tracking-wider truncate">Faturamento</p>
           </div>
-          <p className="text-xl font-semibold text-[#22c55e]">{formatBRL(receita)}</p>
-          <p className="text-[11px] text-muted-foreground mt-1">{formatBRL(aReceber)} a receber</p>
+          <p className="text-base sm:text-xl font-semibold text-[#22c55e]">{formatBRL(receita)}</p>
+          <p className="text-[10px] sm:text-[11px] text-muted-foreground mt-1 leading-snug">{formatBRL(aReceber)} a receber</p>
         </div>
-        <div className="bg-[#1a1a1a] border border-[#2a2a2a] rounded-xl p-5">
-          <div className="flex items-center gap-2 mb-3">
+        <div className="bg-[#1a1a1a] border border-[#2a2a2a] rounded-xl p-3.5 sm:p-5">
+          <div className="flex items-center gap-1.5 sm:gap-2 mb-2 sm:mb-3">
             <ArrowDownCircle size={13} className="text-[#ef4444]" />
-            <p className="text-xs text-muted-foreground uppercase tracking-wider">Despesas</p>
+            <p className="text-[10px] sm:text-xs text-muted-foreground uppercase tracking-wider truncate">Despesas</p>
           </div>
-          <p className="text-xl font-semibold text-[#ef4444]">{formatBRL(despesaTotal)}</p>
-          <p className="text-[11px] text-muted-foreground mt-1">{formatBRL(despesaPendente)} pendente</p>
+          <p className="text-base sm:text-xl font-semibold text-[#ef4444]">{formatBRL(despesaTotal)}</p>
+          <p className="text-[10px] sm:text-[11px] text-muted-foreground mt-1 leading-snug">{formatBRL(despesaPendente)} pendente</p>
         </div>
-        <div className={`bg-[#1a1a1a] border rounded-xl p-5 ${lucro >= 0 ? 'border-[#2a2a2a]' : 'border-[#ef4444]/20'}`}>
-          <div className="flex items-center gap-2 mb-3">
+        <div className={`bg-[#1a1a1a] border rounded-xl p-3.5 sm:p-5 ${lucro >= 0 ? 'border-[#2a2a2a]' : 'border-[#ef4444]/20'}`}>
+          <div className="flex items-center gap-1.5 sm:gap-2 mb-2 sm:mb-3">
             <Wallet size={13} className="text-[#efefef]" />
-            <p className="text-xs text-muted-foreground uppercase tracking-wider">Lucro</p>
+            <p className="text-[10px] sm:text-xs text-muted-foreground uppercase tracking-wider truncate">Lucro</p>
           </div>
-          <p className={`text-xl font-semibold ${lucro >= 0 ? 'text-[#efefef]' : 'text-[#ef4444]'}`}>{formatBRL(lucro)}</p>
-          <p className="text-[11px] text-muted-foreground mt-1">receita − despesas (antes do pró-labore)</p>
+          <p className={`text-base sm:text-xl font-semibold ${lucro >= 0 ? 'text-[#efefef]' : 'text-[#ef4444]'}`}>{formatBRL(lucro)}</p>
+          <p className="text-[10px] sm:text-[11px] text-muted-foreground mt-1 leading-snug">receita − despesas (antes do pró-labore)</p>
         </div>
-        <div className={`bg-[#1a1a1a] border rounded-xl p-5 ${margemLucro >= 0 ? 'border-[#2a2a2a]' : 'border-[#ef4444]/20'}`}>
-          <div className="flex items-center gap-2 mb-3">
+        <div className={`bg-[#1a1a1a] border rounded-xl p-3.5 sm:p-5 ${margemLucro >= 0 ? 'border-[#2a2a2a]' : 'border-[#ef4444]/20'}`}>
+          <div className="flex items-center gap-1.5 sm:gap-2 mb-2 sm:mb-3">
             <TrendingUp size={13} className={margemLucro >= 0 ? 'text-[#efefef]' : 'text-[#ef4444]'} />
-            <p className="text-xs text-muted-foreground uppercase tracking-wider">Margem de lucro</p>
+            <p className="text-[10px] sm:text-xs text-muted-foreground uppercase tracking-wider truncate">Margem de lucro</p>
           </div>
-          <p className={`text-xl font-semibold ${margemLucro >= 0 ? 'text-[#efefef]' : 'text-[#ef4444]'}`}>{margemLucro.toFixed(1)}%</p>
-          <p className="text-[11px] text-muted-foreground mt-1">lucro ÷ faturamento (antes do pró-labore)</p>
+          <p className={`text-base sm:text-xl font-semibold ${margemLucro >= 0 ? 'text-[#efefef]' : 'text-[#ef4444]'}`}>{margemLucro.toFixed(1)}%</p>
+          <p className="text-[10px] sm:text-[11px] text-muted-foreground mt-1 leading-snug">lucro ÷ faturamento (antes do pró-labore)</p>
         </div>
-        <div className={`bg-[#1a1a1a] border rounded-xl p-5 ${margemAposPro >= 0 ? 'border-[#2a2a2a]' : 'border-[#ef4444]/20'}`}>
-          <div className="flex items-center gap-2 mb-3">
+        <div className={`bg-[#1a1a1a] border rounded-xl p-3.5 sm:p-5 ${margemAposPro >= 0 ? 'border-[#2a2a2a]' : 'border-[#ef4444]/20'}`}>
+          <div className="flex items-center gap-1.5 sm:gap-2 mb-2 sm:mb-3">
             <TrendingUp size={13} className={margemAposPro >= 0 ? 'text-[#efefef]' : 'text-[#ef4444]'} />
-            <p className="text-xs text-muted-foreground uppercase tracking-wider">Margem após pró-labore</p>
+            <p className="text-[10px] sm:text-xs text-muted-foreground uppercase tracking-wider truncate">Margem após pró-labore</p>
           </div>
-          <p className={`text-xl font-semibold ${margemAposPro >= 0 ? 'text-[#efefef]' : 'text-[#ef4444]'}`}>{margemAposPro.toFixed(1)}%</p>
-          <p className="text-[11px] text-muted-foreground mt-1">o que fica na empresa: {formatBRL(sobraAposPro)}</p>
+          <p className={`text-base sm:text-xl font-semibold ${margemAposPro >= 0 ? 'text-[#efefef]' : 'text-[#ef4444]'}`}>{margemAposPro.toFixed(1)}%</p>
+          <p className="text-[10px] sm:text-[11px] text-muted-foreground mt-1 leading-snug">o que fica na empresa: {formatBRL(sobraAposPro)}</p>
         </div>
-        <div className={`bg-[#1a1a1a] border rounded-xl p-5 ${sobraAposPro >= 0 ? 'border-[#2a2a2a]' : 'border-[#ef4444]/20'}`}>
-          <div className="flex items-center gap-2 mb-3">
+        <div className={`bg-[#1a1a1a] border rounded-xl p-3.5 sm:p-5 ${sobraAposPro >= 0 ? 'border-[#2a2a2a]' : 'border-[#ef4444]/20'}`}>
+          <div className="flex items-center gap-1.5 sm:gap-2 mb-2 sm:mb-3">
             <Wallet size={13} className="text-[#efefef]" />
-            <p className="text-xs text-muted-foreground uppercase tracking-wider">Pró-labore</p>
+            <p className="text-[10px] sm:text-xs text-muted-foreground uppercase tracking-wider truncate">Pró-labore</p>
           </div>
-          <p className="text-xl font-semibold text-[#efefef]">{formatBRL(proTotal)}</p>
-          <p className="text-[11px] text-muted-foreground mt-1">{formatBRL(proPendente)} pendente · sobra {formatBRL(sobraAposPro)}</p>
+          <p className="text-base sm:text-xl font-semibold text-[#efefef]">{formatBRL(proTotal)}</p>
+          <p className="text-[10px] sm:text-[11px] text-muted-foreground mt-1 leading-snug">{formatBRL(proPendente)} pendente · sobra {formatBRL(sobraAposPro)}</p>
         </div>
-        <div className={`bg-[#1a1a1a] border rounded-xl p-5 ${inadimplente > 0 ? 'border-[#ef4444]/20' : 'border-[#2a2a2a]'}`}>
-          <div className="flex items-center gap-2 mb-3">
+        <div className={`bg-[#1a1a1a] border rounded-xl p-3.5 sm:p-5 ${inadimplente > 0 ? 'border-[#ef4444]/20' : 'border-[#2a2a2a]'}`}>
+          <div className="flex items-center gap-1.5 sm:gap-2 mb-2 sm:mb-3">
             <AlertCircle size={13} className={inadimplente > 0 ? 'text-[#ef4444]' : 'text-muted-foreground'} />
-            <p className="text-xs text-muted-foreground uppercase tracking-wider">Inadimplente</p>
+            <p className="text-[10px] sm:text-xs text-muted-foreground uppercase tracking-wider truncate">Inadimplente</p>
           </div>
-          <p className={`text-xl font-semibold ${inadimplente > 0 ? 'text-[#ef4444]' : 'text-muted-foreground'}`}>{formatBRL(inadimplente)}</p>
-          <p className="text-[11px] text-muted-foreground mt-1">{withStatus.filter(c => c.status === 'atrasado').length} cobrança(s) em atraso</p>
+          <p className={`text-base sm:text-xl font-semibold ${inadimplente > 0 ? 'text-[#ef4444]' : 'text-muted-foreground'}`}>{formatBRL(inadimplente)}</p>
+          <p className="text-[10px] sm:text-[11px] text-muted-foreground mt-1 leading-snug">{withStatus.filter(c => c.status === 'atrasado').length} cobrança(s) em atraso</p>
         </div>
       </div>
 
       <CashFlowPanel workspace="owl" month={monthStr} version={flowVersion} />
 
       {/* Tabs */}
-      <div className="flex gap-1 bg-[#1a1a1a] border border-[#2a2a2a] rounded-lg p-1 w-fit flex-wrap">
+      <div className="flex gap-1 bg-[#1a1a1a] border border-[#2a2a2a] rounded-lg p-1 w-full sm:w-fit overflow-x-auto no-scrollbar">
         {([['visao', 'Visão geral'], ['receitas', 'Receitas'], ['despesas', 'Despesas'], ['vencimentos', 'Vencimentos'], ['patrimonio', 'Patrimônio']] as const).map(([k, lbl]) => (
           <button key={k} onClick={() => setTab(k)}
-            className={`px-4 py-1.5 text-xs font-medium rounded-md transition-colors ${tab === k ? 'bg-[#2a2a2a] text-foreground' : 'text-muted-foreground hover:text-foreground'}`}>
+            className={`px-4 py-2 sm:py-1.5 text-xs font-medium rounded-md transition-colors whitespace-nowrap shrink-0 ${tab === k ? 'bg-[#2a2a2a] text-foreground' : 'text-muted-foreground hover:text-foreground'}`}>
             {lbl}
           </button>
         ))}
@@ -961,21 +964,21 @@ export default function FinanceiroPage() {
                     </span>
                     <div className="flex items-center gap-2">
                       <button onClick={() => (c.paid_at ? markChargePaid(c.id, true) : setPayingCharge(c as ChargeWithStatus))} disabled={paying === c.id}
-                        className={`flex items-center gap-1.5 text-xs font-medium px-3 py-1.5 rounded-lg transition-colors ${c.paid_at ? 'border border-[#2a2a2a] text-muted-foreground hover:text-foreground' : 'bg-[#22c55e]/10 text-[#22c55e] hover:bg-[#22c55e]/20 border border-[#22c55e]/20'}`}>
-                        <Check size={12} />{c.paid_at ? 'Desfazer' : 'Marcar pago'}
+                        className={`flex items-center gap-1.5 text-xs font-medium px-3 py-2 sm:py-1.5 rounded-lg transition-colors whitespace-nowrap ${c.paid_at ? 'border border-[#2a2a2a] text-muted-foreground hover:text-foreground' : 'bg-[#22c55e]/10 text-[#22c55e] hover:bg-[#22c55e]/20 border border-[#22c55e]/20'}`}>
+                        <Check size={12} />{c.paid_at ? 'Desfazer' : <><span className="sm:hidden">Pago</span><span className="hidden sm:inline">Marcar pago</span></>}
                       </button>
                       {!c.paid_at && c.status !== 'encerrado' && (
                         <button onClick={() => setWhatsAppCharge(c as ChargeWithStatus)}
-                          className="flex items-center gap-1 text-xs px-2.5 py-1.5 rounded-lg border border-[#25d366]/30 text-[#25d366] hover:bg-[#25d366]/10 transition-colors">
+                          className="flex items-center gap-1 text-xs px-2.5 py-2 sm:py-1.5 rounded-lg border border-[#25d366]/30 whitespace-nowrap text-[#25d366] hover:bg-[#25d366]/10 transition-colors">
                           <MessageCircle size={12} /> Cobrar
                         </button>
                       )}
                       <button onClick={() => setEditingCharge(c as ChargeWithStatus)}
-                        className="text-muted-foreground/50 hover:text-foreground p-1.5 rounded-lg hover:bg-[#2a2a2a] transition-colors">
+                        className="text-muted-foreground/50 hover:text-foreground p-2 sm:p-1.5 rounded-lg hover:bg-[#2a2a2a] transition-colors">
                         <Edit2 size={12} />
                       </button>
                       <button onClick={() => { if (c.service_id) setConfirmDeleteCharge(c as ChargeWithStatus); else if (confirm('Apagar esta cobrança?')) deleteCharge(c.id) }} disabled={deletingCharge === c.id}
-                        className="text-muted-foreground/50 hover:text-[#ef4444] p-1.5 rounded-lg hover:bg-[#ef4444]/5 transition-colors">
+                        className="text-muted-foreground/50 hover:text-[#ef4444] p-2 sm:p-1.5 rounded-lg hover:bg-[#ef4444]/5 transition-colors">
                         <Trash2 size={12} />
                       </button>
                     </div>
@@ -1010,7 +1013,7 @@ export default function FinanceiroPage() {
                 {group.list.map(e => {
                   const catInfo = EXPENSE_CATEGORIES[e.category] ?? EXPENSE_CATEGORIES.outro
                   const isPaid = !!e.paid_at
-                  const isOverdue = !isPaid && e.due_date < hoje
+                  const isOverdue = !isPaid && effectiveExpenseDue(e) < hoje
                   return (
                     <div key={e.id} className="p-4 space-y-3">
                       {/* Linha 1: descrição + valor */}
@@ -1049,13 +1052,13 @@ export default function FinanceiroPage() {
                         </span>
                         <div className="flex items-center gap-2">
                           <button onClick={() => markExpensePaid(e.id, isPaid)} disabled={payingExp === e.id}
-                            className={`flex items-center gap-1.5 text-xs font-medium px-3 py-1.5 rounded-lg transition-colors ${isPaid ? 'border border-[#2a2a2a] text-muted-foreground hover:text-foreground' : 'bg-[#22c55e]/10 text-[#22c55e] hover:bg-[#22c55e]/20 border border-[#22c55e]/20'}`}>
-                            <Check size={12} />{isPaid ? 'Desfazer' : 'Marcar pago'}
+                            className={`flex items-center gap-1.5 text-xs font-medium px-3 py-2 sm:py-1.5 rounded-lg transition-colors whitespace-nowrap ${isPaid ? 'border border-[#2a2a2a] text-muted-foreground hover:text-foreground' : 'bg-[#22c55e]/10 text-[#22c55e] hover:bg-[#22c55e]/20 border border-[#22c55e]/20'}`}>
+                            <Check size={12} />{isPaid ? 'Desfazer' : <><span className="sm:hidden">Pago</span><span className="hidden sm:inline">Marcar pago</span></>}
                           </button>
-                          <button onClick={() => setRepeatingExpense(e)} title="Repetir despesa" className="text-muted-foreground/50 hover:text-foreground p-1.5 rounded-lg hover:bg-[#2a2a2a] transition-colors"><Copy size={12} /></button>
-                          <button onClick={() => setEditingExpense(e)} className="text-muted-foreground/50 hover:text-foreground p-1.5 rounded-lg hover:bg-[#2a2a2a] transition-colors"><Edit2 size={12} /></button>
+                          <button onClick={() => setRepeatingExpense(e)} title="Repetir despesa" className="text-muted-foreground/50 hover:text-foreground p-2 sm:p-1.5 rounded-lg hover:bg-[#2a2a2a] transition-colors"><Copy size={12} /></button>
+                          <button onClick={() => setEditingExpense(e)} className="text-muted-foreground/50 hover:text-foreground p-2 sm:p-1.5 rounded-lg hover:bg-[#2a2a2a] transition-colors"><Edit2 size={12} /></button>
                           <button onClick={() => { if (confirm('Apagar esta despesa?')) deleteExpense(e.id) }} disabled={deletingExp === e.id}
-                            className="text-muted-foreground/50 hover:text-[#ef4444] p-1.5 rounded-lg hover:bg-[#ef4444]/5 transition-colors"><Trash2 size={12} /></button>
+                            className="text-muted-foreground/50 hover:text-[#ef4444] p-2 sm:p-1.5 rounded-lg hover:bg-[#ef4444]/5 transition-colors"><Trash2 size={12} /></button>
                         </div>
                       </div>
                     </div>

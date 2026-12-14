@@ -1,6 +1,7 @@
 ﻿import { NextResponse } from 'next/server'
 import { createServiceClient } from '@/lib/supabase/server'
 import { insertIgnoringDuplicates } from '@/lib/db/insertMissing'
+import { weekendToMonday, unshiftedDate } from '@/lib/finance/businessDay'
 
 function addMonths(dateStr: string, n: number): string {
   const d = new Date(dateStr + 'T12:00:00Z')
@@ -50,8 +51,9 @@ export async function POST() {
     // Determina o ponto de partida
     let dueDate: string
     if (latest?.length) {
-      // AvanÃ§a a partir da Ãºltima cobranÃ§a existente
-      dueDate = addMonths(latest[0].due_date, monthStep)
+      // AvanÃ§a a partir da Ãºltima cobranÃ§a existente (desfaz o empurrão de fim de semana pra não acumular)
+      const anchorDay = billingDay ?? Number(String(service.started_at ?? latest[0].due_date).slice(8, 10))
+      dueDate = addMonths(unshiftedDate(latest[0].due_date, anchorDay), monthStep)
       if (billingDay) dueDate = withBillingDay(dueDate, billingDay)
     } else {
       // Sem cobranÃ§as: calcula a primeira data de vencimento
@@ -87,7 +89,8 @@ export async function POST() {
         service_id: service.id,
         description: service.name,
         amount: service.amount,
-        due_date: dueDate,
+        // sábado/domingo vai para a segunda
+        due_date: weekendToMonday(dueDate),
         status: 'pendente',
       })
       dueDate = addMonths(dueDate, monthStep)

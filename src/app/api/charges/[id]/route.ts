@@ -1,6 +1,7 @@
 ﻿import { NextResponse } from 'next/server'
 import { createServiceClient } from '@/lib/supabase/server'
 import { isUnit, UNIT_MIGRATION_ERROR } from '@/lib/finance/units'
+import { weekendToMonday } from '@/lib/finance/businessDay'
 
 function dayBefore(dateStr: string): string {
   const d = new Date(dateStr + 'T12:00:00Z')
@@ -44,17 +45,27 @@ export async function PATCH(request: Request, { params }: { params: Promise<{ id
     if (body.description !== undefined) updates.description = body.description
     if (isUnit(body.business_unit)) updates.business_unit = body.business_unit
     if (body.amount !== undefined) updates.amount = body.amount
-    if (body.due_date !== undefined) {
-      // Reagendar vale só pra essa cobrança. Guarda o vencimento oficial pra medir o atraso depois.
-      const { data: cur } = await supabase.from('charges').select('due_date, original_due_date').eq('id', id).single()
-      if (cur && body.due_date !== cur.due_date) {
+    if (typeof body.due_date === 'string' && body.due_date) {
+      // Sábado/domingo vai para a segunda. Reagendar vale só pra essa cobrança.
+      const newDue = weekendToMonday(body.due_date)
+      const { data: cur, error: curErr } = await supabase.from('charges').select('due_date, original_due_date').eq('id', id).single()
+      if (curErr) {
+        // sem a coluna original_due_date (migration 053/074): grava só a data nova
+        const { data: plain } = await supabase.from('charges').select('due_date').eq('id', id).single()
+        if (!plain || newDue !== plain.due_date) updates.due_date = newDue
+      } else if (newDue !== cur.due_date) {
+        // guarda o vencimento oficial pra medir o atraso depois
         const original = cur.original_due_date ?? cur.due_date
-        updates.due_date = body.due_date
-        updates.original_due_date = body.due_date === original ? null : original
+        updates.due_date = newDue
+        updates.original_due_date = newDue === original ? null : original
       }
     }
   }
 
+  if (Object.keys(updates).length === 0) {
+    const { data: same } = await supabase.from('charges').select().eq('id', id).single()
+    return NextResponse.json(same)
+  }
   const { data, error } = await supabase
     .from('charges')
     .update(updates)

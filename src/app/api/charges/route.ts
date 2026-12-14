@@ -1,6 +1,7 @@
 ﻿import { NextResponse } from 'next/server'
 import { createServiceClient } from '@/lib/supabase/server'
 import { isUnit, UNIT_MIGRATION_ERROR } from '@/lib/finance/units'
+import { weekendToMonday } from '@/lib/finance/businessDay'
 
 export async function GET(request: Request) {
   const supabase = createServiceClient()
@@ -42,7 +43,8 @@ export async function POST(request: Request) {
     service_id: body.service_id || null,
     description: body.description,
     amount: body.amount,
-    due_date: body.due_date,
+    // sábado/domingo vai para a segunda
+    due_date: weekendToMonday(body.due_date),
     status: 'pendente',
   }
   if (unit !== 'brands') row.business_unit = unit

@@ -6,6 +6,7 @@ import type { Client, Charge } from '@/lib/supabase/types'
 import { MoneyInput } from '@/components/ui/MoneyInput'
 import { UnitPicker } from '@/components/domain/financeiro/UnitPicker'
 import { unitOf, type BusinessUnit } from '@/lib/finance/units'
+import { weekendToMonday } from '@/lib/finance/businessDay'
 
 interface Props {
   onClose: () => void
@@ -61,7 +62,7 @@ export function NewChargeModal({ onClose, onCreated, defaultMonth, initial, defa
 
   return (
     <div className="fixed inset-0 bg-black/60 flex items-center justify-center z-50 p-4">
-      <div className="bg-[#1a1a1a] border border-[#2a2a2a] rounded-xl w-full max-w-md">
+      <div className="bg-[#1a1a1a] border border-[#2a2a2a] rounded-xl w-full max-w-md max-h-[88dvh] overflow-y-auto overscroll-contain">
         <div className="flex items-center justify-between px-6 py-4 border-b border-[#2a2a2a]">
           <h2 className="text-sm font-semibold">{initial ? 'Editar cobrança' : 'Nova cobrança'}</h2>
           <button onClick={onClose} className="text-muted-foreground hover:text-foreground transition-colors"><X size={16} /></button>
@@ -93,6 +94,9 @@ export function NewChargeModal({ onClose, onCreated, defaultMonth, initial, defa
             <MoneyInput value={form.amount} onValueChange={v => set('amount', v)} className="w-full bg-[#111111] border border-[#2a2a2a] rounded-lg px-3 py-2.5 text-sm text-foreground focus:outline-none focus:border-[#efefef] transition-colors" />
           </div>
           <Field label="Vencimento *" value={form.due_date} onChange={v => set('due_date', v)} type="date" />
+          {form.due_date && weekendToMonday(form.due_date) !== form.due_date && (
+            <p className="text-[11px] text-[#f59e0b] -mt-2">Cai no fim de semana: vai para segunda, {weekendToMonday(form.due_date).split('-').reverse().join('/')}.</p>
+          )}
           {initial && (
             <p className="text-[10px] text-muted-foreground -mt-2">
               Mudar a data vale só para esta cobrança. O dia oficial continua o do painel do cliente

@@ -2,6 +2,7 @@
 import { createServiceClient } from '@/lib/supabase/server'
 import { loadContractAlerts } from '@/lib/contractsServer'
 import { contractInfo, contractLabel } from '@/lib/contracts'
+import { weekendToMonday } from '@/lib/finance/businessDay'
 
 export async function GET() {
   const supabase = createServiceClient()
@@ -47,7 +48,8 @@ export async function GET() {
     )
 
   return NextResponse.json({
-    overdue: filterActive(overdueRes.data),
+    // atraso só depois do dia útil (sábado/domingo conta a partir da segunda)
+    overdue: filterActive(overdueRes.data).filter((c: { due_date: string }) => weekendToMonday(c.due_date) < today),
     upcoming: filterActive(upcomingRes.data),
     // Contratos dos clientes que acabaram ou estão no último mês / perto de renovar
     renewals: (await loadContractAlerts()).map(a => ({

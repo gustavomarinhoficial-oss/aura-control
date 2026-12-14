@@ -5,6 +5,7 @@ import { matchByName, norm } from '@/lib/meetings/voiceParse'
 import { ToolError } from './errors'
 import type { Tool } from './tools'
 import { BUSINESS_UNITS, UNIT_KEYS, isUnit, unitOf, type BusinessUnit } from '@/lib/finance/units'
+import { weekendToMonday, effectiveExpenseDue } from '@/lib/finance/businessDay'
 
 // Ferramentas do Financeiro (OWL e FDMC) para o Claude: lançar despesa/receita, marcar como pago, listar e resumir o mês.
 // Só aparecem para tokens com o escopo "financeiro".
@@ -51,7 +52,8 @@ function monthRange(m: string) {
 }
 
 type Row = Record<string, unknown>
-const status = (paidAt: unknown, due: string) => (paidAt ? 'pago' : due < todayBR() ? 'atrasado' : 'pendente')
+// "atrasado" só depois do dia útil: vencimento no sábado/domingo conta a partir da segunda
+const status = (paidAt: unknown, due: string) => (paidAt ? 'pago' : weekendToMonday(due) < todayBR() ? 'atrasado' : 'pendente')
 
 function shapeExpense(r: Row, tipo: 'despesa' | 'receita', dateKey: string) {
   return {
@@ -193,7 +195,7 @@ export const FINANCE_TOOLS: Tool[] = [
           if (!client) return fail(`Não achei o cliente "${a.cliente}". Clientes: ${list.map(c => c.name).join(', ')}.${unit !== 'brands' ? ' Se não for cliente cadastrado, lance sem "cliente".' : ''}`)
         }
         const row: Record<string, unknown> = {
-          client_id: client?.id ?? null, description: a.descricao.trim(), amount, due_date: a.vencimento,
+          client_id: client?.id ?? null, description: a.descricao.trim(), amount, due_date: weekendToMonday(a.vencimento as string),
           status: paidAt ? 'pago' : 'pendente', paid_at: paidAt,
         }
         if (unit !== 'brands') row.business_unit = unit
@@ -320,10 +322,10 @@ export const FINANCE_TOOLS: Tool[] = [
           db.from('expenses').select('*').gte('due_date', from).lte('due_date', to),
           db.from('charges').select('*, services(active)').gte('due_date', from).lte('due_date', to),
         ])
-        exp = (e.data ?? []).map(r => ({ amount: Number(r.amount), paid: !!r.paid_at, due: r.due_date, cat: r.category, unit: unitOf(r) }))
+        exp = (e.data ?? []).map(r => ({ amount: Number(r.amount), paid: !!r.paid_at, due: effectiveExpenseDue(r), cat: r.category, unit: unitOf(r) }))
         rev = ((c.data ?? []) as unknown as { amount: number; paid_at: string | null; due_date: string; business_unit?: string; services: { active: boolean } | null }[])
           .filter(r => r.paid_at || r.services?.active !== false)
-          .map(r => ({ amount: Number(r.amount), paid: !!r.paid_at, due: r.due_date, unit: unitOf(r) }))
+          .map(r => ({ amount: Number(r.amount), paid: !!r.paid_at, due: weekendToMonday(r.due_date), unit: unitOf(r) }))
       } else {
         const { data } = await db.from('fdmc_entries').select('type, amount, paid_at, entry_date, category').gte('entry_date', from).lte('entry_date', to)
         for (const r of data ?? []) {

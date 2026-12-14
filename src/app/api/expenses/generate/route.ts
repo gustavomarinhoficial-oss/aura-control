@@ -2,6 +2,7 @@ import { NextResponse } from 'next/server'
 import { createServiceClient } from '@/lib/supabase/server'
 import { randomUUID } from 'crypto'
 import { insertIgnoringDuplicates } from '@/lib/db/insertMissing'
+import { weekendToMonday, unshiftedDate, isCardExpense } from '@/lib/finance/businessDay'
 
 const BUFFER_MONTHS = 3
 
@@ -49,9 +50,12 @@ export async function POST() {
   if (error || !rows?.length) return NextResponse.json({ generated: 0 })
 
   const latestByGroup = new Map<string, typeof rows[number]>()
+  // dia combinado de cada grupo = dia do lançamento mais antigo (rows vem do mais novo pro mais antigo)
+  const anchorByGroup = new Map<string, number>()
   for (const row of rows) {
     const key = row.recurrence_group as string
     if (!latestByGroup.has(key)) latestByGroup.set(key, row)
+    anchorByGroup.set(key, Number(String(row.due_date).slice(8, 10)))
   }
 
   let totalGenerated = 0
@@ -60,14 +64,16 @@ export async function POST() {
   for (const [group, latest] of latestByGroup) {
     if (latest.due_date >= futureLimit) continue
 
-    let dueDate = addMonths(latest.due_date, 1)
+    // Cartão (Nubank 14, Mercado Pago e Inter 15) fica no dia certo; o resto, sábado/domingo vai para a segunda
+    const card = isCardExpense(latest.description, latest.notes)
+    let dueDate = addMonths(card ? latest.due_date : unshiftedDate(latest.due_date, anchorByGroup.get(group) ?? 0), 1)
     while (dueDate <= futureLimit) {
       if (latest.recurrence_end_date && dueDate >= latest.recurrence_end_date) break
       newExpenses.push({
         description: latest.description,
         amount: latest.amount,
         category: latest.category,
-        due_date: dueDate,
+        due_date: card ? dueDate : weekendToMonday(dueDate),
         recurrent: true,
         recurrence_group: group,
         recurrence_end_date: latest.recurrence_end_date,

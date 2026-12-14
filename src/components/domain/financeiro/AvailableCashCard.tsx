@@ -52,11 +52,11 @@ export function AvailableCashCard({ workspace }: { workspace: 'owl' | 'fdmc' }) 
     : null
 
   return (
-    <div className="bg-[#1a1a1a] border border-[#efefef]/30 rounded-xl p-5">
+    <div className="bg-[#1a1a1a] border border-[#efefef]/30 rounded-xl p-3.5 sm:p-5">
       <div className="flex items-center justify-between mb-3">
         <div className="flex items-center gap-2">
           <Landmark size={13} className="text-[#efefef]" />
-          <p className="text-xs text-muted-foreground uppercase tracking-wider">Caixa disponível</p>
+          <p className="text-[10px] sm:text-xs text-muted-foreground uppercase tracking-wider truncate">Caixa disponível</p>
         </div>
         {!editing && (
           <button onClick={startEdit} className="text-muted-foreground/60 hover:text-foreground p-1 rounded-md hover:bg-[#2a2a2a] transition-colors" aria-label="Atualizar caixa disponível" title="Atualizar valor">
@@ -81,8 +81,8 @@ export function AvailableCashCard({ workspace }: { workspace: 'owl' | 'fdmc' }) 
         </div>
       ) : (
         <>
-          <p className="text-xl font-semibold">{cash ? formatBRL(cash.amount) : '—'}</p>
-          <p className="text-[11px] text-muted-foreground mt-1 leading-snug">
+          <p className="text-base sm:text-xl font-semibold">{cash ? formatBRL(cash.amount) : '—'}</p>
+          <p className="text-[10px] sm:text-[11px] text-muted-foreground mt-1 leading-snug leading-snug">
             solto na conta, sem aplicar{cash?.note ? ` · ${cash.note}` : ''}
           </p>
           <p className="text-[10px] text-muted-foreground/70 mt-0.5">{updated ? `atualizado ${updated}` : error || 'toque no lápis para informar o valor'}</p>

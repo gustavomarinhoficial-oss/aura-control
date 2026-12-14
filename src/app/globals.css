@@ -123,3 +123,7 @@
   input:not([type="checkbox"]):not([type="radio"]), select, textarea { font-size: 16px !important; }
 }
 button, a { -webkit-tap-highlight-color: transparent; }
+
+/* lista que rola de lado sem mostrar a barra */
+.no-scrollbar { scrollbar-width: none; -ms-overflow-style: none; }
+.no-scrollbar::-webkit-scrollbar { display: none; }

@@ -2,6 +2,7 @@ import { randomUUID } from 'crypto'
 import { createServiceClient } from '@/lib/supabase/server'
 import { addMonthsClamped, installmentAmounts, parseInstallments } from '@/lib/finance/installments'
 import { isUnit, UNIT_MIGRATION_ERROR } from '@/lib/finance/units'
+import { weekendToMonday, isCardExpense } from '@/lib/finance/businessDay'
 
 // Criação de lançamentos do Financeiro (OWL e FDMC), usada pelas telas e pelo conector do Claude.
 // À vista, parcelado em N vezes (cria todas as parcelas) ou recorrente (gera 3 meses à frente; o resto vem com o tempo).
@@ -55,6 +56,8 @@ export async function createOwlExpense(body: Body): Promise<CreateResult> {
   }
 
   const recurrent = body.recurrent ?? false
+  // Recorrente que não é de cartão: sábado/domingo vai para a segunda
+  const shift = (d: string) => (recurrent && !isCardExpense(body.description, body.notes) ? weekendToMonday(d) : d)
   const recurrenceGroup = recurrent ? randomUUID() : null
   // Opcional: até quando repetir (ex: despesa mensal por 6 meses). Vazio = sem prazo.
   const recurrenceEndDate = recurrent && body.recurrence_end_date ? body.recurrence_end_date : null
@@ -63,7 +66,7 @@ export async function createOwlExpense(body: Body): Promise<CreateResult> {
     description: body.description,
     amount: Number(body.amount),
     category: body.category || 'outro',
-    due_date: body.due_date,
+    due_date: shift(body.due_date),
     paid_at: body.paid_at || null,
     recurrent,
     recurrence_group: recurrenceGroup,
@@ -84,7 +87,7 @@ export async function createOwlExpense(body: Body): Promise<CreateResult> {
         description: body.description,
         amount: Number(body.amount),
         category: body.category || 'outro',
-        due_date,
+        due_date: shift(due_date),
         recurrent: true,
         recurrence_group: recurrenceGroup,
         recurrence_end_date: recurrenceEndDate,
