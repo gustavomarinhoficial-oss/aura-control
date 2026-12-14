@@ -1,5 +1,6 @@
 import { NextResponse } from 'next/server'
 import { generateWeeklyReports } from '@/lib/weeklyReport/generate'
+import { runWeeklyTaskReport } from '@/lib/tasks/weeklyTaskReport'
 
 function checkAuth(request: Request): boolean {
   const cronSecret = process.env.CRON_SECRET
@@ -8,8 +9,10 @@ function checkAuth(request: Request): boolean {
 }
 
 async function run() {
-  const result = await generateWeeklyReports(true)
-  return NextResponse.json(result)
+  // Relatório leve das tarefas primeiro (não depende da IA)
+  const tarefas = await runWeeklyTaskReport().catch(e => ({ error: (e as Error).message }))
+  const result = await generateWeeklyReports(true).catch(e => ({ error: (e as Error).message }))
+  return NextResponse.json({ tarefas, ...(result as object) })
 }
 
 // Vercel Cron dispara via GET

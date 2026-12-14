@@ -199,6 +199,30 @@ export const TASK_TOOLS: Tool[] = [
     },
   },
   {
+    name: 'relatorios_tarefas',
+    description: 'Histórico guardado das tarefas da OWL: toda sexta às 16h o Hub salva um relatório da semana (segunda a sexta) com o que foi concluído, criado, atrasado, aguardando cliente, adiado (com motivos), por pessoa e por cliente, e o que vence na semana seguinte. Use para perguntas tipo "o que aconteceu em outubro de 2026?". Devolve os relatórios semanais salvos dentro do período (a situação de cada semana como estava naquela sexta). Se não houver nenhum salvo, monta um na hora com os dados atuais.',
+    inputSchema: {
+      type: 'object',
+      properties: {
+        data_inicio: { type: 'string', description: 'AAAA-MM-DD.' },
+        data_fim: { type: 'string', description: 'AAAA-MM-DD.' },
+      },
+      required: ['data_inicio', 'data_fim'],
+      additionalProperties: false,
+    },
+    async run(a) {
+      const db = createServiceClient()
+      if (!isDate(a.data_inicio) || !isDate(a.data_fim) || a.data_inicio > a.data_fim) return fail('Informe data_inicio e data_fim (AAAA-MM-DD), com início antes do fim.')
+      const { data, error } = await db.from('task_reports').select('period_start, period_end, data')
+        .eq('kind', 'semanal').gte('period_start', a.data_inicio).lte('period_end', a.data_fim)
+        .order('period_start').limit(26)
+      if (error && !/task_reports/.test(error.message)) return fail(`Erro ao buscar os relatórios: ${error.message}`)
+      if (data?.length) return { origem: 'relatorios_semanais_salvos', semanas: data.length, relatorios: data.map(r => r.data) }
+      const { buildTaskReport } = await import('@/lib/tasks/report')
+      return { origem: 'gerado_agora', observacao: 'Não havia relatório semanal salvo nesse período; montei com os dados atuais.', relatorio: await buildTaskReport(db, a.data_inicio, a.data_fim) }
+    },
+  },
+  {
     name: 'resumo_tarefas_periodo',
     description: 'Resumo das tarefas num período: concluídas, criadas, abertas com prazo vencido, aguardando cliente (separado, não conta como atraso), abertas com prazo nos próximos 7 dias, adiadas 2x ou mais e contagem por responsável. Pode ser de um cliente ou de todos.',
     inputSchema: {

@@ -2,7 +2,8 @@
 
 import { useEffect, useState, useCallback, useRef } from 'react'
 import { useSearchParams } from 'next/navigation'
-import { Plus, Circle, Loader2, CheckCircle2, Trash2, AlertCircle, Calendar, ChevronDown, ChevronRight, Check, Edit2, Upload, Download, X, FileSpreadsheet, Hourglass, History, RotateCcw } from 'lucide-react'
+import Link from 'next/link'
+import { Plus, Circle, Loader2, CheckCircle2, Trash2, AlertCircle, Calendar, ChevronDown, ChevronRight, Check, Edit2, Upload, Download, X, FileSpreadsheet, Hourglass, History, RotateCcw, FileText } from 'lucide-react'
 import { fridayOf, needsReview } from '@/lib/tasks/due'
 import { leadOptionValue, decodeEntitySelect } from '@/lib/utils/entitySelect'
 import { useRole } from '@/lib/hooks/useRole'
@@ -442,6 +443,16 @@ export function TarefasView({ workspace = 'owl' }: { workspace?: 'owl' | 'fdmc' 
           </p>
         </div>
         <div className="flex items-center gap-2">
+          {workspace === 'owl' && ['gustavo', 'gabriel', 'thomas', 'admin'].includes(role) && (
+            <Link
+              href="/relatorios/tarefas"
+              className="flex items-center gap-2 border border-[#2a2a2a] hover:bg-[#1a1a1a] text-sm font-medium px-3 py-2 rounded-lg transition-colors text-muted-foreground hover:text-foreground"
+              title="Relatórios semanais das tarefas (só sócios)"
+            >
+              <FileText size={14} />
+              <span className="hidden sm:inline">Relatórios</span>
+            </Link>
+          )}
           {workspace === 'owl' && (
             <button
               onClick={() => setShowImport(true)}
