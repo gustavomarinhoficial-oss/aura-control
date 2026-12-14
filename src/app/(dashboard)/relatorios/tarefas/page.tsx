@@ -8,7 +8,6 @@ import { useRole } from '@/lib/hooks/useRole'
 interface Resumo { criadas: number; concluidas: number; atrasadas: number; aguardando_cliente: number; abertas: number; mudancas_de_prazo: number }
 interface ReportRow { id: string; kind: 'semanal' | 'avulso'; period_start: string; period_end: string; created_at: string; resumo: Resumo | null }
 
-const PARTNERS = ['gustavo', 'gabriel', 'thomas', 'admin']
 const ddmm = (d: string) => `${d.slice(8, 10)}/${d.slice(5, 7)}/${d.slice(0, 4)}`
 const todayBR = () => new Date().toLocaleDateString('en-CA', { timeZone: 'America/Sao_Paulo' })
 function mondayOf(d: string) {
@@ -63,7 +62,7 @@ export default function RelatoriosTarefasPage() {
     setRows(r => r.filter(x => x.id !== id))
   }
 
-  if (role !== 'default' && !PARTNERS.includes(role)) {
+  if (role === 'julia' || role === 'mariana') {
     return <p className="text-sm text-muted-foreground">Só os sócios veem os relatórios de tarefas.</p>
   }
 

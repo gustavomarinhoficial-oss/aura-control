@@ -443,7 +443,7 @@ export function TarefasView({ workspace = 'owl' }: { workspace?: 'owl' | 'fdmc' 
           </p>
         </div>
         <div className="flex items-center gap-2">
-          {workspace === 'owl' && ['gustavo', 'gabriel', 'thomas', 'admin'].includes(role) && (
+          {workspace === 'owl' && role !== 'julia' && role !== 'mariana' && (
             <Link
               href="/relatorios/tarefas"
               className="flex items-center gap-2 border border-[#2a2a2a] hover:bg-[#1a1a1a] text-sm font-medium px-3 py-2 rounded-lg transition-colors text-muted-foreground hover:text-foreground"
