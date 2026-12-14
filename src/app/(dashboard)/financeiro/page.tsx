@@ -677,7 +677,7 @@ export default function FinanceiroPage() {
       </div>
 
       {unitFilter === 'tudo' ? (
-        <div className="flex sm:grid sm:grid-cols-3 gap-2.5 sm:gap-3 overflow-x-auto no-scrollbar snap-x snap-mandatory -mx-4 px-4 sm:mx-0 sm:px-0">
+        <div className="flex sm:grid sm:grid-cols-3 gap-2.5 sm:gap-3 overflow-x-auto no-scrollbar snap-x snap-mandatory scroll-px-4 -mx-4 px-4 sm:mx-0 sm:px-0">
           {porFrente.map(f => {
             const info = BUSINESS_UNITS[f.unit]
             return (
