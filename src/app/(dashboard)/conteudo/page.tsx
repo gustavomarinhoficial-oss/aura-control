@@ -344,46 +344,53 @@ function MediaLightbox({ urls, index, onIndexChange, onClose }: {
 
   return (
     <div
-      className="fixed inset-0 z-[80] bg-black/95 flex items-center justify-center touch-pan-y"
+      className="fixed inset-0 z-[80] bg-black/95 flex flex-col h-dvh touch-pan-y"
       onClick={onBackdropClick}
       onPointerDown={onSwipeDown}
       onPointerUp={onSwipeUp}
     >
-      <button onClick={onClose}
-        className="absolute top-4 right-4 w-9 h-9 rounded-full bg-black/60 hover:bg-black/80 border border-white/25 shadow-lg backdrop-blur-sm text-white flex items-center justify-center z-10 transition-colors">
-        <X size={18} />
-      </button>
-      <button onClick={e => { e.stopPropagation(); download() }} disabled={downloading}
-        className="absolute top-4 left-4 flex items-center gap-1.5 px-3 h-9 rounded-full bg-white/10 hover:bg-white/20 text-white text-xs font-medium z-10 transition-colors disabled:opacity-50">
-        <Download size={14} /> {downloading ? 'Baixando...' : 'Baixar'}
-      </button>
-      {urls.length > 1 && (
-        <>
-          <button onClick={e => { e.stopPropagation(); onIndexChange((index - 1 + urls.length) % urls.length) }}
-            className="absolute left-2 top-1/2 -translate-y-1/2 w-10 h-10 rounded-full bg-black/60 hover:bg-black/80 border border-white/25 shadow-lg backdrop-blur-sm text-white flex items-center justify-center z-10 transition-colors">
-            <ChevronLeft size={20} />
-          </button>
-          <button onClick={e => { e.stopPropagation(); onIndexChange((index + 1) % urls.length) }}
-            className="absolute right-2 top-1/2 -translate-y-1/2 w-10 h-10 rounded-full bg-black/60 hover:bg-black/80 border border-white/25 shadow-lg backdrop-blur-sm text-white flex items-center justify-center z-10 transition-colors">
-            <ChevronRight size={20} />
-          </button>
-          <div className="absolute bottom-6 left-1/2 -translate-x-1/2 text-xs text-white/70 bg-black/50 px-2.5 py-1 rounded-full">
-            {index + 1} / {urls.length}
-          </div>
-        </>
-      )}
-      {video ? (
-        <video src={url} controls autoPlay className="max-w-full max-h-full" onClick={e => e.stopPropagation()} />
-      ) : (
-        <img
-          src={toDirectImageUrl(url)}
-          alt=""
-          draggable={false}
-          onDragStart={e => e.preventDefault()}
-          className="max-w-full max-h-full object-contain select-none"
-          onClick={e => e.stopPropagation()}
-        />
-      )}
+      {/* barra de cima fora do vídeo e abaixo do notch do iPhone: Baixar e Fechar sempre clicáveis */}
+      <div className="shrink-0 flex items-center justify-between px-4 pb-3 pt-[max(1rem,env(safe-area-inset-top))] z-10">
+        <button onClick={e => { e.stopPropagation(); download() }} disabled={downloading}
+          className="flex items-center gap-1.5 px-4 h-11 rounded-full bg-white/15 hover:bg-white/25 text-white text-sm font-medium transition-colors disabled:opacity-50">
+          <Download size={16} /> {downloading ? 'Baixando...' : 'Baixar'}
+        </button>
+        <button onClick={e => { e.stopPropagation(); onClose() }} aria-label="Fechar"
+          className="w-11 h-11 rounded-full bg-white/15 hover:bg-white/25 border border-white/25 text-white flex items-center justify-center transition-colors">
+          <X size={20} />
+        </button>
+      </div>
+      <div className="relative flex-1 min-h-0 flex items-center justify-center px-2">
+        {video ? (
+          <video src={url} controls autoPlay playsInline className="max-w-full max-h-full" onClick={e => e.stopPropagation()} />
+        ) : (
+          <img
+            src={toDirectImageUrl(url)}
+            alt=""
+            draggable={false}
+            onDragStart={e => e.preventDefault()}
+            className="max-w-full max-h-full object-contain select-none"
+            onClick={e => e.stopPropagation()}
+          />
+        )}
+        {urls.length > 1 && (
+          <>
+            <button onClick={e => { e.stopPropagation(); onIndexChange((index - 1 + urls.length) % urls.length) }}
+              className="absolute left-2 top-1/2 -translate-y-1/2 w-10 h-10 rounded-full bg-black/60 hover:bg-black/80 border border-white/25 shadow-lg backdrop-blur-sm text-white flex items-center justify-center z-10 transition-colors">
+              <ChevronLeft size={20} />
+            </button>
+            <button onClick={e => { e.stopPropagation(); onIndexChange((index + 1) % urls.length) }}
+              className="absolute right-2 top-1/2 -translate-y-1/2 w-10 h-10 rounded-full bg-black/60 hover:bg-black/80 border border-white/25 shadow-lg backdrop-blur-sm text-white flex items-center justify-center z-10 transition-colors">
+              <ChevronRight size={20} />
+            </button>
+          </>
+        )}
+      </div>
+      <div className="shrink-0 h-[max(1.5rem,env(safe-area-inset-bottom))] flex items-start justify-center">
+        {urls.length > 1 && (
+          <span className="-mt-1 text-xs text-white/70 bg-black/50 px-2.5 py-1 rounded-full">{index + 1} / {urls.length}</span>
+        )}
+      </div>
     </div>
   )
 }
