@@ -4,6 +4,7 @@ import { useCallback, useEffect, useState } from 'react'
 import Link from 'next/link'
 import { ArrowLeft, Download, FileText, Loader2, Trash2 } from 'lucide-react'
 import { useRole } from '@/lib/hooks/useRole'
+import { isNewReport, markReportsSeen, reportsSeenAt } from '@/lib/tasks/reportSeen'
 
 interface Resumo { criadas: number; concluidas: number; atrasadas: number; aguardando_cliente: number; abertas: number; mudancas_de_prazo: number }
 interface ReportRow { id: string; kind: 'semanal' | 'avulso'; period_start: string; period_end: string; created_at: string; resumo: Resumo | null }
@@ -34,6 +35,9 @@ export default function RelatoriosTarefasPage() {
   const [inicio, setInicio] = useState(mondayOf(today))
   const [fim, setFim] = useState(today)
   const [generating, setGenerating] = useState(false)
+  // o que era novo quando a página abriu fica marcado como "Novo"; ao abrir, conta como visto
+  const [seenAt] = useState(() => reportsSeenAt())
+  useEffect(() => { markReportsSeen() }, [])
 
   const load = useCallback(async () => {
     const res = await fetch('/api/task-reports')
@@ -115,7 +119,7 @@ export default function RelatoriosTarefasPage() {
         <div className="flex justify-center py-10"><Loader2 size={18} className="animate-spin text-muted-foreground" /></div>
       ) : (
         <>
-          <ReportList title="Semanais" rows={weekly} empty="O primeiro sai nesta sexta às 16h." />
+          <ReportList title="Semanais" rows={weekly} seenAt={seenAt} empty="O primeiro sai nesta sexta às 16h." />
           {avulsos.length > 0 && <ReportList title="Gerados na hora" rows={avulsos} onDelete={remove} />}
         </>
       )}
@@ -123,7 +127,7 @@ export default function RelatoriosTarefasPage() {
   )
 }
 
-function ReportList({ title, rows, empty, onDelete }: { title: string; rows: ReportRow[]; empty?: string; onDelete?: (id: string) => void }) {
+function ReportList({ title, rows, empty, onDelete, seenAt }: { title: string; rows: ReportRow[]; empty?: string; onDelete?: (id: string) => void; seenAt?: string }) {
   return (
     <div className="space-y-2">
       <h2 className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">{title} <span className="ml-1 text-muted-foreground/60">{rows.length}</span></h2>
@@ -132,7 +136,10 @@ function ReportList({ title, rows, empty, onDelete }: { title: string; rows: Rep
         <div key={r.id} className="flex items-center gap-3 bg-[#1a1a1a] border border-[#2a2a2a] rounded-xl px-4 py-3">
           <FileText size={16} className="text-muted-foreground shrink-0" />
           <div className="flex-1 min-w-0">
-            <p className="text-sm font-medium">{ddmm(r.period_start)} a {ddmm(r.period_end)}</p>
+            <p className="text-sm font-medium flex items-center gap-2">
+              {ddmm(r.period_start)} a {ddmm(r.period_end)}
+              {seenAt && isNewReport(r.created_at, seenAt) && <span className="text-[10px] font-bold uppercase text-white bg-[#ef4444] px-1.5 py-0.5 rounded-full animate-pulse">Novo</span>}
+            </p>
             {r.resumo && (
               <p className="text-[11px] text-muted-foreground mt-0.5">
                 {r.resumo.concluidas} concluídas · {r.resumo.criadas} criadas · {r.resumo.atrasadas} atrasadas · {r.resumo.aguardando_cliente} aguardando cliente

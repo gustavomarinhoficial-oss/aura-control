@@ -13,6 +13,7 @@ import { VoiceDictation } from '@/components/domain/reunioes/VoiceDictation'
 import { ClientAvatar } from '@/components/domain/ClientAvatar'
 import { useLogoColors } from '@/lib/logoColor'
 import { createClient } from '@/lib/supabase/client'
+import { isNewReport, reportsSeenAt } from '@/lib/tasks/reportSeen'
 import type { Task, TaskStatus, Member, TaskItem } from '@/lib/supabase/types'
 
 interface Client { id: string; name: string; logo_url?: string | null }
@@ -254,6 +255,20 @@ export function TarefasView({ workspace = 'owl' }: { workspace?: 'owl' | 'fdmc' 
 
   useEffect(() => { load() }, [load])
 
+  // relatórios semanais novos (número piscando no botão "Relatórios", só sócios)
+  const [newReports, setNewReports] = useState(0)
+  const canSeeReports = workspace === 'owl' && role !== 'julia' && role !== 'mariana'
+  useEffect(() => {
+    if (!canSeeReports) return
+    let alive = true
+    fetch('/api/task-reports').then(r => (r.ok ? r.json() : [])).then((rows: { kind: string; created_at: string }[]) => {
+      if (!alive || !Array.isArray(rows)) return
+      const seen = reportsSeenAt()
+      setNewReports(rows.filter(r => r.kind === 'semanal' && isNewReport(r.created_at, seen)).length)
+    }).catch(() => {})
+    return () => { alive = false }
+  }, [canSeeReports])
+
   // atualiza a tela a cada 30s: "faltam X" e o piscar do prazo acabando
   const [, setClock] = useState(0)
   useEffect(() => {
@@ -486,14 +501,20 @@ export function TarefasView({ workspace = 'owl' }: { workspace?: 'owl' | 'fdmc' 
           </p>
         </div>
         <div className="flex items-center gap-2">
-          {workspace === 'owl' && role !== 'julia' && role !== 'mariana' && (
+          {canSeeReports && (
             <Link
               href="/relatorios/tarefas"
-              className="flex items-center gap-2 border border-[#2a2a2a] hover:bg-[#1a1a1a] text-sm font-medium px-3 py-2 rounded-lg transition-colors text-muted-foreground hover:text-foreground"
-              title="Relatórios semanais das tarefas (só sócios)"
+              className={`relative flex items-center gap-2 border hover:bg-[#1a1a1a] text-sm font-medium px-3 py-2 rounded-lg transition-colors ${newReports ? 'border-[#ef4444]/60 text-foreground' : 'border-[#2a2a2a] text-muted-foreground hover:text-foreground'}`}
+              title={newReports ? `${newReports} relatório${newReports > 1 ? 's' : ''} novo${newReports > 1 ? 's' : ''} para baixar` : 'Relatórios semanais das tarefas (só sócios)'}
             >
               <FileText size={14} />
               <span className="hidden sm:inline">Relatórios</span>
+              {newReports > 0 && (
+                <span className="absolute -top-1.5 -right-1.5 flex h-[18px] min-w-[18px]">
+                  <span className="absolute inset-0 rounded-full bg-[#ef4444] animate-ping opacity-75" />
+                  <span className="relative flex items-center justify-center h-[18px] min-w-[18px] px-1 rounded-full bg-[#ef4444] text-white text-[10px] font-bold">{newReports}</span>
+                </span>
+              )}
             </Link>
           )}
           {workspace === 'owl' && (
