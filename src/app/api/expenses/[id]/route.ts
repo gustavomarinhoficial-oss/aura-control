@@ -1,5 +1,6 @@
 ﻿import { NextResponse } from 'next/server'
 import { createServiceClient } from '@/lib/supabase/server'
+import { setHold, actualFromBody, migrationAware } from '@/lib/finance/holdServer'
 
 export async function PATCH(request: Request, { params }: { params: Promise<{ id: string }> }) {
   const { id } = await params
@@ -17,6 +18,12 @@ export async function PATCH(request: Request, { params }: { params: Promise<{ id
       .from('expenses').update({ paid_at: null }).eq('id', id).select().single()
     if (error) return NextResponse.json({ error: error.message }, { status: 500 })
     return NextResponse.json(data)
+  }
+
+  // Em espera / anulado / reativar (com motivo)
+  if (body.action === 'hold') {
+    const r = await setHold('expenses', id, body.status, body.reason)
+    return r.ok ? NextResponse.json(r.data) : NextResponse.json({ error: r.error }, { status: r.status })
   }
 
   // Encerra a recorrência a partir de um mês: remove as parcelas futuras ainda
@@ -41,6 +48,9 @@ export async function PATCH(request: Request, { params }: { params: Promise<{ id
     if (key in body) update[key] = body[key]
   }
   if ('amount' in update) update.amount = Number(update.amount)
+  const act = actualFromBody(body)
+  if (!act.ok) return NextResponse.json({ error: act.error }, { status: 400 })
+  Object.assign(update, act.update)
 
   // Data de vencimento antes da mudança (pra levar o novo dia aos meses seguintes)
   const before = body.shift_future_day && body.due_date
@@ -48,7 +58,7 @@ export async function PATCH(request: Request, { params }: { params: Promise<{ id
     : null
 
   const { data, error } = await supabase.from('expenses').update(update).eq('id', id).select().single()
-  if (error) return NextResponse.json({ error: error.message }, { status: 500 })
+  if (error) return NextResponse.json({ error: migrationAware(error.message) }, { status: 500 })
 
   // Valor mudou com data de vigência: atualiza as parcelas futuras não pagas
   // da mesma despesa recorrente a partir dessa data (mesmo padrão de serviços/cobranças)

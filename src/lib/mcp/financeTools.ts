@@ -6,6 +6,8 @@ import { ToolError } from './errors'
 import type { Tool } from './tools'
 import { BUSINESS_UNITS, UNIT_KEYS, isUnit, unitOf, type BusinessUnit } from '@/lib/finance/units'
 import { weekendToMonday, effectiveExpenseDue } from '@/lib/finance/businessDay'
+import { counts, effAmount, parseActual, HOLD_MIGRATION_ERROR } from '@/lib/finance/hold'
+import { setHold } from '@/lib/finance/holdServer'
 
 // Ferramentas do Financeiro (OWL e FDMC) para o Claude: lançar despesa/receita, marcar como pago, listar e resumir o mês.
 // Só aparecem para tokens com o escopo "financeiro".
@@ -53,7 +55,8 @@ function monthRange(m: string) {
 
 type Row = Record<string, unknown>
 // "atrasado" só depois do dia útil: vencimento no sábado/domingo conta a partir da segunda
-const status = (paidAt: unknown, due: string) => (paidAt ? 'pago' : weekendToMonday(due) < todayBR() ? 'atrasado' : 'pendente')
+const status = (paidAt: unknown, due: string, hold?: unknown) =>
+  (hold === 'em_espera' || hold === 'anulado' ? hold : paidAt ? 'pago' : weekendToMonday(due) < todayBR() ? 'atrasado' : 'pendente')
 
 function shapeExpense(r: Row, tipo: 'despesa' | 'receita', dateKey: string) {
   return {
@@ -61,15 +64,21 @@ function shapeExpense(r: Row, tipo: 'despesa' | 'receita', dateKey: string) {
     tipo,
     descricao: r.description,
     valor: Number(r.amount),
+    valor_real: r.actual_amount === null || r.actual_amount === undefined ? null : Number(r.actual_amount),
     vencimento: r[dateKey],
     categoria: r.category ?? null,
-    status: status(r.paid_at, String(r[dateKey])),
+    status: status(r.paid_at, String(r[dateKey]), r.hold_status),
+    ...(r.hold_status ? { motivo: r.hold_reason ?? null } : {}),
     pago_em: r.paid_at ? new Date(String(r.paid_at)).toLocaleDateString('en-CA', { timeZone: 'America/Sao_Paulo' }) : null,
     parcela: r.installments_total ? `${r.installment_number}/${r.installments_total}` : null,
     recorrente: !!r.recurrent,
     observacoes: r.notes ?? null,
   }
 }
+
+const tipoArg = (v: unknown): 'despesa' | 'receita' => (v === 'despesa' || v === 'receita' ? v : fail('"tipo" deve ser despesa ou receita.'))
+const idArg = (v: unknown): string => (typeof v === 'string' && /^[0-9a-f-]{36}$/i.test(v) ? v : fail('"id" inválido. Use um id de fin_listar.'))
+const tableOf = (emp: 'owl' | 'fdmc', tipo: 'despesa' | 'receita') => (emp === 'fdmc' ? 'fdmc_entries' : tipo === 'receita' ? 'charges' : 'expenses') as 'fdmc_entries' | 'charges' | 'expenses'
 
 // Na OWL toda receita/despesa é de uma frente. Sem a frente, o Claude precisa perguntar ao Gustavo.
 const frenteProp = { type: 'string', enum: UNIT_KEYS, description: 'OWL (obrigatório): brands = OWL Brands (empresas, gestão/conteúdo/tráfego), creators = OWL Creators (comissão de agenciamento de creators), films = OWL Films (coberturas de evento). Se não estiver claro, pergunte ao Gustavo.' }
@@ -220,14 +229,14 @@ export const FINANCE_TOOLS: Tool[] = [
   },
   {
     name: 'fin_listar',
-    description: 'Lista os lançamentos de um mês (despesas e/ou receitas) com id, valor, vencimento, categoria e status (pendente, pago, atrasado). Use para achar o id antes de marcar como pago.',
+    description: 'Lista os lançamentos de um mês (despesas e/ou receitas) com id, valor (previsto), valor_real, vencimento, categoria e status (pendente, pago, atrasado, em_espera, anulado; em espera/anulado vêm com o motivo). Use para achar o id antes de marcar como pago, editar, mudar o status ou excluir.',
     inputSchema: {
       type: 'object',
       properties: {
         empresa: empresaProp,
         mes: { type: 'string', description: 'AAAA-MM (padrão: mês atual).' },
         tipo: { type: 'string', enum: ['despesa', 'receita'] },
-        status: { type: 'string', enum: ['pendente', 'pago', 'atrasado'] },
+        status: { type: 'string', enum: ['pendente', 'pago', 'atrasado', 'em_espera', 'anulado'] },
         busca: { type: 'string', description: 'Filtra pela descrição (ou cliente, na OWL).' },
         frente: { type: 'string', enum: UNIT_KEYS, description: 'OWL: filtra por frente (brands, creators, films).' },
       },
@@ -264,7 +273,8 @@ export const FINANCE_TOOLS: Tool[] = [
         const q = norm(a.busca)
         items = items.filter(i => norm(`${i.descricao} ${(i as { cliente?: string }).cliente ?? ''}`).includes(q))
       }
-      return { empresa: emp, mes, total: items.length, soma: brl(items.reduce((s, i) => s + i.valor, 0)), lancamentos: items }
+      const somaveis = items.filter(i => i.status !== 'em_espera' && i.status !== 'anulado')
+      return { empresa: emp, mes, total: items.length, soma: brl(somaveis.reduce((s, i) => s + (i.valor_real ?? i.valor), 0)), observacao_soma: 'A soma usa o valor real quando preenchido e não inclui em espera nem anulados.', lancamentos: items }
     },
   },
   {
@@ -316,21 +326,28 @@ export const FINANCE_TOOLS: Tool[] = [
       const db = createServiceClient()
       let rev: { amount: number; paid: boolean; due: string; unit?: BusinessUnit }[] = []
       let exp: { amount: number; paid: boolean; due: string; cat: string; unit?: BusinessUnit }[] = []
+      // Em espera e anulados ficam fora de todos os totais; o "em espera" volta à parte
+      let held: { amount: number; hold: string; tipo: 'receita' | 'despesa'; unit?: BusinessUnit }[] = []
       const only = a.frente === undefined ? null : (isUnit(a.frente) ? a.frente : fail('"frente" deve ser brands, creators ou films.'))
       if (emp === 'owl') {
         const [e, c] = await Promise.all([
           db.from('expenses').select('*').gte('due_date', from).lte('due_date', to),
           db.from('charges').select('*, services(active)').gte('due_date', from).lte('due_date', to),
         ])
-        exp = (e.data ?? []).map(r => ({ amount: Number(r.amount), paid: !!r.paid_at, due: effectiveExpenseDue(r), cat: r.category, unit: unitOf(r) }))
-        rev = ((c.data ?? []) as unknown as { amount: number; paid_at: string | null; due_date: string; business_unit?: string; services: { active: boolean } | null }[])
-          .filter(r => r.paid_at || r.services?.active !== false)
-          .map(r => ({ amount: Number(r.amount), paid: !!r.paid_at, due: weekendToMonday(r.due_date), unit: unitOf(r) }))
+        held = [
+          ...(e.data ?? []).filter(r => !counts(r)).map(r => ({ amount: effAmount(r), hold: r.hold_status as string, tipo: 'despesa' as const, unit: unitOf(r) })),
+          ...(c.data ?? []).filter(r => !counts(r)).map(r => ({ amount: effAmount(r), hold: r.hold_status as string, tipo: 'receita' as const, unit: unitOf(r) })),
+        ]
+        exp = (e.data ?? []).filter(counts).map(r => ({ amount: effAmount(r), paid: !!r.paid_at, due: effectiveExpenseDue(r), cat: r.category, unit: unitOf(r) }))
+        rev = ((c.data ?? []) as unknown as { amount: number; actual_amount?: number | null; hold_status?: string | null; paid_at: string | null; due_date: string; business_unit?: string; services: { active: boolean } | null }[])
+          .filter(r => counts(r) && (r.paid_at || r.services?.active !== false))
+          .map(r => ({ amount: effAmount(r), paid: !!r.paid_at, due: weekendToMonday(r.due_date), unit: unitOf(r) }))
       } else {
-        const { data } = await db.from('fdmc_entries').select('type, amount, paid_at, entry_date, category').gte('entry_date', from).lte('entry_date', to)
+        const { data } = await db.from('fdmc_entries').select('*').gte('entry_date', from).lte('entry_date', to)
         for (const r of data ?? []) {
-          if (r.type === 'receita') rev.push({ amount: Number(r.amount), paid: !!r.paid_at, due: r.entry_date })
-          else exp.push({ amount: Number(r.amount), paid: !!r.paid_at, due: r.entry_date, cat: r.category ?? 'outro' })
+          if (!counts(r)) { held.push({ amount: effAmount(r), hold: r.hold_status, tipo: r.type }); continue }
+          if (r.type === 'receita') rev.push({ amount: effAmount(r), paid: !!r.paid_at, due: r.entry_date })
+          else exp.push({ amount: effAmount(r), paid: !!r.paid_at, due: r.entry_date, cat: r.category ?? 'outro' })
         }
       }
       const sum = <T extends { amount: number }>(l: T[]) => Math.round(l.reduce((s, x) => s + x.amount, 0) * 100) / 100
@@ -347,7 +364,9 @@ export const FINANCE_TOOLS: Tool[] = [
           participacao_no_faturamento: totalRecebido > 0 ? `${((recebido / totalRecebido) * 100).toFixed(1)}%` : '0%',
         }]
       })) : null
-      if (only) { rev = rev.filter(x => x.unit === only); exp = exp.filter(x => x.unit === only) }
+      if (only) { rev = rev.filter(x => x.unit === only); exp = exp.filter(x => x.unit === only); held = held.filter(x => x.unit === only) }
+      const espera = held.filter(x => x.hold === 'em_espera')
+      const esperaTotal = sum(espera)
       const today = todayBR()
       const notAplic = exp.filter(x => x.cat !== 'aplicacao')
       const block = (onlyPaid: boolean) => {
@@ -370,7 +389,145 @@ export const FINANCE_TOOLS: Tool[] = [
         a_pagar: brl(sum(exp.filter(x => !x.paid))),
         receitas_atrasadas: rev.filter(x => !x.paid && x.due < today).length,
         despesas_atrasadas: exp.filter(x => !x.paid && x.due < today).length,
+        em_espera: {
+          total: brl(esperaTotal),
+          quantidade: espera.length,
+          receitas: brl(sum(espera.filter(x => x.tipo === 'receita'))),
+          despesas: brl(sum(espera.filter(x => x.tipo === 'despesa'))),
+          texto: `Em espera: ${brl(esperaTotal)} (${espera.length} lançamento${espera.length === 1 ? '' : 's'})`,
+        },
+        anulados: held.filter(x => x.hold === 'anulado').length,
+        observacao_valores: 'Os totais usam o valor real quando preenchido. Em espera e anulados não entram em nenhum total (nem previsto, a pagar/receber ou atrasados).',
         observacao: 'Custo operacional inclui pró-labore (equipe, pró-labore, fixos e variáveis). Aplicação/aporte não é despesa.',
+      }
+    },
+  },
+  {
+    name: 'fin_alterar_status',
+    description: 'Coloca um lançamento em espera, anula ou reativa (volta a pendente). em_espera: não conta como atrasado nem entra em a pagar/receber ou no previsto (exige motivo; só para o que ainda não foi pago). anulado: sai de todos os totais, mas continua no histórico com o motivo (não apaga). pendente: reativa. Use o id de fin_listar e confirme com o Gustavo antes.',
+    inputSchema: {
+      type: 'object',
+      properties: {
+        empresa: empresaProp,
+        tipo: { type: 'string', enum: ['despesa', 'receita'] },
+        id: { type: 'string' },
+        status: { type: 'string', enum: ['em_espera', 'anulado', 'pendente'] },
+        motivo: { type: 'string', description: 'Obrigatório para em_espera e anulado.' },
+      },
+      required: ['empresa', 'tipo', 'id', 'status'],
+      additionalProperties: false,
+    },
+    async run(a) {
+      const emp = empresa(a.empresa)
+      const tipo = tipoArg(a.tipo)
+      const id = idArg(a.id)
+      const table = tableOf(emp, tipo)
+      const r = await setHold(table, id, a.status, a.motivo, table === 'fdmc_entries' ? tipo : undefined)
+      if (!r.ok) return fail(r.error)
+      return { ok: true, empresa: emp, ...shapeExpense(r.data as Row, tipo, table === 'fdmc_entries' ? 'entry_date' : 'due_date') }
+    },
+  },
+  {
+    name: 'fin_editar',
+    description: 'Edita um lançamento (use o id de fin_listar): valor (previsto), valor_real (quando preenchido, os totais usam ele; null para limpar), vencimento (AAAA-MM-DD), categoria e observações. Só muda o que for enviado. Confirme com o Gustavo antes.',
+    inputSchema: {
+      type: 'object',
+      properties: {
+        empresa: empresaProp,
+        tipo: { type: 'string', enum: ['despesa', 'receita'] },
+        id: { type: 'string' },
+        valor: { type: 'number', description: 'Valor previsto em reais.' },
+        valor_real: { type: ['number', 'null'], description: 'Valor real em reais; null limpa.' },
+        vencimento: { type: 'string', description: 'AAAA-MM-DD. Receita da OWL que cair no sábado/domingo vai para a segunda.' },
+        categoria: { type: 'string', description: 'Veja fin_categorias. Receita da OWL não tem categoria.' },
+        observacoes: { type: 'string' },
+      },
+      required: ['empresa', 'tipo', 'id'],
+      additionalProperties: false,
+    },
+    async run(a) {
+      const emp = empresa(a.empresa)
+      const tipo = tipoArg(a.tipo)
+      const id = idArg(a.id)
+      const table = tableOf(emp, tipo)
+      const dateKey = table === 'fdmc_entries' ? 'entry_date' : 'due_date'
+      const update: Record<string, unknown> = {}
+      if (a.valor !== undefined) update.amount = valor(a.valor)
+      if (a.valor_real !== undefined) {
+        const v = parseActual(a.valor_real)
+        if (!v.ok) return fail(v.error)
+        update.actual_amount = v.value
+      }
+      if (a.vencimento !== undefined) {
+        if (!isDate(a.vencimento)) return fail('"vencimento" deve estar no formato AAAA-MM-DD.')
+        update[dateKey] = table === 'charges' ? weekendToMonday(a.vencimento) : a.vencimento
+      }
+      if (a.categoria !== undefined) {
+        if (table === 'charges') return fail('Receita da OWL não tem categoria.')
+        update.category = categoria(a.categoria, tipo === 'receita' ? FDMC_REVENUE_CATS : EXPENSE_CATS)
+      }
+      if (a.observacoes !== undefined) {
+        if (table === 'charges') return fail('Receita da OWL não tem observações; use a descrição na tela.')
+        update.notes = String(a.observacoes).trim() || null
+      }
+      if (Object.keys(update).length === 0) return fail('Nada para editar: envie valor, valor_real, vencimento, categoria ou observacoes.')
+      const db = createServiceClient()
+      let q = db.from(table).update(update).eq('id', id)
+      if (table === 'fdmc_entries') q = q.eq('type', tipo)
+      const { data, error } = await q.select().maybeSingle()
+      if (error) return fail(/hold_|actual_amount/.test(error.message) ? HOLD_MIGRATION_ERROR : `Erro: ${error.message}`)
+      if (!data) return fail('Lançamento não encontrado (confira empresa, tipo e id).')
+      return { ok: true, empresa: emp, ...shapeExpense(data as Row, tipo, dateKey) }
+    },
+  },
+  {
+    name: 'fin_excluir',
+    description: 'Apaga de vez um lançamento (use o id de fin_listar). aplicar_em: "este" apaga só ele; "este_e_proximos" apaga ele e os próximos ainda não pagos da mesma recorrência/serviço e encerra a recorrência a partir dali. Para manter o histórico, prefira fin_alterar_status com "anulado". Sempre confirme com o Gustavo antes.',
+    inputSchema: {
+      type: 'object',
+      properties: {
+        empresa: empresaProp,
+        tipo: { type: 'string', enum: ['despesa', 'receita'] },
+        id: { type: 'string' },
+        aplicar_em: { type: 'string', enum: ['este', 'este_e_proximos'] },
+      },
+      required: ['empresa', 'tipo', 'id', 'aplicar_em'],
+      additionalProperties: false,
+    },
+    async run(a) {
+      const emp = empresa(a.empresa)
+      const tipo = tipoArg(a.tipo)
+      const id = idArg(a.id)
+      if (a.aplicar_em !== 'este' && a.aplicar_em !== 'este_e_proximos') return fail('"aplicar_em" deve ser este ou este_e_proximos.')
+      const table = tableOf(emp, tipo)
+      const dateKey = table === 'fdmc_entries' ? 'entry_date' : 'due_date'
+      const db = createServiceClient()
+      let find = db.from(table).select('*').eq('id', id)
+      if (table === 'fdmc_entries') find = find.eq('type', tipo)
+      const { data: cur, error: findErr } = await find.maybeSingle()
+      if (findErr) return fail(`Erro: ${findErr.message}`)
+      if (!cur) return fail('Lançamento não encontrado (confira empresa, tipo e id).')
+      const date = String(cur[dateKey])
+      let proximos = 0
+      if (a.aplicar_em === 'este_e_proximos') {
+        if (table === 'charges') {
+          if (cur.service_id) {
+            const d = new Date(date + 'T12:00:00Z'); d.setUTCDate(d.getUTCDate() - 1)
+            await db.from('services').update({ contract_end: d.toISOString().slice(0, 10) }).eq('id', cur.service_id)
+            const { count } = await db.from('charges').delete({ count: 'exact' }).eq('service_id', cur.service_id).is('paid_at', null).gt('due_date', date).neq('id', id)
+            proximos = count ?? 0
+          }
+        } else if (cur.recurrence_group) {
+          await db.from(table).update({ recurrence_end_date: date }).eq('recurrence_group', cur.recurrence_group)
+          const { count } = await db.from(table).delete({ count: 'exact' }).eq('recurrence_group', cur.recurrence_group).is('paid_at', null).gt(dateKey, date).neq('id', id)
+          proximos = count ?? 0
+        }
+      }
+      const { error } = await db.from(table).delete().eq('id', id)
+      if (error) return fail(`Erro: ${error.message}`)
+      return {
+        ok: true, empresa: emp, apagado: shapeExpense(cur as Row, tipo, dateKey), proximos_apagados: proximos,
+        ...(a.aplicar_em === 'este_e_proximos' && !cur.service_id && !cur.recurrence_group ? { aviso: 'Não era recorrente: apaguei só este.' } : {}),
       }
     },
   },

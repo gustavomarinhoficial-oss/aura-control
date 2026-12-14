@@ -14,6 +14,8 @@ import { MoneyInput } from '@/components/ui/MoneyInput'
 import { MonthClosing } from '@/components/domain/financeiro/MonthClosing'
 import { PaymentMode, EMPTY_PAYMENT, paymentPayload, type PaymentState } from '@/components/domain/financeiro/PaymentMode'
 import { AvailableCashCard } from '@/components/domain/financeiro/AvailableCashCard'
+import { counts, effAmount, parseActual } from '@/lib/finance/hold'
+import { StatusFilter, StatusChip, HoldReason, AmountColumns, HoldButtons, HoldDialog, OnHoldSummary, type StatusFilterValue } from '@/components/domain/financeiro/HoldControls'
 
 // ── tipos ──────────────────────────────────────────────────────────────────
 interface FdmcEntry {
@@ -31,6 +33,9 @@ interface FdmcEntry {
   installment_number?: number | null
   installments_total?: number | null
   created_at: string
+  hold_status?: string | null
+  hold_reason?: string | null
+  actual_amount?: number | null
 }
 
 interface CashMovement {
@@ -80,15 +85,11 @@ const todayStr = () => new Date().toISOString().split('T')[0]
 const isoToLocalDate = (iso: string) => new Date(iso).toLocaleDateString('en-CA', { timeZone: 'America/Sao_Paulo' })
 const inputCls = 'w-full bg-[#111111] border border-[#2a2a2a] rounded-lg px-3 py-2 text-sm focus:outline-none focus:border-[#efefef] transition-colors'
 
-type EntryStatus = 'pago' | 'pendente' | 'atrasado'
+type EntryStatus = 'pago' | 'pendente' | 'atrasado' | 'em_espera' | 'anulado'
 function statusOf(e: FdmcEntry): EntryStatus {
+  if (e.hold_status === 'em_espera' || e.hold_status === 'anulado') return e.hold_status
   if (e.paid_at) return 'pago'
   return e.entry_date < todayStr() ? 'atrasado' : 'pendente'
-}
-const statusStyle: Record<EntryStatus, string> = {
-  pago: 'text-[#22c55e] bg-[#22c55e]/10',
-  pendente: 'text-muted-foreground bg-[#2a2a2a]',
-  atrasado: 'text-[#ef4444] bg-[#ef4444]/10',
 }
 
 export default function FdmcFinanceiroPage() {
@@ -97,7 +98,11 @@ export default function FdmcFinanceiroPage() {
   const today = new Date()
   const [year, setYear] = useState(today.getFullYear())
   const [month, setMonth] = useState(today.getMonth() + 1)
-  const [entries, setEntries] = useState<FdmcEntry[]>([])
+  const [entriesRaw, setEntries] = useState<FdmcEntry[]>([])
+  // Em espera e anulados ficam fora de todos os totais (aparecem só na lista e no resumo "Em espera")
+  const entries = entriesRaw.filter(counts)
+  const [statusFilter, setStatusFilter] = useState<StatusFilterValue>('todos')
+  const [holdTarget, setHoldTarget] = useState<{ id: string; title: string; mode: 'em_espera' | 'anulado' | 'valor_real'; initial?: string } | null>(null)
   const [historico, setHistorico] = useState<HistoricoPoint[]>([])
   const [loading, setLoading] = useState(true)
 
@@ -169,20 +174,18 @@ export default function FdmcFinanceiroPage() {
   // Aplicação/aporte não é despesa: é dinheiro guardado, não custo da operação.
   // Reinvestimento (equipamentos, melhorias) também fica fora do custo da operação: aparece à parte no fechamento.
   const despesasOp = despesasAll.filter(e => e.category !== 'prolabore' && e.category !== 'aplicacao' && e.category !== 'reinvestimento')
-  const reinvestimentos = despesasAll.filter(e => e.category === 'reinvestimento')
   const prolabores = despesasAll.filter(e => e.category === 'prolabore')
-  const aplicacoes = despesasAll.filter(e => e.category === 'aplicacao')
 
-  const receita = receitas.filter(e => e.paid_at).reduce((s, e) => s + Number(e.amount), 0)
-  const aReceber = receitas.filter(e => !e.paid_at && statusOf(e) === 'pendente').reduce((s, e) => s + Number(e.amount), 0)
-  const inadimplente = receitas.filter(e => statusOf(e) === 'atrasado').reduce((s, e) => s + Number(e.amount), 0)
+  const receita = receitas.filter(e => e.paid_at).reduce((s, e) => s + effAmount(e), 0)
+  const aReceber = receitas.filter(e => !e.paid_at && statusOf(e) === 'pendente').reduce((s, e) => s + effAmount(e), 0)
+  const inadimplente = receitas.filter(e => statusOf(e) === 'atrasado').reduce((s, e) => s + effAmount(e), 0)
   const inadimplenteCount = receitas.filter(e => statusOf(e) === 'atrasado').length
 
-  const despesaTotal = despesasOp.reduce((s, e) => s + Number(e.amount), 0)
-  const despesaPaga = despesasOp.filter(e => e.paid_at).reduce((s, e) => s + Number(e.amount), 0)
+  const despesaTotal = despesasOp.reduce((s, e) => s + effAmount(e), 0)
+  const despesaPaga = despesasOp.filter(e => e.paid_at).reduce((s, e) => s + effAmount(e), 0)
   const despesaPendente = despesaTotal - despesaPaga
-  const proTotal = prolabores.reduce((s, e) => s + Number(e.amount), 0)
-  const proPago = prolabores.filter(e => e.paid_at).reduce((s, e) => s + Number(e.amount), 0)
+  const proTotal = prolabores.reduce((s, e) => s + effAmount(e), 0)
+  const proPago = prolabores.filter(e => e.paid_at).reduce((s, e) => s + effAmount(e), 0)
   const proPendente = proTotal - proPago
 
   const lucro = receita - despesaPaga
@@ -197,19 +200,50 @@ export default function FdmcFinanceiroPage() {
   const byCategory = Object.entries(
     despesasOp.reduce<Record<string, number>>((acc, e) => {
       const k = e.category ?? 'outro'
-      acc[k] = (acc[k] ?? 0) + Number(e.amount)
+      acc[k] = (acc[k] ?? 0) + effAmount(e)
       return acc
     }, {})
   ).sort((a, b) => b[1] - a[1])
+
+  const shown = entriesRaw.filter(e => statusFilter === 'todos' || statusOf(e) === statusFilter)
+  const receitasShown = shown.filter(e => e.type === 'receita')
+  const despShown = shown.filter(e => e.type === 'despesa')
+  const groupOf = (cat: string | null) => (cat === 'prolabore' ? 'Pró-labore' : cat === 'reinvestimento' ? 'Reinvestimento' : cat === 'aplicacao' ? 'Aplicações / aportes' : 'Despesas')
+  const despGroups = ['Despesas', 'Pró-labore', 'Reinvestimento', 'Aplicações / aportes'].map(title => ({ title, list: despShown.filter(e => groupOf(e.category) === title) }))
+  const onHoldRows = entriesRaw.filter(e => e.hold_status === 'em_espera')
+  const onHold = { total: onHoldRows.reduce((s, e) => s + Number(e.actual_amount ?? e.amount), 0), count: onHoldRows.length }
+  const voidedCount = entriesRaw.filter(e => e.hold_status === 'anulado').length
+  const countsFor = (type: 'receita' | 'despesa') => {
+    const l = entriesRaw.filter(e => e.type === type)
+    return Object.fromEntries((['todos', 'pendente', 'atrasado', 'pago', 'em_espera', 'anulado'] as StatusFilterValue[]).map(k => [k, k === 'todos' ? l.length : l.filter(e => statusOf(e) === k).length]))
+  }
+
+  async function saveHold(value: string): Promise<string | null> {
+    if (!holdTarget) return null
+    let body: Record<string, unknown>
+    if (holdTarget.mode === 'valor_real') {
+      const v = parseActual(value)
+      if (!v.ok) return v.error
+      body = { actual_amount: v.value }
+    } else body = { action: 'hold', status: holdTarget.mode, reason: value }
+    const res = await fetch(`/api/fdmc/entries/${holdTarget.id}`, { method: 'PATCH', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) })
+    if (!res.ok) return (await res.json().catch(() => ({}))).error ?? 'Não deu para salvar.'
+    setHoldTarget(null)
+    load()
+    return null
+  }
+  async function reactivate(id: string) {
+    await fetch(`/api/fdmc/entries/${id}`, { method: 'PATCH', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ action: 'hold', status: 'pendente' }) })
+    load()
+  }
 
   function renderRow(e: FdmcEntry) {
     const isReceita = e.type === 'receita'
     const status = statusOf(e)
     const cats = isReceita ? REVENUE_CATEGORIES : EXPENSE_CATEGORIES
     const cat = cats[e.category ?? 'outro'] ?? cats.outro
-    const statusLabel = status === 'pago' ? (isReceita ? 'Recebido' : 'Pago') : status === 'atrasado' ? 'Atrasado' : (isReceita ? 'A receber' : 'Pendente')
     return (
-      <div key={e.id} className="p-4 space-y-3">
+      <div key={e.id} className={`p-4 space-y-3 ${status === 'anulado' ? 'opacity-60' : ''}`}>
         <div className="flex items-start justify-between gap-3">
           <div className="min-w-0">
             <p className="text-sm font-medium truncate">{e.description}</p>
@@ -231,7 +265,7 @@ export default function FdmcFinanceiroPage() {
             </div>
           </div>
           <div className="text-right shrink-0">
-            <p className={`text-sm font-semibold ${isReceita ? 'text-[#22c55e]' : ''}`}>{formatBRL(Number(e.amount))}</p>
+            <AmountColumns row={e} struck={status === 'anulado'} onEditActual={() => setHoldTarget({ id: e.id, title: e.description, mode: 'valor_real', initial: e.actual_amount != null ? String(e.actual_amount).replace('.', ',') : '' })} />
             <p className="text-xs text-muted-foreground mt-0.5">{formatDate(e.entry_date)}</p>
             {e.paid_at && isoToLocalDate(e.paid_at) !== e.entry_date && (
               <p className="text-[11px] text-[#22c55e]/80 mt-0.5" title="Data em que o dinheiro caiu/saiu de verdade">
@@ -241,15 +275,21 @@ export default function FdmcFinanceiroPage() {
           </div>
         </div>
         <div className="flex items-center justify-between gap-2">
-          <span className={`text-xs font-medium px-2 py-1 rounded-full ${statusStyle[status]}`}>{statusLabel}</span>
+          <StatusChip status={status} />
           <div className="flex items-center gap-2">
-            <button onClick={() => togglePaid(e)} disabled={busy === e.id}
+            {!e.hold_status && <button onClick={() => togglePaid(e)} disabled={busy === e.id}
               className={`flex items-center gap-1.5 text-xs font-medium px-3 py-1.5 rounded-lg transition-colors ${e.paid_at ? 'border border-[#2a2a2a] text-muted-foreground hover:text-foreground' : 'bg-[#22c55e]/10 text-[#22c55e] hover:bg-[#22c55e]/20 border border-[#22c55e]/20'}`}>
-              <Check size={12} />{e.paid_at ? 'Desfazer' : isReceita ? 'Marcar recebido' : 'Marcar pago'}
-            </button>
+              <Check size={12} />{e.paid_at ? 'Desfazer' : isReceita ? 'Recebido' : 'Pago'}
+            </button>}
             <button onClick={() => setModal({ type: e.type, prefill: e })} title="Repetir lançamento" className="text-muted-foreground/50 hover:text-foreground p-1.5 rounded-lg hover:bg-[#2a2a2a] transition-colors"><Copy size={12} /></button>
             <button onClick={() => setModal({ type: e.type, initial: e })} className="text-muted-foreground/50 hover:text-foreground p-1.5 rounded-lg hover:bg-[#2a2a2a] transition-colors"><Pencil size={12} /></button>
             <button onClick={() => remove(e)} disabled={busy === e.id} className="text-muted-foreground/50 hover:text-[#ef4444] p-1.5 rounded-lg hover:bg-[#ef4444]/5 transition-colors"><Trash2 size={12} /></button>
+          </div>
+        </div>
+        <div className="flex items-center justify-between gap-2 flex-wrap">
+          <HoldReason row={e} />
+          <div className="flex items-center gap-2 ml-auto">
+            <HoldButtons row={e} paid={!!e.paid_at} onHold={mode => setHoldTarget({ id: e.id, title: e.description, mode })} onReactivate={() => reactivate(e.id)} />
           </div>
         </div>
       </div>
@@ -324,6 +364,8 @@ export default function FdmcFinanceiroPage() {
         </div>
       </div>
 
+      <OnHoldSummary onHold={onHold} voided={voidedCount} onClick={() => { setStatusFilter(onHold.count > 0 ? 'em_espera' : 'anulado'); setTab((onHold.count > 0 ? onHoldRows : entriesRaw.filter(e => e.hold_status === 'anulado'))[0]?.type === 'despesa' ? 'despesas' : 'receitas') }} />
+
       <CashFlowPanel workspace="fdmc" month={monthStr} version={flowVersion} />
 
       {/* Tabs */}
@@ -341,8 +383,8 @@ export default function FdmcFinanceiroPage() {
         <div className="space-y-5">
           <MonthClosing
             monthName={monthName}
-            revenue={{ real: receita, prev: receitas.reduce((s, e) => s + Number(e.amount), 0) }}
-            items={despesasAll.filter(e => e.category !== 'aplicacao').map(e => ({ amount: Number(e.amount), paid: !!e.paid_at, reinvest: e.category === 'reinvestimento' }))}
+            revenue={{ real: receita, prev: receitas.reduce((s, e) => s + effAmount(e), 0) }}
+            items={despesasAll.filter(e => e.category !== 'aplicacao').map(e => ({ amount: effAmount(e), paid: !!e.paid_at, reinvest: e.category === 'reinvestimento' }))}
           />
           <div className="bg-[#1a1a1a] border border-[#2a2a2a] rounded-xl p-5">
             <div className="flex items-center gap-2 mb-5"><TrendingUp size={14} className="text-[#efefef]" /><h2 className="text-sm font-medium">Receita vs Despesas — últimos 6 meses</h2></div>
@@ -423,17 +465,18 @@ export default function FdmcFinanceiroPage() {
       )}
 
       {/* ── Receitas ────────────────────────────────────────────────────── */}
+      {tab === 'receitas' && <StatusFilter value={statusFilter} onChange={setStatusFilter} counts={countsFor('receita')} />}
       {tab === 'receitas' && (
         <div className="bg-[#1a1a1a] border border-[#2a2a2a] rounded-xl overflow-hidden">
           {loading ? (
             <div className="flex items-center justify-center h-40"><div className="w-5 h-5 border-2 border-[#efefef] border-t-transparent rounded-full animate-spin" /></div>
-          ) : receitas.length === 0 ? (
+          ) : receitasShown.length === 0 ? (
             <div className="flex flex-col items-center justify-center h-40 gap-2 text-sm text-muted-foreground">
-              Nenhuma receita neste mês
+              {statusFilter === 'todos' ? 'Nenhuma receita neste mês' : 'Nada com esse status neste mês'}
               <button onClick={() => setModal({ type: 'receita' })} className="flex items-center gap-1 text-xs text-[#efefef]"><Plus size={12} /> Adicionar receita</button>
             </div>
           ) : (
-            <div className="divide-y divide-[#2a2a2a]">{receitas.map(renderRow)}</div>
+            <div className="divide-y divide-[#2a2a2a]">{receitasShown.map(renderRow)}</div>
           )}
         </div>
       )}
@@ -441,14 +484,18 @@ export default function FdmcFinanceiroPage() {
       {/* ── Despesas ────────────────────────────────────────────────────── */}
       {tab === 'despesas' && (
         <div className="space-y-4">
-          {despesasAll.length === 0 && !loading && (
+          <StatusFilter value={statusFilter} onChange={setStatusFilter} counts={countsFor('despesa')} />
+          {despShown.length === 0 && !loading && statusFilter !== 'todos' && (
+            <div className="bg-[#1a1a1a] border border-[#2a2a2a] rounded-xl flex items-center justify-center h-24 text-sm text-muted-foreground">Nada com esse status neste mês</div>
+          )}
+          {entriesRaw.filter(e => e.type === 'despesa').length === 0 && !loading && (
             <div className="bg-[#1a1a1a] border border-[#2a2a2a] rounded-xl flex flex-col items-center justify-center h-40 gap-3 text-sm text-muted-foreground">
               <ArrowDownCircle size={24} className="opacity-30" />
               Nenhuma despesa neste mês
               <button onClick={() => setModal({ type: 'despesa' })} className="flex items-center gap-1 text-xs text-[#efefef]"><Plus size={12} /> Adicionar despesa</button>
             </div>
           )}
-          {[{ title: 'Despesas', list: despesasOp }, { title: 'Pró-labore', list: prolabores }, { title: 'Reinvestimento', list: reinvestimentos }, { title: 'Aplicações / aportes', list: aplicacoes }].filter(g => g.list.length > 0).map(group => (
+          {despGroups.filter(g => g.list.length > 0).map(group => (
             <div key={group.title} className="space-y-2">
               <p className="text-xs uppercase tracking-wider text-muted-foreground px-1">{group.title}</p>
               <div className="bg-[#1a1a1a] border border-[#2a2a2a] rounded-xl overflow-hidden">
@@ -494,7 +541,7 @@ export default function FdmcFinanceiroPage() {
                     </div>
                   </div>
                   <div className="text-right">
-                    <p className="text-sm font-medium">{formatBRL(Number(e.amount))}</p>
+                    <p className="text-sm font-medium">{formatBRL(effAmount(e))}</p>
                     <p className="text-xs text-muted-foreground">{formatDate(e.entry_date)}</p>
                   </div>
                 </div>
@@ -505,6 +552,10 @@ export default function FdmcFinanceiroPage() {
       )}
 
       {tab === 'caixa' && <CaixaTab />}
+
+      {holdTarget && (
+        <HoldDialog mode={holdTarget.mode} title={holdTarget.title} initialValue={holdTarget.initial} onClose={() => setHoldTarget(null)} onConfirm={saveHold} />
+      )}
 
       {modal && (
         <EntryModal

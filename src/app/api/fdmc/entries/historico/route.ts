@@ -1,4 +1,5 @@
 import { NextResponse } from 'next/server'
+import { countable } from '@/lib/finance/hold'
 import { createServiceClient } from '@/lib/supabase/server'
 import { requireFdmcAccess } from '@/lib/fdmc/auth'
 
@@ -20,8 +21,8 @@ export async function GET() {
   const last = months[5]
   const to = new Date(last.year, last.month, 0).toISOString().split('T')[0]
 
-  const { data } = await supabase.from('fdmc_entries').select('type, amount, category, entry_date, paid_at').gte('entry_date', from).lte('entry_date', to)
-  const rows = data ?? []
+  const { data } = await supabase.from('fdmc_entries').select('*').gte('entry_date', from).lte('entry_date', to)
+  const rows = countable(data)
 
   return NextResponse.json(months.map(({ key, label }) => {
     const inMonth = rows.filter(r => r.entry_date.startsWith(key))

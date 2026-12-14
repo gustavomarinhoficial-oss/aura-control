@@ -1,4 +1,5 @@
 import Groq from 'groq-sdk'
+import { countable } from '@/lib/finance/hold'
 import { createServiceClient } from '@/lib/supabase/server'
 
 const groq = new Groq({ apiKey: process.env.GROQ_API_KEY })
@@ -82,7 +83,7 @@ async function computeMetrics(weekStart: string, weekEnd: string, clientId: stri
   let openQuery = db.from('tasks').select('id, due_date').eq('workspace', 'owl').neq('status', 'concluido')
   let contentQuery = db.from('content_posts').select('id, status, scheduled_date').gte('scheduled_date', weekStart).lte('scheduled_date', weekEnd)
   let monthContentQuery = db.from('content_posts').select('id').eq('status', 'publicado').gte('scheduled_date', monthStart).lte('scheduled_date', monthEnd)
-  let chargeQuery = db.from('charges').select('id, amount, paid_at').gte('due_date', weekStart).lte('due_date', weekEnd)
+  let chargeQuery = db.from('charges').select('*').gte('due_date', weekStart).lte('due_date', weekEnd)
   let quotaQuery = db.from('clients').select('monthly_content_quota').eq('status', 'ativo')
 
   if (clientId) {
@@ -100,7 +101,7 @@ async function computeMetrics(weekStart: string, weekEnd: string, clientId: stri
   const done = doneRes.data ?? []
   const open = openRes.data ?? []
   const content = contentRes.data ?? []
-  const charges = chargesRes.data ?? []
+  const charges = countable(chargesRes.data)
 
   const weight: Record<string, number> = { alta: 0, media: 1, baixa: 2 }
   const destaques = [...done].sort((a, b) => (weight[a.priority] ?? 1) - (weight[b.priority] ?? 1)).slice(0, 8).map(t => t.title)

@@ -13,6 +13,8 @@ import { AvailableCashCard } from '@/components/domain/financeiro/AvailableCashC
 import { FreelancerPackages } from '@/components/domain/financeiro/FreelancerPackages'
 import { NewChargeModal } from '@/components/domain/NewChargeModal'
 import { effectiveChargeDue, effectiveExpenseDue } from '@/lib/finance/businessDay'
+import { counts, effAmount, parseActual } from '@/lib/finance/hold'
+import { StatusFilter, StatusChip, HoldReason, AmountColumns, HoldButtons, HoldDialog, OnHoldSummary, type FinStatus, type StatusFilterValue } from '@/components/domain/financeiro/HoldControls'
 import { MoneyInput } from '@/components/ui/MoneyInput'
 import { AssetsTab } from '@/components/domain/financeiro/AssetsTab'
 import { MonthClosing } from '@/components/domain/financeiro/MonthClosing'
@@ -44,6 +46,9 @@ interface Expense {
   installment_number?: number | null
   installments_total?: number | null
   business_unit?: string | null
+  hold_status?: string | null
+  hold_reason?: string | null
+  actual_amount?: number | null
 }
 
 interface HistoricoPoint { label: string; key: string; revenue: number; expenses: number; prolabore: number; reinvestimento?: number; profit: number }
@@ -66,19 +71,19 @@ const EXPENSE_CATEGORIES: Record<string, { label: string; color: string }> = {
   outro:      { label: 'Outro',         color: '#6b7280' },
 }
 
-const chargeStatusStyle: Record<string, string> = {
-  pago:      'text-[#22c55e] bg-[#22c55e]/10',
-  pendente:  'text-muted-foreground bg-[#2a2a2a]',
-  atrasado:  'text-[#ef4444] bg-[#ef4444]/10',
-  encerrado: 'text-muted-foreground/50 bg-[#2a2a2a]',
-}
-const chargeStatusLabel: Record<string, string> = { pago: 'Pago', pendente: 'Pendente', atrasado: 'Atrasado', encerrado: 'Encerrado' }
 
 const EMPTY_EXPENSE = { description: '', amount: '', category: 'outro', due_date: '', recurrent: false, recurrence_end_date: '', notes: '' }
 
 // ── helpers ─────────────────────────────────────────────────────────────────
 const todayBRT = () => new Date().toLocaleDateString('en-CA', { timeZone: 'America/Sao_Paulo' })
+function expenseStatus(e: Expense, hoje: string): FinStatus {
+  if (e.hold_status === 'em_espera' || e.hold_status === 'anulado') return e.hold_status
+  if (e.paid_at) return 'pago'
+  return effectiveExpenseDue(e) < hoje ? 'atrasado' : 'pendente'
+}
+
 function resolveStatus(c: ChargeWithStatus): string {
+  if (c.hold_status === 'em_espera' || c.hold_status === 'anulado') return c.hold_status
   if (c.paid_at) return 'pago'
   if (c.services && c.services.active === false) return 'encerrado'
   // atrasado só depois do dia útil (sábado/domingo conta a partir da segunda), no fuso de Brasília
@@ -498,11 +503,16 @@ export default function FinanceiroPage() {
   const [tab, setTab] = useState<'visao' | 'receitas' | 'despesas' | 'vencimentos' | 'patrimonio'>('visao')
 
   const [allCharges, setCharges] = useState<ChargeWithStatus[]>([])
-  const [allExpenses, setExpenses] = useState<Expense[]>([])
+  const [allExpensesRaw, setExpenses] = useState<Expense[]>([])
+  // Em espera e anulados ficam fora de todos os totais (aparecem só na lista e no resumo "Em espera")
+  const allExpenses = allExpensesRaw.filter(counts)
   // Frente: "tudo" = a OWL inteira; ou só OWL Brands / Creators / Films, como se fosse uma empresa à parte
   const [unitFilter, setUnitFilter] = useState<'tudo' | BusinessUnit>('tudo')
   const charges = unitFilter === 'tudo' ? allCharges : allCharges.filter(c => unitOf(c) === unitFilter)
-  const expenses = unitFilter === 'tudo' ? allExpenses : allExpenses.filter(e => unitOf(e) === unitFilter)
+  const expensesShown = unitFilter === 'tudo' ? allExpensesRaw : allExpensesRaw.filter(e => unitOf(e) === unitFilter)
+  const expenses = expensesShown.filter(counts)
+  const [statusFilter, setStatusFilter] = useState<StatusFilterValue>('todos')
+  const [holdTarget, setHoldTarget] = useState<{ kind: 'charge' | 'expense'; id: string; title: string; mode: 'em_espera' | 'anulado' | 'valor_real'; initial?: string } | null>(null)
   const [historico, setHistorico] = useState<HistoricoPoint[]>([])
   const [loading, setLoading] = useState(true)
 
@@ -556,23 +566,21 @@ export default function FinanceiroPage() {
 
   // ── cálculos de receita ──────────────────────────────────────────────────
   const withStatus = charges.map(c => ({ ...c, status: resolveStatus(c) }))
-  const receita      = withStatus.filter(c => c.status === 'pago').reduce((s, c) => s + Number(c.amount), 0)
-  const aReceber     = withStatus.filter(c => c.status === 'pendente').reduce((s, c) => s + Number(c.amount), 0)
-  const inadimplente = withStatus.filter(c => c.status === 'atrasado').reduce((s, c) => s + Number(c.amount), 0)
+  const receita      = withStatus.filter(c => c.status === 'pago').reduce((s, c) => s + effAmount(c), 0)
+  const aReceber     = withStatus.filter(c => c.status === 'pendente').reduce((s, c) => s + effAmount(c), 0)
+  const inadimplente = withStatus.filter(c => c.status === 'atrasado').reduce((s, c) => s + effAmount(c), 0)
 
   // ── cálculos de despesa ──────────────────────────────────────────────────
   // Pró-labore fica separado: não é despesa da operação, então não entra no lucro nem na margem.
   // Aplicação/aporte também não é despesa: é dinheiro que foi guardado, não custo da operação.
   // Reinvestimento (equipamentos, materiais, melhorias) também fica fora do custo da operação: aparece à parte no fechamento.
   const despesasOp = expenses.filter(e => e.category !== 'prolabore' && e.category !== 'aplicacao' && e.category !== 'reinvestimento')
-  const reinvestimentos = expenses.filter(e => e.category === 'reinvestimento')
   const prolabores = expenses.filter(e => e.category === 'prolabore')
-  const aplicacoes = expenses.filter(e => e.category === 'aplicacao')
-  const despesaTotal  = despesasOp.reduce((s, e) => s + Number(e.amount), 0)
-  const despesaPaga   = despesasOp.filter(e => e.paid_at).reduce((s, e) => s + Number(e.amount), 0)
-  const despesaPendente = despesasOp.filter(e => !e.paid_at).reduce((s, e) => s + Number(e.amount), 0)
-  const proTotal = prolabores.reduce((s, e) => s + Number(e.amount), 0)
-  const proPago = prolabores.filter(e => e.paid_at).reduce((s, e) => s + Number(e.amount), 0)
+  const despesaTotal  = despesasOp.reduce((s, e) => s + effAmount(e), 0)
+  const despesaPaga   = despesasOp.filter(e => e.paid_at).reduce((s, e) => s + effAmount(e), 0)
+  const despesaPendente = despesasOp.filter(e => !e.paid_at).reduce((s, e) => s + effAmount(e), 0)
+  const proTotal = prolabores.reduce((s, e) => s + effAmount(e), 0)
+  const proPago = prolabores.filter(e => e.paid_at).reduce((s, e) => s + effAmount(e), 0)
   const proPendente = proTotal - proPago
 
   // ── lucro ────────────────────────────────────────────────────────────────
@@ -586,26 +594,61 @@ export default function FinanceiroPage() {
 
   // ── por frente (sempre sobre a OWL inteira) ──────────────────────────────
   const OUT_OF_OP = ['prolabore', 'aplicacao', 'reinvestimento']
-  const receitaTotal = allCharges.filter(c => c.paid_at).reduce((s, c) => s + Number(c.amount), 0)
+  const receitaTotal = allCharges.filter(c => c.paid_at && counts(c)).reduce((s, c) => s + effAmount(c), 0)
   const porFrente = UNIT_KEYS.map(u => {
     const ch = allCharges.filter(c => unitOf(c) === u).map(c => ({ ...c, status: resolveStatus(c) }))
     const ex = allExpenses.filter(e => unitOf(e) === u && !OUT_OF_OP.includes(e.category))
-    const recebido = ch.filter(c => c.status === 'pago').reduce((s, c) => s + Number(c.amount), 0)
-    const aReceberU = ch.filter(c => c.status === 'pendente' || c.status === 'atrasado').reduce((s, c) => s + Number(c.amount), 0)
-    const gasto = ex.filter(e => e.paid_at).reduce((s, e) => s + Number(e.amount), 0)
+    const recebido = ch.filter(c => c.status === 'pago').reduce((s, c) => s + effAmount(c), 0)
+    const aReceberU = ch.filter(c => c.status === 'pendente' || c.status === 'atrasado').reduce((s, c) => s + effAmount(c), 0)
+    const gasto = ex.filter(e => e.paid_at).reduce((s, e) => s + effAmount(e), 0)
     return { unit: u, recebido, aReceber: aReceberU, gasto, resultado: recebido - gasto, share: receitaTotal > 0 ? (recebido / receitaTotal) * 100 : 0 }
   })
 
   // ── próximos vencimentos (14 dias) ───────────────────────────────────────
   const hoje = todayBRT()
   const limite = new Date(today.getTime() + 14 * 86400000).toISOString().split('T')[0]
-  const vencimentosCharges = withStatus.filter(c => !c.paid_at && c.due_date >= hoje && c.due_date <= limite && c.status !== 'encerrado')
+  const vencimentosCharges = withStatus.filter(c => !c.paid_at && c.due_date >= hoje && c.due_date <= limite && !['encerrado', 'em_espera', 'anulado'].includes(c.status))
   const vencimentosExp = expenses.filter(e => !e.paid_at && e.due_date >= hoje && e.due_date <= limite)
+
+  // ── em espera / anulados / filtro de status ──────────────────────────────
+  const expShownStatus = expensesShown.map(e => ({ ...e, status: expenseStatus(e, hoje) }))
+  const passFilter = (st: string) => statusFilter === 'todos' || st === statusFilter
+  const chargesListed = withStatus.filter(c => passFilter(c.status))
+  const expListed = expShownStatus.filter(e => passFilter(e.status))
+  const groupOf = (cat: string) => (cat === 'prolabore' ? 'Pró-labore' : cat === 'reinvestimento' ? 'Reinvestimento' : cat === 'aplicacao' ? 'Aplicações / aportes' : 'Despesas')
+  const expGroups = ['Despesas', 'Pró-labore', 'Reinvestimento', 'Aplicações / aportes'].map(title => ({ title, list: expListed.filter(e => groupOf(e.category) === title) }))
+  const onHoldRows = [...withStatus.filter(c => c.status === 'em_espera'), ...expShownStatus.filter(e => e.status === 'em_espera')]
+  const onHold = { total: onHoldRows.reduce((s, r) => s + Number(r.actual_amount ?? r.amount), 0), count: onHoldRows.length }
+  const voidedCount = withStatus.filter(c => c.status === 'anulado').length + expShownStatus.filter(e => e.status === 'anulado').length
+  const countBy = (st: StatusFilterValue, list: { status: string }[]) => (st === 'todos' ? list.length : list.filter(x => x.status === st).length)
+  const chargeCounts = Object.fromEntries((['todos', 'pendente', 'atrasado', 'pago', 'em_espera', 'anulado'] as StatusFilterValue[]).map(k => [k, countBy(k, withStatus)]))
+  const expCounts = Object.fromEntries((['todos', 'pendente', 'atrasado', 'pago', 'em_espera', 'anulado'] as StatusFilterValue[]).map(k => [k, countBy(k, expShownStatus)]))
+
+  async function saveHold(value: string): Promise<string | null> {
+    if (!holdTarget) return null
+    const url = holdTarget.kind === 'charge' ? `/api/charges/${holdTarget.id}` : `/api/expenses/${holdTarget.id}`
+    let body: Record<string, unknown>
+    if (holdTarget.mode === 'valor_real') {
+      const v = parseActual(value)
+      if (!v.ok) return v.error
+      body = { actual_amount: v.value }
+    } else body = { action: 'hold', status: holdTarget.mode, reason: value }
+    const res = await fetch(url, { method: 'PATCH', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) })
+    if (!res.ok) return (await res.json().catch(() => ({}))).error ?? 'Não deu para salvar.'
+    setHoldTarget(null)
+    load()
+    return null
+  }
+  async function reactivate(kind: 'charge' | 'expense', id: string) {
+    await fetch(kind === 'charge' ? `/api/charges/${id}` : `/api/expenses/${id}`, { method: 'PATCH', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ action: 'hold', status: 'pendente' }) })
+    load()
+  }
+  const actualInitial = (r: { actual_amount?: number | null }) => (r.actual_amount != null ? String(r.actual_amount).replace('.', ',') : '')
 
   // ── categorias de despesa ────────────────────────────────────────────────
   const byCategory = Object.entries(
     despesasOp.reduce<Record<string, number>>((acc, e) => {
-      acc[e.category] = (acc[e.category] ?? 0) + Number(e.amount); return acc
+      acc[e.category] = (acc[e.category] ?? 0) + effAmount(e); return acc
     }, {})
   ).sort((a, b) => b[1] - a[1])
 
@@ -769,6 +812,8 @@ export default function FinanceiroPage() {
         </div>
       </div>
 
+      <OnHoldSummary onHold={onHold} voided={voidedCount} onClick={() => { setStatusFilter(onHold.count > 0 ? 'em_espera' : 'anulado'); setTab(onHoldRows.some(r => 'client_id' in r) || voidedCount === 0 ? 'receitas' : 'despesas') }} />
+
       <CashFlowPanel workspace="owl" month={monthStr} version={flowVersion} />
 
       {/* Tabs */}
@@ -786,8 +831,8 @@ export default function FinanceiroPage() {
         <div className="space-y-5">
           <MonthClosing
             monthName={monthName}
-            revenue={{ real: receita, prev: withStatus.filter(c => c.status !== 'encerrado').reduce((s, c) => s + Number(c.amount), 0) }}
-            items={expenses.filter(e => e.category !== 'aplicacao').map(e => ({ amount: Number(e.amount), paid: !!e.paid_at, reinvest: e.category === 'reinvestimento' }))}
+            revenue={{ real: receita, prev: withStatus.filter(c => !['encerrado', 'em_espera', 'anulado'].includes(c.status)).reduce((s, c) => s + effAmount(c), 0) }}
+            items={expenses.filter(e => e.category !== 'aplicacao').map(e => ({ amount: effAmount(e), paid: !!e.paid_at, reinvest: e.category === 'reinvestimento' }))}
           />
 
           {/* Gráfico comparativo 6 meses */}
@@ -922,16 +967,17 @@ export default function FinanceiroPage() {
       )}
 
       {/* ── Tab: Receitas ─────────────────────────────────────────────────── */}
+      {tab === 'receitas' && <StatusFilter value={statusFilter} onChange={setStatusFilter} counts={chargeCounts} />}
       {tab === 'receitas' && (
         <div className="bg-[#1a1a1a] border border-[#2a2a2a] rounded-xl overflow-hidden">
           {loading ? (
             <div className="flex items-center justify-center h-40"><div className="w-5 h-5 border-2 border-[#efefef] border-t-transparent rounded-full animate-spin" /></div>
-          ) : withStatus.length === 0 ? (
-            <div className="flex items-center justify-center h-40 text-sm text-muted-foreground">Nenhuma receita neste mês</div>
+          ) : chargesListed.length === 0 ? (
+            <div className="flex items-center justify-center h-40 text-sm text-muted-foreground">{withStatus.length === 0 ? 'Nenhuma receita neste mês' : 'Nada com esse status neste mês'}</div>
           ) : (
             <div className="divide-y divide-[#2a2a2a]">
-              {withStatus.map(c => (
-                <div key={c.id} className="p-4 space-y-3">
+              {chargesListed.map(c => (
+                <div key={c.id} className={`p-4 space-y-3 ${c.status === 'anulado' ? 'opacity-60' : ''}`}>
                   {/* Linha 1: cliente + valor */}
                   <div className="flex items-start justify-between gap-3">
                     <div className="min-w-0">
@@ -942,7 +988,7 @@ export default function FinanceiroPage() {
                       <p className="text-xs text-muted-foreground mt-0.5 truncate">{c.description}</p>
                     </div>
                     <div className="text-right shrink-0">
-                      <p className="text-sm font-semibold">{formatBRL(Number(c.amount))}</p>
+                      <AmountColumns row={c} struck={c.status === 'anulado'} onEditActual={() => setHoldTarget({ kind: 'charge', id: c.id, title: `${c.clients?.name ?? ''} — ${c.description}`, mode: 'valor_real', initial: actualInitial(c) })} />
                       <p className="text-xs text-muted-foreground mt-0.5">{formatDate(c.due_date)}</p>
                       {c.original_due_date && c.original_due_date !== c.due_date && (
                         <p className="text-[10px] text-[#f59e0b] mt-0.5">reagendada · oficial {formatDate(c.original_due_date)}</p>
@@ -959,15 +1005,13 @@ export default function FinanceiroPage() {
                   })()}
                   {/* Linha 2: status + ações */}
                   <div className="flex items-center justify-between gap-2">
-                    <span className={`text-xs font-medium px-2 py-1 rounded-full ${chargeStatusStyle[c.status]}`}>
-                      {chargeStatusLabel[c.status]}
-                    </span>
+                    <StatusChip status={c.status as FinStatus} />
                     <div className="flex items-center gap-2">
-                      <button onClick={() => (c.paid_at ? markChargePaid(c.id, true) : setPayingCharge(c as ChargeWithStatus))} disabled={paying === c.id}
+                      {!c.hold_status && <button onClick={() => (c.paid_at ? markChargePaid(c.id, true) : setPayingCharge(c as ChargeWithStatus))} disabled={paying === c.id}
                         className={`flex items-center gap-1.5 text-xs font-medium px-3 py-2 sm:py-1.5 rounded-lg transition-colors whitespace-nowrap ${c.paid_at ? 'border border-[#2a2a2a] text-muted-foreground hover:text-foreground' : 'bg-[#22c55e]/10 text-[#22c55e] hover:bg-[#22c55e]/20 border border-[#22c55e]/20'}`}>
                         <Check size={12} />{c.paid_at ? 'Desfazer' : <><span className="sm:hidden">Pago</span><span className="hidden sm:inline">Marcar pago</span></>}
-                      </button>
-                      {!c.paid_at && c.status !== 'encerrado' && (
+                      </button>}
+                      {!c.paid_at && !c.hold_status && c.status !== 'encerrado' && (
                         <button onClick={() => setWhatsAppCharge(c as ChargeWithStatus)}
                           className="flex items-center gap-1 text-xs px-2.5 py-2 sm:py-1.5 rounded-lg border border-[#25d366]/30 whitespace-nowrap text-[#25d366] hover:bg-[#25d366]/10 transition-colors">
                           <MessageCircle size={12} /> Cobrar
@@ -983,6 +1027,14 @@ export default function FinanceiroPage() {
                       </button>
                     </div>
                   </div>
+                  <div className="flex items-center justify-between gap-2 flex-wrap">
+                    <HoldReason row={c} />
+                    <div className="flex items-center gap-2 ml-auto">
+                      <HoldButtons row={c} paid={!!c.paid_at}
+                        onHold={mode => setHoldTarget({ kind: 'charge', id: c.id, title: `${c.clients?.name ?? ''} — ${c.description}`, mode })}
+                        onReactivate={() => reactivate('charge', c.id)} />
+                    </div>
+                  </div>
                 </div>
               ))}
             </div>
@@ -996,7 +1048,11 @@ export default function FinanceiroPage() {
       {tab === 'despesas' && (
         <div className="space-y-4">
           <FreelancerPackages onExpenseLaunched={load} />
-          {expenses.length === 0 && !loading && (
+          <StatusFilter value={statusFilter} onChange={setStatusFilter} counts={expCounts} />
+          {expListed.length === 0 && !loading && statusFilter !== 'todos' && (
+            <div className="bg-[#1a1a1a] border border-[#2a2a2a] rounded-xl flex items-center justify-center h-24 text-sm text-muted-foreground">Nada com esse status neste mês</div>
+          )}
+          {expensesShown.length === 0 && !loading && (
             <div className="bg-[#1a1a1a] border border-[#2a2a2a] rounded-xl flex flex-col items-center justify-center h-40 gap-3 text-sm text-muted-foreground">
               <ArrowDownCircle size={24} className="opacity-30" />
               Nenhuma despesa neste mês
@@ -1005,7 +1061,7 @@ export default function FinanceiroPage() {
               </button>
             </div>
           )}
-          {[{ title: 'Despesas', list: despesasOp }, { title: 'Pró-labore', list: prolabores }, { title: 'Reinvestimento', list: reinvestimentos }, { title: 'Aplicações / aportes', list: aplicacoes }].filter(g => g.list.length > 0).map(group => (
+          {expGroups.filter(g => g.list.length > 0).map(group => (
             <div key={group.title} className="space-y-2">
               <p className="text-xs uppercase tracking-wider text-muted-foreground px-1">{group.title}</p>
             <div className="bg-[#1a1a1a] border border-[#2a2a2a] rounded-xl overflow-hidden">
@@ -1013,9 +1069,8 @@ export default function FinanceiroPage() {
                 {group.list.map(e => {
                   const catInfo = EXPENSE_CATEGORIES[e.category] ?? EXPENSE_CATEGORIES.outro
                   const isPaid = !!e.paid_at
-                  const isOverdue = !isPaid && effectiveExpenseDue(e) < hoje
                   return (
-                    <div key={e.id} className="p-4 space-y-3">
+                    <div key={e.id} className={`p-4 space-y-3 ${e.status === 'anulado' ? 'opacity-60' : ''}`}>
                       {/* Linha 1: descrição + valor */}
                       <div className="flex items-start justify-between gap-3">
                         <div className="min-w-0">
@@ -1041,24 +1096,30 @@ export default function FinanceiroPage() {
                           </div>
                         </div>
                         <div className="text-right shrink-0">
-                          <p className="text-sm font-semibold">{formatBRL(Number(e.amount))}</p>
+                          <AmountColumns row={e} struck={e.status === 'anulado'} onEditActual={() => setHoldTarget({ kind: 'expense', id: e.id, title: e.description, mode: 'valor_real', initial: actualInitial(e) })} />
                           <p className="text-xs text-muted-foreground mt-0.5">{formatDate(e.due_date)}</p>
                         </div>
                       </div>
                       {/* Linha 2: status + ações */}
                       <div className="flex items-center justify-between gap-2">
-                        <span className={`text-xs font-medium px-2 py-1 rounded-full ${isPaid ? 'text-[#22c55e] bg-[#22c55e]/10' : isOverdue ? 'text-[#ef4444] bg-[#ef4444]/10' : 'text-muted-foreground bg-[#2a2a2a]'}`}>
-                          {isPaid ? 'Pago' : isOverdue ? 'Atrasado' : 'Pendente'}
-                        </span>
+                        <StatusChip status={e.status} />
                         <div className="flex items-center gap-2">
-                          <button onClick={() => markExpensePaid(e.id, isPaid)} disabled={payingExp === e.id}
+                          {!e.hold_status && <button onClick={() => markExpensePaid(e.id, isPaid)} disabled={payingExp === e.id}
                             className={`flex items-center gap-1.5 text-xs font-medium px-3 py-2 sm:py-1.5 rounded-lg transition-colors whitespace-nowrap ${isPaid ? 'border border-[#2a2a2a] text-muted-foreground hover:text-foreground' : 'bg-[#22c55e]/10 text-[#22c55e] hover:bg-[#22c55e]/20 border border-[#22c55e]/20'}`}>
                             <Check size={12} />{isPaid ? 'Desfazer' : <><span className="sm:hidden">Pago</span><span className="hidden sm:inline">Marcar pago</span></>}
-                          </button>
+                          </button>}
                           <button onClick={() => setRepeatingExpense(e)} title="Repetir despesa" className="text-muted-foreground/50 hover:text-foreground p-2 sm:p-1.5 rounded-lg hover:bg-[#2a2a2a] transition-colors"><Copy size={12} /></button>
                           <button onClick={() => setEditingExpense(e)} className="text-muted-foreground/50 hover:text-foreground p-2 sm:p-1.5 rounded-lg hover:bg-[#2a2a2a] transition-colors"><Edit2 size={12} /></button>
                           <button onClick={() => { if (confirm('Apagar esta despesa?')) deleteExpense(e.id) }} disabled={deletingExp === e.id}
                             className="text-muted-foreground/50 hover:text-[#ef4444] p-2 sm:p-1.5 rounded-lg hover:bg-[#ef4444]/5 transition-colors"><Trash2 size={12} /></button>
+                        </div>
+                      </div>
+                      <div className="flex items-center justify-between gap-2 flex-wrap">
+                        <HoldReason row={e} />
+                        <div className="flex items-center gap-2 ml-auto">
+                          <HoldButtons row={e} paid={isPaid}
+                            onHold={mode => setHoldTarget({ kind: 'expense', id: e.id, title: e.description, mode })}
+                            onReactivate={() => reactivate('expense', e.id)} />
                         </div>
                       </div>
                     </div>
@@ -1115,7 +1176,7 @@ export default function FinanceiroPage() {
                       <p className="text-xs text-muted-foreground">{c.description}</p>
                     </div>
                     <div className="text-right">
-                      <p className="text-sm font-medium">{formatBRL(Number(c.amount))}</p>
+                      <p className="text-sm font-medium">{formatBRL(effAmount(c))}</p>
                       <p className="text-xs text-muted-foreground">{formatDate(c.due_date)}</p>
                     </div>
                   </div>
@@ -1140,7 +1201,7 @@ export default function FinanceiroPage() {
                         <span className="text-[10px] px-1.5 py-0.5 rounded-full" style={{ background: catInfo.color + '20', color: catInfo.color }}>{catInfo.label}</span>
                       </div>
                       <div className="text-right">
-                        <p className="text-sm font-medium">{formatBRL(Number(e.amount))}</p>
+                        <p className="text-sm font-medium">{formatBRL(effAmount(e))}</p>
                         <p className="text-xs text-muted-foreground">{formatDate(e.due_date)}</p>
                       </div>
                     </div>
@@ -1156,6 +1217,10 @@ export default function FinanceiroPage() {
       {showNewCharge && (
         <NewChargeModal onClose={() => setShowNewCharge(false)} onCreated={() => { setShowNewCharge(false); load() }} defaultMonth={monthStr} defaultUnit={unitFilter === 'tudo' ? undefined : unitFilter} />
       )}
+      {holdTarget && (
+        <HoldDialog mode={holdTarget.mode} title={holdTarget.title} initialValue={holdTarget.initial} onClose={() => setHoldTarget(null)} onConfirm={saveHold} />
+      )}
+
       {editingCharge && (
         <NewChargeModal initial={editingCharge} onClose={() => setEditingCharge(null)} onCreated={() => { setEditingCharge(null); load() }} />
       )}

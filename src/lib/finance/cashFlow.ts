@@ -1,3 +1,4 @@
+import { countable } from '@/lib/finance/hold'
 import { createServiceClient } from '@/lib/supabase/server'
 
 export interface CashFlow {
@@ -24,17 +25,17 @@ async function paidRows(workspace: 'owl' | 'fdmc'): Promise<PaidRow[]> {
     category === 'prolabore' ? 'prolabore' : category === 'aplicacao' ? 'invested' : 'spent'
 
   if (workspace === 'fdmc') {
-    const { data } = await db.from('fdmc_entries').select('type, amount, category, entry_date').not('paid_at', 'is', null)
-    for (const r of data ?? []) {
+    const { data } = await db.from('fdmc_entries').select('*').not('paid_at', 'is', null)
+    for (const r of countable(data)) {
       rows.push({ month: String(r.entry_date).slice(0, 7), kind: r.type === 'receita' ? 'in' : classify(r.category), amount: Number(r.amount) })
     }
   } else {
     const [charges, expenses] = await Promise.all([
-      db.from('charges').select('amount, due_date').not('paid_at', 'is', null),
-      db.from('expenses').select('amount, due_date, category').not('paid_at', 'is', null),
+      db.from('charges').select('*').not('paid_at', 'is', null),
+      db.from('expenses').select('*').not('paid_at', 'is', null),
     ])
-    for (const c of charges.data ?? []) rows.push({ month: String(c.due_date).slice(0, 7), kind: 'in', amount: Number(c.amount) })
-    for (const e of expenses.data ?? []) rows.push({ month: String(e.due_date).slice(0, 7), kind: classify(e.category), amount: Number(e.amount) })
+    for (const c of countable(charges.data)) rows.push({ month: String(c.due_date).slice(0, 7), kind: 'in', amount: Number(c.amount) })
+    for (const e of countable(expenses.data)) rows.push({ month: String(e.due_date).slice(0, 7), kind: classify(e.category), amount: Number(e.amount) })
   }
   return rows
 }

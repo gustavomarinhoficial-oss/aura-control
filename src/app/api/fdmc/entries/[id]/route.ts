@@ -2,6 +2,7 @@ import { NextResponse } from 'next/server'
 import { randomUUID } from 'crypto'
 import { createServiceClient } from '@/lib/supabase/server'
 import { requireFdmcAccess } from '@/lib/fdmc/auth'
+import { setHold, actualFromBody, migrationAware } from '@/lib/finance/holdServer'
 
 function addMonths(dateStr: string, n: number): string {
   const d = new Date(dateStr + 'T12:00:00Z')
@@ -29,6 +30,12 @@ export async function PATCH(request: Request, { params }: { params: Promise<{ id
     return NextResponse.json(data)
   }
 
+  // Em espera / anulado / reativar (com motivo)
+  if (body.action === 'hold') {
+    const r = await setHold('fdmc_entries', id, body.status, body.reason)
+    return r.ok ? NextResponse.json(r.data) : NextResponse.json({ error: r.error }, { status: r.status })
+  }
+
   // Encerra a recorrência a partir de uma data: apaga as parcelas futuras não pagas e trava novas.
   if (body.action === 'stop_recurrence') {
     const fromDate = body.from_date as string
@@ -47,6 +54,9 @@ export async function PATCH(request: Request, { params }: { params: Promise<{ id
     if (key in body) update[key] = body[key]
   }
   if ('amount' in update) update.amount = Number(update.amount)
+  const act = actualFromBody(body)
+  if (!act.ok) return NextResponse.json({ error: act.error }, { status: 400 })
+  Object.assign(update, act.update)
   // Data em que o dinheiro caiu/saiu de verdade, separada da data do lançamento (que define o mês em que conta).
   // null = volta para pendente; AAAA-MM-DD = pago/recebido nesse dia.
   if ('paid_date' in body) {
@@ -56,7 +66,7 @@ export async function PATCH(request: Request, { params }: { params: Promise<{ id
   }
 
   const { data, error } = await supabase.from('fdmc_entries').update(update).eq('id', id).select().single()
-  if (error) return NextResponse.json({ error: error.message }, { status: 500 })
+  if (error) return NextResponse.json({ error: migrationAware(error.message) }, { status: 500 })
 
   // Lançamento avulso virou recorrente: cria o grupo e gera as próximas parcelas mensais
   if (body.recurrent === true && !data.recurrence_group) {

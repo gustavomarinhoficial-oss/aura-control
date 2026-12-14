@@ -1,5 +1,6 @@
 import { after } from 'next/server'
 import { syncGoogle } from '@/lib/google/sync'
+import { countable } from '@/lib/finance/hold'
 import { createServiceClient } from '@/lib/supabase/server'
 import { JULIA_TASK_MEMBERS, type Role } from '@/lib/roles'
 
@@ -73,17 +74,18 @@ const getDashboardSummary: OmarTool = {
     const mrr = (servicesRes.data ?? []).reduce((sum, s) => sum + Number(s.amount), 0)
     const { data: overdueCharges } = await supabase
       .from('charges')
-      .select('id, amount, due_date, clients(name)')
+      .select('*, clients(name)')
       .is('paid_at', null)
       .lt('due_date', today())
+    const overdueList = countable(overdueCharges).map(c => ({ id: c.id, amount: c.amount, due_date: c.due_date, clients: c.clients }))
 
     return {
       ...base,
       clientes_ativos: activeClients,
       mrr,
-      cobrancas_em_atraso: overdueCharges?.length ?? 0,
-      valor_total_em_atraso: (overdueCharges ?? []).reduce((sum, c) => sum + Number(c.amount), 0),
-      exemplos_cobrancas_atrasadas: (overdueCharges ?? []).slice(0, 5),
+      cobrancas_em_atraso: overdueList.length,
+      valor_total_em_atraso: overdueList.reduce((sum, c) => sum + Number(c.amount), 0),
+      exemplos_cobrancas_atrasadas: overdueList.slice(0, 5),
     }
   },
 }
@@ -344,24 +346,24 @@ const getFinanceiroSummary: OmarTool = {
     const monthEnd = new Date(now.getFullYear(), now.getMonth() + 1, 0).toISOString().split('T')[0]
 
     const [chargesRes, expensesRes, overdueRes] = await Promise.all([
-      supabase.from('charges').select('amount, paid_at, status').gte('due_date', monthStart).lte('due_date', monthEnd),
-      supabase.from('expenses').select('amount, category').gte('due_date', monthStart).lte('due_date', monthEnd),
-      supabase.from('charges').select('id, amount, due_date, clients(name)').is('paid_at', null).lt('due_date', today()),
+      supabase.from('charges').select('*').gte('due_date', monthStart).lte('due_date', monthEnd),
+      supabase.from('expenses').select('*').gte('due_date', monthStart).lte('due_date', monthEnd),
+      supabase.from('charges').select('*, clients(name)').is('paid_at', null).lt('due_date', today()),
     ])
 
-    const charges = chargesRes.data ?? []
+    const charges = countable(chargesRes.data)
     const estimatedMonth = charges.reduce((sum, c) => sum + Number(c.amount), 0)
     const receivedMonth = charges.filter(c => c.paid_at).reduce((sum, c) => sum + Number(c.amount), 0)
     // Pró-labore vai separado das despesas.
-    const expensesMonth = (expensesRes.data ?? []).filter(e => e.category !== 'prolabore' && e.category !== 'aplicacao' && e.category !== 'reinvestimento').reduce((sum, e) => sum + Number(e.amount), 0)
-    const proLaboreMonth = (expensesRes.data ?? []).filter(e => e.category === 'prolabore').reduce((sum, e) => sum + Number(e.amount), 0)
+    const expensesMonth = countable(expensesRes.data).filter(e => e.category !== 'prolabore' && e.category !== 'aplicacao' && e.category !== 'reinvestimento').reduce((sum, e) => sum + Number(e.amount), 0)
+    const proLaboreMonth = countable(expensesRes.data).filter(e => e.category === 'prolabore').reduce((sum, e) => sum + Number(e.amount), 0)
 
     return {
       receita_estimada_mes: estimatedMonth,
       receita_recebida_mes: receivedMonth,
       despesas_mes: expensesMonth,
       pro_labore_mes: proLaboreMonth,
-      cobrancas_em_atraso: overdueRes.data ?? [],
+      cobrancas_em_atraso: countable(overdueRes.data).map(c => ({ id: c.id, amount: c.amount, due_date: c.due_date, clients: c.clients })),
     }
   },
 }
@@ -749,11 +751,11 @@ const getFinancialHistory: OmarTool = {
 
     const [servicesRes, chargesRes] = await Promise.all([
       supabase.from('services').select('amount, started_at, ended_at').eq('type', 'recorrente'),
-      supabase.from('charges').select('amount, paid_at').not('paid_at', 'is', null).gte('paid_at', rangeStart.toISOString().split('T')[0]),
+      supabase.from('charges').select('*').not('paid_at', 'is', null).gte('paid_at', rangeStart.toISOString().split('T')[0]),
     ])
 
     const services = servicesRes.data ?? []
-    const charges = chargesRes.data ?? []
+    const charges = countable(chargesRes.data)
 
     const history = []
     for (let i = monthsBack - 1; i >= 0; i--) {

@@ -1,4 +1,5 @@
 import Groq from 'groq-sdk'
+import { countable } from '@/lib/finance/hold'
 import { createServiceClient } from '@/lib/supabase/server'
 import { ROLE_NAME, type Role } from '@/lib/roles'
 import { loadContractAlerts } from '@/lib/contractsServer'
@@ -110,21 +111,21 @@ async function gatherData(role: Role): Promise<{ data: Record<string, unknown>; 
     // gustavo / admin — visão completa da empresa
     const [servicesRes, chargesMonthRes, overdueChargesRes, expensesRes, expensesTodayRes, contentRes, leadsRes] = await Promise.all([
       db.from('services').select('amount').eq('active', true).eq('type', 'recorrente'),
-      db.from('charges').select('amount, paid_at').gte('due_date', monthStart).lte('due_date', monthEnd),
-      db.from('charges').select('id, amount').is('paid_at', null).lt('due_date', today),
-      db.from('expenses').select('amount, category').gte('due_date', monthStart).lte('due_date', monthEnd),
-      db.from('expenses').select('description, amount').is('paid_at', null).eq('due_date', today),
+      db.from('charges').select('*').gte('due_date', monthStart).lte('due_date', monthEnd),
+      db.from('charges').select('*').is('paid_at', null).lt('due_date', today),
+      db.from('expenses').select('*').gte('due_date', monthStart).lte('due_date', monthEnd),
+      db.from('expenses').select('*').is('paid_at', null).eq('due_date', today),
       db.from('content_posts').select('id, status'),
       db.from('leads').select('stage, estimated_value'),
     ])
 
     const mrr = (servicesRes.data ?? []).reduce((s, x) => s + Number(x.amount), 0)
-    const charges = chargesMonthRes.data ?? []
+    const charges = countable(chargesMonthRes.data)
     const receitaRecebida = charges.filter(c => c.paid_at).reduce((s, c) => s + Number(c.amount), 0)
     // Pró-labore fica fora das despesas (é a retirada dos sócios, não custo da operação).
-    const despesas = (expensesRes.data ?? []).filter(e => e.category !== 'prolabore' && e.category !== 'aplicacao' && e.category !== 'reinvestimento').reduce((s, e) => s + Number(e.amount), 0)
-    const proLabore = (expensesRes.data ?? []).filter(e => e.category === 'prolabore').reduce((s, e) => s + Number(e.amount), 0)
-    const overdueCharges = overdueChargesRes.data ?? []
+    const despesas = countable(expensesRes.data).filter(e => e.category !== 'prolabore' && e.category !== 'aplicacao' && e.category !== 'reinvestimento').reduce((s, e) => s + Number(e.amount), 0)
+    const proLabore = countable(expensesRes.data).filter(e => e.category === 'prolabore').reduce((s, e) => s + Number(e.amount), 0)
+    const overdueCharges = countable(overdueChargesRes.data)
     const awaitingContent = (contentRes.data ?? []).filter(c => c.status === 'aguardando_aprovacao').length
 
     const loadByMember = new Map<string, { nome: string; count: number }>()

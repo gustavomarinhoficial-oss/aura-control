@@ -3,6 +3,7 @@ import { createServiceClient } from '@/lib/supabase/server'
 import { loadContractAlerts } from '@/lib/contractsServer'
 import { contractInfo, contractLabel } from '@/lib/contracts'
 import { weekendToMonday } from '@/lib/finance/businessDay'
+import { counts } from '@/lib/finance/hold'
 
 export async function GET() {
   const supabase = createServiceClient()
@@ -14,7 +15,7 @@ export async function GET() {
     // CobranÃ§as atrasadas â€” exclui cobranÃ§as de serviÃ§os inativos (encerrados)
     supabase
       .from('charges')
-      .select('id, description, amount, due_date, service_id, clients(name), services(active)')
+      .select('*, clients(name), services(active)')
       .is('paid_at', null)
       .lt('due_date', today)
       .order('due_date'),
@@ -22,7 +23,7 @@ export async function GET() {
     // CobranÃ§as vencendo em 7 dias â€” exclui serviÃ§os inativos
     supabase
       .from('charges')
-      .select('id, description, amount, due_date, service_id, clients(name), services(active)')
+      .select('*, clients(name), services(active)')
       .is('paid_at', null)
       .gte('due_date', today)
       .lte('due_date', in7)
@@ -44,7 +45,7 @@ export async function GET() {
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
   const filterActive = (list: any[] | null) =>
     (list ?? []).filter((c: { service_id: string | null; services?: { active: boolean } | null }) =>
-      !c.service_id || c.services?.active !== false
+      (!c.service_id || c.services?.active !== false) && counts(c as { hold_status?: string | null })
     )
 
   return NextResponse.json({

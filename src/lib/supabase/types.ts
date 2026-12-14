@@ -62,6 +62,10 @@ export interface Charge {
   clients?: { name: string }
   // Frente: brands (padrão), creators ou films
   business_unit?: string | null
+  // Em espera / anulado (com motivo) e valor real opcional (migration 074)
+  hold_status?: string | null
+  hold_reason?: string | null
+  actual_amount?: number | null
 }
 
 export interface Influencer {

@@ -1,4 +1,5 @@
 ﻿import { NextResponse } from 'next/server'
+import { countable } from '@/lib/finance/hold'
 import { createServiceClient } from '@/lib/supabase/server'
 
 export async function GET() {
@@ -19,8 +20,8 @@ export async function GET() {
   const [clientsRes, servicesRes, chargesMonthRes, overdueRes, upcomingRes, churnedClientsRes, churnedServicesRes] = await Promise.all([
     supabase.from('clients').select('id, status'),
     supabase.from('services').select('amount, type, active').eq('active', true).eq('type', 'recorrente'),
-    supabase.from('charges').select('amount, paid_at, status, due_date').gte('due_date', monthStart).lte('due_date', monthEnd),
-    supabase.from('charges').select('id').is('paid_at', null).lt('due_date', today.toISOString().split('T')[0]),
+    supabase.from('charges').select('*').gte('due_date', monthStart).lte('due_date', monthEnd),
+    supabase.from('charges').select('*').is('paid_at', null).lt('due_date', today.toISOString().split('T')[0]),
     supabase.from('charges').select('*, clients(name)').is('paid_at', null).neq('status', 'atrasado').gte('due_date', today.toISOString().split('T')[0]).lte('due_date', next7.toISOString().split('T')[0]).order('due_date'),
     // Clientes que cancelaram/ficaram inativos este mÃªs (via histÃ³rico)
     supabase.from('client_status_history').select('client_id').eq('new_status', 'encerrado').gte('changed_at', `${churnFrom}T00:00:00-03:00`).lt('changed_at', `${churnUntil}T00:00:00-03:00`),
@@ -48,10 +49,10 @@ export async function GET() {
   // Churn
   const clientChurn = new Set((churnedClientsRes.data ?? []).map(c => c.client_id)).size
   const mrrChurn = (churnedServicesRes.data ?? []).reduce((sum, s) => sum + Number(s.amount), 0)
-  const charges = chargesMonthRes.data ?? []
+  const charges = countable(chargesMonthRes.data)
   const estimatedMonth = charges.reduce((sum, c) => sum + Number(c.amount), 0)
   const receivedMonth = charges.filter(c => c.paid_at).reduce((sum, c) => sum + Number(c.amount), 0)
-  const overdueCount = (overdueRes.data ?? []).length
+  const overdueCount = countable(overdueRes.data).length
 
   // Receita realizada por mÃªs nos Ãºltimos 6 meses -- consultas em paralelo
   // (antes eram sequenciais, uma esperando a outra, deixando essa rota lenta)
@@ -64,7 +65,7 @@ export async function GET() {
   })
   const monthResults = await Promise.all(
     last6Months.map(({ mStart, mEnd }) =>
-      supabase.from('charges').select('amount').not('paid_at', 'is', null).gte('paid_at', mStart).lte('paid_at', mEnd)
+      supabase.from('charges').select('*').not('paid_at', 'is', null).gte('paid_at', mStart).lte('paid_at', mEnd)
     )
   )
   const failedMonth = monthResults.find(res => res.error)
@@ -73,7 +74,7 @@ export async function GET() {
   }
   const chartData = last6Months.map(({ d }, idx) => ({
     month: d.toLocaleDateString('pt-BR', { month: 'short' }),
-    value: (monthResults[idx].data ?? []).reduce((sum, c) => sum + Number(c.amount), 0),
+    value: countable(monthResults[idx].data).reduce((sum, c) => sum + Number(c.amount), 0),
   }))
 
   return NextResponse.json({

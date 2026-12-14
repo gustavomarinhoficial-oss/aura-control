@@ -2,6 +2,7 @@
 import { createServiceClient } from '@/lib/supabase/server'
 import { isUnit, UNIT_MIGRATION_ERROR } from '@/lib/finance/units'
 import { weekendToMonday } from '@/lib/finance/businessDay'
+import { setHold, actualFromBody, migrationAware } from '@/lib/finance/holdServer'
 
 function dayBefore(dateStr: string): string {
   const d = new Date(dateStr + 'T12:00:00Z')
@@ -31,6 +32,12 @@ export async function PATCH(request: Request, { params }: { params: Promise<{ id
     return NextResponse.json({ ok: true })
   }
 
+  // Em espera / anulado / reativar (com motivo)
+  if (body.action === 'hold') {
+    const r = await setHold('charges', id, body.status, body.reason)
+    return r.ok ? NextResponse.json(r.data) : NextResponse.json({ error: r.error }, { status: r.status })
+  }
+
   const updates: Record<string, unknown> = {}
 
   if (body.action === 'pay') {
@@ -45,6 +52,9 @@ export async function PATCH(request: Request, { params }: { params: Promise<{ id
     if (body.description !== undefined) updates.description = body.description
     if (isUnit(body.business_unit)) updates.business_unit = body.business_unit
     if (body.amount !== undefined) updates.amount = body.amount
+    const act = actualFromBody(body)
+    if (!act.ok) return NextResponse.json({ error: act.error }, { status: 400 })
+    Object.assign(updates, act.update)
     if (typeof body.due_date === 'string' && body.due_date) {
       // Sábado/domingo vai para a segunda. Reagendar vale só pra essa cobrança.
       const newDue = weekendToMonday(body.due_date)
@@ -73,7 +83,7 @@ export async function PATCH(request: Request, { params }: { params: Promise<{ id
     .select()
     .single()
 
-  if (error) return NextResponse.json({ error: /business_unit/.test(error.message) ? UNIT_MIGRATION_ERROR : error.message }, { status: 500 })
+  if (error) return NextResponse.json({ error: /business_unit/.test(error.message) ? UNIT_MIGRATION_ERROR : migrationAware(error.message) }, { status: 500 })
   return NextResponse.json(data)
 }
 
