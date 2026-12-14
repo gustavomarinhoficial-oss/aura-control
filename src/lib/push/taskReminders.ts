@@ -6,7 +6,9 @@ import { sendPushToMembers } from '@/lib/push/send'
 // - Resumo do dia, às 9h30: pra cada pessoa, as tarefas dela que vencem hoje, as atrasadas e as de amanhã.
 // - Tarefa atrasada, uma vez só: a partir das 9h do dia seguinte ao prazo.
 // - Passou do horário: se a tarefa tem horário e não foi concluída até ele, avisa na hora (qualquer hora do dia), uma vez.
+// - Aguardando cliente: no dia da data de retorno entra no resumo do dia ("cobrar o cliente"); não conta como atrasada.
 // Tarefa sem ninguém marcado vai pros sócios. Tarefa fixa (sem prazo) não entra.
+// Tocar no resumo abre a aba Tarefas já filtrada na pessoa que recebeu (?pessoa=).
 
 const DIGEST_FROM = 9 * 60 + 30
 const LATE_FROM = 9 * 60
@@ -18,6 +20,7 @@ interface TaskRow {
   title: string
   due_date: string
   due_time?: string | null
+  follow_up_date?: string | null
   workspace: string | null
   clients: { name: string } | null
   task_assignees: { member_id: string }[] | null
@@ -36,14 +39,21 @@ export async function sendTaskReminders(date: string, nowMin: number) {
   const db = createServiceClient()
   const tomorrow = addDays(date, 1)
 
+  // abertas com prazo até amanhã (aguardando cliente fica de fora: não é atraso)
   const { data, error } = await db.from('tasks')
     .select('*, clients(name), task_assignees(member_id)')
-    .neq('status', 'concluido').not('due_date', 'is', null).lte('due_date', tomorrow)
+    .in('status', ['pendente', 'em_andamento']).not('due_date', 'is', null).lte('due_date', tomorrow)
   if (error) return [{ error: error.message }]
   const tasks = (data ?? []) as unknown as TaskRow[]
-  if (!tasks.length) return []
+  // aguardando cliente com retorno hoje (sem a coluna ainda, a consulta falha e segue sem elas)
+  const { data: waitData } = await db.from('tasks')
+    .select('*, clients(name), task_assignees(member_id)')
+    .eq('status', 'aguardando_cliente').eq('follow_up_date', date)
+  const waiting = (waitData ?? []) as unknown as TaskRow[]
+  if (!tasks.length && !waiting.length) return []
 
   const { data: members } = await db.from('members').select('id, name')
+  const firstNameOf = new Map((members ?? []).map(m => [m.id as string, String(m.name).trim().split(' ')[0]]))
   const partners = (members ?? []).filter(m => PARTNERS.includes(String(m.name).trim().split(' ')[0].toLowerCase())).map(m => m.id as string)
   const ownersOf = (t: TaskRow) => {
     const ids = (t.task_assignees ?? []).map(a => a.member_id)
@@ -92,24 +102,33 @@ export async function sendTaskReminders(date: string, nowMin: number) {
   // Resumo do dia, por pessoa
   if (nowMin >= DIGEST_FROM) {
     const byMember = new Map<string, TaskRow[]>()
+    const waitByMember = new Map<string, TaskRow[]>()
     for (const t of tasks) for (const id of ownersOf(t)) byMember.set(id, [...(byMember.get(id) ?? []), t])
+    for (const t of waiting) for (const id of ownersOf(t)) {
+      waitByMember.set(id, [...(waitByMember.get(id) ?? []), t])
+      if (!byMember.has(id)) byMember.set(id, [])
+    }
     for (const [memberId, mine] of byMember) {
-      if (!(await claim(`digest|${date}|${memberId}`))) continue
       const today = mine.filter(t => t.due_date === date)
       const late = mine.filter(t => t.due_date < date)
       const next = mine.filter(t => t.due_date === tomorrow)
-      if (!today.length && !late.length && !next.length) continue
+      const followUp = waitByMember.get(memberId) ?? []
+      if (!today.length && !late.length && !next.length && !followUp.length) continue
+      if (!(await claim(`digest|${date}|${memberId}`))) continue
       const parts = [
         today.length && `Hoje: ${list(today)}`,
         late.length && `Atrasada${late.length > 1 ? 's' : ''}: ${list(late, 2)}`,
+        followUp.length && `Cobrar o cliente: ${list(followUp, 2)}`,
         next.length && `Amanhã: ${list(next, 2)}`,
       ].filter(Boolean)
+      const pessoa = firstNameOf.get(memberId)
       const { sent } = await sendPushToMembers([memberId], {
         title: today.length
           ? `${today.length} tarefa${today.length > 1 ? 's' : ''} pra hoje${late.length ? ` · ${late.length} atrasada${late.length > 1 ? 's' : ''}` : ''}`
-          : late.length ? `${late.length} tarefa${late.length > 1 ? 's' : ''} atrasada${late.length > 1 ? 's' : ''}` : 'Tarefas de amanhã',
+          : late.length ? `${late.length} tarefa${late.length > 1 ? 's' : ''} atrasada${late.length > 1 ? 's' : ''}`
+          : followUp.length ? `Cobrar ${followUp.length > 1 ? `${followUp.length} clientes` : 'o cliente'} hoje` : 'Tarefas de amanhã',
         body: parts.join(' · '),
-        url: '/tarefas',
+        url: pessoa ? `/tarefas?pessoa=${encodeURIComponent(pessoa)}` : '/tarefas',
         tag: `digest-${date}`,
       })
       out.push({ kind: 'resumo', to: memberId, sent })

@@ -2,7 +2,8 @@
 
 import { useEffect, useState, useCallback, useRef } from 'react'
 import { useSearchParams } from 'next/navigation'
-import { Plus, Circle, Loader2, CheckCircle2, Trash2, AlertCircle, Calendar, ChevronDown, ChevronRight, Check, Edit2, Upload, Download, X, FileSpreadsheet } from 'lucide-react'
+import { Plus, Circle, Loader2, CheckCircle2, Trash2, AlertCircle, Calendar, ChevronDown, ChevronRight, Check, Edit2, Upload, Download, X, FileSpreadsheet, Hourglass, History, RotateCcw } from 'lucide-react'
+import { fridayOf, needsReview } from '@/lib/tasks/due'
 import { leadOptionValue, decodeEntitySelect } from '@/lib/utils/entitySelect'
 import { useRole } from '@/lib/hooks/useRole'
 import { JULIA_TASK_MEMBERS, ROLE_NAME } from '@/lib/roles'
@@ -12,6 +13,8 @@ import { useLogoColors } from '@/lib/logoColor'
 import type { Task, TaskStatus, Member, TaskItem } from '@/lib/supabase/types'
 
 interface Client { id: string; name: string; logo_url?: string | null }
+
+const WAIT_COLOR = '#a78bfa'
 
 // Cliente usado nas tarefas internas
 const isOwlClient = (name: string) => name.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().includes('owl creative')
@@ -161,6 +164,10 @@ const firstName = (s: string) => s.trim().split(/\s+/)[0]?.toLowerCase() ?? ''
 
 function dueLabel(t: Task, today: string): string | null {
   if (!t.due_date) return null
+  if (t.due_kind === 'ate_sexta') {
+    if (needsReview(t, today)) return `Até sexta (${ddmm(t.due_date)})`
+    return t.due_date === today ? 'Até hoje (sexta)' : `Até sexta, ${ddmm(t.due_date)}`
+  }
   const time = t.due_time ? ` · ${formatTime(t.due_time)}` : ''
   if (t.due_date === today) return `Hoje${time}`
   if (t.due_date === addDaysStr(today, 1)) return `Amanhã${time}`
@@ -183,7 +190,7 @@ function sortByDue(a: Task, b: Task) {
   return a.due_date.localeCompare(b.due_date) || (a.due_time ?? '99').localeCompare(b.due_time ?? '99')
 }
 
-type Block = { key: string; title: string; hint?: string; tone?: 'red' | 'muted'; items: Task[] }
+type Block = { key: string; title: string; hint?: string; tone?: 'red' | 'muted' | 'wait'; items: Task[] }
 
 export function TarefasView({ workspace = 'owl' }: { workspace?: 'owl' | 'fdmc' } = {}) {
   const role = useRole()
@@ -199,7 +206,9 @@ export function TarefasView({ workspace = 'owl' }: { workspace?: 'owl' | 'fdmc' 
   const [loading, setLoading] = useState(true)
   const [showNew, setShowNew] = useState(false)
   const [showImport, setShowImport] = useState(false)
-  const [activeTab, setActiveTab] = useState<'todas' | 'concluidas'>('todas')
+  const [activeTab, setActiveTab] = useState<'todas' | 'aguardando' | 'concluidas'>('todas')
+  // Marcar "aguardando cliente": pede a data de retorno
+  const [waitTask, setWaitTask] = useState<Task | null>(null)
   // null = ainda não escolheu: usa a pessoa do link (?pessoa=) ou quem está logado
   const [ownerChoice, setOwnerChoice] = useState<string | null>(null)
   const [expandedTask, setExpandedTask] = useState<string | null>(null)
@@ -322,6 +331,23 @@ export function TarefasView({ workspace = 'owl' }: { workspace?: 'owl' | 'fdmc' 
     await patchTask(id, { status: prev })
   }
 
+  // Cliente respondeu: volta para "a fazer" e limpa a data de retorno
+  async function clientAnswered(task: Task) {
+    setTasks(ts => ts.map(x => x.id === task.id ? { ...x, status: 'pendente', follow_up_date: null } : x))
+    await patchTask(task.id, { status: 'pendente' })
+  }
+
+  async function setWaiting(task: Task, followUp: string) {
+    const res = await fetch(`/api/tasks/${task.id}`, {
+      method: 'PATCH',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ status: 'aguardando_cliente', follow_up_date: followUp }),
+    })
+    if (!res.ok) { const j = await res.json().catch(() => ({})); return j.error ?? 'Não consegui salvar.' }
+    setTasks(ts => ts.map(x => x.id === task.id ? { ...x, status: 'aguardando_cliente', follow_up_date: followUp } : x))
+    return null
+  }
+
   async function reopen(task: Task) {
     setTasks(ts => ts.map(x => x.id === task.id ? { ...x, status: 'pendente', completed_at: null } : x))
     await patchTask(task.id, { status: 'pendente' })
@@ -336,17 +362,20 @@ export function TarefasView({ workspace = 'owl' }: { workspace?: 'owl' | 'fdmc' 
   const today = brToday()
   const nowHHMM = brNowHHMM()
   const { monday, sunday } = weekOf(today)
-  const isOverdue = (t: Task) => t.status !== 'concluido' && !!t.due_date && (t.due_date < today || (t.due_date === today && !!t.due_time && t.due_time.slice(0, 5) < nowHHMM))
+  const isOverdue = (t: Task) => t.status !== 'concluido' && t.status !== 'aguardando_cliente' && !!t.due_date && (t.due_date < today || (t.due_date === today && !!t.due_time && t.due_time.slice(0, 5) < nowHHMM))
 
   const ownerFiltered = activeOwner === 'todos'
     ? baseTasks
     : baseTasks.filter(t => t.assignees?.some(a => a.name === activeOwner))
 
   // tarefas abertas (as que acabaram de ser marcadas ficam no lugar até sair)
-  const openTasks = ownerFiltered.filter(t => t.status !== 'concluido').sort(sortByDue)
+  const waitingTasks = ownerFiltered.filter(t => t.status === 'aguardando_cliente')
+    .sort((a, b) => (a.follow_up_date ?? '9999').localeCompare(b.follow_up_date ?? '9999'))
+  const openTasks = ownerFiltered.filter(t => t.status !== 'concluido' && t.status !== 'aguardando_cliente').sort(sortByDue)
   const blocks: Block[] = [
     { key: 'atrasadas', title: 'Atrasadas', tone: 'red', items: openTasks.filter(isOverdue) },
     { key: 'hoje', title: 'Hoje', items: openTasks.filter(t => t.due_date === today && !isOverdue(t)) },
+    { key: 'aguardando', title: 'Aguardando cliente', tone: 'wait', hint: waitingTasks.some(t => t.follow_up_date && t.follow_up_date <= today) ? `${waitingTasks.filter(t => t.follow_up_date && t.follow_up_date <= today).length} para cobrar hoje` : undefined, items: waitingTasks },
     { key: 'fixas', title: 'Fixas', hint: 'sem prazo', tone: 'muted', items: openTasks.filter(t => !t.due_date) },
     { key: 'semana', title: 'Esta semana', items: openTasks.filter(t => !!t.due_date && t.due_date > today && t.due_date <= sunday) },
     { key: 'depois', title: 'Mais pra frente', items: openTasks.filter(t => !!t.due_date && t.due_date > sunday) },
@@ -363,6 +392,7 @@ export function TarefasView({ workspace = 'owl' }: { workspace?: 'owl' | 'fdmc' 
     open: baseTasks.filter(t => t.status !== 'concluido').length,
     concluido: baseTasks.filter(t => t.status === 'concluido').length,
     overdue: baseTasks.filter(isOverdue).length,
+    waiting: baseTasks.filter(t => t.status === 'aguardando_cliente').length,
     noClient: baseTasks.filter(t => t.status !== 'concluido' && missingClient(t)).length,
   }
   const ownerOpenCount = (name: string) => baseTasks.filter(t => t.status !== 'concluido' && (name === 'todos' || t.assignees?.some(a => a.name === name))).length
@@ -386,6 +416,7 @@ export function TarefasView({ workspace = 'owl' }: { workspace?: 'owl' | 'fdmc' 
         onEdit={() => setEditingTask(task)}
         onDelete={() => deleteTask(task)}
         onToggleProgress={() => updateStatus(task.id, task.status === 'em_andamento' ? 'pendente' : 'em_andamento')}
+        onWait={() => (task.status === 'aguardando_cliente' ? clientAnswered(task) : setWaitTask(task))}
         onCounts={(done, total) => setTasks(ts => ts.map(t => t.id === task.id ? { ...t, items_done: done, items_total: total } : t))}
       />
     )
@@ -406,6 +437,7 @@ export function TarefasView({ workspace = 'owl' }: { workspace?: 'owl' | 'fdmc' 
           <p className="text-sm text-muted-foreground mt-1">
             {counts.open} abertas · {counts.concluido} concluídas
             {counts.overdue > 0 && <span className="text-[#ef4444] ml-2">· {counts.overdue} atrasadas</span>}
+            {counts.waiting > 0 && <span className="ml-2" style={{ color: WAIT_COLOR }}>· {counts.waiting} aguardando cliente</span>}
             {counts.noClient > 0 && <span className="text-[#f59e0b] ml-2">· {counts.noClient} sem cliente</span>}
           </p>
         </div>
@@ -456,7 +488,7 @@ export function TarefasView({ workspace = 'owl' }: { workspace?: 'owl' | 'fdmc' 
         )}
 
         <div className="flex gap-1 bg-[#1a1a1a] border border-[#2a2a2a] rounded-lg p-1 w-fit">
-          {([['todas', 'Abertas'], ['concluidas', 'Histórico de concluídas']] as const).map(([val, lbl]) => (
+          {([['todas', 'Abertas'], ['aguardando', `Aguardando cliente${waitingTasks.length ? ` (${waitingTasks.length})` : ''}`], ['concluidas', 'Histórico de concluídas']] as const).map(([val, lbl]) => (
             <button
               key={val}
               onClick={() => setActiveTab(val)}
@@ -474,6 +506,12 @@ export function TarefasView({ workspace = 'owl' }: { workspace?: 'owl' | 'fdmc' 
         <div className="flex items-center justify-center h-40">
           <div className="w-5 h-5 border-2 border-[#efefef] border-t-transparent rounded-full animate-spin" />
         </div>
+      ) : activeTab === 'aguardando' ? (
+        waitingTasks.length === 0 ? (
+          <EmptyState title="Ninguém aguardando cliente" text="Use o ⏳ numa tarefa quando estiver esperando resposta do cliente." />
+        ) : (
+          <div className="space-y-2">{waitingTasks.map(renderCard)}</div>
+        )
       ) : activeTab === 'concluidas' ? (
         doneHistory.length === 0 ? (
           <EmptyState title="Nenhuma tarefa concluída" text="As tarefas concluídas aparecem aqui." />
@@ -488,9 +526,9 @@ export function TarefasView({ workspace = 'owl' }: { workspace?: 'owl' | 'fdmc' 
           {blocks.filter(b => b.items.length > 0).map(b => (
             <section key={b.key} className="space-y-2">
               <div className="flex items-center gap-2 px-1">
-                <h2 className={`text-xs font-semibold uppercase tracking-wider ${b.tone === 'red' ? 'text-[#ef4444]' : 'text-muted-foreground'}`}>{b.title}</h2>
-                <span className={`text-[10px] font-semibold px-1.5 py-0.5 rounded-full ${b.tone === 'red' ? 'bg-[#ef4444]/15 text-[#ef4444]' : 'bg-[#2a2a2a] text-muted-foreground'}`}>{b.items.length}</span>
-                {b.hint && <span className="text-[11px] text-muted-foreground/60">{b.hint}</span>}
+                <h2 className={`text-xs font-semibold uppercase tracking-wider ${b.tone === 'red' ? 'text-[#ef4444]' : 'text-muted-foreground'}`} style={b.tone === 'wait' ? { color: WAIT_COLOR } : undefined}>{b.title}</h2>
+                <span className={`text-[10px] font-semibold px-1.5 py-0.5 rounded-full ${b.tone === 'red' ? 'bg-[#ef4444]/15 text-[#ef4444]' : 'bg-[#2a2a2a] text-muted-foreground'}`} style={b.tone === 'wait' ? { color: WAIT_COLOR, background: WAIT_COLOR + '22' } : undefined}>{b.items.length}</span>
+                {b.hint && <span className={`text-[11px] ${b.tone === 'wait' ? 'text-[#f59e0b] font-medium' : 'text-muted-foreground/60'}`}>{b.hint}</span>}
                 <div className={`flex-1 h-px ${b.tone === 'red' ? 'bg-[#ef4444]/20' : 'bg-[#222]'}`} />
               </div>
               <div className="space-y-2">{b.items.map(renderCard)}</div>
@@ -521,6 +559,8 @@ export function TarefasView({ workspace = 'owl' }: { workspace?: 'owl' | 'fdmc' 
           </button>
         </div>
       )}
+
+      {waitTask && <WaitModal task={waitTask} today={today} onClose={() => setWaitTask(null)} onSave={async d => { const err = await setWaiting(waitTask, d); if (!err) setWaitTask(null); return err }} />}
 
       {/* Checklist com itens abertos: confirma antes */}
       {askComplete && (
@@ -585,7 +625,7 @@ function EmptyState({ title, text }: { title: string; text: string }) {
   )
 }
 
-function TaskCard({ task, today, overdue, done, pulse, expanded, clientLogo, brand, onToggleExpand, onCheck, onEdit, onDelete, onToggleProgress, onCounts }: {
+function TaskCard({ task, today, overdue, done, pulse, expanded, clientLogo, brand, onToggleExpand, onCheck, onEdit, onDelete, onToggleProgress, onWait, onCounts }: {
   task: Task
   today: string
   overdue: boolean
@@ -599,9 +639,13 @@ function TaskCard({ task, today, overdue, done, pulse, expanded, clientLogo, bra
   onEdit: () => void
   onDelete: () => void
   onToggleProgress: () => void
+  onWait: () => void
   onCounts: (done: number, total: number) => void
 }) {
   const hasChecklist = (task.items_total ?? 0) > 0
+  const waiting = task.status === 'aguardando_cliente'
+  const followDue = waiting && !!task.follow_up_date && task.follow_up_date <= today
+  const review = !done && needsReview(task, today)
   const due = dueLabel(task, today)
   const isDoneForReal = task.status === 'concluido'
   return (
@@ -666,10 +710,32 @@ function TaskCard({ task, today, overdue, done, pulse, expanded, clientLogo, bra
                 <AlertCircle size={10} /> sem cliente
               </button>
             )}
-            {due && (
+            {waiting && !done && (
+              <span
+                className={`flex items-center gap-1 text-[11px] font-medium px-2 py-0.5 rounded-full ${followDue ? 'ring-1 ring-[#f59e0b]/50' : ''}`}
+                style={followDue ? { color: '#f59e0b', background: '#f59e0b1f' } : { color: WAIT_COLOR, background: WAIT_COLOR + '1f' }}
+              >
+                <Hourglass size={10} />
+                {!task.follow_up_date ? 'Aguardando cliente'
+                  : task.follow_up_date < today ? `Cobrar o cliente · retorno era ${ddmm(task.follow_up_date)}`
+                  : task.follow_up_date === today ? 'Cobrar o cliente hoje'
+                  : `Aguardando cliente · retorno ${ddmm(task.follow_up_date)}`}
+              </span>
+            )}
+            {due && !waiting && (
               <span className={`flex items-center gap-1 text-[11px] ${overdue && !done ? 'text-[#ef4444] font-medium' : 'text-muted-foreground'}`}>
                 {overdue && !done ? <AlertCircle size={10} /> : <Calendar size={10} />}
                 {due}
+              </span>
+            )}
+            {review && (
+              <span className="flex items-center gap-1 text-[11px] font-semibold text-[#f59e0b] bg-[#f59e0b]/10 px-2 py-0.5 rounded-full" title="Era pra ser até sexta e não foi concluída: revise o prazo">
+                <RotateCcw size={10} /> revisar
+              </span>
+            )}
+            {(task.postponed ?? 0) >= 2 && !done && (
+              <span className="text-[11px] font-semibold text-[#fb923c] bg-[#fb923c]/10 px-2 py-0.5 rounded-full" title="Quantas vezes o prazo foi adiado (veja o histórico na tarefa)">
+                adiada {task.postponed}x
               </span>
             )}
             {task.status === 'em_andamento' && !done && (
@@ -697,9 +763,14 @@ function TaskCard({ task, today, overdue, done, pulse, expanded, clientLogo, bra
         </div>
 
         <div className="flex items-center gap-0.5 shrink-0 -mr-1">
-          {!done && (
+          {!done && !waiting && (
             <button onClick={onToggleProgress} className="opacity-100 md:opacity-0 md:group-hover:opacity-100 p-1 text-muted-foreground hover:text-[#f59e0b] transition-all" title={task.status === 'em_andamento' ? 'Voltar para a fazer' : 'Marcar em andamento'}>
               {task.status === 'em_andamento' ? <Circle size={13} /> : <Loader2 size={13} />}
+            </button>
+          )}
+          {!done && (
+            <button onClick={onWait} className={`${waiting ? 'opacity-100' : 'opacity-100 md:opacity-0 md:group-hover:opacity-100'} p-1 text-muted-foreground hover:text-[#a78bfa] transition-all`} title={waiting ? 'Cliente respondeu (volta para a fazer)' : 'Aguardando cliente'}>
+              {waiting ? <Check size={13} style={{ color: WAIT_COLOR }} /> : <Hourglass size={13} />}
             </button>
           )}
           {hasChecklist && (
@@ -724,6 +795,94 @@ function TaskCard({ task, today, overdue, done, pulse, expanded, clientLogo, bra
   )
 }
 
+// Pede a data de retorno ao marcar "aguardando cliente"
+function WaitModal({ task, today, onClose, onSave }: { task: Task; today: string; onClose: () => void; onSave: (date: string) => Promise<string | null> }) {
+  const quick = [
+    { label: 'Amanhã', date: addDaysStr(today, 1) },
+    { label: 'Em 2 dias', date: addDaysStr(today, 2) },
+    { label: 'Em 1 semana', date: addDaysStr(today, 7) },
+  ]
+  const [date, setDate] = useState(task.follow_up_date ?? addDaysStr(today, 2))
+  const [saving, setSaving] = useState(false)
+  const [error, setError] = useState('')
+  async function save() {
+    if (!date) { setError('Escolha a data de retorno.'); return }
+    setSaving(true)
+    const err = await onSave(date)
+    setSaving(false)
+    if (err) setError(err)
+  }
+  return (
+    <div className="fixed inset-0 bg-black/60 z-50 flex items-center justify-center p-4" onClick={e => { if (e.target === e.currentTarget) onClose() }}>
+      <div className="bg-[#1a1a1a] border border-[#2a2a2a] rounded-xl w-full max-w-sm p-5 space-y-4">
+        <div>
+          <p className="text-sm font-semibold flex items-center gap-2"><Hourglass size={14} style={{ color: WAIT_COLOR }} /> Aguardando cliente</p>
+          <p className="text-xs text-muted-foreground mt-1 line-clamp-2">{task.title}</p>
+        </div>
+        <div>
+          <label className="block text-xs text-muted-foreground mb-1.5">Data de retorno <span className="text-muted-foreground/60">(quando cobrar o cliente de novo)</span></label>
+          <div className="flex flex-wrap gap-1.5 mb-2">
+            {quick.map(q => (
+              <button key={q.label} type="button" onClick={() => setDate(q.date)}
+                className={`text-[11px] px-2.5 py-1 rounded-full border transition-colors ${date === q.date ? 'border-[#efefef] text-[#efefef] bg-[#efefef]/10' : 'border-[#2a2a2a] text-muted-foreground hover:text-foreground'}`}>
+                {q.label}
+              </button>
+            ))}
+          </div>
+          <input type="date" value={date} min={today} onChange={e => setDate(e.target.value)}
+            className="w-full bg-[#111111] border border-[#2a2a2a] rounded-lg px-3 py-2.5 text-sm focus:outline-none focus:border-[#efefef]" />
+          <p className="text-[11px] text-muted-foreground mt-1.5">Não conta como atrasada. No dia do retorno ela entra na notificação das 9h30.</p>
+        </div>
+        {error && <p className="text-xs text-[#ef4444]">{error}</p>}
+        <div className="flex gap-2">
+          <button onClick={onClose} className="flex-1 border border-[#2a2a2a] text-sm py-2 rounded-lg hover:bg-[#222]">Cancelar</button>
+          <button onClick={save} disabled={saving} className="flex-1 bg-[#efefef] hover:bg-[#d9d9d9] text-[#111111] text-sm font-medium py-2 rounded-lg disabled:opacity-50">{saving ? 'Salvando...' : 'Salvar'}</button>
+        </div>
+      </div>
+    </div>
+  )
+}
+
+// Tipo de prazo: data fixa (prazo real) ou "até sexta" (sem data clara)
+function DueKindPicker({ value, onChange }: { value: 'fixa' | 'ate_sexta'; onChange: (v: 'fixa' | 'ate_sexta') => void }) {
+  return (
+    <div className="grid grid-cols-2 gap-1 bg-[#111111] border border-[#2a2a2a] rounded-lg p-1">
+      {([['fixa', 'Data fixa'], ['ate_sexta', 'Até sexta']] as const).map(([k, lbl]) => (
+        <button key={k} type="button" onClick={() => onChange(k)}
+          className={`text-xs font-medium py-1.5 rounded-md transition-colors ${value === k ? 'bg-[#2a2a2a] text-foreground' : 'text-muted-foreground hover:text-foreground'}`}>
+          {lbl}
+        </button>
+      ))}
+    </div>
+  )
+}
+
+// Histórico de mudanças de prazo da tarefa
+function DueHistory({ changes }: { changes: NonNullable<Task['due_changes']> }) {
+  if (!changes.length) return null
+  const fmt = (d: string | null) => (d ? ddmm(d) : 'sem prazo')
+  return (
+    <div className="rounded-lg border border-[#2a2a2a] bg-[#111111] p-3 space-y-2">
+      <p className="text-[10px] uppercase tracking-wider text-muted-foreground flex items-center gap-1.5"><History size={11} /> Histórico de prazo</p>
+      {[...changes].reverse().map((c, i) => {
+        const postponed = !!c.old_date && (!c.new_date || c.new_date > c.old_date)
+        const when = new Date(c.changed_at).toLocaleString('pt-BR', { timeZone: 'America/Sao_Paulo', day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' })
+        return (
+          <div key={i} className="text-xs">
+            <p>
+              <span className="text-muted-foreground line-through">{fmt(c.old_date)}</span>
+              <span className="mx-1.5 text-muted-foreground">→</span>
+              <span className={postponed ? 'text-[#fb923c] font-medium' : 'text-foreground font-medium'}>{fmt(c.new_date)}</span>
+              <span className="text-muted-foreground"> · {c.changed_by ?? 'alguém'} · {when}</span>
+            </p>
+            {c.reason && <p className="text-[11px] text-[#d4d4d4] mt-0.5">Motivo: {c.reason}</p>}
+          </div>
+        )
+      })}
+    </div>
+  )
+}
+
 function NewTaskModal({ clients, leads, members, workspace, defaultAssigneeId, onClose, onCreated }: {
   clients: Client[]
   leads: Lead[]
@@ -741,6 +900,8 @@ function NewTaskModal({ clients, leads, members, workspace, defaultAssigneeId, o
   const owlClient = clients.find(c => isOwlClient(c.name))
   const otherClients = clients.filter(c => c.id !== owlClient?.id)
   const [form, setForm] = useState({ title: '', description: '', client_id: '', priority: 'media', due_date: '', due_time: '' })
+  const [dueKind, setDueKind] = useState<'fixa' | 'ate_sexta'>('fixa')
+  const fridayDate = fridayOf(brToday())
   // Tarefa pra várias empresas: cada uma vira um item do checklist
   const [pickedClients, setPickedClients] = useState<string[]>([])
   // O que a pessoa falou no ditado (pra conferir o que foi entendido)
@@ -764,8 +925,8 @@ function NewTaskModal({ clients, leads, members, workspace, defaultAssigneeId, o
     const { client_id, lead_id } = is_global || multi ? { client_id: null, lead_id: null } : decodeEntitySelect(clientRaw)
     const checklist = multi ? clients.filter(c => pickedClients.includes(c.id)).map(c => c.name) : []
     const priority = form.priority
-    const due_date = form.due_date || null
-    const due_time = due_date && form.due_time ? form.due_time : null
+    const due_date = dueKind === 'ate_sexta' ? fridayDate : (form.due_date || null)
+    const due_time = dueKind === 'fixa' && due_date && form.due_time ? form.due_time : null
 
     if (!title) { setError('Informe o título'); return }
     if (clientRequired && !clientRaw) { setError('Escolha o cliente. Para tarefa interna, use "OWL Creative Club".'); return }
@@ -774,7 +935,7 @@ function NewTaskModal({ clients, leads, members, workspace, defaultAssigneeId, o
     const res = await fetch('/api/tasks', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ title, description: description || null, client_id, lead_id, is_global, checklist, assignee_ids: assigneeIds, priority, due_date, due_time, workspace }),
+      body: JSON.stringify({ title, description: description || null, client_id, lead_id, is_global, checklist, assignee_ids: assigneeIds, priority, due_date, due_time, workspace, ...(dueKind === 'ate_sexta' && { due_kind: 'ate_sexta' }) }),
     })
     if (!res.ok) { const j = await res.json().catch(() => ({})); setError(j.error?.includes('migration') || j.error?.includes('cliente') ? j.error : 'Erro ao criar tarefa'); setSaving(false); return }
     onCreated()
@@ -891,26 +1052,34 @@ function NewTaskModal({ clients, leads, members, workspace, defaultAssigneeId, o
                 <option value="alta">Alta</option>
               </select>
             </div>
-            <div>
-              <label className="block text-xs text-muted-foreground mb-1">Prazo e horário <span className="text-muted-foreground/60">(vazio = tarefa fixa; horário é opcional)</span></label>
-              <div className="flex gap-2">
-                <input
-                  type="date"
-                  name="due_date"
-                  value={form.due_date}
-                  onChange={e => set('due_date', e.target.value)}
-                  className="w-full min-w-0 bg-[#111111] border border-[#2a2a2a] rounded-lg px-3 py-2.5 text-sm text-foreground focus:outline-none focus:border-[#efefef] transition-colors"
-                />
-                <input
-                  type="time"
-                  value={form.due_time}
-                  onChange={e => set('due_time', e.target.value)}
-                  disabled={!form.due_date}
-                  title={form.due_date ? 'Horário (opcional)' : 'Escolha o prazo primeiro'}
-                  className="w-[92px] shrink-0 bg-[#111111] border border-[#2a2a2a] rounded-lg px-2 py-2.5 text-sm text-foreground focus:outline-none focus:border-[#efefef] transition-colors disabled:opacity-40"
-                />
-              </div>
-            </div>
+          </div>
+          <div>
+            <label className="block text-xs text-muted-foreground mb-1">Prazo</label>
+            <DueKindPicker value={dueKind} onChange={setDueKind} />
+            {dueKind === 'ate_sexta' ? (
+              <p className="text-[11px] text-muted-foreground mt-1.5">Prazo vai para sexta, {ddmm(fridayDate)}. Se não for concluída até lá, aparece com o selo “revisar”.</p>
+            ) : (
+              <>
+                <div className="flex gap-2 mt-2">
+                  <input
+                    type="date"
+                    name="due_date"
+                    value={form.due_date}
+                    onChange={e => set('due_date', e.target.value)}
+                    className="w-full min-w-0 bg-[#111111] border border-[#2a2a2a] rounded-lg px-3 py-2.5 text-sm text-foreground focus:outline-none focus:border-[#efefef] transition-colors"
+                  />
+                  <input
+                    type="time"
+                    value={form.due_time}
+                    onChange={e => set('due_time', e.target.value)}
+                    disabled={!form.due_date}
+                    title={form.due_date ? 'Horário (opcional)' : 'Escolha o prazo primeiro'}
+                    className="w-[92px] shrink-0 bg-[#111111] border border-[#2a2a2a] rounded-lg px-2 py-2.5 text-sm text-foreground focus:outline-none focus:border-[#efefef] transition-colors disabled:opacity-40"
+                  />
+                </div>
+                <p className="text-[11px] text-muted-foreground/70 mt-1">Vazio = tarefa fixa (sem prazo). Horário é opcional.</p>
+              </>
+            )}
           </div>
           {error && (
             <div className="flex items-center gap-2 text-xs text-[#ef4444]">
@@ -950,7 +1119,16 @@ function EditTaskModal({ task, clients, leads, members, onClose, onSaved }: {
     due_date: task.due_date ?? '',
     due_time: task.due_time?.slice(0, 5) ?? '',
     status: task.status,
+    follow_up_date: task.follow_up_date ?? '',
   })
+  const [dueKind, setDueKind] = useState<'fixa' | 'ate_sexta'>(task.due_kind === 'ate_sexta' ? 'ate_sexta' : 'fixa')
+  const [dueReason, setDueReason] = useState('')
+  const fridayDate = fridayOf(brToday())
+  // "Até sexta" que já era até sexta mantém a data, a não ser que peça para passar para a sexta desta semana
+  const [renewFriday, setRenewFriday] = useState(false)
+  const keptFriday = task.due_kind === 'ate_sexta' && !!task.due_date && !renewFriday
+  const newDue = dueKind === 'ate_sexta' ? (keptFriday ? task.due_date : fridayDate) : (form.due_date || null)
+  const dueChanged = (newDue ?? null) !== (task.due_date ?? null)
 
   function set(field: string, value: string) {
     setForm(f => ({ ...f, [field]: value }))
@@ -960,6 +1138,7 @@ function EditTaskModal({ task, clients, leads, members, onClose, onSaved }: {
     e.preventDefault()
     const title = form.title.trim()
     if (!title) { setError('Informe o título'); return }
+    if (form.status === 'aguardando_cliente' && !form.follow_up_date) { setError('Informe a data de retorno (quando cobrar o cliente).'); return }
     setSaving(true)
     const is_global = form.client_id === 'todos'
     const { client_id, lead_id } = is_global ? { client_id: null, lead_id: null } : decodeEntitySelect(form.client_id)
@@ -974,12 +1153,15 @@ function EditTaskModal({ task, clients, leads, members, onClose, onSaved }: {
         is_global,
         assignee_ids: assigneeIds,
         priority: form.priority,
-        due_date: form.due_date || null,
-        due_time: form.due_date && form.due_time ? form.due_time : null,
+        due_date: newDue,
+        due_time: dueKind === 'fixa' && newDue && form.due_time ? form.due_time : null,
+        ...(dueKind !== (task.due_kind === 'ate_sexta' ? 'ate_sexta' : 'fixa') && { due_kind: dueKind }),
+        ...(dueChanged && dueReason.trim() && { due_change_reason: dueReason.trim() }),
         status: form.status,
+        ...(form.status === 'aguardando_cliente' && { follow_up_date: form.follow_up_date }),
       }),
     })
-    if (!res.ok) { const j = await res.json().catch(() => ({})); setError(j.error?.includes('migration') ? j.error : 'Erro ao salvar'); setSaving(false); return }
+    if (!res.ok) { const j = await res.json().catch(() => ({})); setError(j.error?.includes('migration') || j.error?.includes('retorno') ? j.error : 'Erro ao salvar'); setSaving(false); return }
     onSaved()
   }
 
@@ -1020,31 +1202,55 @@ function EditTaskModal({ task, clients, leads, members, onClose, onSaved }: {
             <label className="block text-xs text-muted-foreground mb-1">Responsáveis</label>
             <AssigneeMultiSelect members={members} value={assigneeIds} onChange={setAssigneeIds} />
           </div>
-          <div className="grid grid-cols-2 gap-3">
-            <div>
-              <label className="block text-xs text-muted-foreground mb-1">Prioridade</label>
-              <select value={form.priority} onChange={e => set('priority', e.target.value)} className={inputCls}>
-                <option value="baixa">Baixa</option>
-                <option value="media">Média</option>
-                <option value="alta">Alta</option>
-              </select>
-            </div>
-            <div>
-              <label className="block text-xs text-muted-foreground mb-1">Prazo e horário <span className="text-muted-foreground/60">(horário é opcional)</span></label>
+          <div>
+            <label className="block text-xs text-muted-foreground mb-1">Prioridade</label>
+            <select value={form.priority} onChange={e => set('priority', e.target.value)} className={inputCls}>
+              <option value="baixa">Baixa</option>
+              <option value="media">Média</option>
+              <option value="alta">Alta</option>
+            </select>
+          </div>
+          <div className="space-y-2">
+            <label className="block text-xs text-muted-foreground">Prazo</label>
+            <DueKindPicker value={dueKind} onChange={setDueKind} />
+            {dueKind === 'ate_sexta' ? (
+              <div className="flex items-center justify-between gap-2 flex-wrap">
+                <p className="text-[11px] text-muted-foreground">Prazo: sexta, {newDue ? ddmm(newDue) : ''}. Se não for concluída até lá, aparece com o selo “revisar”.</p>
+                {keptFriday && task.due_date !== fridayDate && (
+                  <button type="button" onClick={() => setRenewFriday(true)} className="text-[11px] font-medium text-[#efefef] border border-[#2a2a2a] hover:border-[#efefef] rounded-md px-2 py-1">
+                    Passar para esta sexta ({ddmm(fridayDate)})
+                  </button>
+                )}
+              </div>
+            ) : (
               <div className="flex gap-2">
                 <input type="date" value={form.due_date} onChange={e => set('due_date', e.target.value)} className={`${inputCls} min-w-0`} />
                 <input type="time" value={form.due_time} onChange={e => set('due_time', e.target.value)} disabled={!form.due_date} title={form.due_date ? 'Horário (opcional)' : 'Escolha o prazo primeiro'} className={`${inputCls} !w-[92px] shrink-0 !px-2 disabled:opacity-40`} />
               </div>
-            </div>
+            )}
+            {dueChanged && (
+              <div>
+                <label className="block text-xs text-muted-foreground mb-1">Motivo da mudança <span className="text-muted-foreground/60">(opcional)</span></label>
+                <input type="text" value={dueReason} onChange={e => setDueReason(e.target.value)} placeholder="Ex: cliente pediu mais tempo, dependia de material…" className={inputCls} />
+              </div>
+            )}
           </div>
           <div>
             <label className="block text-xs text-muted-foreground mb-1">Status</label>
             <select value={form.status} onChange={e => set('status', e.target.value)} className={inputCls}>
               <option value="pendente">A fazer</option>
               <option value="em_andamento">Em andamento</option>
+              <option value="aguardando_cliente">Aguardando cliente</option>
               <option value="concluido">Concluído</option>
             </select>
+            {form.status === 'aguardando_cliente' && (
+              <div className="mt-2">
+                <label className="block text-xs text-muted-foreground mb-1">Data de retorno * <span className="text-muted-foreground/60">(quando cobrar o cliente)</span></label>
+                <input type="date" value={form.follow_up_date} onChange={e => set('follow_up_date', e.target.value)} className={inputCls} />
+              </div>
+            )}
           </div>
+          <DueHistory changes={task.due_changes ?? []} />
           {error && <p className="text-xs text-[#ef4444] flex items-center gap-1"><AlertCircle size={12} />{error}</p>}
           <div className="flex gap-3 pt-1">
             <button type="button" onClick={onClose} className="flex-1 border border-[#2a2a2a] text-sm py-2.5 rounded-lg hover:bg-[#222222] transition-colors">

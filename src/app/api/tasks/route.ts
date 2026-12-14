@@ -1,8 +1,7 @@
 import { NextResponse } from 'next/server'
 import { createServiceClient } from '@/lib/supabase/server'
-import { flattenAssignees } from '@/lib/utils/tasks'
-
-const SELECT_WITH_ASSIGNEES = '*, clients(id, name), leads(id, company_name), task_assignees(members(*)), task_items(completed)'
+import { flattenAssignees, TASK_SELECT, TASK_SELECT_BASE } from '@/lib/utils/tasks'
+import { DUE_MIGRATION_ERROR, fridayOf, isDueMigrationError, todayBR } from '@/lib/tasks/due'
 
 export async function GET(request: Request) {
   const supabase = createServiceClient()
@@ -10,16 +9,21 @@ export async function GET(request: Request) {
   const clientId = searchParams.get('client_id')
   const workspace = searchParams.get('workspace') === 'fdmc' ? 'fdmc' : 'owl'
 
-  let query = supabase
-    .from('tasks')
-    .select(SELECT_WITH_ASSIGNEES)
-    .eq('workspace', workspace)
-    .order('due_date', { ascending: true, nullsFirst: false })
-    .order('created_at', { ascending: false })
+  const run = (cols: string) => {
+    let query = supabase
+      .from('tasks')
+      .select(cols)
+      .eq('workspace', workspace)
+      .order('due_date', { ascending: true, nullsFirst: false })
+      .order('created_at', { ascending: false })
+    if (clientId) query = query.eq('client_id', clientId)
+    return query
+  }
 
-  if (clientId) query = query.eq('client_id', clientId)
-
-  const { data, error } = await query
+  // histórico de prazo (migration 070); sem a tabela ainda, segue sem ele
+  let res = await run(TASK_SELECT)
+  if (res.error?.message?.includes('task_due_changes')) res = await run(TASK_SELECT_BASE)
+  const { data, error } = res
   if (error) {
     // Se task_assignees ainda não existe (migration pendente), tenta sem o join
     if (error.message?.includes('task_assignees')) {
@@ -58,13 +62,15 @@ export async function POST(request: Request) {
     is_global: body.is_global ?? false,
     status: body.status || 'pendente',
     priority: body.priority || 'media',
-    due_date: body.due_date || null,
+    due_date: body.due_kind === 'ate_sexta' && !body.due_date ? fridayOf(todayBR()) : (body.due_date || null),
     ...(body.due_date && body.due_time && { due_time: body.due_time }),
+    ...(body.due_kind === 'ate_sexta' && { due_kind: 'ate_sexta' }),
+    ...(body.status === 'aguardando_cliente' && body.follow_up_date && { follow_up_date: body.follow_up_date }),
     workspace: body.workspace === 'fdmc' ? 'fdmc' : 'owl',
   }
 
   const { data: task, error } = await supabase.from('tasks').insert(insert).select('*, clients(id, name), leads(id, company_name)').single()
-  if (error) return NextResponse.json({ error: /due_time/.test(error.message) ? 'Falta rodar o SQL do horário das tarefas (migration 065) no Supabase.' : error.message }, { status: 500 })
+  if (error) return NextResponse.json({ error: /due_time/.test(error.message) ? 'Falta rodar o SQL do horário das tarefas (migration 065) no Supabase.' : isDueMigrationError(error.message) ? DUE_MIGRATION_ERROR : error.message }, { status: 500 })
 
   const assigneeIds: string[] = Array.isArray(body.assignee_ids) ? body.assignee_ids.filter(Boolean) : []
   if (assigneeIds.length > 0) {
@@ -83,6 +89,6 @@ export async function POST(request: Request) {
     if (cErr) return NextResponse.json({ error: cErr.message }, { status: 500 })
   }
 
-  const { data: full } = await supabase.from('tasks').select(SELECT_WITH_ASSIGNEES).eq('id', task.id).single()
+  const { data: full } = await supabase.from('tasks').select(TASK_SELECT_BASE).eq('id', task.id).single()
   return NextResponse.json(full ? flattenAssignees(full) : { ...task, assignees: [] }, { status: 201 })
 }

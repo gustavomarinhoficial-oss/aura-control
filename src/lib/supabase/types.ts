@@ -95,7 +95,7 @@ export interface Goal {
   clients?: { id: string; name: string } | null
 }
 
-export type TaskStatus = 'pendente' | 'em_andamento' | 'concluido'
+export type TaskStatus = 'pendente' | 'em_andamento' | 'aguardando_cliente' | 'concluido'
 export type TaskPriority = 'baixa' | 'media' | 'alta'
 
 export interface Member {
@@ -130,6 +130,13 @@ export interface Task {
   created_at: string
   completed_at?: string | null
   workspace?: string | null
+  // Aguardando cliente: quando cobrar o cliente de novo
+  follow_up_date?: string | null
+  // Tipo de prazo: data fixa (padrão) ou "até sexta"
+  due_kind?: 'fixa' | 'ate_sexta' | null
+  // Histórico de mudanças de prazo e quantas vezes foi adiada
+  due_changes?: Array<{ old_date: string | null; new_date: string | null; changed_by: string | null; reason: string | null; changed_at: string }>
+  postponed?: number
   clients?: { id: string; name: string } | null
   leads?: { id: string; company_name: string } | null
   assignees?: Array<{ id: string; name: string; initials: string; color: string; avatar_url?: string | null }>
