@@ -52,6 +52,7 @@ export async function PATCH(request: Request, { params }: { params: Promise<{ id
   if (body.client_id !== undefined) update.client_id = body.client_id || null
   if (body.lead_id !== undefined) update.lead_id = body.lead_id || null
   if (body.is_global !== undefined) update.is_global = body.is_global
+  if (body.is_template !== undefined) update.is_template = !!body.is_template
 
   if (Object.keys(update).length > 0) {
     const { error } = await supabase.from('tasks').update(update).eq('id', id)

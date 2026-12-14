@@ -25,7 +25,7 @@ const inPeriod = (d: string | null, a: string, b: string) => !!d && d >= a && d 
 export async function buildTaskReport(db: DB, inicio: string, fim: string) {
   const hoje = todayBR()
   const base = 'id, title, status, due_date, created_at, completed_at, client_id, lead_id, is_global, clients(name), leads(company_name), task_assignees(members(name)), task_items(completed)'
-  let res = await db.from('tasks').select(`${base}, due_kind, follow_up_date, task_due_changes(old_date, new_date, changed_by, reason, changed_at)`).eq('workspace', 'owl').limit(5000)
+  let res = await db.from('tasks').select(`${base}, is_template, due_kind, follow_up_date, task_due_changes(old_date, new_date, changed_by, reason, changed_at)`).eq('workspace', 'owl').limit(5000)
   if (res.error) res = await db.from('tasks').select(base).eq('workspace', 'owl').limit(5000) as typeof res
   if (res.error) throw new Error(res.error.message)
   // modelos de tarefa não entram no relatório

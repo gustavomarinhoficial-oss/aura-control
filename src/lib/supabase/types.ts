@@ -137,6 +137,10 @@ export interface Task {
   // Histórico de mudanças de prazo e quantas vezes foi adiada
   due_changes?: Array<{ old_date: string | null; new_date: string | null; changed_by: string | null; reason: string | null; changed_at: string }>
   postponed?: number
+  // Modelo de tarefa (some da lista; vira opção em "Usar modelo")
+  is_template?: boolean
+  // Criada por uma tarefa recorrente
+  recurrence_id?: string | null
   clients?: { id: string; name: string } | null
   leads?: { id: string; company_name: string } | null
   assignees?: Array<{ id: string; name: string; initials: string; color: string; avatar_url?: string | null }>

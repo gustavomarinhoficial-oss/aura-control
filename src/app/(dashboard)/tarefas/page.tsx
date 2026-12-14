@@ -3,8 +3,9 @@
 import { useEffect, useState, useCallback, useRef } from 'react'
 import { useSearchParams } from 'next/navigation'
 import Link from 'next/link'
-import { Plus, Circle, Loader2, CheckCircle2, Trash2, AlertCircle, Calendar, ChevronDown, ChevronRight, Check, Edit2, Upload, Download, X, FileSpreadsheet, Hourglass, History, RotateCcw, FileText } from 'lucide-react'
+import { Plus, Circle, Loader2, CheckCircle2, Trash2, AlertCircle, Calendar, ChevronDown, ChevronRight, Check, Edit2, Upload, Download, X, FileSpreadsheet, Hourglass, History, RotateCcw, FileText, Repeat, Copy, Pause, Play } from 'lucide-react'
 import { fridayOf, needsReview } from '@/lib/tasks/due'
+import { describeRecurrence, nextRun, WEEKDAY_SHORT, type Recurrence } from '@/lib/tasks/recurrence'
 import { leadOptionValue, decodeEntitySelect } from '@/lib/utils/entitySelect'
 import { useRole } from '@/lib/hooks/useRole'
 import { JULIA_TASK_MEMBERS, ROLE_NAME } from '@/lib/roles'
@@ -207,7 +208,12 @@ export function TarefasView({ workspace = 'owl' }: { workspace?: 'owl' | 'fdmc' 
   const [loading, setLoading] = useState(true)
   const [showNew, setShowNew] = useState(false)
   const [showImport, setShowImport] = useState(false)
-  const [activeTab, setActiveTab] = useState<'todas' | 'aguardando' | 'concluidas'>('todas')
+  const [activeTab, setActiveTab] = useState<'todas' | 'aguardando' | 'concluidas' | 'modelos' | 'recorrentes'>('todas')
+  const [templates, setTemplates] = useState<Task[]>([])
+  const [recurrences, setRecurrences] = useState<Recurrence[]>([])
+  // Nova tarefa: única, recorrente ou modelo; e se veio de "Usar modelo"
+  const [newMode, setNewMode] = useState<NewMode>('unica')
+  const [newTemplateId, setNewTemplateId] = useState<string | undefined>(undefined)
   // Marcar "aguardando cliente": pede a data de retorno
   const [waitTask, setWaitTask] = useState<Task | null>(null)
   // null = ainda não escolheu: usa a pessoa do link (?pessoa=) ou quem está logado
@@ -228,13 +234,17 @@ export function TarefasView({ workspace = 'owl' }: { workspace?: 'owl' | 'fdmc' 
 
   const load = useCallback(async () => {
     setLoading(true)
-    const [tasksRes, clientsRes, leadsRes, membersRes] = await Promise.all([
+    const [tasksRes, clientsRes, leadsRes, membersRes, templatesRes, recRes] = await Promise.all([
       fetch(`/api/tasks?workspace=${workspace}`).then(r => r.json()).catch(() => []),
       fetch('/api/clients').then(r => r.json()).catch(() => []),
       fetch('/api/leads').then(r => r.json()).catch(() => []),
       fetch('/api/members').then(r => r.json()).catch(() => []),
+      fetch(`/api/tasks?workspace=${workspace}&templates=1`).then(r => r.json()).catch(() => []),
+      fetch(`/api/task-recurrences?workspace=${workspace}`).then(r => r.json()).catch(() => []),
     ])
     setTasks(Array.isArray(tasksRes) ? tasksRes : [])
+    setTemplates(Array.isArray(templatesRes) ? templatesRes : [])
+    setRecurrences(Array.isArray(recRes) ? recRes : [])
     setClients(Array.isArray(clientsRes) ? clientsRes : [])
     setLeads(Array.isArray(leadsRes) ? leadsRes : [])
     setMembers(Array.isArray(membersRes) ? membersRes : [])
@@ -349,6 +359,27 @@ export function TarefasView({ workspace = 'owl' }: { workspace?: 'owl' | 'fdmc' 
     return null
   }
 
+  function openNew(mode: NewMode, templateId?: string) {
+    setNewMode(mode); setNewTemplateId(templateId); setShowNew(true)
+  }
+
+  async function toggleRecurrence(r: Recurrence) {
+    const res = await fetch(`/api/task-recurrences/${r.id}`, { method: 'PATCH', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ active: !r.active }) })
+    if (res.ok) { const j = await res.json(); setRecurrences(rs => rs.map(x => x.id === r.id ? j : x)) }
+  }
+
+  async function deleteRecurrence(r: Recurrence) {
+    if (!confirm(`Apagar a recorrência "${r.title}"? As tarefas que ela já criou continuam.`)) return
+    setRecurrences(rs => rs.filter(x => x.id !== r.id))
+    await fetch(`/api/task-recurrences/${r.id}`, { method: 'DELETE' })
+  }
+
+  async function deleteTemplate(t: Task) {
+    if (!confirm(`Apagar o modelo "${t.title}"?`)) return
+    setTemplates(ts => ts.filter(x => x.id !== t.id))
+    await fetch(`/api/tasks/${t.id}`, { method: 'DELETE' })
+  }
+
   async function reopen(task: Task) {
     setTasks(ts => ts.map(x => x.id === task.id ? { ...x, status: 'pendente', completed_at: null } : x))
     await patchTask(task.id, { status: 'pendente' })
@@ -381,6 +412,8 @@ export function TarefasView({ workspace = 'owl' }: { workspace?: 'owl' | 'fdmc' 
     { key: 'semana', title: 'Esta semana', items: openTasks.filter(t => !!t.due_date && t.due_date > today && t.due_date <= sunday) },
     { key: 'depois', title: 'Mais pra frente', items: openTasks.filter(t => !!t.due_date && t.due_date > sunday) },
   ]
+  const ownerId = activeOwner === 'todos' ? null : members.find(m => m.name === activeOwner)?.id
+  const ownerRecurrences = ownerId ? recurrences.filter(r => r.assignee_ids?.includes(ownerId)) : recurrences
   const doneAt = (t: Task) => (t.completed_at ? brDateOf(t.completed_at) : null)
   const doneWeek = ownerFiltered
     .filter(t => t.status === 'concluido' && (doneAt(t) ?? '') >= monday)
@@ -463,7 +496,7 @@ export function TarefasView({ workspace = 'owl' }: { workspace?: 'owl' | 'fdmc' 
             </button>
           )}
           <button
-            onClick={() => setShowNew(true)}
+            onClick={() => openNew('unica')}
             className="flex items-center gap-2 bg-[#efefef] hover:bg-[#d9d9d9] text-[#111111] text-sm font-medium px-4 py-2 rounded-lg transition-colors"
           >
             <Plus size={14} />
@@ -498,12 +531,18 @@ export function TarefasView({ workspace = 'owl' }: { workspace?: 'owl' | 'fdmc' 
           </div>
         )}
 
-        <div className="flex gap-1 bg-[#1a1a1a] border border-[#2a2a2a] rounded-lg p-1 w-fit">
-          {([['todas', 'Abertas'], ['aguardando', `Aguardando cliente${waitingTasks.length ? ` (${waitingTasks.length})` : ''}`], ['concluidas', 'Histórico de concluídas']] as const).map(([val, lbl]) => (
+        <div className="flex gap-1 bg-[#1a1a1a] border border-[#2a2a2a] rounded-lg p-1 w-fit max-w-full overflow-x-auto" style={{ scrollbarWidth: 'none' }}>
+          {([
+            ['todas', 'Abertas'],
+            ['aguardando', `Aguardando cliente${waitingTasks.length ? ` (${waitingTasks.length})` : ''}`],
+            ['recorrentes', `Recorrentes${ownerRecurrences.length ? ` (${ownerRecurrences.length})` : ''}`],
+            ['modelos', `Modelos${templates.length ? ` (${templates.length})` : ''}`],
+            ['concluidas', 'Histórico de concluídas'],
+          ] as const).map(([val, lbl]) => (
             <button
               key={val}
               onClick={() => setActiveTab(val)}
-              className={`px-3 py-1.5 text-xs font-medium rounded-md transition-colors ${
+              className={`px-3 py-1.5 text-xs font-medium rounded-md transition-colors whitespace-nowrap shrink-0 ${
                 activeTab === val ? 'bg-[#2a2a2a] text-foreground' : 'text-muted-foreground hover:text-foreground'
               }`}
             >
@@ -516,6 +555,34 @@ export function TarefasView({ workspace = 'owl' }: { workspace?: 'owl' | 'fdmc' 
       {loading ? (
         <div className="flex items-center justify-center h-40">
           <div className="w-5 h-5 border-2 border-[#efefef] border-t-transparent rounded-full animate-spin" />
+        </div>
+      ) : activeTab === 'recorrentes' ? (
+        <div className="space-y-3">
+          <div className="flex items-center justify-between gap-3">
+            <p className="text-xs text-muted-foreground">No dia e horário marcados o Hub cria a tarefa sozinho (prazo no dia) e avisa no celular de quem é responsável.</p>
+            <button onClick={() => openNew('recorrente')} className="shrink-0 flex items-center gap-1.5 text-xs font-medium border border-[#2a2a2a] hover:border-[#efefef] rounded-lg px-3 py-1.5"><Plus size={12} /> Nova recorrente</button>
+          </div>
+          {ownerRecurrences.length === 0 ? (
+            <EmptyState title="Nenhuma tarefa recorrente" text="Ex.: toda segunda às 10h, mandar a mensagem de início de semana para o cliente." />
+          ) : ownerRecurrences.map(r => (
+            <RecurrenceCard key={r.id} r={r} members={members} today={today} onToggle={() => toggleRecurrence(r)} onDelete={() => deleteRecurrence(r)} />
+          ))}
+        </div>
+      ) : activeTab === 'modelos' ? (
+        <div className="space-y-3">
+          <div className="flex items-center justify-between gap-3">
+            <p className="text-xs text-muted-foreground">Modelos não aparecem na lista nem nos relatórios. “Usar” copia título, descrição e checklist; você escolhe cliente, prazo e responsáveis.</p>
+            <button onClick={() => openNew('modelo')} className="shrink-0 flex items-center gap-1.5 text-xs font-medium border border-[#2a2a2a] hover:border-[#efefef] rounded-lg px-3 py-1.5"><Plus size={12} /> Novo modelo</button>
+          </div>
+          {templates.length === 0 ? (
+            <EmptyState title="Nenhum modelo ainda" text="Abra uma tarefa, clique em editar e marque “Usar como modelo”." />
+          ) : templates.map(t => (
+            <TemplateCard key={t.id} t={t} expanded={expandedTask === t.id}
+              onToggleExpand={() => setExpandedTask(expandedTask === t.id ? null : t.id)}
+              onUse={() => openNew('unica', t.id)} onRecurring={() => openNew('recorrente', t.id)}
+              onEdit={() => setEditingTask(t)} onDelete={() => deleteTemplate(t)}
+              onCounts={(done, total) => setTemplates(ts => ts.map(x => x.id === t.id ? { ...x, items_done: done, items_total: total } : x))} />
+          ))}
         </div>
       ) : activeTab === 'aguardando' ? (
         waitingTasks.length === 0 ? (
@@ -597,6 +664,9 @@ export function TarefasView({ workspace = 'owl' }: { workspace?: 'owl' | 'fdmc' 
           leads={leads}
           members={members}
           workspace={workspace}
+          templates={templates}
+          initialMode={newMode}
+          initialTemplateId={newTemplateId}
           defaultAssigneeId={activeOwner !== 'todos' ? members.find(m => m.name === activeOwner)?.id : undefined}
           onClose={() => setShowNew(false)}
           onCreated={() => { setShowNew(false); load() }}
@@ -620,6 +690,97 @@ export function TarefasView({ workspace = 'owl' }: { workspace?: 'owl' | 'fdmc' 
           onImported={() => { setShowImport(false); load() }}
         />
       )}
+    </div>
+  )
+}
+
+type NewMode = 'unica' | 'recorrente' | 'modelo'
+type Schedule = { frequency: 'semanal' | 'mensal'; weekdays: number[]; month_day: number; run_time: string }
+
+function RecurrenceCard({ r, members, today, onToggle, onDelete }: { r: Recurrence; members: Member[]; today: string; onToggle: () => void; onDelete: () => void }) {
+  const people = members.filter(m => r.assignee_ids?.includes(m.id))
+  const next = nextRun(r, today)
+  const client = (r as Recurrence & { leads?: { company_name: string } | null }).leads?.company_name ?? r.clients?.name ?? (r.is_global ? 'Todos os clientes' : null)
+  return (
+    <div className={`group bg-[#1a1a1a] border border-[#2a2a2a] rounded-xl px-4 py-3 flex items-start gap-3 ${r.active ? '' : 'opacity-60'}`}>
+      <Repeat size={15} className="mt-0.5 shrink-0" style={{ color: r.active ? '#60a5fa' : undefined }} />
+      <div className="flex-1 min-w-0">
+        <p className="text-sm font-medium">{r.title}</p>
+        <div className="flex flex-wrap items-center gap-x-2 gap-y-1 mt-1 text-[11px] text-muted-foreground">
+          <span className="font-medium text-[#60a5fa]">{describeRecurrence(r)}</span>
+          {client && <span>· {client}</span>}
+          {r.checklist?.length > 0 && <span>· {r.checklist.length} itens no checklist</span>}
+          <span>· {r.active ? (next ? `próxima: ${WEEKDAY_SHORT[new Date(next + 'T12:00:00Z').getUTCDay()]} ${ddmm(next)}` : '') : 'pausada'}</span>
+        </div>
+      </div>
+      {people.length > 0 && <AssigneeAvatars assignees={people} />}
+      <button onClick={onToggle} className="p-1.5 text-muted-foreground hover:text-foreground" title={r.active ? 'Pausar' : 'Retomar'}>{r.active ? <Pause size={13} /> : <Play size={13} />}</button>
+      <button onClick={onDelete} className="p-1.5 text-muted-foreground hover:text-[#ef4444]" title="Apagar"><Trash2 size={13} /></button>
+    </div>
+  )
+}
+
+function TemplateCard({ t, expanded, onToggleExpand, onUse, onRecurring, onEdit, onDelete, onCounts }: {
+  t: Task; expanded: boolean; onToggleExpand: () => void; onUse: () => void; onRecurring: () => void; onEdit: () => void; onDelete: () => void; onCounts: (d: number, total: number) => void
+}) {
+  return (
+    <div className="bg-[#1a1a1a] border border-[#2a2a2a] rounded-xl px-4 py-3">
+      <div className="flex items-start gap-3">
+        <Copy size={15} className="mt-0.5 shrink-0 text-muted-foreground" />
+        <div className="flex-1 min-w-0">
+          <p className="text-sm font-medium">{t.title}</p>
+          {t.description && <p className="text-xs text-muted-foreground mt-0.5 line-clamp-2">{t.description}</p>}
+          <button onClick={onToggleExpand} className="mt-1 flex items-center gap-1 text-[11px] text-muted-foreground hover:text-foreground">
+            {expanded ? <ChevronDown size={11} /> : <ChevronRight size={11} />} Checklist {(t.items_total ?? 0) > 0 && `(${t.items_total} itens)`}
+          </button>
+        </div>
+        <button onClick={onUse} className="shrink-0 text-xs font-medium bg-[#efefef] hover:bg-[#d9d9d9] text-[#111111] rounded-lg px-3 py-1.5">Usar</button>
+        <button onClick={onRecurring} className="p-1.5 text-muted-foreground hover:text-[#60a5fa]" title="Criar recorrente com este modelo"><Repeat size={13} /></button>
+        <button onClick={onEdit} className="p-1.5 text-muted-foreground hover:text-foreground" title="Editar modelo"><Edit2 size={13} /></button>
+        <button onClick={onDelete} className="p-1.5 text-muted-foreground hover:text-[#ef4444]" title="Apagar modelo"><Trash2 size={13} /></button>
+      </div>
+      {expanded && <div className="ml-7 mt-2"><TaskChecklist taskId={t.id} onCounts={onCounts} /></div>}
+    </div>
+  )
+}
+
+// Quando criar a tarefa recorrente: dias da semana (ou dia do mês) e horário
+function RecurrencePicker({ value, onChange }: { value: Schedule; onChange: (s: Schedule) => void }) {
+  const set = (p: Partial<Schedule>) => onChange({ ...value, ...p })
+  const chip = (on: boolean) => `text-xs px-2.5 py-1.5 rounded-lg border transition-colors ${on ? 'border-[#60a5fa] text-[#60a5fa] bg-[#60a5fa]/10' : 'border-[#2a2a2a] text-muted-foreground hover:text-foreground'}`
+  const preview = describeRecurrence(value)
+  return (
+    <div className="rounded-lg border border-[#2a2a2a] bg-[#111111] p-3 space-y-3">
+      <div className="flex gap-1.5">
+        <button type="button" className={chip(value.frequency === 'semanal' && value.weekdays.join() !== '1,2,3,4,5')} onClick={() => set({ frequency: 'semanal', weekdays: value.weekdays.length && value.weekdays.join() !== '1,2,3,4,5' ? value.weekdays : [1] })}>Toda semana</button>
+        <button type="button" className={chip(value.frequency === 'semanal' && value.weekdays.join() === '1,2,3,4,5')} onClick={() => set({ frequency: 'semanal', weekdays: [1, 2, 3, 4, 5] })}>Dias úteis</button>
+        <button type="button" className={chip(value.frequency === 'mensal')} onClick={() => set({ frequency: 'mensal' })}>Todo mês</button>
+      </div>
+      {value.frequency === 'semanal' ? (
+        <div className="flex flex-wrap gap-1">
+          {[1, 2, 3, 4, 5, 6, 0].map(d => {
+            const on = value.weekdays.includes(d)
+            return (
+              <button key={d} type="button" onClick={() => set({ weekdays: on ? value.weekdays.filter(x => x !== d) : [...value.weekdays, d].sort() })}
+                className={`w-10 text-xs py-1.5 rounded-md border transition-colors ${on ? 'border-[#60a5fa] text-[#60a5fa] bg-[#60a5fa]/10 font-medium' : 'border-[#2a2a2a] text-muted-foreground hover:text-foreground'}`}>
+                {WEEKDAY_SHORT[d]}
+              </button>
+            )
+          })}
+        </div>
+      ) : (
+        <label className="flex items-center gap-2 text-xs text-muted-foreground">Dia do mês
+          <input type="number" min={1} max={31} value={value.month_day} onChange={e => set({ month_day: Math.max(1, Math.min(31, Number(e.target.value) || 1)) })}
+            className="w-16 bg-[#1a1a1a] border border-[#2a2a2a] rounded-lg px-2 py-1.5 text-sm text-foreground" />
+        </label>
+      )}
+      <label className="flex items-center gap-2 text-xs text-muted-foreground">Horário
+        <input type="time" value={value.run_time} onChange={e => set({ run_time: e.target.value })}
+          className="w-[100px] bg-[#1a1a1a] border border-[#2a2a2a] rounded-lg px-2 py-1.5 text-sm text-foreground" />
+      </label>
+      <p className="text-[11px] text-muted-foreground">
+        <span className="text-[#60a5fa] font-medium">{preview}</span> o Hub cria esta tarefa (prazo no dia) e avisa no celular de quem é responsável.
+      </p>
     </div>
   )
 }
@@ -720,6 +881,11 @@ function TaskCard({ task, today, overdue, done, pulse, expanded, clientLogo, bra
               <button onClick={onEdit} className="flex items-center gap-1 text-[11px] font-medium text-[#f59e0b] bg-[#f59e0b]/10 border border-dashed border-[#f59e0b]/40 px-2 py-0.5 rounded-full" title="Tarefa sem cliente: clique para escolher">
                 <AlertCircle size={10} /> sem cliente
               </button>
+            )}
+            {task.recurrence_id && (
+              <span className="flex items-center gap-1 text-[11px] text-[#60a5fa]" title="Criada por uma tarefa recorrente">
+                <Repeat size={10} /> recorrente
+              </span>
             )}
             {waiting && !done && (
               <span
@@ -894,11 +1060,14 @@ function DueHistory({ changes }: { changes: NonNullable<Task['due_changes']> }) 
   )
 }
 
-function NewTaskModal({ clients, leads, members, workspace, defaultAssigneeId, onClose, onCreated }: {
+function NewTaskModal({ clients, leads, members, workspace, templates, initialMode = 'unica', initialTemplateId, defaultAssigneeId, onClose, onCreated }: {
   clients: Client[]
   leads: Lead[]
   members: Member[]
   workspace: 'owl' | 'fdmc'
+  templates: Task[]
+  initialMode?: NewMode
+  initialTemplateId?: string
   defaultAssigneeId?: string
   onClose: () => void
   onCreated: () => void
@@ -906,11 +1075,22 @@ function NewTaskModal({ clients, leads, members, workspace, defaultAssigneeId, o
   const [saving, setSaving] = useState(false)
   const [error, setError] = useState('')
   const [assigneeIds, setAssigneeIds] = useState<string[]>(defaultAssigneeId ? [defaultAssigneeId] : [])
-  // Na OWL o cliente é obrigatório; tarefa interna usa o cliente "OWL Creative Club"
-  const clientRequired = workspace === 'owl'
+  // Única, recorrente (o Hub cria sozinho no dia e horário) ou modelo
+  const [mode, setMode] = useState<NewMode>(initialMode)
+  const initialTemplate = templates.find(t => t.id === initialTemplateId)
+  const [templateId, setTemplateId] = useState<string>(initialTemplate?.id ?? '')
+  const template = templates.find(t => t.id === templateId)
+  const [schedule, setSchedule] = useState<Schedule>({ frequency: 'semanal', weekdays: [1], month_day: 1, run_time: '10:00' })
+  // Na OWL o cliente é obrigatório (menos em modelo); tarefa interna usa o cliente "OWL Creative Club"
+  const clientRequired = workspace === 'owl' && mode !== 'modelo'
   const owlClient = clients.find(c => isOwlClient(c.name))
   const otherClients = clients.filter(c => c.id !== owlClient?.id)
-  const [form, setForm] = useState({ title: '', description: '', client_id: '', priority: 'media', due_date: '', due_time: '' })
+  const [form, setForm] = useState({ title: initialTemplate?.title ?? '', description: initialTemplate?.description ?? '', client_id: '', priority: 'media', due_date: '', due_time: '' })
+  function pickTemplate(id: string) {
+    setTemplateId(id)
+    const t = templates.find(x => x.id === id)
+    if (t) setForm(f => ({ ...f, title: t.title, description: t.description ?? '' }))
+  }
   const [dueKind, setDueKind] = useState<'fixa' | 'ate_sexta'>('fixa')
   const fridayDate = fridayOf(brToday())
   // Tarefa pra várias empresas: cada uma vira um item do checklist
@@ -942,20 +1122,52 @@ function NewTaskModal({ clients, leads, members, workspace, defaultAssigneeId, o
     if (!title) { setError('Informe o título'); return }
     if (clientRequired && !clientRaw) { setError('Escolha o cliente. Para tarefa interna, use "OWL Creative Club".'); return }
     if (multi && checklist.length === 0) { setError('Escolha pelo menos uma empresa'); return }
+    if (mode === 'recorrente' && schedule.frequency === 'semanal' && schedule.weekdays.length === 0) { setError('Escolha pelo menos um dia da semana.'); return }
+    if (mode === 'recorrente' && !assigneeIds.length) { setError('Escolha quem é responsável (é quem recebe a notificação).'); return }
     setSaving(true)
-    const res = await fetch('/api/tasks', {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ title, description: description || null, client_id, lead_id, is_global, checklist, assignee_ids: assigneeIds, priority, due_date, due_time, workspace, ...(dueKind === 'ate_sexta' && { due_kind: 'ate_sexta' }) }),
-    })
-    if (!res.ok) { const j = await res.json().catch(() => ({})); setError(j.error?.includes('migration') || j.error?.includes('cliente') ? j.error : 'Erro ao criar tarefa'); setSaving(false); return }
+    const fromTemplate = templateId && mode !== 'modelo' ? { template_id: templateId } : {}
+    const res = mode === 'recorrente'
+      ? await fetch('/api/task-recurrences', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ title, description: description || null, client_id, lead_id, is_global, checklist, assignee_ids: assigneeIds, priority, workspace, ...schedule, ...fromTemplate }),
+        })
+      : await fetch('/api/tasks', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            title, description: description || null, client_id, lead_id, is_global, checklist, assignee_ids: assigneeIds, priority, workspace, ...fromTemplate,
+            ...(mode === 'modelo' ? { is_template: true } : { due_date, due_time, ...(dueKind === 'ate_sexta' && { due_kind: 'ate_sexta' }) }),
+          }),
+        })
+    if (!res.ok) { const j = await res.json().catch(() => ({})); setError(j.error && /migration|cliente|dia|Horário|título/.test(j.error) ? j.error : 'Erro ao criar'); setSaving(false); return }
     onCreated()
   }
 
   return (
     <div className="fixed inset-0 bg-black/60 z-50 flex items-center justify-center p-4">
-      <div className="bg-[#1a1a1a] border border-[#2a2a2a] rounded-xl w-full max-w-md p-6">
-        <h2 className="text-base font-semibold mb-4">Nova tarefa</h2>
+      <div className="bg-[#1a1a1a] border border-[#2a2a2a] rounded-xl w-full max-w-md p-6 max-h-[92vh] overflow-y-auto">
+        <h2 className="text-base font-semibold mb-4">{mode === 'modelo' ? 'Novo modelo' : mode === 'recorrente' ? 'Nova tarefa recorrente' : 'Nova tarefa'}</h2>
+        {mode !== 'modelo' && (
+          <div className="grid grid-cols-2 gap-1 bg-[#111111] border border-[#2a2a2a] rounded-lg p-1 mb-4">
+            {([['unica', 'Tarefa única'], ['recorrente', 'Recorrente']] as const).map(([k, lbl]) => (
+              <button key={k} type="button" onClick={() => setMode(k)}
+                className={`flex items-center justify-center gap-1.5 text-xs font-medium py-2 rounded-md transition-colors ${mode === k ? 'bg-[#2a2a2a] text-foreground' : 'text-muted-foreground hover:text-foreground'}`}>
+                {k === 'recorrente' && <Repeat size={12} />}{lbl}
+              </button>
+            ))}
+          </div>
+        )}
+        {mode !== 'modelo' && templates.length > 0 && (
+          <div className="mb-4">
+            <select value={templateId} onChange={e => (e.target.value ? pickTemplate(e.target.value) : setTemplateId(''))}
+              className={`w-full bg-[#111111] border border-[#2a2a2a] rounded-lg px-3 py-2.5 text-sm focus:outline-none focus:border-[#efefef] ${templateId ? 'text-foreground' : 'text-muted-foreground'}`}>
+              <option value="">Criar a partir de modelo (opcional)…</option>
+              {templates.map(t => <option key={t.id} value={t.id}>{t.title}</option>)}
+            </select>
+            {template && <p className="text-[11px] text-muted-foreground mt-1">Copia título, descrição{(template.items_total ?? 0) > 0 ? ` e os ${template.items_total} itens do checklist` : ''}. Escolha cliente, prazo e responsáveis.</p>}
+          </div>
+        )}
         <div className="mb-4">
           <VoiceDictation<{ title: string; description: string | null; client_select: string; assignee_ids: string[]; priority: string; due_date: string | null }>
             me={ROLE_NAME[role] || ''}
@@ -1064,6 +1276,13 @@ function NewTaskModal({ clients, leads, members, workspace, defaultAssigneeId, o
               </select>
             </div>
           </div>
+          {mode === 'recorrente' && (
+            <div>
+              <label className="block text-xs text-muted-foreground mb-1">Quando criar</label>
+              <RecurrencePicker value={schedule} onChange={setSchedule} />
+            </div>
+          )}
+          {mode === 'unica' && (
           <div>
             <label className="block text-xs text-muted-foreground mb-1">Prazo</label>
             <DueKindPicker value={dueKind} onChange={setDueKind} />
@@ -1092,6 +1311,7 @@ function NewTaskModal({ clients, leads, members, workspace, defaultAssigneeId, o
               </>
             )}
           </div>
+          )}
           {error && (
             <div className="flex items-center gap-2 text-xs text-[#ef4444]">
               <AlertCircle size={12} /> {error}
@@ -1102,7 +1322,7 @@ function NewTaskModal({ clients, leads, members, workspace, defaultAssigneeId, o
               Cancelar
             </button>
             <button type="submit" disabled={saving} className="flex-1 bg-[#efefef] hover:bg-[#d9d9d9] text-[#111111] text-sm py-2.5 rounded-lg transition-colors disabled:opacity-60">
-              {saving ? 'Criando...' : 'Criar tarefa'}
+              {saving ? 'Criando...' : mode === 'modelo' ? 'Criar modelo' : mode === 'recorrente' ? 'Criar recorrente' : 'Criar tarefa'}
             </button>
           </div>
         </form>
@@ -1134,6 +1354,7 @@ function EditTaskModal({ task, clients, leads, members, onClose, onSaved }: {
   })
   const [dueKind, setDueKind] = useState<'fixa' | 'ate_sexta'>(task.due_kind === 'ate_sexta' ? 'ate_sexta' : 'fixa')
   const [dueReason, setDueReason] = useState('')
+  const [isTemplate, setIsTemplate] = useState(!!task.is_template)
   const fridayDate = fridayOf(brToday())
   // "Até sexta" que já era até sexta mantém a data, a não ser que peça para passar para a sexta desta semana
   const [renewFriday, setRenewFriday] = useState(false)
@@ -1170,6 +1391,7 @@ function EditTaskModal({ task, clients, leads, members, onClose, onSaved }: {
         ...(dueChanged && dueReason.trim() && { due_change_reason: dueReason.trim() }),
         status: form.status,
         ...(form.status === 'aguardando_cliente' && { follow_up_date: form.follow_up_date }),
+        ...(isTemplate !== !!task.is_template && { is_template: isTemplate }),
       }),
     })
     if (!res.ok) { const j = await res.json().catch(() => ({})); setError(j.error?.includes('migration') || j.error?.includes('retorno') ? j.error : 'Erro ao salvar'); setSaving(false); return }
@@ -1262,6 +1484,15 @@ function EditTaskModal({ task, clients, leads, members, onClose, onSaved }: {
             )}
           </div>
           <DueHistory changes={task.due_changes ?? []} />
+          {(task.workspace ?? 'owl') === 'owl' && (
+            <label className="flex items-start gap-2 rounded-lg border border-[#2a2a2a] bg-[#111111] p-3 cursor-pointer">
+              <input type="checkbox" checked={isTemplate} onChange={e => setIsTemplate(e.target.checked)} className="mt-0.5 accent-[#efefef]" />
+              <span className="text-xs">
+                <span className="font-medium flex items-center gap-1.5"><Copy size={11} /> Usar como modelo</span>
+                <span className="block text-muted-foreground mt-0.5">Some da lista e dos relatórios e vira opção em “Criar a partir de modelo” (copia título, descrição e checklist).</span>
+              </span>
+            </label>
+          )}
           {error && <p className="text-xs text-[#ef4444] flex items-center gap-1"><AlertCircle size={12} />{error}</p>}
           <div className="flex gap-3 pt-1">
             <button type="button" onClick={onClose} className="flex-1 border border-[#2a2a2a] text-sm py-2.5 rounded-lg hover:bg-[#222222] transition-colors">

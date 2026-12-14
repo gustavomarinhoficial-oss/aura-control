@@ -2,6 +2,7 @@ import { NextResponse } from 'next/server'
 import { createServiceClient } from '@/lib/supabase/server'
 import { flattenAssignees, TASK_SELECT, TASK_SELECT_BASE } from '@/lib/utils/tasks'
 import { DUE_MIGRATION_ERROR, fridayOf, isDueMigrationError, todayBR } from '@/lib/tasks/due'
+import { templateChecklist } from '@/lib/tasks/recurrenceRunner'
 
 export async function GET(request: Request) {
   const supabase = createServiceClient()
@@ -9,6 +10,9 @@ export async function GET(request: Request) {
   const clientId = searchParams.get('client_id')
   const workspace = searchParams.get('workspace') === 'fdmc' ? 'fdmc' : 'owl'
 
+  // modelos ficam fora da lista (?templates=1 traz só os modelos)
+  const onlyTemplates = searchParams.get('templates') === '1'
+  let templateFilter = true
   const run = (cols: string) => {
     let query = supabase
       .from('tasks')
@@ -17,12 +21,20 @@ export async function GET(request: Request) {
       .order('due_date', { ascending: true, nullsFirst: false })
       .order('created_at', { ascending: false })
     if (clientId) query = query.eq('client_id', clientId)
+    if (templateFilter) query = query.eq('is_template', onlyTemplates)
     return query
   }
 
   // histórico de prazo (migration 070); sem a tabela ainda, segue sem ele
   let res = await run(TASK_SELECT)
   if (res.error?.message?.includes('task_due_changes')) res = await run(TASK_SELECT_BASE)
+  // sem a coluna de modelo ainda (migration 072): lista tudo, e não há modelos
+  if (res.error?.message?.includes('is_template')) {
+    if (onlyTemplates) return NextResponse.json([])
+    templateFilter = false
+    res = await run(TASK_SELECT)
+    if (res.error?.message?.includes('task_due_changes')) res = await run(TASK_SELECT_BASE)
+  }
   const { data, error } = res
   if (error) {
     // Se task_assignees ainda não existe (migration pendente), tenta sem o join
@@ -50,7 +62,7 @@ export async function POST(request: Request) {
   // Na OWL toda tarefa nova tem cliente (tarefa interna = cliente "OWL Creative Club").
   // "Todos os clientes" e "várias empresas" (checklist) também valem.
   const hasChecklist = Array.isArray(body.checklist) && body.checklist.some((t: unknown) => typeof t === 'string' && t.trim())
-  if (body.workspace !== 'fdmc' && !body.client_id && !body.lead_id && !body.is_global && !hasChecklist) {
+  if (body.workspace !== 'fdmc' && !body.is_template && !body.client_id && !body.lead_id && !body.is_global && !hasChecklist && !body.template_id) {
     return NextResponse.json({ error: 'Escolha o cliente. Para tarefa interna, use "OWL Creative Club".' }, { status: 400 })
   }
 
@@ -67,6 +79,7 @@ export async function POST(request: Request) {
     ...(body.due_kind === 'ate_sexta' && { due_kind: 'ate_sexta' }),
     ...(body.status === 'aguardando_cliente' && body.follow_up_date && { follow_up_date: body.follow_up_date }),
     workspace: body.workspace === 'fdmc' ? 'fdmc' : 'owl',
+    ...(body.is_template && { is_template: true }),
   }
 
   const { data: task, error } = await supabase.from('tasks').insert(insert).select('*, clients(id, name), leads(id, company_name)').single()
@@ -82,6 +95,8 @@ export async function POST(request: Request) {
 
   // Tarefa para várias empresas: um item de checklist por empresa, pra dar check em cada uma
   const checklist: string[] = Array.isArray(body.checklist) ? body.checklist.filter((t: unknown): t is string => typeof t === 'string' && !!t.trim()) : []
+  // criada a partir de um modelo: copia o checklist do modelo
+  if (body.template_id) checklist.push(...await templateChecklist(supabase, body.template_id))
   if (checklist.length > 0) {
     const { error: cErr } = await supabase
       .from('task_items')

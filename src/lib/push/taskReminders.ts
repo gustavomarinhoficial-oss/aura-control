@@ -44,12 +44,13 @@ export async function sendTaskReminders(date: string, nowMin: number) {
     .select('*, clients(name), task_assignees(member_id)')
     .in('status', ['pendente', 'em_andamento']).not('due_date', 'is', null).lte('due_date', tomorrow)
   if (error) return [{ error: error.message }]
-  const tasks = (data ?? []) as unknown as TaskRow[]
+  // modelos não geram aviso
+  const tasks = ((data ?? []) as unknown as (TaskRow & { is_template?: boolean })[]).filter(t => !t.is_template)
   // aguardando cliente com retorno hoje (sem a coluna ainda, a consulta falha e segue sem elas)
   const { data: waitData } = await db.from('tasks')
     .select('*, clients(name), task_assignees(member_id)')
     .eq('status', 'aguardando_cliente').eq('follow_up_date', date)
-  const waiting = (waitData ?? []) as unknown as TaskRow[]
+  const waiting = ((waitData ?? []) as unknown as (TaskRow & { is_template?: boolean })[]).filter(t => !t.is_template)
   if (!tasks.length && !waiting.length) return []
 
   const { data: members } = await db.from('members').select('id, name')

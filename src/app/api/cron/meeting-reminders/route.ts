@@ -2,6 +2,7 @@ import { NextResponse } from 'next/server'
 import { createServiceClient } from '@/lib/supabase/server'
 import { sendPushToMembers } from '@/lib/push/send'
 import { sendTaskReminders } from '@/lib/push/taskReminders'
+import { runRecurringTasks } from '@/lib/tasks/recurrenceRunner'
 
 // Roda a cada minuto (agendador do Supabase). Só envia o que está no horário e nunca repete:
 // cada lembrete é registrado em meeting_reminders_sent antes de ser enviado.
@@ -78,8 +79,10 @@ async function run() {
 
   // avisos de tarefas (resumo das 9h30 e atrasadas) aproveitam o mesmo agendador
   const tasks = await sendTaskReminders(date, nowMin).catch(e => [{ error: String(e) }])
+  // tarefas recorrentes: cria no dia e horário marcados e avisa quem é responsável
+  const recorrentes = await runRecurringTasks(date, nowMin).catch(e => [{ erro: String(e) }])
 
-  return { date, nowMin, reminders: result, tasks }
+  return { date, nowMin, reminders: result, tasks, recorrentes }
 }
 
 export async function GET() {

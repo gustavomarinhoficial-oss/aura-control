@@ -2,6 +2,8 @@ import { createServiceClient } from '@/lib/supabase/server'
 import { ToolError } from './errors'
 import type { Tool } from './tools'
 import { countPostponed, fridayOf, isPostponement, logDueChange, needsReview, type DueChange } from '@/lib/tasks/due'
+import { describeRecurrence, initialLastRun, nextRun, parseSchedule, WEEKDAY_LONG, type Recurrence } from '@/lib/tasks/recurrence'
+import { templateChecklist } from '@/lib/tasks/recurrenceRunner'
 
 // Tarefas pelo conector (somente leitura): o que foi pedido, o que está aberto e o que foi concluído.
 // Mesmo escopo "conteudo" das ferramentas de posts. Datas em AAAA-MM-DD no fuso de Brasília.
@@ -115,13 +117,20 @@ function parsePeriod(a: Record<string, unknown>, required: boolean) {
 const inRange = (d: string | null, de?: string, ate?: string) => !!d && (!de || d >= de) && (!ate || d <= ate)
 
 // Busca as tarefas (de um cliente ou todas); os filtros de data/responsável são aplicados depois, já no fuso de Brasília
-async function fetchTasks(db: DB, clientId?: string, status?: string): Promise<TaskRow[]> {
-  const { data, error } = await selectTasks(cols => {
+async function fetchTasks(db: DB, clientId?: string, status?: string, templates = false): Promise<TaskRow[]> {
+  const go = (withTemplateFilter: boolean) => selectTasks(cols => {
     let q = db.from('tasks').select(cols).order('created_at', { ascending: false }).limit(3000)
     if (clientId) q = q.eq('client_id', clientId)
     if (status) q = q.eq('status', status)
+    // modelos ficam fora das listas e dos resumos
+    if (withTemplateFilter) q = q.eq('is_template', templates)
     return q
   })
+  let { data, error } = await go(true)
+  if (error && /is_template/.test(error.message)) {
+    if (templates) return []
+    ;({ data, error } = await go(false))
+  }
   if (error) return fail(`Erro ao listar tarefas: ${error.message}`)
   return (data ?? []) as unknown as TaskRow[]
 }
@@ -196,6 +205,36 @@ export const TASK_TOOLS: Tool[] = [
         historico_prazo: historicoPrazo(data as unknown as TaskRow),
         observacao: 'O Hub registra o histórico de prazo, mas não o histórico de status nem quem concluiu a tarefa; só a data de conclusão.',
       }
+    },
+  },
+  {
+    name: 'listar_modelos',
+    description: 'Lista os modelos de tarefa (tarefas prontas para reaproveitar, ex.: "Ativação com influenciador v2"), com descrição e checklist. Para criar uma tarefa a partir de um modelo, use criar_tarefa com "modelo_id" e informe cliente, prazo e responsáveis.',
+    inputSchema: { type: 'object', properties: {}, additionalProperties: false },
+    async run() {
+      const db = createServiceClient()
+      const rows = await fetchTasks(db, undefined, undefined, true)
+      const ids = rows.map(t => t.id)
+      const { data: items } = ids.length ? await db.from('task_items').select('task_id, title, position').in('task_id', ids).order('position') : { data: [] }
+      return {
+        total: rows.length,
+        modelos: rows.map(t => ({
+          id: t.id, titulo: t.title, descricao: t.description, empresa: t.workspace ?? 'owl',
+          checklist: (items ?? []).filter(i => i.task_id === t.id).map(i => i.title),
+        })),
+      }
+    },
+  },
+  {
+    name: 'listar_tarefas_recorrentes',
+    description: 'Lista as tarefas recorrentes (regras que criam uma tarefa sozinhas, ex.: "toda segunda às 10:00, Mariana manda mensagem de início de semana"), com quando roda, responsáveis, se está ativa e a próxima criação.',
+    inputSchema: { type: 'object', properties: { empresa: { type: 'string', enum: ['owl', 'fdmc'], description: 'Padrão: owl.' } }, additionalProperties: false },
+    async run(a) {
+      const db = createServiceClient()
+      const { data, error } = await db.from('task_recurrences').select('*, clients(name)').eq('workspace', a.empresa === 'fdmc' ? 'fdmc' : 'owl').order('created_at')
+      if (error) return fail(/task_recurrences/.test(error.message) ? 'As tarefas recorrentes ainda não foram ativadas no Hub (falta a migration 072).' : error.message)
+      const list = await Promise.all((data ?? []).map(r => shapeRecurrence(db, r as Recurrence)))
+      return { total: list.length, recorrentes: list }
     },
   },
   {
@@ -345,10 +384,92 @@ const checklistList = (v: unknown, name: string): string[] => {
   return (v as string[]).map(x => x.trim().slice(0, 300))
 }
 
+async function loadTemplate(db: DB, id: unknown): Promise<{ id: string; title: string; description: string | null }> {
+  if (typeof id !== 'string' || !id) return fail('"modelo_id" inválido.')
+  const { data, error } = await db.from('tasks').select('id, title, description, is_template').eq('id', id).maybeSingle()
+  if (error) return fail(/is_template/.test(error.message) ? 'Os modelos ainda não foram ativados no Hub (falta a migration 072).' : `Erro ao buscar o modelo: ${error.message}`)
+  if (!data) return fail('Modelo não encontrado. Use listar_modelos.')
+  if (!data.is_template) return fail('Essa tarefa não é um modelo. Use listar_modelos.')
+  return data
+}
+
+const WEEKDAY_ALIAS: Record<string, number> = {
+  domingo: 0, dom: 0, segunda: 1, seg: 1, 'segunda-feira': 1, terca: 2, 'terça': 2, ter: 2, 'terça-feira': 2, 'terca-feira': 2,
+  quarta: 3, qua: 3, 'quarta-feira': 3, quinta: 4, qui: 4, 'quinta-feira': 4, sexta: 5, sex: 5, 'sexta-feira': 5, sabado: 6, 'sábado': 6, sab: 6, 'sáb': 6,
+}
+const parseWeekdays = (v: unknown): number[] => {
+  if (!Array.isArray(v)) return fail('"dias_semana" deve ser uma lista, ex.: ["segunda"].')
+  return v.map(d => {
+    const n = typeof d === 'number' ? d : WEEKDAY_ALIAS[String(d).toLowerCase().trim()]
+    return Number.isInteger(n) && n >= 0 && n <= 6 ? n : fail(`Dia da semana inválido: ${d}. Use segunda, terca, quarta, quinta, sexta, sabado ou domingo.`)
+  })
+}
+const brNowHHMM = () => new Date().toLocaleTimeString('en-GB', { timeZone: 'America/Sao_Paulo', hour: '2-digit', minute: '2-digit' })
+
+async function shapeRecurrence(db: DB, r: Recurrence) {
+  const { data: mem } = r.assignee_ids?.length ? await db.from('members').select('id, name').in('id', r.assignee_ids) : { data: [] }
+  return {
+    id: r.id,
+    titulo: r.title,
+    descricao: r.description,
+    cliente: r.clients?.name ?? (r.is_global ? 'Todos os clientes' : null),
+    responsaveis: (mem ?? []).map(m => m.name),
+    quando: describeRecurrence(r),
+    frequencia: r.frequency,
+    dias_semana: r.frequency === 'semanal' ? r.weekdays.map(d => WEEKDAY_LONG[d]) : [],
+    dia_do_mes: r.month_day,
+    horario: r.run_time,
+    ativa: r.active,
+    proxima_criacao: nextRun(r, todayBR()),
+    ultima_criacao: r.last_run_date,
+    checklist: r.checklist,
+    prioridade: r.priority,
+    empresa: r.workspace,
+  }
+}
+
+async function recurrenceFields(db: DB, a: Record<string, unknown>, cur?: Recurrence) {
+  const out: Record<string, unknown> = {}
+  if (a.titulo !== undefined) {
+    if (typeof a.titulo !== 'string' || !a.titulo.trim()) return fail('"titulo" não pode ficar vazio.')
+    out.title = a.titulo.trim()
+  }
+  if (a.descricao !== undefined) out.description = strOpt(a.descricao, 'descricao', 5000)
+  if (a.cliente_id !== undefined) { out.client_id = a.cliente_id ? (await getClientName(db, a.cliente_id)).id : null; out.is_global = false }
+  if (a.responsaveis !== undefined) out.assignee_ids = await resolveMembers(db, a.responsaveis)
+  if (a.prioridade !== undefined) out.priority = PRIORITIES.includes(String(a.prioridade)) ? String(a.prioridade) : fail('"prioridade" deve ser baixa, media ou alta.')
+  if (a.checklist !== undefined) out.checklist = checklistList(a.checklist, 'checklist')
+  if (['frequencia', 'dias_semana', 'dia_do_mes', 'horario'].some(k => a[k] !== undefined)) {
+    const sched = parseSchedule({
+      frequency: a.frequencia ?? cur?.frequency,
+      weekdays: a.dias_semana !== undefined ? parseWeekdays(a.dias_semana) : cur?.weekdays,
+      month_day: a.dia_do_mes ?? cur?.month_day,
+      run_time: a.horario ?? cur?.run_time,
+    })
+    if (typeof sched === 'string') return fail(sched)
+    Object.assign(out, sched)
+    if (!cur || cur.last_run_date !== todayBR()) out.last_run_date = initialLastRun(sched, todayBR(), brNowHHMM())
+  }
+  return out
+}
+
+const RECURRENCE_PROPS = {
+  titulo: { type: 'string', description: 'Título da tarefa que vai ser criada.' },
+  descricao: { type: 'string' },
+  cliente_id: { type: 'string', description: 'Id de listar_clientes. Na OWL é obrigatório (interna = "OWL Creative Club").' },
+  responsaveis: { type: 'array', items: { type: 'string' }, description: 'Nomes da equipe, ex.: ["Mariana"]. Recebem a notificação quando a tarefa é criada.' },
+  frequencia: { type: 'string', enum: ['semanal', 'mensal'], description: 'semanal (escolha os dias) ou mensal (escolha o dia do mês). Padrão: semanal.' },
+  dias_semana: { type: 'array', items: { type: 'string' }, description: 'Para semanal: ex.: ["segunda"] ou ["segunda","quarta","sexta"]. Dias úteis = segunda a sexta.' },
+  dia_do_mes: { type: 'integer', description: 'Para mensal: 1 a 31 (31 = último dia do mês).' },
+  horario: { type: 'string', description: 'HH:MM (Brasília) em que a tarefa é criada. Padrão: 10:00.' },
+  prioridade: { type: 'string', enum: PRIORITIES },
+  checklist: { type: 'array', items: { type: 'string' }, description: 'Subtarefas de cada tarefa criada.' },
+}
+
 export const TASK_WRITE_TOOLS: Tool[] = [
   {
     name: 'criar_tarefa',
-    description: 'Cria uma tarefa na aba Tarefas (board da OWL ou do FDMC). No board da OWL o cliente é obrigatório: para tarefa interna use o cliente "OWL Creative Club" (pegue o id em listar_clientes). Responsáveis por nome da equipe (aceita parte do nome, ex.: "Julia"); a equipe combinou no máximo 2. Retorna o id e o link da tarefa.',
+    description: 'Cria uma tarefa na aba Tarefas (board da OWL ou do FDMC). No board da OWL o cliente é obrigatório: para tarefa interna use o cliente "OWL Creative Club" (pegue o id em listar_clientes). Responsáveis por nome da equipe (aceita parte do nome, ex.: "Julia"); a equipe combinou no máximo 2. Para usar um modelo (listar_modelos), passe "modelo_id": copia título, descrição e checklist; informe cliente, prazo e responsáveis. Para criar um modelo novo, use como_modelo=true (aí o cliente não é obrigatório). Retorna o id e o link da tarefa.',
     inputSchema: {
       type: 'object',
       properties: {
@@ -364,17 +485,21 @@ export const TASK_WRITE_TOOLS: Tool[] = [
         status: { type: 'string', enum: WRITE_STATUS_ENUM, description: 'Padrão: a_fazer. aguardando_cliente pede data_retorno.' },
         checklist: { type: 'array', items: { type: 'string' }, description: 'Subtarefas, opcional.' },
         empresa: { type: 'string', enum: ['owl', 'fdmc'], description: 'Board da tarefa. Padrão: owl.' },
+        modelo_id: { type: 'string', description: 'Id de um modelo (de listar_modelos). Copia título (se não vier "titulo"), descrição (se não vier "descricao") e o checklist do modelo.' },
+        como_modelo: { type: 'boolean', description: 'true = salva como modelo (some da lista e vira opção em "Usar modelo").' },
       },
-      required: ['titulo'],
       additionalProperties: false,
     },
     async run(a) {
       const db = createServiceClient()
+      const modelo = a.modelo_id !== undefined ? await loadTemplate(db, a.modelo_id) : null
+      if (modelo && a.titulo === undefined) a.titulo = modelo.title
+      if (modelo && a.descricao === undefined && modelo.description) a.descricao = modelo.description
       if (typeof a.titulo !== 'string' || !a.titulo.trim()) return fail('Informe "titulo".')
       if (a.titulo.length > 300) return fail('"titulo" passou de 300 caracteres.')
       const empresa = a.empresa === undefined ? 'owl' : a.empresa === 'owl' || a.empresa === 'fdmc' ? a.empresa : fail('"empresa" deve ser owl ou fdmc.')
       const client = a.cliente_id !== undefined && a.cliente_id !== null && a.cliente_id !== '' ? await getClientName(db, a.cliente_id) : null
-      if (empresa === 'owl' && !client) return fail('Informe "cliente_id" (de listar_clientes). Na OWL toda tarefa tem cliente; para tarefa interna use o cliente "OWL Creative Club".')
+      if (empresa === 'owl' && !client && a.como_modelo !== true) return fail('Informe "cliente_id" (de listar_clientes). Na OWL toda tarefa tem cliente; para tarefa interna use o cliente "OWL Creative Club".')
       const status = a.status === undefined ? 'pendente' : parseStatus(a.status)
       const tipo = a.tipo_prazo === undefined ? 'fixa' : parseTipoPrazo(a.tipo_prazo)
       const prazo = tipo === 'ate_sexta' ? fridayOf(todayBR()) : a.prazo === undefined ? null : parsePrazo(a.prazo)
@@ -384,7 +509,7 @@ export const TASK_WRITE_TOOLS: Tool[] = [
       if (a.prazo_horario && !prazo) return fail('"prazo_horario" só vale com "prazo".')
       const prioridade = a.prioridade === undefined ? 'media' : PRIORITIES.includes(String(a.prioridade)) ? String(a.prioridade) : fail('"prioridade" deve ser baixa, media ou alta.')
       const memberIds = a.responsaveis === undefined ? [] : await resolveMembers(db, a.responsaveis)
-      const checklist = a.checklist === undefined ? [] : checklistList(a.checklist, 'checklist')
+      const checklist = [...(a.checklist === undefined ? [] : checklistList(a.checklist, 'checklist')), ...(modelo ? await templateChecklist(db, modelo.id) : [])]
 
       const { data: task, error } = await db.from('tasks').insert({
         title: a.titulo.trim(),
@@ -396,6 +521,7 @@ export const TASK_WRITE_TOOLS: Tool[] = [
         ...(a.prazo_horario && tipo === 'fixa' && { due_time: a.prazo_horario }),
         ...(tipo === 'ate_sexta' && { due_kind: 'ate_sexta' }),
         ...(status === 'aguardando_cliente' && { follow_up_date: retorno }),
+        ...(a.como_modelo === true && { is_template: true }),
         workspace: empresa,
       }).select('id').single()
       if (error || !task) return fail(`Erro ao criar a tarefa: ${error?.message ?? 'desconhecido'}`)
@@ -428,6 +554,7 @@ export const TASK_WRITE_TOOLS: Tool[] = [
         prazo_horario: { type: ['string', 'null'], description: 'HH:MM; null tira o horário.' },
         prioridade: { type: 'string', enum: PRIORITIES },
         status: { type: 'string', enum: WRITE_STATUS_ENUM },
+        modelo: { type: 'boolean', description: 'true = vira modelo (some da lista); false = volta a ser tarefa normal.' },
         checklist_adicionar: { type: 'array', items: { type: 'string' }, description: 'Novos itens no fim do checklist.' },
         checklist_marcar: { type: 'array', items: { type: 'string' }, description: 'Itens para marcar como feitos (id do item ou texto).' },
         checklist_desmarcar: { type: 'array', items: { type: 'string' }, description: 'Itens para voltar a não feitos (id do item ou texto).' },
@@ -445,6 +572,7 @@ export const TASK_WRITE_TOOLS: Tool[] = [
         update.title = a.titulo.trim()
       }
       if (a.descricao !== undefined) update.description = strOpt(a.descricao, 'descricao', 5000)
+      if (a.modelo !== undefined) update.is_template = a.modelo === true
       if (a.cliente_id !== undefined) update.client_id = a.cliente_id === null || a.cliente_id === '' ? null : (await getClientName(db, a.cliente_id)).id
       if (a.cliente_id !== undefined) update.is_global = false
       if (a.tipo_prazo !== undefined) {
@@ -539,6 +667,58 @@ export const TASK_WRITE_TOOLS: Tool[] = [
       const { error } = await db.from('tasks').update(statusPatch(status)).eq('id', t.id)
       if (error) return fail(`Erro ao ${a.reabrir ? 'reabrir' : 'concluir'} a tarefa: ${error.message}`)
       return { [a.reabrir ? 'reaberta' : 'concluida']: true, ...(await taskWithChecklist(db, t.id)) }
+    },
+  },
+  {
+    name: 'criar_tarefa_recorrente',
+    description: 'Cria uma tarefa recorrente: no dia e horário marcados o Hub cria a tarefa sozinho (prazo no próprio dia) e manda notificação no celular dos responsáveis. Ex.: toda segunda às 10:00, Mariana manda mensagem de início de semana para o cliente. Pode partir de um modelo (modelo_id copia título, descrição e checklist).',
+    inputSchema: {
+      type: 'object',
+      properties: { ...RECURRENCE_PROPS, modelo_id: { type: 'string', description: 'Id de listar_modelos, opcional.' }, empresa: { type: 'string', enum: ['owl', 'fdmc'], description: 'Padrão: owl.' } },
+      additionalProperties: false,
+    },
+    async run(a) {
+      const db = createServiceClient()
+      const modelo = a.modelo_id !== undefined ? await loadTemplate(db, a.modelo_id) : null
+      if (modelo && a.titulo === undefined) a.titulo = modelo.title
+      if (modelo && a.descricao === undefined && modelo.description) a.descricao = modelo.description
+      if (typeof a.titulo !== 'string' || !a.titulo.trim()) return fail('Informe "titulo".')
+      const empresa = a.empresa === 'fdmc' ? 'fdmc' : 'owl'
+      if (empresa === 'owl' && !a.cliente_id) return fail('Informe "cliente_id" (de listar_clientes). Para tarefa interna use o cliente "OWL Creative Club".')
+      const fields = await recurrenceFields(db, { frequencia: 'semanal', dias_semana: a.frequencia === 'mensal' ? undefined : (a.dias_semana ?? fail('Informe "dias_semana", ex.: ["segunda"].')), ...a })
+      if (modelo && !a.checklist) fields.checklist = await templateChecklist(db, modelo.id)
+      const { data, error } = await db.from('task_recurrences').insert({ ...fields, workspace: empresa, created_by: 'Claude (conector)' }).select('*, clients(name)').single()
+      if (error) return fail(/task_recurrences/.test(error.message) ? 'As tarefas recorrentes ainda não foram ativadas no Hub (falta a migration 072).' : `Erro ao criar: ${error.message}`)
+      return { criada: true, ...(await shapeRecurrence(db, data as Recurrence)) }
+    },
+  },
+  {
+    name: 'atualizar_tarefa_recorrente',
+    description: 'Altera uma tarefa recorrente (de listar_tarefas_recorrentes): só os campos enviados mudam. ativa=false pausa, ativa=true retoma; excluir=true apaga a regra (as tarefas já criadas continuam).',
+    inputSchema: {
+      type: 'object',
+      properties: { recorrencia_id: { type: 'string' }, ...RECURRENCE_PROPS, ativa: { type: 'boolean' }, excluir: { type: 'boolean' } },
+      required: ['recorrencia_id'],
+      additionalProperties: false,
+    },
+    async run(a) {
+      const db = createServiceClient()
+      const { data: cur, error: e0 } = await db.from('task_recurrences').select('*, clients(name)').eq('id', String(a.recorrencia_id)).maybeSingle()
+      if (e0) return fail(e0.message)
+      if (!cur) return fail('Recorrência não encontrada. Use listar_tarefas_recorrentes.')
+      if (a.excluir === true) {
+        const { error } = await db.from('task_recurrences').delete().eq('id', cur.id)
+        if (error) return fail(error.message)
+        return { excluida: true, titulo: cur.title }
+      }
+      const fields = await recurrenceFields(db, a, cur as Recurrence)
+      if (a.ativa !== undefined) {
+        fields.active = a.ativa === true
+        if (a.ativa === true && !cur.active && cur.last_run_date !== todayBR()) fields.last_run_date = initialLastRun({ ...cur, ...fields } as Recurrence, todayBR(), brNowHHMM())
+      }
+      const { data, error } = await db.from('task_recurrences').update(fields).eq('id', cur.id).select('*, clients(name)').single()
+      if (error) return fail(`Erro ao atualizar: ${error.message}`)
+      return { atualizada: true, ...(await shapeRecurrence(db, data as Recurrence)) }
     },
   },
 ]
