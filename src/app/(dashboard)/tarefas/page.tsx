@@ -489,9 +489,9 @@ export function TarefasView({ workspace = 'owl' }: { workspace?: 'owl' | 'fdmc' 
   const nothingOpen = blocks.every(b => b.items.length === 0)
 
   return (
-    <div className="space-y-6">
-      <div className="flex items-center justify-between gap-3">
-        <div>
+    <div className="space-y-5 md:space-y-6">
+      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+        <div className="min-w-0">
           <h1 className="text-xl font-semibold tracking-tight">{workspace === 'fdmc' ? 'Tarefas — FDMC' : 'Tarefas'}</h1>
           <p className="text-sm text-muted-foreground mt-1">
             {counts.open} abertas · {counts.concluido} concluídas
@@ -528,7 +528,7 @@ export function TarefasView({ workspace = 'owl' }: { workspace?: 'owl' | 'fdmc' 
           )}
           <button
             onClick={() => openNew('unica')}
-            className="flex items-center gap-2 bg-[#efefef] hover:bg-[#d9d9d9] text-[#111111] text-sm font-medium px-4 py-2 rounded-lg transition-colors"
+            className="flex items-center justify-center gap-2 bg-[#efefef] hover:bg-[#d9d9d9] text-[#111111] text-sm font-medium px-4 py-2 rounded-lg transition-colors whitespace-nowrap flex-1 sm:flex-none"
           >
             <Plus size={14} />
             Nova tarefa
@@ -896,7 +896,7 @@ function TaskCard({ task, today, overdue, done, pulse, expanded, clientLogo, bra
             >
               {task.title}
             </p>
-            <button onClick={onEdit} className="opacity-100 md:opacity-0 md:group-hover:opacity-100 text-muted-foreground hover:text-[#efefef] transition-all shrink-0 mt-0.5" title="Editar tarefa">
+            <button onClick={onEdit} className="hidden md:inline md:opacity-0 md:group-hover:opacity-100 text-muted-foreground hover:text-[#efefef] transition-all shrink-0 mt-0.5" title="Editar tarefa">
               <Edit2 size={11} />
             </button>
           </div>
@@ -991,19 +991,19 @@ function TaskCard({ task, today, overdue, done, pulse, expanded, clientLogo, bra
 
         <div className="flex items-center gap-0.5 shrink-0 -mr-1">
           {!done && !waiting && (
-            <button onClick={onToggleProgress} className="opacity-100 md:opacity-0 md:group-hover:opacity-100 p-1 text-muted-foreground hover:text-[#f59e0b] transition-all" title={task.status === 'em_andamento' ? 'Voltar para a fazer' : 'Marcar em andamento'}>
+            <button onClick={onToggleProgress} className="hidden md:block md:opacity-0 md:group-hover:opacity-100 p-1 text-muted-foreground hover:text-[#f59e0b] transition-all" title={task.status === 'em_andamento' ? 'Voltar para a fazer' : 'Marcar em andamento'}>
               {task.status === 'em_andamento' ? <Circle size={13} /> : <Loader2 size={13} />}
             </button>
           )}
           {!done && (
-            <button onClick={onWait} className={`${waiting ? 'opacity-100' : 'opacity-100 md:opacity-0 md:group-hover:opacity-100'} p-1 text-muted-foreground hover:text-[#a78bfa] transition-all`} title={waiting ? 'Cliente respondeu (volta para a fazer)' : 'Aguardando cliente'}>
+            <button onClick={onWait} className={`hidden md:block ${waiting ? '' : 'md:opacity-0 md:group-hover:opacity-100'} p-1 text-muted-foreground hover:text-[#a78bfa] transition-all`} title={waiting ? 'Cliente respondeu (volta para a fazer)' : 'Aguardando cliente'}>
               {waiting ? <Check size={13} style={{ color: WAIT_COLOR }} /> : <Hourglass size={13} />}
             </button>
           )}
-          <button onClick={onToggleExpand} className="p-1 text-muted-foreground hover:text-foreground transition-colors" title={hasChecklist ? 'Checklist e comentários' : 'Comentários'}>
+          <button onClick={onToggleExpand} className="p-2 -m-1 md:p-1 md:m-0 text-muted-foreground hover:text-foreground transition-colors touch-manipulation" title={hasChecklist ? 'Checklist e comentários' : 'Comentários'}>
             {expanded ? <ChevronDown size={14} /> : <ChevronRight size={14} />}
           </button>
-          <button onClick={onDelete} className="opacity-100 md:opacity-0 md:group-hover:opacity-100 p-1 text-muted-foreground hover:text-[#ef4444] transition-all" title="Apagar tarefa">
+          <button onClick={onDelete} className="hidden md:block md:opacity-0 md:group-hover:opacity-100 p-1 text-muted-foreground hover:text-[#ef4444] transition-all" title="Apagar tarefa">
             <Trash2 size={13} />
           </button>
         </div>
@@ -1016,7 +1016,26 @@ function TaskCard({ task, today, overdue, done, pulse, expanded, clientLogo, bra
       )}
 
       {expanded && (
-        <div className="ml-8">
+        <div className="ml-0 sm:ml-8">
+          {/* celular: ações da tarefa (no computador ficam nos ícones ao passar o mouse) */}
+          <div className="md:hidden grid grid-cols-2 gap-1.5 mt-3">
+            {!done && !waiting && (
+              <button onClick={onToggleProgress} className="flex items-center justify-center gap-1.5 text-xs py-2.5 rounded-lg border border-[#2a2a2a] active:bg-[#222] touch-manipulation">
+                {task.status === 'em_andamento' ? <><Circle size={13} /> Voltar p/ a fazer</> : <><Loader2 size={13} className="text-[#f59e0b]" /> Em andamento</>}
+              </button>
+            )}
+            {!done && (
+              <button onClick={onWait} className="flex items-center justify-center gap-1.5 text-xs py-2.5 rounded-lg border border-[#2a2a2a] active:bg-[#222] touch-manipulation">
+                {waiting ? <><Check size={13} style={{ color: WAIT_COLOR }} /> Cliente respondeu</> : <><Hourglass size={13} style={{ color: WAIT_COLOR }} /> Aguardando cliente</>}
+              </button>
+            )}
+            <button onClick={onEdit} className="flex items-center justify-center gap-1.5 text-xs py-2.5 rounded-lg border border-[#2a2a2a] active:bg-[#222] touch-manipulation">
+              <Edit2 size={13} /> Editar
+            </button>
+            <button onClick={onDelete} className="flex items-center justify-center gap-1.5 text-xs py-2.5 rounded-lg border border-[#2a2a2a] text-[#ef4444] active:bg-[#222] touch-manipulation">
+              <Trash2 size={13} /> Apagar
+            </button>
+          </div>
           {hasChecklist && <TaskChecklist taskId={task.id} onCounts={onCounts} />}
           <TaskComments taskId={task.id} onCount={onCommentsCount} />
         </div>
@@ -1317,7 +1336,7 @@ function NewTaskModal({ clients, leads, members, workspace, templates, initialMo
 
   return (
     <div className="fixed inset-0 bg-black/60 z-50 flex items-center justify-center p-4">
-      <div className="bg-[#1a1a1a] border border-[#2a2a2a] rounded-xl w-full max-w-md p-6 max-h-[92vh] overflow-y-auto">
+      <div className="bg-[#1a1a1a] border border-[#2a2a2a] rounded-xl w-full max-w-md p-5 sm:p-6 max-h-[88dvh] overflow-y-auto overscroll-contain">
         <h2 className="text-base font-semibold mb-4">{mode === 'modelo' ? 'Novo modelo' : mode === 'recorrente' ? 'Nova tarefa recorrente' : 'Nova tarefa'}</h2>
         {mode !== 'modelo' && (
           <div className="grid grid-cols-2 gap-1 bg-[#111111] border border-[#2a2a2a] rounded-lg p-1 mb-4">
@@ -1573,7 +1592,7 @@ function EditTaskModal({ task, clients, leads, members, onClose, onSaved }: {
 
   return (
     <div className="fixed inset-0 bg-black/60 z-50 flex items-center justify-center p-4" onClick={e => { if (e.target === e.currentTarget) onClose() }}>
-      <div className="bg-[#1a1a1a] border border-[#2a2a2a] rounded-xl w-full max-w-md p-6 max-h-[90vh] overflow-y-auto">
+      <div className="bg-[#1a1a1a] border border-[#2a2a2a] rounded-xl w-full max-w-md p-5 sm:p-6 max-h-[88dvh] overflow-y-auto overscroll-contain">
         <div className="flex items-center justify-between mb-5">
           <h2 className="text-base font-semibold">Editar tarefa</h2>
           <button onClick={onClose} className="text-muted-foreground hover:text-foreground transition-colors"><X size={16} /></button>

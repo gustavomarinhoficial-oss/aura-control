@@ -1,6 +1,6 @@
 ﻿'use client'
 
-import { useEffect, useState, useCallback, useRef } from 'react'
+import { useEffect, useState, useCallback, useRef, useSyncExternalStore } from 'react'
 import { useRouter } from 'next/navigation'
 import {
   Plus, X, ChevronLeft, ChevronRight, ChevronDown, List, CalendarDays,
@@ -1168,6 +1168,16 @@ function NewPostModal({ clients, activeClientId, onClose, onCreated }: {
 
 // â"€â"€ ContentCalendar â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€
 const CALENDAR_LONG_PRESS_MS = 400
+const WEEKDAY_FULL = ['Domingo', 'Segunda', 'Terça', 'Quarta', 'Quinta', 'Sexta', 'Sábado']
+
+// true no celular (tela menor que 768px)
+function useIsMobile() {
+  return useSyncExternalStore(
+    cb => { const m = window.matchMedia('(max-width: 767px)'); m.addEventListener('change', cb); return () => m.removeEventListener('change', cb) },
+    () => window.matchMedia('(max-width: 767px)').matches,
+    () => false,
+  )
+}
 
 function ContentCalendar({ posts, month, year, onPostClick, onPostMoved }: {
   posts: ContentPost[]
@@ -1183,12 +1193,16 @@ function ContentCalendar({ posts, month, year, onPostClick, onPostMoved }: {
   const [activeDrag, setActiveDrag] = useState<ContentPost | null>(null)
   const [dragPos, setDragPos]       = useState({ x: 0, y: 0 })
   const [overDay, setOverDay]       = useState<number | null>(null)
-  const pendingDrag = useRef<{ post: ContentPost; x: number; y: number; pointerId: number; el: HTMLElement; usesLongPress: boolean } | null>(null)
+  // pointerId -1 = toque (celular)
+  const pendingDrag = useRef<{ post: ContentPost; x: number; y: number; pointerId: number; el: HTMLElement } | null>(null)
+  const lastDragEnd = useRef(0)
+  const isMobile = useIsMobile()
+  // celular: dia escolhido no calendário (a lista do dia aparece embaixo)
+  const [picked, setPicked] = useState<{ key: string; day: number } | null>(null)
   const isDraggingRef = useRef(false)
   const overDayRef     = useRef<number | null>(null)
   const dayRefs         = useRef<Map<number, Element>>(new Map())
   const longPressTimer  = useRef<ReturnType<typeof setTimeout> | null>(null)
-  const lastPos          = useRef({ x: 0, y: 0 })
 
   const byDay: Record<number, ContentPost[]> = {}
   for (const post of posts) {
@@ -1226,52 +1240,70 @@ function ContentCalendar({ posts, month, year, onPostClick, onPostMoved }: {
     const p = pendingDrag.current
     if (!p) return
     isDraggingRef.current = true
-    p.el.setPointerCapture(p.pointerId)
+    if (p.pointerId >= 0) p.el.setPointerCapture(p.pointerId)
+    else navigator.vibrate?.(15) // no celular: um toque de vibração avisa que pegou o post
     setActiveDrag(p.post)
     setDragPos({ x: p.x, y: p.y })
   }
 
-  // O card fica com touch-action:none o tempo todo (senão o navegador
-  // "rouba" o gesto e o arraste trava/pula no meio do caminho). Por isso,
-  // enquanto espera o toque segurar parado pra armar o arraste, a rolagem
-  // vertical da página é replicada manualmente — senão qualquer toque que
-  // passe por cima de um post pra rolar a tela ficaria travado.
+  // No celular a rolagem é a do próprio navegador (com inércia). Para arrastar um post,
+  // segura parado por ~0,4s: aí a rolagem trava só durante o arraste (listener abaixo).
+  useEffect(() => {
+    const block = (e: TouchEvent) => { if (isDraggingRef.current && e.cancelable) e.preventDefault() }
+    document.addEventListener('touchmove', block, { passive: false })
+    return () => document.removeEventListener('touchmove', block)
+  }, [])
+
+  // Mouse (computador): arrasta direto, depois de mexer 8px
   function startDrag(e: React.PointerEvent, post: ContentPost) {
+    if (e.pointerType !== 'mouse') return
     const el = e.currentTarget as HTMLElement
-    const usesLongPress = e.pointerType !== 'mouse'
-    const p = { post, x: e.clientX, y: e.clientY, pointerId: e.pointerId, el, usesLongPress }
-    pendingDrag.current = p
-    lastPos.current = { x: e.clientX, y: e.clientY }
+    pendingDrag.current = { post, x: e.clientX, y: e.clientY, pointerId: e.pointerId, el }
     isDraggingRef.current = false
-    clearLongPressTimer()
-    if (usesLongPress) {
-      longPressTimer.current = setTimeout(() => {
-        longPressTimer.current = null
-        if (pendingDrag.current === p) armDrag()
-      }, CALENDAR_LONG_PRESS_MS)
-    }
   }
 
   function moveDrag(e: React.PointerEvent) {
+    if (e.pointerType !== 'mouse') return
     const p = pendingDrag.current
     if (!p) return
     if (!isDraggingRef.current) {
-      if (p.usesLongPress) {
-        const dy = e.clientY - lastPos.current.y
-        lastPos.current = { x: e.clientX, y: e.clientY }
-        window.scrollBy(0, -dy)
-        if (Math.hypot(e.clientX - p.x, e.clientY - p.y) > 10) clearLongPressTimer()
-        return
-      }
       if (Math.hypot(e.clientX - p.x, e.clientY - p.y) < 8) return
       armDrag()
     }
-    lastPos.current = { x: e.clientX, y: e.clientY }
-    setDragPos({ x: e.clientX, y: e.clientY })
+    trackDrag(e.clientX, e.clientY)
+  }
+
+  // Toque (celular): segurar parado arma o arraste; se mexer antes, é rolagem normal
+  function touchStart(e: React.TouchEvent, post: ContentPost) {
+    const t = e.touches[0]
+    if (!t || e.touches.length > 1) return
+    const p = { post, x: t.clientX, y: t.clientY, pointerId: -1, el: e.currentTarget as HTMLElement }
+    pendingDrag.current = p
+    isDraggingRef.current = false
+    clearLongPressTimer()
+    longPressTimer.current = setTimeout(() => {
+      longPressTimer.current = null
+      if (pendingDrag.current === p) armDrag()
+    }, CALENDAR_LONG_PRESS_MS)
+  }
+
+  function touchMove(e: React.TouchEvent) {
+    const t = e.touches[0]
+    const p = pendingDrag.current
+    if (!t || !p) return
+    if (!isDraggingRef.current) {
+      if (Math.hypot(t.clientX - p.x, t.clientY - p.y) > 10) { clearLongPressTimer(); pendingDrag.current = null }
+      return
+    }
+    trackDrag(t.clientX, t.clientY)
+  }
+
+  function trackDrag(x: number, y: number) {
+    setDragPos({ x, y })
     let found: number | null = null
     for (const [day, el] of dayRefs.current.entries()) {
       const r = el.getBoundingClientRect()
-      if (e.clientX >= r.left && e.clientX <= r.right && e.clientY >= r.top && e.clientY <= r.bottom) { found = day; break }
+      if (x >= r.left && x <= r.right && y >= r.top && y <= r.bottom) { found = day; break }
     }
     overDayRef.current = found
     setOverDay(found)
@@ -1280,12 +1312,92 @@ function ContentCalendar({ posts, month, year, onPostClick, onPostMoved }: {
   function endDrag() {
     clearLongPressTimer()
     const p = pendingDrag.current
+    if (isDraggingRef.current) lastDragEnd.current = Date.now()
     if (isDraggingRef.current && p && overDayRef.current) {
       const newDate = `${year}-${String(month + 1).padStart(2, '0')}-${String(overDayRef.current).padStart(2, '0')}`
       if (newDate !== postDate(p.post)) onPostMoved(p.post.id, newDate)
     }
     pendingDrag.current = null; isDraggingRef.current = false
     setActiveDrag(null); setOverDay(null); overDayRef.current = null
+  }
+
+  if (isMobile) {
+    const monthKey = `${year}-${month}`
+    const inMonthToday = today.getMonth() === month && today.getFullYear() === year ? today.getDate() : null
+    const firstWithPosts = Object.keys(byDay).map(Number).sort((a, b) => a - b)[0]
+    const selDay = picked?.key === monthKey ? picked.day : (inMonthToday ?? firstWithPosts ?? 1)
+    const dayPosts = byDay[selDay] ?? []
+    const dayGhosts = ghostByDay[selDay] ?? []
+    const selDate = new Date(year, month, selDay)
+    return (
+      <div className="space-y-3">
+        <div className="bg-[#111111] border border-[#1f1f1f] rounded-2xl overflow-hidden">
+          <div className="grid grid-cols-7 border-b border-[#1f1f1f]">
+            {DAY_NAMES.map(d => <div key={d} className="text-center text-[10px] text-muted-foreground uppercase py-2">{d.slice(0, 3)}</div>)}
+          </div>
+          <div className="grid grid-cols-7">
+            {cells.map((day, i) => {
+              if (!day) return <div key={i} className="min-h-[54px] bg-[#0c0c0c] border-b border-[#1a1a1a]" />
+              const list = byDay[day] ?? []
+              const sel = day === selDay
+              return (
+                <button key={i} type="button" onClick={() => setPicked({ key: monthKey, day })}
+                  className={`min-h-[54px] flex flex-col items-center pt-1.5 gap-1 border-b border-[#1a1a1a] transition-colors touch-manipulation ${sel ? 'bg-[#efefef]/10' : 'active:bg-[#1a1a1a]'}`}>
+                  <span className={`text-xs w-6 h-6 flex items-center justify-center rounded-full font-medium ${
+                    isToday(day) ? 'bg-[#efefef] text-[#111111]' : sel ? 'ring-1 ring-[#efefef] text-foreground' : list.length ? 'text-foreground' : 'text-muted-foreground'
+                  }`}>{day}</span>
+                  <span className="flex items-center gap-0.5 flex-wrap justify-center px-0.5">
+                    {list.slice(0, 4).map(p => <span key={p.id} className="w-1.5 h-1.5 rounded-full" style={{ background: sInfo(p.status).color }} />)}
+                    {list.length > 4 && <span className="text-[8px] text-muted-foreground leading-none">+{list.length - 4}</span>}
+                    {(ghostByDay[day]?.length ?? 0) > 0 && <span className="w-1.5 h-1.5 rounded-full ring-1 ring-[#f59e0b]" />}
+                  </span>
+                </button>
+              )
+            })}
+          </div>
+        </div>
+
+        <div className="bg-[#111111] border border-[#1f1f1f] rounded-2xl overflow-hidden">
+          <p className="px-4 py-3 text-xs font-medium border-b border-[#1f1f1f]">
+            {WEEKDAY_FULL[selDate.getDay()]}, {selDay} de {MONTH_NAMES[month].toLowerCase()}
+            <span className="text-muted-foreground font-normal"> · {dayPosts.length} {dayPosts.length === 1 ? 'post' : 'posts'}</span>
+          </p>
+          {dayPosts.length === 0 && dayGhosts.length === 0 && <p className="px-4 py-6 text-xs text-muted-foreground text-center">Nenhum post neste dia.</p>}
+          {dayPosts.map(post => {
+            const thumb = post.media_urls?.[0] ?? post.media_url
+            const si = sInfo(post.status)
+            return (
+              <button key={post.id} type="button" onClick={() => onPostClick(post)}
+                className="w-full flex items-center gap-3 px-4 py-2.5 border-b border-[#1a1a1a] last:border-b-0 text-left active:bg-[#1a1a1a] touch-manipulation">
+                <div className="w-12 h-12 rounded-lg overflow-hidden bg-[#1a1a1a] shrink-0" style={{ borderLeft: `3px solid ${si.color}` }}>
+                  {thumb && (isVideoUrl(thumb)
+                    ? <video src={post.cover_url ? thumb : videoPosterSrc(thumb)} poster={post.cover_url ?? undefined} className="w-full h-full object-cover pointer-events-none" muted playsInline preload="metadata" />
+                    : <img src={toDirectImageUrl(thumb)} alt="" className="w-full h-full object-cover pointer-events-none" onError={e => { (e.currentTarget as HTMLImageElement).style.display = 'none' }} />)}
+                </div>
+                <div className="flex-1 min-w-0">
+                  <p className="text-sm font-medium truncate" style={{ color: pColor(post.platform) }}>{displayTitle(post.title, post.content_type)}</p>
+                  <p className="text-[11px] mt-0.5 flex items-center gap-1.5">
+                    <span className="w-1.5 h-1.5 rounded-full" style={{ background: si.color }} />
+                    <span style={{ color: si.color }}>{si.label}</span>
+                    {post.original_scheduled_date && post.original_scheduled_date !== post.scheduled_date && <span className="text-[#f59e0b]">· reagendado</span>}
+                  </p>
+                </div>
+                <ChevronRight size={14} className="text-muted-foreground shrink-0" />
+              </button>
+            )
+          })}
+          {dayGhosts.map(post => (
+            <button key={`g-${post.id}`} type="button" onClick={() => onPostClick(post)}
+              className="w-full text-left px-4 py-2.5 border-t border-dashed border-[#f59e0b]/40 bg-[#f59e0b]/5 active:bg-[#f59e0b]/10">
+              <p className="text-[11px] font-semibold text-[#f59e0b]">↪ Reagendado p/ {post.scheduled_date ? `${post.scheduled_date.slice(8, 10)}/${post.scheduled_date.slice(5, 7)}` : '—'}</p>
+              <p className="text-xs text-muted-foreground line-through truncate">{displayTitle(post.title, post.content_type)}</p>
+              {post.reschedule_reason && <p className="text-[10px] text-muted-foreground/80 truncate">{post.reschedule_reason}</p>}
+            </button>
+          ))}
+        </div>
+        <p className="text-[10px] text-muted-foreground text-center">Para mudar a data, abra o post e use “Reagendar”.</p>
+      </div>
+    )
   }
 
   return (
@@ -1323,14 +1435,19 @@ function ContentCalendar({ posts, month, year, onPostClick, onPostMoved }: {
                         key={post.id}
                         onPointerDown={e => startDrag(e, post)}
                         onPointerMove={moveDrag}
-                        onPointerUp={endDrag}
-                        onPointerCancel={endDrag}
-                        onClick={() => { if (!isDraggingRef.current) onPostClick(post) }}
+                        onPointerUp={e => { if (e.pointerType === 'mouse') endDrag() }}
+                        onTouchStart={e => touchStart(e, post)}
+                        onTouchMove={touchMove}
+                        onTouchEnd={endDrag}
+                        onTouchCancel={endDrag}
+                        onContextMenu={e => e.preventDefault()}
+                        onClick={() => { if (!isDraggingRef.current && Date.now() - lastDragEnd.current > 400) onPostClick(post) }}
                         onDragStart={e => e.preventDefault()}
                         style={{
                           background: sInfo(post.status).color + '18',
                           borderLeft: `3px solid ${sInfo(post.status).color}`,
-                          touchAction: 'none',
+                          touchAction: 'manipulation',
+                          WebkitTouchCallout: 'none',
                           opacity: activeDrag?.id === post.id ? 0.35 : 1,
                         }}
                         className={`w-full text-left rounded overflow-hidden hover:opacity-80 transition-opacity cursor-grab active:cursor-grabbing select-none ${
@@ -1873,6 +1990,8 @@ export default function ConteudoPage() {
   const [loading, setLoading]         = useState(true)
   const [activeClient, setActiveClient] = useState<string>('todos')
   const [viewMode, setViewMode]       = useState<'calendario' | 'lista' | 'metricas'>('calendario')
+  // celular: resumo por empresa começa recolhido
+  const [byClientOpen, setByClientOpen] = useState(false)
   const clientTabsRef = useRef<HTMLDivElement>(null)
   function scrollClientTabs(dir: -1 | 1) {
     clientTabsRef.current?.scrollBy({ left: dir * 280, behavior: 'smooth' })
@@ -2139,7 +2258,7 @@ export default function ConteudoPage() {
           </div>
 
           {/* KPI cards */}
-          <div className="grid grid-cols-2 md:grid-cols-5 gap-4 mb-6">
+          <div className="grid grid-cols-3 md:grid-cols-5 gap-2 md:gap-4 mb-4 md:mb-6">
             {[
               { label: 'Total de posts',      value: kpis.total,      color: '#efefef' },
               { label: 'Publicados',           value: kpis.publicado,  color: '#22c55e' },
@@ -2147,9 +2266,9 @@ export default function ConteudoPage() {
               { label: 'Aprovados',            value: kpis.aprovado,   color: '#8b5cf6' },
               { label: 'Aguard. aprovação',    value: kpis.aguardando, color: '#3b82f6' },
             ].map(card => (
-              <div key={card.label} className="bg-[#111111] border border-[#1f1f1f] rounded-xl p-4">
-                <p className="text-[11px] text-muted-foreground mb-1">{card.label}</p>
-                <p className="text-2xl font-bold" style={{ color: card.color }}>{card.value}</p>
+              <div key={card.label} className="bg-[#111111] border border-[#1f1f1f] rounded-xl p-2.5 md:p-4">
+                <p className="text-[10px] md:text-[11px] text-muted-foreground mb-0.5 md:mb-1 truncate">{card.label}</p>
+                <p className="text-lg md:text-2xl font-bold" style={{ color: card.color }}>{card.value}</p>
               </div>
             ))}
           </div>
@@ -2200,12 +2319,15 @@ export default function ConteudoPage() {
 
           {/* todas as empresas: o mês de cada uma */}
           {isAllClients && monthByClient.length > 0 && (
-            <div className="bg-[#111111] border border-[#1f1f1f] rounded-xl p-4 mb-6">
-              <div className="flex items-center justify-between mb-3">
-                <p className="text-[11px] text-muted-foreground">Criados em {MONTH_NAMES[currentMonth.month]}, por empresa</p>
+            <div className="bg-[#111111] border border-[#1f1f1f] rounded-xl p-4 mb-4 md:mb-6">
+              <button type="button" onClick={() => setByClientOpen(v => !v)} className="w-full flex items-center justify-between md:mb-3 md:pointer-events-none text-left">
+                <p className="text-[11px] text-muted-foreground flex items-center gap-1">
+                  <ChevronRight size={12} className={`md:hidden transition-transform ${byClientOpen ? 'rotate-90' : ''}`} />
+                  Criados em {MONTH_NAMES[currentMonth.month]}, por empresa
+                </p>
                 <span className="text-xs text-muted-foreground">{monthAll.length} no total</span>
-              </div>
-              <div className="divide-y divide-[#1f1f1f]">
+              </button>
+              <div className={`divide-y divide-[#1f1f1f] ${byClientOpen ? 'mt-3 md:mt-0' : 'hidden md:block'}`}>
                 {monthByClient.map(({ c, list }) => {
                   const quota = c.monthly_content_quota ?? null
                   return (

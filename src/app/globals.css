@@ -117,3 +117,9 @@
 .task-urgent { animation: task-urgent-blink 1.6s ease-in-out infinite; border-color: rgba(239, 68, 68, 0.6) !important; }
 .task-critical { animation-duration: 0.9s; background-color: rgba(239, 68, 68, 0.07) !important; }
 @media (prefers-reduced-motion: reduce) { .task-urgent { animation: none; } }
+
+/* Celular: campos com 16px para o iPhone não dar zoom ao tocar; sem o "flash" azul ao tocar */
+@media (max-width: 767px) {
+  input:not([type="checkbox"]):not([type="radio"]), select, textarea { font-size: 16px !important; }
+}
+button, a { -webkit-tap-highlight-color: transparent; }
