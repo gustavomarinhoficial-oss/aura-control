@@ -76,7 +76,8 @@ const STATUSES = [
   { key: 'ajustado',              label: 'Ajustado',              color: '#f97316' },
   { key: 'aprovado',              label: 'Aprovado',              color: '#22c55e' },
   { key: 'agendado',              label: 'Agendado',              color: '#06b6d4' },
-  { key: 'publicado',             label: 'Publicado',             color: '#16a34a' },
+  // Publicado em branco (não verde) para não confundir com Aprovado
+  { key: 'publicado',             label: 'Publicado ✓',           color: '#f4f4f5' },
   { key: 'reprovado',             label: 'Reprovado',             color: '#ef4444' },
 ]
 
@@ -2364,6 +2365,26 @@ export default function ConteudoPage() {
               <ChevronRight size={14} />
             </button>
           </div>
+
+          {/* aprovados com a data já passada: provavelmente falta marcar como publicado */}
+          {(() => {
+            const today = localTodayStr()
+            const late = posts.filter(p => p.status === 'aprovado' && p.scheduled_date && p.scheduled_date < today)
+            if (!late.length || statusFilter === 'aprovado') return null
+            return (
+              <button onClick={() => { setStatusFilter('aprovado'); setViewMode('lista') }}
+                className="w-full mb-4 flex items-center gap-3 rounded-xl border border-[#22c55e]/30 bg-[#22c55e]/10 px-4 py-3 text-left hover:bg-[#22c55e]/15 transition-colors">
+                <Check size={18} className="text-[#22c55e] shrink-0" />
+                <div className="min-w-0 flex-1">
+                  <p className="text-sm font-medium text-foreground">
+                    {late.length} post{late.length > 1 ? 's' : ''} aprovado{late.length > 1 ? 's' : ''} com a data já passada
+                  </p>
+                  <p className="text-xs text-muted-foreground">Se já foi{late.length > 1 ? 'ram' : ''} ao ar, falta marcar como publicado.</p>
+                </div>
+                <span className="text-xs text-[#22c55e] shrink-0">Ver</span>
+              </button>
+            )
+          })()}
 
           {/* aprovação interna: o que espera o Gustavo antes de ir para o cliente */}
           {pendingInternal.length > 0 && statusFilter !== 'aguardando_interna' && (() => {

@@ -72,7 +72,7 @@ const STATUS_LABEL: Record<string, { label: string; color: string }> = {
   ajustado:              { label: 'Ajustado — revise novamente', color: '#f97316' },
   aprovado:              { label: 'Aprovado',               color: '#22c55e' },
   agendado:              { label: 'Agendado',               color: '#06b6d4' },
-  publicado:             { label: 'Publicado',              color: '#16a34a' },
+  publicado:             { label: 'Publicado ✓',            color: '#f4f4f5' },
   reprovado:             { label: 'Reprovado',              color: '#ef4444' },
 }
 const CONTENT_TYPE_LABEL: Record<string, string> = {
