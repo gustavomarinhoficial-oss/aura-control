@@ -2,6 +2,7 @@ import { NextResponse } from 'next/server'
 import { Resend } from 'resend'
 import { createServiceClient } from '@/lib/supabase/server'
 import { findClientByShare } from '@/lib/shareSlug'
+import { notifyContentAdjust } from '@/lib/push/contentAdjust'
 
 const ALLOWED_STATUSES = ['aprovado', 'reprovado']
 const ALERT_SETTINGS_ID = '00000000-0000-0000-0000-000000000001'
@@ -110,6 +111,7 @@ export async function PATCH(request: Request, { params }: { params: Promise<{ id
   // espera o e-mail (best-effort, com try/catch próprio) antes de responder.
   // Só notifica em aprovação/reprovação — editar legenda sozinho não dispara e-mail.
   if (status !== undefined) await notifyTeam(client.name, updated)
+  if (status === 'reprovado') await notifyContentAdjust({ id: updated.id, title: updated.title, clientName: client.name }, 'cliente', updated.rejection_reason)
 
   return NextResponse.json(updated)
 }

@@ -2102,7 +2102,13 @@ export default function ConteudoPage() {
   const loadClients = useCallback(async () => {
     const res = await fetch('/api/clients').catch(() => null)
     // veio pela notificação das 16h: abre direto a lista para aprovar
-    if (new URLSearchParams(window.location.search).has('interna')) showInternal()
+    const qs = new URLSearchParams(window.location.search)
+    if (qs.has('interna')) showInternal()
+    // veio pelo aviso de ajuste: abre o post direto
+    const postId = qs.get('post')
+    if (postId) {
+      fetch(`/api/content/${postId}`).then(r => r.ok ? r.json() : null).then(p => { if (p?.id) setSelectedPost(p) }).catch(() => {})
+    }
     loadPending()
     if (!res?.ok) return
     const data = await res.json()

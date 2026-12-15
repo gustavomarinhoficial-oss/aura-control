@@ -1,6 +1,15 @@
 ﻿import { NextResponse } from 'next/server'
 import { createServiceClient } from '@/lib/supabase/server'
+import { notifyContentAdjust } from '@/lib/push/contentAdjust'
 import { gateStatus, isGustavo, isInternalMigrationError, INTERNAL_MIGRATION_ERROR, INTERNAL_STATUS } from '@/lib/content/internalReview'
+
+export async function GET(_: Request, { params }: { params: Promise<{ id: string }> }) {
+  const { id } = await params
+  const { data, error } = await createServiceClient().from('content_posts').select('*, clients(id, name)').eq('id', id).maybeSingle()
+  if (error) return NextResponse.json({ error: error.message }, { status: 500 })
+  if (!data) return NextResponse.json({ error: 'Post não encontrado.' }, { status: 404 })
+  return NextResponse.json(data)
+}
 
 export async function PATCH(request: Request, { params }: { params: Promise<{ id: string }> }) {
   const { id } = await params
@@ -40,6 +49,7 @@ export async function PATCH(request: Request, { params }: { params: Promise<{ id
       updated_at: new Date().toISOString(),
     }).eq('id', id).select('*, clients(id, name)').single()
     if (error) return NextResponse.json({ error: isInternalMigrationError(error.message) ? INTERNAL_MIGRATION_ERROR : error.message }, { status: 500 })
+    if (!approve) await notifyContentAdjust({ id, title: data.title, clientName: (data.clients as { name?: string } | null)?.name ?? null }, 'interno', note)
     return NextResponse.json(data)
   }
 
