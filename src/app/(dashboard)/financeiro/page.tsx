@@ -591,6 +591,9 @@ export default function FinanceiroPage() {
   const sobraAposPro = lucro - proPago
   // Margem que fica na empresa depois de repassar o pró-labore
   const margemAposPro = receita > 0 ? (sobraAposPro / receita) * 100 : 0
+  // Fechamento previsto do mês: tudo que é do mês (recebido + a receber + atrasado) menos todas as despesas e todo o pró-labore, pagos ou não
+  const faturamentoPrevisto = receita + aReceber + inadimplente
+  const sobraPrevista = faturamentoPrevisto - despesaTotal - proTotal
 
   // ── por frente (sempre sobre a OWL inteira) ──────────────────────────────
   const OUT_OF_OP = ['prolabore', 'aplicacao', 'reinvestimento']
@@ -751,6 +754,20 @@ export default function FinanceiroPage() {
         </p>
       )}
 
+      {/* Sobra do mês (previsto) */}
+      <div className={`bg-[#1a1a1a] border rounded-xl p-4 sm:p-5 ${sobraPrevista >= 0 ? 'border-[#22c55e]/25' : 'border-[#ef4444]/30'}`}>
+        <div className="flex flex-col sm:flex-row sm:items-end sm:justify-between gap-2">
+          <div>
+            <p className="text-[10px] sm:text-xs text-muted-foreground uppercase tracking-wider">Sobra do mês (previsto)</p>
+            <p className={`text-2xl sm:text-3xl font-semibold mt-1 ${sobraPrevista >= 0 ? 'text-[#22c55e]' : 'text-[#ef4444]'}`}>{formatBRL(sobraPrevista)}</p>
+          </div>
+          <p className="text-[11px] sm:text-xs text-muted-foreground leading-snug sm:text-right">
+            faturamento {formatBRL(faturamentoPrevisto)} − despesas {formatBRL(despesaTotal)} − pró-labore {formatBRL(proTotal)}
+            <span className="block">conta tudo do mês, recebido ou não · hoje, só com o que já entrou e saiu: {formatBRL(sobraAposPro)}</span>
+          </p>
+        </div>
+      </div>
+
       {/* KPI cards */}
       <div className="grid grid-cols-2 lg:grid-cols-4 gap-2.5 sm:gap-4">
         <AvailableCashCard workspace="owl" />
@@ -795,7 +812,7 @@ export default function FinanceiroPage() {
             <p className="text-[10px] sm:text-xs text-muted-foreground uppercase tracking-wider truncate">Margem após pró-labore</p>
           </div>
           <p className={`text-base sm:text-xl font-semibold ${margemAposPro >= 0 ? 'text-[#efefef]' : 'text-[#ef4444]'}`}>{margemAposPro.toFixed(1)}%</p>
-          <p className="text-[10px] sm:text-[11px] text-muted-foreground mt-1 leading-snug">o que fica na empresa: {formatBRL(sobraAposPro)}</p>
+          <p className="text-[10px] sm:text-[11px] text-muted-foreground mt-1 leading-snug">fica hoje (só o já recebido e pago): {formatBRL(sobraAposPro)}</p>
         </div>
         <div className={`bg-[#1a1a1a] border rounded-xl p-3.5 sm:p-5 ${sobraAposPro >= 0 ? 'border-[#2a2a2a]' : 'border-[#ef4444]/20'}`}>
           <div className="flex items-center gap-1.5 sm:gap-2 mb-2 sm:mb-3">
