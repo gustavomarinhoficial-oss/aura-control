@@ -2411,9 +2411,9 @@ export default function ConteudoPage() {
           <div className="grid grid-cols-3 md:grid-cols-5 gap-2 md:gap-4 mb-4 md:mb-6">
             {[
               { label: 'Total de posts',      value: kpis.total,      color: '#efefef' },
-              { label: 'Publicados',           value: kpis.publicado,  color: '#22c55e' },
+              { label: 'Publicados',           value: kpis.publicado,  color: '#f4f4f5' },
               { label: 'Agendados',            value: kpis.agendado,   color: '#06b6d4' },
-              { label: 'Aprovados',            value: kpis.aprovado,   color: '#8b5cf6' },
+              { label: 'Aprovados',            value: kpis.aprovado,   color: '#22c55e' },
               { label: 'Aguard. aprovação',    value: kpis.aguardando, color: '#3b82f6' },
             ].map(card => (
               <div key={card.label} className="bg-[#111111] border border-[#1f1f1f] rounded-xl p-2.5 md:p-4">
