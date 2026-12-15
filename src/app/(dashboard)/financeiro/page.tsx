@@ -760,7 +760,10 @@ export default function FinanceiroPage() {
             <p className="text-[10px] sm:text-xs text-muted-foreground uppercase tracking-wider truncate">Faturamento</p>
           </div>
           <p className="text-base sm:text-xl font-semibold text-[#22c55e]">{formatBRL(receita)}</p>
-          <p className="text-[10px] sm:text-[11px] text-muted-foreground mt-1 leading-snug">{formatBRL(aReceber)} a receber</p>
+          <p className="text-[10px] sm:text-[11px] text-muted-foreground mt-1 leading-snug">
+            {formatBRL(aReceber + inadimplente)} a receber
+            {inadimplente > 0 && <span className="block text-[#f59e0b]">inclui {formatBRL(inadimplente)} em atraso</span>}
+          </p>
         </div>
         <div className="bg-[#1a1a1a] border border-[#2a2a2a] rounded-xl p-3.5 sm:p-5">
           <div className="flex items-center gap-1.5 sm:gap-2 mb-2 sm:mb-3">

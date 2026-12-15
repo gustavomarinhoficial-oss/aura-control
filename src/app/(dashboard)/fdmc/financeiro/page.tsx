@@ -330,7 +330,10 @@ export default function FdmcFinanceiroPage() {
         <div className="bg-[#1a1a1a] border border-[#2a2a2a] rounded-xl p-5">
           <div className="flex items-center gap-2 mb-3"><ArrowUpCircle size={13} className="text-[#22c55e]" /><p className="text-xs text-muted-foreground uppercase tracking-wider">Faturamento</p></div>
           <p className="text-xl font-semibold text-[#22c55e]">{formatBRL(receita)}</p>
-          <p className="text-[11px] text-muted-foreground mt-1">{formatBRL(aReceber)} a receber</p>
+          <p className="text-[11px] text-muted-foreground mt-1">
+            {formatBRL(aReceber + inadimplente)} a receber
+            {inadimplente > 0 && <span className="block text-[#f59e0b]">inclui {formatBRL(inadimplente)} em atraso</span>}
+          </p>
         </div>
         <div className="bg-[#1a1a1a] border border-[#2a2a2a] rounded-xl p-5">
           <div className="flex items-center gap-2 mb-3"><ArrowDownCircle size={13} className="text-[#ef4444]" /><p className="text-xs text-muted-foreground uppercase tracking-wider">Despesas</p></div>
