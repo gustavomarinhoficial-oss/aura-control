@@ -1,7 +1,7 @@
 ﻿import { NextResponse } from 'next/server'
 import { createServiceClient } from '@/lib/supabase/server'
 import { notifyContentAdjust } from '@/lib/push/contentAdjust'
-import { gateStatus, isGustavo, isInternalMigrationError, INTERNAL_MIGRATION_ERROR, INTERNAL_STATUS } from '@/lib/content/internalReview'
+import { isGustavo, isInternalMigrationError, INTERNAL_MIGRATION_ERROR, INTERNAL_STATUS } from '@/lib/content/internalReview'
 
 export async function GET(_: Request, { params }: { params: Promise<{ id: string }> }) {
   const { id } = await params
@@ -61,11 +61,8 @@ export async function PATCH(request: Request, { params }: { params: Promise<{ id
   // Time editou a legenda aqui dentro (rota interna) — já "viu" o ajuste do
   // cliente, então some com o aviso "Legenda ajustada"
   if ('caption' in body) update.caption_edited_by_client = false
-  // Só o Gustavo manda direto para o cliente; os outros caem na aprovação interna
-  if (update.status === 'aguardando_aprovacao') {
-    const { data: cur } = await supabase.from('content_posts').select('status').eq('id', id).maybeSingle()
-    update.status = gateStatus(update.status, cur?.status ?? null, await isGustavo())
-  }
+  // Status vale como escolhido: "Aguardando aprovação" vai direto para o cliente,
+  // "Aprovação interna" passa antes pelo Gustavo
   if (update.status === INTERNAL_STATUS) update.updated_at = new Date().toISOString()
 
   const { data, error } = await supabase

@@ -1,6 +1,6 @@
 ﻿import { NextResponse } from 'next/server'
 import { createServiceClient } from '@/lib/supabase/server'
-import { gateStatus, isGustavo, isInternalMigrationError, INTERNAL_MIGRATION_ERROR } from '@/lib/content/internalReview'
+import { isInternalMigrationError, INTERNAL_MIGRATION_ERROR } from '@/lib/content/internalReview'
 
 export async function GET(request: Request) {
   const supabase = createServiceClient()
@@ -33,7 +33,7 @@ export async function POST(request: Request) {
       caption:        body.caption || null,
       platform:       body.platform || 'instagram',
       content_type:   body.content_type || null,
-      status:         gateStatus(body.status || 'rascunho', null, await isGustavo()),
+      status:         body.status || 'rascunho',
       scheduled_date: body.scheduled_date || null,
       scheduled_time: body.scheduled_time || null,
       published_at:   body.published_at || null,

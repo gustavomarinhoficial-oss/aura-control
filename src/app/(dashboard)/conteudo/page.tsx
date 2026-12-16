@@ -743,7 +743,7 @@ function PostPanel({ post, clients, onClose, onSaved, onDeleted }: {
             <div className="rounded-lg p-3 space-y-1 border bg-[#a855f7]/10 border-[#a855f7]/25">
               <p className="text-[10px] font-medium uppercase tracking-wider text-[#a855f7]">Ajuste pedido pelo Gustavo</p>
               <p className="text-sm text-foreground whitespace-pre-wrap">{form.internal_note}</p>
-              <p className="text-[10px] text-muted-foreground">Depois de ajustar, mude o status para &quot;Aguardando aprovação&quot;: volta para ele aprovar.</p>
+              <p className="text-[10px] text-muted-foreground">Depois de ajustar, mude o status para &quot;Aprovação interna&quot; para ele ver de novo, ou &quot;Aguardando aprovação&quot; para mandar direto ao cliente.</p>
             </div>
           )}
 
