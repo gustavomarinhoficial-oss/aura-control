@@ -102,10 +102,15 @@
     @apply bg-background text-foreground;
     font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
     -webkit-font-smoothing: antialiased;
-    overflow-x: hidden;
+    /* clip (e não hidden): hidden transforma o body em área de rolagem no iPhone
+       e a barra de baixo (position: fixed) se solta e sobe junto com a página */
+    overflow-x: clip;
+    overscroll-behavior-y: none;
   }
   html {
     color-scheme: dark;
+    overflow-x: clip;
+    overscroll-behavior-y: none;
   }
 }
 
