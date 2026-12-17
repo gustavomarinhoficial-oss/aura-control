@@ -1,42 +1,33 @@
 'use client'
 
 import { useEffect, useState, useCallback, useRef } from 'react'
-import { Plus, X, Check, Trash2, Phone, Mail, DollarSign, FileText, Pencil, AtSign, User, Tag, Building2, Copy } from 'lucide-react'
+import { Plus, X, Check, Trash2, Phone, Mail, DollarSign, FileText, Pencil, AtSign, User, Tag, Building2, Copy, CalendarDays, Users, TrendingUp, Paperclip, History, LayoutDashboard, UserCircle2, Contact } from 'lucide-react'
 import { formatBRL } from '@/lib/utils/format'
 import { MoneyInput } from '@/components/ui/MoneyInput'
+import { useRole } from '@/lib/hooks/useRole'
+import { ROLE_NAME } from '@/lib/roles'
+import {
+  type InfluencerRow, CONTACT_STATUSES, todayBRT, addDays, RESPONSE_DAYS, isOverdue, handleKey, igHandle,
+  formatFollowers, brDate, firstName, DEFAULT_RESPONSIBLE, statusInfo as statusOf,
+} from '@/lib/influencers/contacts'
+import { InfluencerOverview } from '@/components/domain/influencers/InfluencerOverview'
+import { InfluencerMyView, type MemberLite } from '@/components/domain/influencers/InfluencerMyView'
 
 interface Client { id: string; name: string }
 
-interface InfluencerRow {
-  id: string
-  name: string
-  niche: string | null
-  instagram: string | null
-  phone: string | null
-  email: string | null
-  client_id: string | null
-  status: string
-  value: number | null
-  responsible: string | null
-  notes: string | null
-  created_at: string
-  clients?: { id: string; name: string } | null
-}
-
-const STATUSES: { key: string; label: string; color: string; bg: string }[] = [
-  { key: 'a_contatar',           label: 'Aguardando resposta',   color: '#6b7280', bg: '#6b728015' },
-  { key: 'em_contato',           label: 'Em contato',            color: '#3b82f6', bg: '#3b82f615' },
-  { key: 'negociando',           label: 'Negociando',            color: '#f59e0b', bg: '#f59e0b15' },
-  { key: 'fechado',              label: 'Fechado',               color: '#22c55e', bg: '#22c55e15' },
-  { key: 'video_gravado',        label: 'Vídeo gravado',         color: '#8b5cf6', bg: '#8b5cf615' },
-  { key: 'aguardando_aprovacao', label: 'Esperando aprovação',   color: '#06b6d4', bg: '#06b6d415' },
-  { key: 'publicado',            label: 'Publicado',             color: '#16a34a', bg: '#16a34a15' },
-  { key: 'recusado',             label: 'Recusado/não respondido', color: '#ef4444', bg: '#ef444415' },
-]
+const STATUSES = CONTACT_STATUSES
 
 const EMPTY_FORM = {
   name: '', niche: '', instagram: '', phone: '', email: '', client_id: '', value: '', responsible: '', notes: '',
+  requested_at: '', response_due: '', media_kit_url: '', followers: '', engagement: '',
 }
+
+type View = 'geral' | 'minha' | 'contatos'
+const VIEWS: { key: View; label: string; icon: typeof LayoutDashboard }[] = [
+  { key: 'geral',    label: 'Visão geral', icon: LayoutDashboard },
+  { key: 'minha',    label: 'Minha visão', icon: UserCircle2 },
+  { key: 'contatos', label: 'Contatos',    icon: Contact },
+]
 
 export default function InfluenciadoresPage() {
   const [influencers, setInfluencers] = useState<InfluencerRow[]>([])
@@ -57,18 +48,35 @@ export default function InfluenciadoresPage() {
   const isDraggingRef = useRef(false)
   const overStatusRef  = useRef<string | null>(null)
   const colRefs        = useRef<Map<string, Element>>(new Map())
+  const [members, setMembers] = useState<MemberLite[]>([])
+  const [view, setView] = useState<View>('minha')
+  const [personChoice, setPersonChoice] = useState<string | null>(null)
+  const [saveErr, setSaveErr] = useState('')
+  const [kitUploading, setKitUploading] = useState(false)
+  const role = useRole()
+  const today = todayBRT()
 
   const load = useCallback(async () => {
-    const [inf, cli] = await Promise.all([
+    const [inf, cli, mem] = await Promise.all([
       fetch('/api/influencers').then(r => r.json()).catch(() => []),
       fetch('/api/clients').then(r => r.json()).catch(() => []),
+      fetch('/api/members').then(r => r.json()).catch(() => []),
     ])
     setInfluencers(Array.isArray(inf) ? inf : [])
     setClients(Array.isArray(cli) ? cli.map((c: { id: string; name: string }) => ({ id: c.id, name: c.name })) : [])
+    setMembers(Array.isArray(mem) ? mem : [])
+    // ?tela=geral|minha|contatos (ex: vindo do aviso de "sem resposta")
+    const t = new URLSearchParams(window.location.search).get('tela')
+    if (t === 'geral' || t === 'minha' || t === 'contatos') setView(t)
     setLoading(false)
   }, [])
 
   useEffect(() => { load() }, [load])
+
+  // quem está logado aparece primeiro e a Minha visão abre nele; "Todos" por último
+  const me = ROLE_NAME[role] ? members.find(m => firstName(m.name) === firstName(ROLE_NAME[role])) : undefined
+  const people = [...(me ? [me] : []), ...members.filter(m => m.id !== me?.id)]
+  const person = personChoice ?? me?.name ?? 'todos'
 
   function openEdit(row: InfluencerRow) {
     setSelected(row)
@@ -82,21 +90,53 @@ export default function InfluenciadoresPage() {
       value: row.value ? String(row.value) : '',
       responsible: row.responsible ?? '',
       notes: row.notes ?? '',
+      requested_at: row.requested_at ?? '',
+      response_due: row.response_due ?? '',
+      media_kit_url: row.media_kit_url ?? '',
+      followers: row.followers ? String(row.followers) : '',
+      engagement: row.engagement ? String(row.engagement) : '',
     })
+    setSaveErr('')
+  }
+
+  // mídia kit em arquivo: mesmo envio direto pro armazenamento usado no Conteúdo
+  async function uploadKit(file: File) {
+    setKitUploading(true); setSaveErr('')
+    try {
+      const contentType = file.type || 'application/octet-stream'
+      const pre = await fetch('/api/upload', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ filename: file.name, contentType }) })
+      const j = await pre.json()
+      if (!pre.ok) { setSaveErr(j.error ?? 'Erro ao enviar o arquivo'); return }
+      const put = await fetch(j.uploadUrl, { method: 'PUT', headers: { 'Content-Type': contentType }, body: file })
+      if (put.ok) setEditForm(f => ({ ...f, media_kit_url: j.publicUrl }))
+      else setSaveErr(`Erro ao enviar "${file.name}" (${put.status})`)
+    } catch { setSaveErr('Falha na conexão ao enviar o arquivo') } finally { setKitUploading(false) }
   }
 
   async function saveEdit() {
     if (!selected) return
     setSaving(true)
+    setSaveErr('')
+    const { requested_at, response_due, media_kit_url, followers, engagement, ...base } = editForm
+    const extra: Record<string, unknown> = {}
+    // campos novos só vão quando mudaram (o resto do quadro segue funcionando mesmo antes do SQL 076)
+    if (requested_at !== (selected.requested_at ?? '')) extra.requested_at = requested_at
+    if (response_due !== (selected.response_due ?? '')) extra.response_due = response_due
+    if (media_kit_url !== (selected.media_kit_url ?? '')) extra.media_kit_url = media_kit_url
+    if (followers !== (selected.followers ? String(selected.followers) : '')) extra.followers = followers
+    if (engagement !== (selected.engagement ? String(selected.engagement) : '')) extra.engagement = engagement
     const res = await fetch(`/api/influencers/${selected.id}`, {
       method: 'PATCH',
       headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ ...editForm, value: editForm.value ? Number(editForm.value) : null }),
+      body: JSON.stringify({ ...base, ...extra, value: editForm.value ? Number(editForm.value) : null }),
     })
     if (res.ok) {
       const updated = await res.json()
       setInfluencers(rs => rs.map(r => r.id === updated.id ? updated : r))
-      setSelected(updated)
+      openEdit(updated)
+    } else {
+      const j = await res.json().catch(() => ({}))
+      setSaveErr(j.error ?? 'Não foi possível salvar.')
     }
     setSaving(false)
   }
@@ -115,6 +155,9 @@ export default function InfluenciadoresPage() {
         value: row.value,
         responsible: row.responsible,
         notes: row.notes,
+        followers: row.followers,
+        engagement: row.engagement,
+        media_kit_url: row.media_kit_url,
         client_id: null,
         status: 'a_contatar',
       }),
@@ -138,11 +181,16 @@ export default function InfluenciadoresPage() {
 
   async function moveInfluencer(id: string, newStatus: string) {
     setInfluencers(rs => rs.map(r => r.id === id ? { ...r, status: newStatus } : r))
-    await fetch(`/api/influencers/${id}`, {
+    const res = await fetch(`/api/influencers/${id}`, {
       method: 'PATCH',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ status: newStatus }),
     })
+    if (res.ok) {
+      const updated = await res.json()
+      setInfluencers(rs => rs.map(r => r.id === updated.id ? updated : r))
+      setSelected(prev => prev?.id === updated.id ? updated : prev)
+    }
   }
 
   async function addInfluencer(status: string) {
@@ -151,13 +199,16 @@ export default function InfluenciadoresPage() {
     const res = await fetch('/api/influencers', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ ...newForm, status, value: newForm.value ? Number(newForm.value) : null, client_id: newForm.client_id || null }),
+      body: JSON.stringify({ ...newForm, status, value: newForm.value ? Number(newForm.value) : null, client_id: newForm.client_id || null, responsible: newForm.responsible || DEFAULT_RESPONSIBLE }),
     })
     if (res.ok) {
       const row = await res.json()
       setInfluencers(rs => [row, ...rs])
       setNewForm({ ...EMPTY_FORM })
       setAddingStatus(null)
+    } else {
+      const j = await res.json().catch(() => ({}))
+      alert(j.error ?? 'Não foi possível adicionar.')
     }
     setAddSaving(false)
   }
@@ -197,7 +248,9 @@ export default function InfluenciadoresPage() {
   const totalValue = (status: string) => rowsFor(status).reduce((s, r) => s + (r.value ?? 0), 0)
   const fechadoTotal = filteredInfluencers.filter(r => r.status === 'fechado').reduce((s, r) => s + (r.value ?? 0), 0)
 
-  const statusInfo = selected ? STATUSES.find(s => s.key === selected.status) : null
+  const statusInfo = selected ? statusOf(selected.status) : null
+  // histórico: o mesmo influenciador em outras empresas/ativações (junta pelo @)
+  const history = selected ? influencers.filter(r => r.id !== selected.id && handleKey(r) === handleKey(selected)) : []
 
   function renderColumn(s: typeof STATUSES[number]) {
     const cards = rowsFor(s.key)
@@ -237,6 +290,9 @@ export default function InfluenciadoresPage() {
             <input autoFocus placeholder="Nome do influenciador *"
               value={newForm.name} onChange={e => setNewForm(f => ({ ...f, name: e.target.value }))}
               onKeyDown={e => { if (e.key === 'Enter') addInfluencer(s.key); if (e.key === 'Escape') setAddingStatus(null) }}
+              className="w-full bg-[#111] border border-[#2a2a2a] rounded-lg px-2.5 py-1.5 text-xs focus:outline-none focus:border-[#efefef] placeholder:text-muted-foreground" />
+            <input placeholder="@ do Instagram"
+              value={newForm.instagram} onChange={e => setNewForm(f => ({ ...f, instagram: e.target.value }))}
               className="w-full bg-[#111] border border-[#2a2a2a] rounded-lg px-2.5 py-1.5 text-xs focus:outline-none focus:border-[#efefef] placeholder:text-muted-foreground" />
             <input placeholder="Nicho (ex: restaurantes)"
               value={newForm.niche} onChange={e => setNewForm(f => ({ ...f, niche: e.target.value }))}
@@ -284,7 +340,15 @@ export default function InfluenciadoresPage() {
                   <Pencil size={10} className="text-muted-foreground mt-0.5" />
                 </div>
               </div>
+              {(igHandle(row) || row.followers) && (
+                <p className="text-[10px] text-muted-foreground truncate mb-0.5">{[igHandle(row), formatFollowers(row.followers) && `${formatFollowers(row.followers)} seg.`].filter(Boolean).join(' · ')}</p>
+              )}
               {row.clients?.name && <p className="text-[10px] text-muted-foreground truncate mb-1">Pra {row.clients.name}</p>}
+              {row.status === 'a_contatar' && row.response_due && (
+                <p className={`text-[9px] mb-1 ${isOverdue(row, today) ? 'text-[#ef4444]' : row.response_due <= addDays(today, 1) ? 'text-[#f59e0b]' : 'text-muted-foreground'}`}>
+                  {isOverdue(row, today) ? '⏰ prazo de resposta vencido' : `⏳ responde até ${brDate(row.response_due)}`}
+                </p>
+              )}
               <div className="flex items-center gap-2 flex-wrap mb-1">
                 {row.value && (
                   <p className="text-[11px] font-semibold" style={{ color: s.color }}>{formatBRL(row.value)}</p>
@@ -312,7 +376,7 @@ export default function InfluenciadoresPage() {
   return (
     <div className="flex flex-col h-full">
       {/* Header */}
-      <div className="flex items-center justify-between mb-5 shrink-0">
+      <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between mb-4 shrink-0">
         <div>
           <h1 className="text-xl font-semibold tracking-tight">Influenciadores</h1>
           <p className="text-sm text-muted-foreground mt-0.5">
@@ -329,25 +393,39 @@ export default function InfluenciadoresPage() {
             {clients.map(c => <option key={c.id} value={c.id}>{c.name}</option>)}
           </select>
           <button
-            onClick={() => { setAddingStatus('a_contatar'); setNewForm({ ...EMPTY_FORM, client_id: activeClient !== 'todas' ? activeClient : '' }) }}
+            onClick={() => { setView('contatos'); setAddingStatus('a_contatar'); setNewForm({ ...EMPTY_FORM, client_id: activeClient !== 'todas' ? activeClient : '' }) }}
             className="flex items-center gap-2 px-4 py-2 bg-[#efefef] hover:bg-[#d9d9d9] text-[#111111] text-sm rounded-lg transition-colors"
           >
-            <Plus size={14} /> Novo influenciador
+            <Plus size={14} /> <span className="hidden sm:inline">Novo influenciador</span><span className="sm:hidden">Novo</span>
           </button>
         </div>
+      </div>
+
+      {/* Telas: visão geral, minha visão e contatos */}
+      <div className="flex gap-1 bg-[#1a1a1a] border border-[#2a2a2a] rounded-lg p-1 w-fit max-w-full overflow-x-auto mb-4 shrink-0" style={{ scrollbarWidth: 'none' }}>
+        {VIEWS.map(v => (
+          <button key={v.key} onClick={() => setView(v.key)}
+            className={`flex items-center gap-1.5 px-3 py-1.5 rounded-md text-sm whitespace-nowrap transition-colors ${view === v.key ? 'bg-[#efefef] text-[#111111] font-medium' : 'text-muted-foreground hover:text-foreground'}`}>
+            <v.icon size={13} /> {v.label}
+          </button>
+        ))}
       </div>
 
       {loading ? (
         <div className="flex items-center justify-center flex-1">
           <div className="w-5 h-5 border-2 border-[#efefef] border-t-transparent rounded-full animate-spin" />
         </div>
+      ) : view === 'geral' ? (
+        <InfluencerOverview rows={filteredInfluencers} today={today} onOpen={openEdit} />
+      ) : view === 'minha' ? (
+        <InfluencerMyView rows={filteredInfluencers} people={people} person={person} me={me} onPerson={setPersonChoice} today={today} onOpen={openEdit} />
       ) : (
         <div className="pb-4 space-y-3 md:space-y-4">
-          <div className="flex flex-col gap-3 md:grid md:grid-cols-4 md:gap-4">
-            {STATUSES.slice(0, 4).map(renderColumn)}
+          <div className="flex flex-col gap-3 md:grid md:grid-cols-5 md:gap-4">
+            {STATUSES.slice(0, 5).map(renderColumn)}
           </div>
           <div className="flex flex-col gap-3 md:grid md:grid-cols-4 md:gap-4">
-            {STATUSES.slice(4).map(renderColumn)}
+            {STATUSES.slice(5).map(renderColumn)}
           </div>
         </div>
       )}
@@ -467,9 +545,56 @@ export default function InfluenciadoresPage() {
                   </div>
                   <div>
                     <label className="text-xs text-muted-foreground flex items-center gap-1.5 mb-1.5"><User size={10} /> Responsável</label>
-                    <input placeholder="Ex: Mariana" value={editForm.responsible} onChange={e => setEditForm(f => ({ ...f, responsible: e.target.value }))}
+                    <select value={editForm.responsible} onChange={e => setEditForm(f => ({ ...f, responsible: e.target.value }))}
+                      className="w-full bg-[#1a1a1a] border border-[#2a2a2a] rounded-lg px-3 py-2 text-sm focus:outline-none focus:border-[#efefef] text-foreground">
+                      <option value="">{DEFAULT_RESPONSIBLE} (padrão)</option>
+                      {members.map(m => <option key={m.id} value={m.name}>{m.name}</option>)}
+                      {editForm.responsible && !members.some(m => m.name === editForm.responsible) && <option value={editForm.responsible}>{editForm.responsible}</option>}
+                    </select>
+                  </div>
+                </div>
+
+                <div className="grid grid-cols-2 gap-2">
+                  <div>
+                    <label className="text-xs text-muted-foreground flex items-center gap-1.5 mb-1.5"><Users size={10} /> Seguidores</label>
+                    <input type="number" inputMode="numeric" min={0} placeholder="25000" value={editForm.followers} onChange={e => setEditForm(f => ({ ...f, followers: e.target.value }))}
                       className="w-full bg-[#1a1a1a] border border-[#2a2a2a] rounded-lg px-3 py-2 text-sm focus:outline-none focus:border-[#efefef] placeholder:text-muted-foreground" />
                   </div>
+                  <div>
+                    <label className="text-xs text-muted-foreground flex items-center gap-1.5 mb-1.5"><TrendingUp size={10} /> Engajamento (%)</label>
+                    <input type="number" inputMode="decimal" step="0.1" min={0} placeholder="3,5" value={editForm.engagement} onChange={e => setEditForm(f => ({ ...f, engagement: e.target.value }))}
+                      className="w-full bg-[#1a1a1a] border border-[#2a2a2a] rounded-lg px-3 py-2 text-sm focus:outline-none focus:border-[#efefef] placeholder:text-muted-foreground" />
+                  </div>
+                </div>
+
+                <div className="grid grid-cols-2 gap-2">
+                  <div>
+                    <label className="text-xs text-muted-foreground flex items-center gap-1.5 mb-1.5"><CalendarDays size={10} /> Data do pedido</label>
+                    <input type="date" value={editForm.requested_at}
+                      onChange={e => { const v = e.target.value; setEditForm(f => ({ ...f, requested_at: v, response_due: v ? addDays(v, RESPONSE_DAYS) : f.response_due })) }}
+                      className="w-full bg-[#1a1a1a] border border-[#2a2a2a] rounded-lg px-3 py-2 text-sm focus:outline-none focus:border-[#efefef] text-foreground" />
+                  </div>
+                  <div>
+                    <label className="text-xs text-muted-foreground flex items-center gap-1.5 mb-1.5"><CalendarDays size={10} /> Prazo de resposta</label>
+                    <input type="date" value={editForm.response_due} onChange={e => setEditForm(f => ({ ...f, response_due: e.target.value }))}
+                      className={`w-full bg-[#1a1a1a] border rounded-lg px-3 py-2 text-sm focus:outline-none focus:border-[#efefef] text-foreground ${selected.status === 'a_contatar' && editForm.response_due && editForm.response_due < today ? 'border-[#ef4444]/50' : 'border-[#2a2a2a]'}`} />
+                  </div>
+                </div>
+                <p className="text-[10px] text-muted-foreground -mt-1">Prazo padrão: 72h depois do pedido. Passou sem resposta, vira &quot;Sem resposta&quot; sozinho e a Mariana é avisada.</p>
+
+                <div>
+                  <label className="text-xs text-muted-foreground flex items-center gap-1.5 mb-1.5"><Paperclip size={10} /> Mídia kit</label>
+                  <div className="flex gap-2">
+                    <input placeholder="Link do mídia kit" value={editForm.media_kit_url} onChange={e => setEditForm(f => ({ ...f, media_kit_url: e.target.value }))}
+                      className="flex-1 min-w-0 bg-[#1a1a1a] border border-[#2a2a2a] rounded-lg px-3 py-2 text-sm focus:outline-none focus:border-[#efefef] placeholder:text-muted-foreground" />
+                    <label className={`shrink-0 flex items-center gap-1 text-xs border border-[#2a2a2a] rounded-lg px-2.5 cursor-pointer hover:bg-[#1a1a1a] ${kitUploading ? 'opacity-50 pointer-events-none' : ''}`}>
+                      {kitUploading ? 'Enviando...' : 'Arquivo'}
+                      <input type="file" className="hidden" accept=".pdf,image/*" onChange={e => { const f = e.target.files?.[0]; if (f) uploadKit(f); e.target.value = '' }} />
+                    </label>
+                  </div>
+                  {editForm.media_kit_url && (
+                    <a href={editForm.media_kit_url} target="_blank" rel="noreferrer" className="text-[11px] text-[#60a5fa] hover:underline mt-1 inline-block">Abrir mídia kit</a>
+                  )}
                 </div>
 
                 <div>
@@ -478,6 +603,31 @@ export default function InfluenciadoresPage() {
                     className="w-full bg-[#1a1a1a] border border-[#2a2a2a] rounded-lg px-3 py-2 text-sm focus:outline-none focus:border-[#efefef] placeholder:text-muted-foreground resize-none" />
                 </div>
               </div>
+
+              {/* Histórico: o mesmo influenciador com outras empresas */}
+              <div>
+                <label className="text-xs text-muted-foreground flex items-center gap-1.5 mb-2"><History size={10} /> Histórico com a OWL</label>
+                {history.length === 0 ? (
+                  <p className="text-[11px] text-muted-foreground">Primeira vez com a OWL{igHandle(selected) ? '' : ' (preencha o @ para juntar o histórico)'}.</p>
+                ) : (
+                  <div className="space-y-1.5">
+                    {history.map(h => {
+                      const st = statusOf(h.status)
+                      return (
+                        <button key={h.id} onClick={() => openEdit(h)} className="w-full text-left flex items-center justify-between gap-2 bg-[#1a1a1a] border border-[#2a2a2a] hover:border-[#3a3a3a] rounded-lg px-3 py-2">
+                          <div className="min-w-0">
+                            <p className="text-xs truncate">{h.clients?.name ?? 'Sem cliente'}</p>
+                            <p className="text-[10px] truncate" style={{ color: st?.color }}>{st?.label} · {brDate((h.requested_at ?? h.created_at).slice(0, 10))}/{(h.requested_at ?? h.created_at).slice(2, 4)}</p>
+                          </div>
+                          {h.value ? <span className="text-xs font-semibold shrink-0">{formatBRL(h.value)}</span> : null}
+                        </button>
+                      )
+                    })}
+                  </div>
+                )}
+              </div>
+
+              {saveErr && <p className="text-xs text-[#ef4444] bg-[#ef4444]/10 border border-[#ef4444]/30 rounded-lg px-3 py-2">{saveErr}</p>}
             </div>
 
             {/* Footer */}

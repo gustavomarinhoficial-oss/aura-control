@@ -41,6 +41,7 @@ export const JULIA_NAV = [
   '/clientes',
   '/tarefas',
   '/reunioes',
+  '/influenciadores',
   '/projetos',
   '/metas',
   '/ia',

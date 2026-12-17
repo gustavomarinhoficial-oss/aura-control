@@ -39,7 +39,7 @@ const ALL_MORE_NAV = [
   { href: '/clientes',     label: 'Clientes',       icon: Users,        roles: ['admin'] },
   { href: '/trafego',      label: 'Tráfego',        icon: Megaphone,    roles: ['admin'] },
   { href: '/criativos',    label: 'Criativos',      icon: Clapperboard, roles: ['admin'] },
-  { href: '/influenciadores', label: 'Influenciadores', icon: Handshake, roles: ['admin', 'mariana'] },
+  { href: '/influenciadores', label: 'Influenciadores', icon: Handshake, roles: ['admin', 'julia', 'mariana'] },
   { href: '/reunioes',     label: 'Reuniões',       icon: CalendarClock,roles: ['all'] },
   { href: '/pipeline',     label: 'Pipeline',       icon: Kanban,       roles: ['admin'] },
   { href: '/projetos',     label: 'Cronograma',     icon: Layers,       roles: ['admin', 'julia', 'mariana'] },
