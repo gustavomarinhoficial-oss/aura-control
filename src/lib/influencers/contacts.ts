@@ -23,6 +23,11 @@ export interface InfluencerRow {
   no_response_at?: string | null
   activation_id?: string | null
   finalist?: boolean | null
+  recommendation?: string | null
+  client_decision?: 'aprovado' | 'recusado' | null
+  client_comment?: string | null
+  client_decided_at?: string | null
+  closed_value?: number | null
   clients?: { id: string; name: string } | null
 }
 

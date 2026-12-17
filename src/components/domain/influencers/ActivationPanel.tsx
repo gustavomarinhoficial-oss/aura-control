@@ -1,11 +1,11 @@
 'use client'
 
 import { useEffect, useMemo, useState } from 'react'
-import { X, ChevronRight, ChevronLeft, Star, Plus, Trash2, AlertCircle, Check, ShieldCheck, History } from 'lucide-react'
+import { X, ChevronRight, ChevronLeft, Star, Plus, Trash2, AlertCircle, Check, ShieldCheck, History, Send, Link2, MessageCircle } from 'lucide-react'
 import { MoneyInput } from '@/components/ui/MoneyInput'
 import { formatBRL } from '@/lib/utils/format'
 import { type InfluencerRow, statusInfo, igHandle, formatFollowers, brDate } from '@/lib/influencers/contacts'
-import { type Activation, type ActivationEvent, type Template, STAGES, RULES, PROCESS_OWNER, stageOf, isStageLate, fillTemplate } from '@/lib/influencers/activations'
+import { type Activation, type ActivationEvent, type Template, STAGES, RULES, PROCESS_OWNER, stageOf, isStageLate, fillTemplate, budgetStatus } from '@/lib/influencers/activations'
 import { MessageBox } from './MessageBox'
 import type { MemberLite } from './InfluencerMyView'
 
@@ -30,6 +30,8 @@ export function ActivationPanel({ activation, contacts, clients, members, templa
   const candidates = useMemo(() => contacts.filter(c => c.activation_id === a.id), [contacts, a.id])
   const finalists = candidates.filter(c => c.finalist)
   const finalistsTotal = finalists.reduce((s, c) => s + (c.value ?? 0), 0)
+  const budget = budgetStatus(a, candidates)
+  const answered = finalists.filter(f => f.client_decision).length
 
   const [form, setForm] = useState(() => toForm(a))
   const [savingInfo, setSavingInfo] = useState(false)
@@ -39,6 +41,9 @@ export function ActivationPanel({ activation, contacts, clients, members, templa
   const [cand, setCand] = useState({ instagram: '', name: '', followers: '', value: '' })
   const [addingCand, setAddingCand] = useState(false)
   const [msgContactId, setMsgContactId] = useState('')
+  const [sending, setSending] = useState(false)
+  const [linkPath, setLinkPath] = useState<string | null>(null)
+  const [linkCopied, setLinkCopied] = useState(false)
 
   // ativação atualizada (salvou, mudou de etapa): o formulário acompanha
   const [formFor, setFormFor] = useState(a)
@@ -89,6 +94,39 @@ export function ActivationPanel({ activation, contacts, clients, members, templa
   async function toggleFinalist(c: InfluencerRow) {
     const res = await fetch(`/api/influencers/${c.id}`, { method: 'PATCH', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ finalist: !c.finalist }) })
     if (res.ok) onContactsChanged(await res.json())
+  }
+
+  // salva um campo do contato direto do painel (recomendação, valor fechado)
+  async function saveContact(c: InfluencerRow, body: Record<string, unknown>) {
+    setErr('')
+    const res = await fetch(`/api/influencers/${c.id}`, { method: 'PATCH', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) })
+    const j = await res.json().catch(() => ({}))
+    if (!res.ok) { setErr(j.error ?? 'Não foi possível salvar.'); return }
+    onContactsChanged(j)
+  }
+
+  async function sendToClient(undo = false) {
+    setSending(true); setErr('')
+    const res = await fetch(`/api/influencers/activations/${a.id}/send`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ undo }) })
+    const j = await res.json().catch(() => ({}))
+    setSending(false)
+    if (!res.ok) { setErr(j.error ?? 'Não foi possível enviar.'); return }
+    onChanged(j.activation)
+    setLinkPath(j.linkPath)
+  }
+
+  async function copyLink() {
+    let path = linkPath
+    if (!path) {
+      const res = await fetch(`/api/influencers/activations/${a.id}/send`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({}) })
+      const j = await res.json().catch(() => ({}))
+      if (!res.ok) { setErr(j.error ?? 'Não foi possível pegar o link.'); return }
+      path = j.linkPath; setLinkPath(path); onChanged(j.activation)
+    }
+    if (!path) { setErr('Esse cliente ainda não tem link público.'); return }
+    const url = `${window.location.origin}${path}`
+    try { await navigator.clipboard.writeText(url) } catch { window.prompt('Copie o link:', url) }
+    setLinkCopied(true); setTimeout(() => setLinkCopied(false), 1800)
   }
 
   async function remove() {
@@ -196,6 +234,82 @@ export function ActivationPanel({ activation, contacts, clients, members, templa
 
           {err && <p className="text-xs text-[#ef4444] bg-[#ef4444]/10 border border-[#ef4444]/30 rounded-lg px-3 py-2">{err}</p>}
 
+          {/* controle de verba */}
+          {a.stage >= 3 && (budget.budget != null || budget.approved > 0 || budget.closed > 0) && (
+            <div className="grid grid-cols-3 gap-2">
+              <div className="bg-[#1a1a1a] border border-[#2a2a2a] rounded-lg p-2.5">
+                <p className="text-[10px] text-muted-foreground uppercase tracking-wider">Verba</p>
+                <p className="text-sm font-semibold">{budget.budget != null ? formatBRL(budget.budget) : a.budget_open ? 'sem verba' : '—'}</p>
+              </div>
+              <div className={`bg-[#1a1a1a] border rounded-lg p-2.5 ${budget.approvedOver ? 'border-[#ef4444]/50' : 'border-[#2a2a2a]'}`}>
+                <p className="text-[10px] text-muted-foreground uppercase tracking-wider">Aprovados ({budget.approved})</p>
+                <p className={`text-sm font-semibold ${budget.approvedOver ? 'text-[#ef4444]' : ''}`}>{formatBRL(budget.approvedTotal)}</p>
+              </div>
+              <div className={`bg-[#1a1a1a] border rounded-lg p-2.5 ${budget.closedOver ? 'border-[#ef4444]/50' : 'border-[#2a2a2a]'}`}>
+                <p className="text-[10px] text-muted-foreground uppercase tracking-wider">Fechado ({budget.closed})</p>
+                <p className={`text-sm font-semibold ${budget.closedOver ? 'text-[#ef4444]' : ''}`}>{formatBRL(budget.closedTotal)}</p>
+              </div>
+            </div>
+          )}
+          {budget.closedOver && (
+            <div className="flex items-start gap-2 bg-[#ef4444]/10 border border-[#ef4444]/40 text-[#ef4444] rounded-lg px-3 py-2.5">
+              <AlertCircle size={15} className="shrink-0 mt-0.5" />
+              <div>
+                <p className="text-sm font-semibold">Voltar ao cliente antes de responder</p>
+                <p className="text-xs">O total fechado ({formatBRL(budget.closedTotal)}) passou da verba aprovada ({formatBRL(budget.budget ?? 0)}) em {formatBRL(budget.closedTotal - (budget.budget ?? 0))}.</p>
+              </div>
+            </div>
+          )}
+
+          {/* finalistas para o cliente (etapa 3) e valores fechados (etapa 4) */}
+          {a.stage >= 3 && finalists.length > 0 && (
+            <div className="space-y-2">
+              <div className="flex items-center justify-between gap-2">
+                <p className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">Finalistas ({finalists.length})</p>
+                {a.sent_to_client_at && <p className="text-[11px] text-muted-foreground">cliente respondeu {answered} de {finalists.length}</p>}
+              </div>
+              {finalists.map(f => (
+                <div key={f.id} className={`bg-[#1a1a1a] border rounded-lg p-2.5 space-y-2 ${f.client_decision === 'aprovado' ? 'border-[#22c55e]/40' : f.client_decision === 'recusado' ? 'border-[#ef4444]/30' : 'border-[#2a2a2a]'}`}>
+                  <div className="flex items-center justify-between gap-2">
+                    <button onClick={() => onOpenContact(f)} className="text-xs font-medium truncate text-left">{f.name}{igHandle(f) && igHandle(f) !== f.name ? <span className="text-muted-foreground font-normal"> · {igHandle(f)}</span> : null}</button>
+                    <span className="text-xs shrink-0">
+                      {f.value ? formatBRL(f.value) : 'sem valor'}
+                      {f.client_decision && <span className={`ml-2 font-medium ${f.client_decision === 'aprovado' ? 'text-[#22c55e]' : 'text-[#ef4444]'}`}>{f.client_decision === 'aprovado' ? 'Aprovado' : 'Recusado'}</span>}
+                    </span>
+                  </div>
+                  {f.client_comment && <p className="text-[11px] flex gap-1.5"><MessageCircle size={11} className="shrink-0 mt-0.5 text-muted-foreground" /><span>&quot;{f.client_comment}&quot;</span></p>}
+                  <input defaultValue={f.recommendation ?? ''} key={`rec-${f.id}-${f.recommendation ?? ''}`} placeholder="Recomendação da OWL (aparece para o cliente)"
+                    onBlur={e => { if (e.target.value !== (f.recommendation ?? '')) saveContact(f, { recommendation: e.target.value }) }}
+                    className={`${input} !py-1.5 !text-xs`} />
+                  {a.stage >= 4 && f.client_decision !== 'recusado' && (
+                    <div className="flex items-center gap-2">
+                      <span className="text-[11px] text-muted-foreground shrink-0">Valor fechado</span>
+                      <ClosedValueInput key={`cv-${f.id}-${f.closed_value ?? ''}`} initial={f.closed_value} placeholder={f.value ? `teto ${formatBRL(f.value)}` : '0,00'}
+                        onSave={v => saveContact(f, { closed_value: v })} />
+                    </div>
+                  )}
+                </div>
+              ))}
+              {a.status === 'andamento' && (
+                <div className="flex flex-wrap gap-2">
+                  <button onClick={() => sendToClient()} disabled={sending}
+                    className="flex items-center gap-1.5 text-xs bg-[#efefef] text-[#111111] px-3 py-2 rounded-lg hover:bg-[#d9d9d9] disabled:opacity-50">
+                    <Send size={12} /> {sending ? 'Enviando...' : a.sent_to_client_at ? 'Atualizar finalistas no link' : 'Enviar finalistas ao cliente'}
+                  </button>
+                  {a.sent_to_client_at && (
+                    <>
+                      <button onClick={copyLink} className="flex items-center gap-1.5 text-xs border border-[#2a2a2a] px-3 py-2 rounded-lg text-muted-foreground hover:text-foreground">
+                        <Link2 size={12} /> {linkCopied ? 'Link copiado' : 'Copiar link do cliente'}
+                      </button>
+                      <button onClick={() => { if (confirm('Tirar os finalistas do link do cliente?')) sendToClient(true) }} className="text-xs text-muted-foreground hover:text-[#ef4444] px-2">Tirar do link</button>
+                    </>
+                  )}
+                </div>
+              )}
+              {a.sent_to_client_at && <p className="text-[10px] text-muted-foreground">No link do cliente desde {brDate(a.sent_to_client_at.slice(0, 10))}, na aba Influenciadores. Você é avisado quando ele responder.</p>}
+            </div>
+          )}
+
           {/* candidatos */}
           {a.stage >= 2 && (
             <div>
@@ -218,7 +332,9 @@ export function ActivationPanel({ activation, contacts, clients, members, templa
                       </button>
                       <button onClick={() => onOpenContact(c)} className="flex-1 min-w-0 text-left">
                         <p className="text-xs font-medium truncate">{c.name}{igHandle(c) && igHandle(c) !== c.name ? <span className="text-muted-foreground font-normal"> · {igHandle(c)}</span> : null}</p>
-                        <p className="text-[10px] truncate"><span style={{ color: s?.color }}>{s?.label}</span>{c.followers ? <span className="text-muted-foreground"> · {formatFollowers(c.followers)} seg.</span> : null}</p>
+                        <p className="text-[10px] truncate"><span style={{ color: s?.color }}>{s?.label}</span>{c.followers ? <span className="text-muted-foreground"> · {formatFollowers(c.followers)} seg.</span> : null}
+                          {c.client_decision && <span className={c.client_decision === 'aprovado' ? 'text-[#22c55e]' : 'text-[#ef4444]'}> · cliente {c.client_decision === 'aprovado' ? 'aprovou' : 'recusou'}</span>}
+                        </p>
                       </button>
                       <span className="text-xs font-semibold shrink-0">{c.value ? formatBRL(c.value) : <span className="text-muted-foreground font-normal">sem valor</span>}</span>
                     </div>
@@ -330,6 +446,18 @@ export function ActivationPanel({ activation, contacts, clients, members, templa
           </div>
         </div>
       </div>
+    </div>
+  )
+}
+
+// valor fechado: salva só ao sair do campo
+function ClosedValueInput({ initial, placeholder, onSave }: { initial: number | null | undefined; placeholder: string; onSave: (v: string | null) => void }) {
+  const start = initial != null ? String(initial) : ''
+  const [v, setV] = useState(start)
+  return (
+    <div className="flex-1 min-w-0">
+      <MoneyInput value={v} onValueChange={setV} onBlur={() => { if (v !== start) onSave(v === '' ? null : v) }}
+        placeholder={placeholder} className={`${input} !py-1.5 !text-xs`} />
     </div>
   )
 }

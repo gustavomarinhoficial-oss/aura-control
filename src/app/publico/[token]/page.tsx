@@ -5,9 +5,10 @@ import { useParams } from 'next/navigation'
 import {
   Check, X, RefreshCw, Loader2, CalendarDays, ChevronDown, ChevronRight,
   ChevronLeft, List, AlertCircle, Expand, Play, Paperclip, Lock, Edit2,
-  CheckSquare, Square, ListTodo, CalendarClock, Megaphone,
+  CheckSquare, Square, ListTodo, CalendarClock, Megaphone, Users,
 } from 'lucide-react'
 import { PublicAds, type PublicCampaign } from '@/components/domain/ads/PublicAds'
+import { PublicInfluencers, type PublicActivation } from '@/components/domain/influencers/PublicInfluencers'
 import { ClientAvatar } from '@/components/domain/ClientAvatar'
 
 interface Post {
@@ -776,7 +777,8 @@ export default function PublicCalendarPage() {
   const [hiddenCount, setHiddenCount] = useState(0)
   const [canReview, setCanReview] = useState(false)
   const [canViewSchedule, setCanViewSchedule] = useState(false)
-  const [activeSection, setActiveSection] = useState<'conteudo' | 'cronograma' | 'anuncios'>('conteudo')
+  const [activeSection, setActiveSection] = useState<'conteudo' | 'cronograma' | 'anuncios' | 'influenciadores'>('conteudo')
+  const [infActs, setInfActs] = useState<PublicActivation[]>([])
   const [ads, setAds] = useState<PublicCampaign[]>([])
   const [adsCanReview, setAdsCanReview] = useState(false)
   const [projects, setProjects] = useState<ScheduleProject[]>([])
@@ -805,6 +807,19 @@ export default function PublicCalendarPage() {
       .then(data => {
         setAds(data && Array.isArray(data.campaigns) ? data.campaigns : [])
         setAdsCanReview(data?.canReview === true)
+      })
+      .catch(() => {})
+  }, [token])
+
+  // Influenciadores: a aba só aparece quando a OWL envia finalistas para o cliente aprovar
+  useEffect(() => {
+    fetch(`/api/public/influencers?token=${token}`)
+      .then(r => r.ok ? r.json() : null)
+      .then(data => {
+        const list: PublicActivation[] = data && Array.isArray(data.activations) ? data.activations : []
+        setInfActs(list)
+        // tem finalista esperando resposta: abre direto na aba
+        if (list.some(a => a.finalists.some(f => !f.client_decision))) setActiveSection(s => s === 'conteudo' ? 'influenciadores' : s)
       })
       .catch(() => {})
   }, [token])
@@ -893,14 +908,16 @@ export default function PublicCalendarPage() {
           </button>
         </div>
         <p className="text-xs text-[#7a7a7a] mb-4">
-          {activeSection === 'anuncios'
+          {activeSection === 'influenciadores'
+            ? 'Veja os perfis que separamos e aprove ou recuse cada um.'
+            : activeSection === 'anuncios'
             ? adsCanReview ? 'Veja como cada anúncio vai aparecer e aprove ou peça ajuste.' : 'Veja como cada anúncio vai aparecer.'
             : activeSection === 'cronograma'
             ? 'Acompanhe o andamento dos projetos em produção.'
             : canReview ? 'Acompanhe, aprove ou reprove os posts planejados.' : 'Acompanhe os posts planejados.'}
         </p>
 
-        {(canViewSchedule || ads.length > 0) && (
+        {(canViewSchedule || ads.length > 0 || infActs.length > 0) && (
           <div className="flex items-center bg-[#161616] border border-[#262626] rounded-xl p-1 gap-1 mb-5 w-fit">
             <button
               onClick={() => setActiveSection('conteudo')}
@@ -924,10 +941,22 @@ export default function PublicCalendarPage() {
               <Megaphone size={13} /> Anúncios
             </button>
             )}
+            {infActs.length > 0 && (
+            <button
+              onClick={() => setActiveSection('influenciadores')}
+              className={`flex items-center gap-1.5 text-xs font-medium px-3 py-1.5 rounded-lg transition-colors ${activeSection === 'influenciadores' ? 'bg-[#efefef] text-[#111111]' : 'text-[#8a8a8a] hover:text-white'}`}
+            >
+              <Users size={13} /> Influenciadores
+              {infActs.some(a => a.finalists.some(f => !f.client_decision)) && <span className="w-1.5 h-1.5 rounded-full bg-[#f59e0b]" />}
+            </button>
+            )}
           </div>
         )}
 
-        {activeSection === 'anuncios' ? (
+        {activeSection === 'influenciadores' ? (
+          <PublicInfluencers token={token} activations={infActs}
+            onUpdated={f => setInfActs(list => list.map(a => ({ ...a, finalists: a.finalists.map(x => x.id === f.id ? { ...x, ...f } : x) })))} />
+        ) : activeSection === 'anuncios' ? (
           <PublicAds
             token={token}
             clientName={client.name}

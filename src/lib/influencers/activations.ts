@@ -22,6 +22,8 @@ export interface Activation {
   created_by: string | null
   created_at: string
   updated_at: string
+  sent_to_client_at?: string | null
+  client_reviewed_at?: string | null
   clients?: { id: string; name: string } | null
 }
 
@@ -81,6 +83,29 @@ export const ACTIVATION_MIGRATION_ERROR = 'Falta rodar o SQL das ativações (mi
 export const isActivationMigrationError = (msg: string) =>
   /influencer_activations|influencer_activation_events|influencer_message_templates|activation_id|finalist/.test(msg)
 
+// o que o cliente vê de cada finalista no link (nada de telefone, e-mail ou observações)
+export const PUBLIC_FINALIST_COLS = 'id, name, instagram, followers, engagement, value, recommendation, client_decision, client_comment, client_decided_at, media_kit_url'
+
+export const APPROVAL_MIGRATION_ERROR = 'Falta rodar o SQL da aprovação pelo cliente (migration 078) no Supabase.'
+export const isApprovalMigrationError = (msg: string) =>
+  /sent_to_client_at|client_reviewed_at|recommendation|client_decision|client_comment|client_decided_at|closed_value/.test(msg)
+
+// Controle de verba: aprovados pelo cliente e fechados na negociação, comparados com a verba
+export function budgetStatus(a: Pick<Activation, 'budget'>, candidates: { finalist?: boolean | null; client_decision?: string | null; value?: number | null; closed_value?: number | null }[]) {
+  const approved = candidates.filter(c => c.client_decision === 'aprovado')
+  const approvedTotal = approved.reduce((s, c) => s + (c.value ?? 0), 0)
+  const closed = candidates.filter(c => c.closed_value != null)
+  const closedTotal = closed.reduce((s, c) => s + (c.closed_value ?? 0), 0)
+  const budget = a.budget ?? null
+  return {
+    approved: approved.length, approvedTotal,
+    closed: closed.length, closedTotal,
+    approvedOver: budget != null && approvedTotal > budget,
+    closedOver: budget != null && closedTotal > budget,
+    budget,
+  }
+}
+
 export const stageDueFrom = (stage: number, from = todayBRT()) => addDays(from, stageOf(stage).days)
 export const isStageLate = (a: Pick<Activation, 'status' | 'stage_due'>, today = todayBRT()) =>
   a.status === 'andamento' && !!a.stage_due && a.stage_due < today
@@ -135,7 +160,7 @@ export function fillTemplate(body: string, a: Activation, contact: InfluencerRow
     '[data fim]': a.period_end ? ddmm(a.period_end) : null,
     '[prazo de resposta]': dayDate(contact?.response_due ?? addDays(todayBRT(), 3)),
     '[verba]': a.budget ? money(a.budget) : null,
-    '[valor]': contact?.value ? money(contact.value) : null,
+    '[valor]': contact?.closed_value ? money(contact.closed_value) : contact?.value ? money(contact.value) : null,
     '[lista de finalistas]': finalists.length
       ? finalists.map(f => `• ${[igHandle(f) ?? f.name, f.followers ? `${formatFollowers(f.followers)} seguidores` : null, f.value ? `R$ ${money(f.value)}` : null].filter(Boolean).join(' · ')}`).join('\n')
       : null,
