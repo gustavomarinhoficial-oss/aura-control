@@ -1,23 +1,26 @@
 'use client'
 
 import { useEffect, useMemo, useState } from 'react'
-import { X, ChevronRight, ChevronLeft, Star, Plus, Trash2, AlertCircle, Check, ShieldCheck, History, Send, Link2, MessageCircle } from 'lucide-react'
+import { X, ChevronRight, ChevronLeft, Star, Plus, Trash2, AlertCircle, Check, ShieldCheck, History, Send, Link2, MessageCircle, Copy, BarChart3 } from 'lucide-react'
 import { MoneyInput } from '@/components/ui/MoneyInput'
 import { formatBRL } from '@/lib/utils/format'
 import { type InfluencerRow, statusInfo, igHandle, formatFollowers, brDate } from '@/lib/influencers/contacts'
 import { type Activation, type ActivationEvent, type Template, STAGES, RULES, PROCESS_OWNER, stageOf, isStageLate, fillTemplate, budgetStatus } from '@/lib/influencers/activations'
 import { MessageBox } from './MessageBox'
+import { DealFields } from './DealFields'
+import { isDeal, resultsSummary, summaryText } from '@/lib/influencers/deals'
 import type { MemberLite } from './InfluencerMyView'
 
 const input = 'w-full bg-[#1a1a1a] border border-[#2a2a2a] rounded-lg px-3 py-2 text-sm focus:outline-none focus:border-[#efefef] placeholder:text-muted-foreground text-foreground'
 
-export function ActivationPanel({ activation, contacts, clients, members, templates, today, onChanged, onContactsChanged, onOpenContact, onDeleted, onClose }: {
+export function ActivationPanel({ activation, contacts, clients, members, templates, today, canFinance, onChanged, onContactsChanged, onOpenContact, onDeleted, onClose }: {
   activation: Activation
   contacts: InfluencerRow[]
   clients: { id: string; name: string }[]
   members: MemberLite[]
   templates: Template[]
   today: string
+  canFinance: boolean
   onChanged: (a: Activation) => void
   onContactsChanged: (row: InfluencerRow) => void
   onOpenContact: (row: InfluencerRow) => void
@@ -32,6 +35,9 @@ export function ActivationPanel({ activation, contacts, clients, members, templa
   const finalistsTotal = finalists.reduce((s, c) => s + (c.value ?? 0), 0)
   const budget = budgetStatus(a, candidates)
   const answered = finalists.filter(f => f.client_decision).length
+  const deals = candidates.filter(isDeal)
+  const results = resultsSummary(deals)
+  const [summaryCopied, setSummaryCopied] = useState(false)
 
   const [form, setForm] = useState(() => toForm(a))
   const [savingInfo, setSavingInfo] = useState(false)
@@ -138,7 +144,7 @@ export function ActivationPanel({ activation, contacts, clients, members, templa
   // mensagem da etapa: para o cliente usa o contato do cliente; para influenciador, o escolhido
   const tpl = st.message ? templates.find(t => t.key === st.message) : undefined
   const msgContact = tpl?.to === 'influenciador'
-    ? candidates.find(c => c.id === msgContactId) ?? (a.stage === 4 ? finalists[0] : candidates[0]) ?? null
+    ? candidates.find(c => c.id === msgContactId) ?? (a.stage >= 4 ? deals[0] ?? finalists.find(f => f.client_decision !== 'recusado') : candidates[0]) ?? null
     : null
   const message = tpl ? fillTemplate(tpl.body, a, msgContact, finalists.length ? finalists : []) : null
 
@@ -261,7 +267,39 @@ export function ActivationPanel({ activation, contacts, clients, members, templa
             </div>
           )}
 
-          {/* finalistas para o cliente (etapa 3) e valores fechados (etapa 4) */}
+          {/* resumo da ativação (etapa 7) */}
+          {a.stage >= 7 && deals.length > 0 && (
+            <div className="bg-[#22c55e]/[0.06] border border-[#22c55e]/30 rounded-xl p-3 space-y-2">
+              <div className="flex items-center justify-between gap-2">
+                <p className="text-xs font-semibold flex items-center gap-1.5"><BarChart3 size={13} className="text-[#22c55e]" /> Resumo da ativação</p>
+                <button onClick={async () => {
+                  const text = summaryText(a.clients?.name ?? null, a.objective, deals)
+                  try { await navigator.clipboard.writeText(text) } catch { window.prompt('Copie o resumo:', text) }
+                  setSummaryCopied(true); setTimeout(() => setSummaryCopied(false), 1800)
+                }} className="flex items-center gap-1 text-[11px] border border-[#2a2a2a] px-2.5 py-1 rounded-lg text-muted-foreground hover:text-foreground">
+                  <Copy size={11} /> {summaryCopied ? 'Copiado' : 'Copiar para o relatório'}
+                </button>
+              </div>
+              <div className="grid grid-cols-2 sm:grid-cols-4 gap-2">
+                {[
+                  ['Investido', formatBRL(results.invested)],
+                  ['Alcance total', results.reach.toLocaleString('pt-BR')],
+                  ['Visualizações', results.views.toLocaleString('pt-BR')],
+                  ['Custo por mil visualizações', results.cpm != null ? formatBRL(results.cpm) : '—'],
+                ].map(([t, v]) => (
+                  <div key={t} className="bg-[#111111] border border-[#2a2a2a] rounded-lg p-2">
+                    <p className="text-[9px] text-muted-foreground uppercase tracking-wider leading-tight">{t}</p>
+                    <p className="text-sm font-semibold">{v}</p>
+                  </div>
+                ))}
+              </div>
+              <p className="text-[10px] text-muted-foreground">
+                {results.published} de {results.count} publicado{results.count > 1 ? 's' : ''} · {results.interactions.toLocaleString('pt-BR')} interações · {results.newFollowers.toLocaleString('pt-BR')} seguidores novos. Entra no relatório de tarefas de sexta.
+              </p>
+            </div>
+          )}
+
+          {/* finalistas para o cliente (etapa 3) e dados de cada fechado (etapas 4 a 7) */}
           {a.stage >= 3 && finalists.length > 0 && (
             <div className="space-y-2">
               <div className="flex items-center justify-between gap-2">
@@ -278,15 +316,13 @@ export function ActivationPanel({ activation, contacts, clients, members, templa
                     </span>
                   </div>
                   {f.client_comment && <p className="text-[11px] flex gap-1.5"><MessageCircle size={11} className="shrink-0 mt-0.5 text-muted-foreground" /><span>&quot;{f.client_comment}&quot;</span></p>}
-                  <input defaultValue={f.recommendation ?? ''} key={`rec-${f.id}-${f.recommendation ?? ''}`} placeholder="Recomendação da OWL (aparece para o cliente)"
-                    onBlur={e => { if (e.target.value !== (f.recommendation ?? '')) saveContact(f, { recommendation: e.target.value }) }}
-                    className={`${input} !py-1.5 !text-xs`} />
+                  {a.stage <= 3 ? (
+                    <input defaultValue={f.recommendation ?? ''} key={`rec-${f.id}-${f.recommendation ?? ''}`} placeholder="Recomendação da OWL (aparece para o cliente)"
+                      onBlur={e => { if (e.target.value !== (f.recommendation ?? '')) saveContact(f, { recommendation: e.target.value }) }}
+                      className={`${input} !py-1.5 !text-xs`} />
+                  ) : f.recommendation ? <p className="text-[11px] text-muted-foreground">Recomendação: {f.recommendation}</p> : null}
                   {a.stage >= 4 && f.client_decision !== 'recusado' && (
-                    <div className="flex items-center gap-2">
-                      <span className="text-[11px] text-muted-foreground shrink-0">Valor fechado</span>
-                      <ClosedValueInput key={`cv-${f.id}-${f.closed_value ?? ''}`} initial={f.closed_value} placeholder={f.value ? `teto ${formatBRL(f.value)}` : '0,00'}
-                        onSave={v => saveContact(f, { closed_value: v })} />
-                    </div>
+                    <DealFields c={f} stage={a.stage} today={today} canFinance={canFinance} onSave={body => saveContact(f, body)} onUpdated={onContactsChanged} />
                   )}
                 </div>
               ))}
@@ -446,18 +482,6 @@ export function ActivationPanel({ activation, contacts, clients, members, templa
           </div>
         </div>
       </div>
-    </div>
-  )
-}
-
-// valor fechado: salva só ao sair do campo
-function ClosedValueInput({ initial, placeholder, onSave }: { initial: number | null | undefined; placeholder: string; onSave: (v: string | null) => void }) {
-  const start = initial != null ? String(initial) : ''
-  const [v, setV] = useState(start)
-  return (
-    <div className="flex-1 min-w-0">
-      <MoneyInput value={v} onValueChange={setV} onBlur={() => { if (v !== start) onSave(v === '' ? null : v) }}
-        placeholder={placeholder} className={`${input} !py-1.5 !text-xs`} />
     </div>
   )
 }

@@ -28,6 +28,21 @@ export interface InfluencerRow {
   client_comment?: string | null
   client_decided_at?: string | null
   closed_value?: number | null
+  payment_terms?: string | null
+  contract_status?: 'pendente' | 'enviado' | 'assinado' | null
+  finance_launched_at?: string | null
+  post_date?: string | null
+  post_time?: string | null
+  briefing_url?: string | null
+  content_due?: string | null
+  content_url?: string | null
+  content_status?: 'aguardando' | 'aprovado' | 'ajuste' | 'publicado' | null
+  post_url?: string | null
+  reach?: number | null
+  views?: number | null
+  interactions?: number | null
+  new_followers?: number | null
+  result_notes?: string | null
   clients?: { id: string; name: string } | null
 }
 

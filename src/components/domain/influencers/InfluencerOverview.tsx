@@ -1,10 +1,11 @@
 'use client'
 
-import { AlertCircle, Clock, Handshake, Film, Hourglass, Rocket, Plus, MessageSquareText } from 'lucide-react'
+import { AlertCircle, Clock, Handshake, Film, Hourglass, Rocket, Plus, MessageSquareText, CalendarDays } from 'lucide-react'
 import { type InfluencerRow, isOverdue, addDays, CLOSED_STATUSES, brDate } from '@/lib/influencers/contacts'
 import { type Activation, isStageLate, stageOf } from '@/lib/influencers/activations'
 import { formatBRL } from '@/lib/utils/format'
 import { ContactLine } from './ContactLine'
+import { awaitsApproval, isContentLate, weekRange } from '@/lib/influencers/deals'
 import { ActivationBoard } from './ActivationBoard'
 
 // Tela A: visão geral para todo mundo
@@ -23,7 +24,16 @@ export function InfluencerOverview({ rows, activations, today, onOpen, onOpenAct
   const waiting = rows.filter(r => r.status === 'a_contatar')
   const overdue = rows.filter(r => isOverdue(r, today) || r.status === 'sem_resposta')
   const closedMonth = rows.filter(r => CLOSED_STATUSES.includes(r.status) && (r.closed_at ?? '').slice(0, 7) === month)
-  const toApprove = rows.filter(r => r.status === 'aguardando_aprovacao')
+  const toApprove = rows.filter(awaitsApproval)
+  const week = weekRange(today)
+  const postsWeek = rows.filter(r => r.post_date && r.post_date >= week.from && r.post_date <= week.to)
+  const lateContent = rows.filter(r => r.activation_id && isContentLate(r, today))
+  const postsSoon = rows.filter(r => (r.post_date === today || r.post_date === tomorrow) && r.content_status !== 'publicado')
+  // conteúdo de ativação abre a ativação; o resto abre o contato
+  const openRow = (r: InfluencerRow) => {
+    const act = r.activation_id ? activations.find(a => a.id === r.activation_id) : undefined
+    if (act) onOpenActivation(act); else onOpen(r)
+  }
 
   // precisa de atenção hoje
   const noAnswer = rows.filter(r => r.status === 'sem_resposta')
@@ -33,20 +43,23 @@ export function InfluencerOverview({ rows, activations, today, onOpen, onOpenAct
     ...lateWaiting.map(r => ({ r, hint: 'prazo de resposta vencido' })),
     ...noAnswer.map(r => ({ r, hint: 'sem resposta: cobrar de novo ou tirar' })),
     ...dueSoon.map(r => ({ r, hint: r.response_due === today ? 'prazo de resposta vence hoje' : 'prazo de resposta vence amanhã' })),
-    ...toApprove.map(r => ({ r, hint: 'conteúdo esperando aprovação' })),
-  ]
+    ...lateContent.map(r => ({ r, hint: `vídeo atrasado: devia ter chegado até ${brDate(r.content_due)}`, act: true })),
+    ...postsSoon.map(r => ({ r, hint: `posta ${r.post_date === today ? 'hoje' : 'amanhã'}${r.post_time ? ` às ${r.post_time}` : ''}${r.content_status === 'aprovado' ? '' : ' · vídeo ainda não aprovado'}`, act: true })),
+    ...toApprove.map(r => ({ r, hint: 'conteúdo esperando aprovação', act: true })),
+  ] as { r: InfluencerRow; hint: string; act?: boolean }[]
 
   const cards = [
     { label: 'Ativações em andamento', value: running.length, icon: Rocket, color: '#a78bfa', sub: lateActs.length ? `${lateActs.length} com prazo vencido` : undefined },
     { label: 'Aguardando resposta', value: waiting.length, icon: Hourglass, color: '#9ca3af' },
     { label: 'Prazo vencido', value: overdue.length, icon: AlertCircle, color: overdue.length ? '#ef4444' : '#9ca3af' },
     { label: 'Fechados no mês', value: closedMonth.length, sub: closedMonth.length ? formatBRL(closedMonth.reduce((s, r) => s + (r.value ?? 0), 0)) : undefined, icon: Handshake, color: '#22c55e' },
-    { label: 'Conteúdos p/ aprovar', value: toApprove.length, icon: Film, color: toApprove.length ? '#06b6d4' : '#9ca3af' },
+    { label: 'Conteúdos p/ aprovar', value: toApprove.length, icon: Film, color: toApprove.length ? '#06b6d4' : '#9ca3af', sub: lateContent.length ? `${lateContent.length} vídeo${lateContent.length > 1 ? 's' : ''} atrasado${lateContent.length > 1 ? 's' : ''}` : undefined },
+    { label: 'Postagens da semana', value: postsWeek.length, icon: CalendarDays, color: postsWeek.length ? '#22d3ee' : '#9ca3af', sub: postsWeek.length ? `${postsWeek.filter(r => r.content_status === 'publicado').length} publicada${postsWeek.filter(r => r.content_status === 'publicado').length === 1 ? '' : 's'}` : undefined },
   ]
 
   return (
     <div className="space-y-5 pb-6">
-      <div className="grid grid-cols-2 lg:grid-cols-5 gap-2.5 sm:gap-4">
+      <div className="grid grid-cols-2 sm:grid-cols-3 xl:grid-cols-6 gap-2.5 sm:gap-4">
         {cards.map(c => (
           <div key={c.label} className="bg-[#1a1a1a] border border-[#2a2a2a] rounded-xl p-3.5 sm:p-4">
             <div className="flex items-center gap-1.5 mb-2">
@@ -106,7 +119,7 @@ export function InfluencerOverview({ rows, activations, today, onOpen, onOpenAct
           <p className="text-sm text-muted-foreground bg-[#111111] border border-[#2a2a2a] rounded-lg px-3 py-4 text-center">Nada pendente por hoje.</p>
         ) : attention.length === 0 ? null : (
           <div className="space-y-1.5">
-            {attention.map(({ r, hint }, i) => <ContactLine key={`${r.id}-${i}`} row={r} today={today} hint={hint} onOpen={onOpen} />)}
+            {attention.map(({ r, hint, act }, i) => <ContactLine key={`${r.id}-${i}`} row={r} today={today} hint={hint} onOpen={act ? openRow : onOpen} />)}
           </div>
         )}
       </div>

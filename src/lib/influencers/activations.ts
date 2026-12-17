@@ -138,7 +138,10 @@ export const TOKENS: { token: string; from: string }[] = [
   { token: '[prazo de resposta]', from: 'prazo do contato (ou hoje + 3 dias)' },
   { token: '[verba]', from: 'verba da ativação' },
   { token: '[lista de finalistas]', from: 'finalistas marcados (@ · seguidores · valor)' },
-  { token: '[valor]', from: 'valor do influenciador' },
+  { token: '[valor]', from: 'valor fechado (ou o informado) do influenciador' },
+  { token: '[data da postagem] / [horário]', from: 'data e horário combinados com o influenciador' },
+  { token: '[condição de pagamento]', from: 'condição de pagamento do influenciador' },
+  { token: '[link do briefing] / [prazo do vídeo]', from: 'briefing e prazo do vídeo do influenciador' },
 ]
 
 const MONTHS = ['janeiro', 'fevereiro', 'março', 'abril', 'maio', 'junho', 'julho', 'agosto', 'setembro', 'outubro', 'novembro', 'dezembro']
@@ -161,6 +164,11 @@ export function fillTemplate(body: string, a: Activation, contact: InfluencerRow
     '[prazo de resposta]': dayDate(contact?.response_due ?? addDays(todayBRT(), 3)),
     '[verba]': a.budget ? money(a.budget) : null,
     '[valor]': contact?.closed_value ? money(contact.closed_value) : contact?.value ? money(contact.value) : null,
+    '[data da postagem]': contact?.post_date ? dayDate(contact.post_date) : null,
+    '[horário]': contact?.post_time ?? null,
+    '[condição de pagamento]': contact?.payment_terms ?? null,
+    '[link do briefing]': contact?.briefing_url ?? null,
+    '[prazo do vídeo]': contact?.content_due ? dayDate(contact.content_due) : null,
     '[lista de finalistas]': finalists.length
       ? finalists.map(f => `• ${[igHandle(f) ?? f.name, f.followers ? `${formatFollowers(f.followers)} seguidores` : null, f.value ? `R$ ${money(f.value)}` : null].filter(Boolean).join(' · ')}`).join('\n')
       : null,

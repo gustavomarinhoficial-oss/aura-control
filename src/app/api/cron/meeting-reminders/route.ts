@@ -2,6 +2,7 @@ import { NextResponse } from 'next/server'
 import { createServiceClient } from '@/lib/supabase/server'
 import { sendPushToMembers } from '@/lib/push/send'
 import { markNoResponse } from '@/lib/influencers/noResponse'
+import { dealReminders } from '@/lib/influencers/dealReminders'
 import { sendTaskReminders } from '@/lib/push/taskReminders'
 import { runRecurringTasks } from '@/lib/tasks/recurrenceRunner'
 import { sendContentReviewDigest } from '@/lib/push/contentReview'
@@ -89,8 +90,10 @@ async function run() {
 
   // influenciadores: prazo de resposta vencido vira "sem resposta" e avisa a Mariana
   const influenciadores = await markNoResponse(date, nowMin).catch(e => ({ error: String(e) }))
+  // véspera da postagem e vídeo atrasado: avisa a Mariana
+  const influenciadoresConteudo = await dealReminders(date, nowMin).catch(e => ({ error: String(e) }))
 
-  return { date, nowMin, reminders: result, tasks, recorrentes, conteudo, influenciadores }
+  return { date, nowMin, reminders: result, tasks, recorrentes, conteudo, influenciadores, influenciadoresConteudo }
 }
 
 export async function GET() {

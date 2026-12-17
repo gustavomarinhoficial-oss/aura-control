@@ -1,4 +1,5 @@
 import { createServiceClient } from '@/lib/supabase/server'
+import { influencerReportSection } from '@/lib/influencers/reportSection'
 import { addDaysStr, countPostponed, isPostponement, needsReview, todayBR, type DueChange } from '@/lib/tasks/due'
 
 // Relatório de tarefas da OWL num período: um JSON leve e objetivo, para guardar e mandar para a IA.
@@ -82,6 +83,8 @@ export async function buildTaskReport(db: DB, inicio: string, fim: string) {
   const venceProxima = open.filter(t => t.status !== 'aguardando_cliente' && inPeriod(t.due_date, prox.inicio, prox.fim))
     .sort((a, b) => (a.due_date ?? '').localeCompare(b.due_date ?? '')).map(item)
 
+  const influenciadores = await influencerReportSection(db, inicio, fim, hoje).catch(() => null)
+
   return {
     tipo: 'relatorio_tarefas_owl',
     versao: REPORT_VERSION,
@@ -109,6 +112,7 @@ export async function buildTaskReport(db: DB, inicio: string, fim: string) {
       pessoas_sem_conclusao_no_periodo: porPessoa.filter(p => p.concluidas === 0).map(p => p.nome),
       revisar_ate_sexta: open.filter(t => needsReview(t, hoje)).map(t => t.title),
     },
+    ...(influenciadores && influenciadores.ativacoes.length ? { influenciadores } : {}),
   }
 }
 

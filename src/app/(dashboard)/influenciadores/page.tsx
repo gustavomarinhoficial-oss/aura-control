@@ -476,7 +476,7 @@ export default function InfluenciadoresPage() {
 
       {/* Ativação aberta */}
       {openAct && (
-        <ActivationPanel activation={openAct} contacts={influencers} clients={clients} members={members} templates={templates} today={today}
+        <ActivationPanel activation={openAct} contacts={influencers} clients={clients} members={members} templates={templates} today={today} canFinance={['gustavo', 'gabriel', 'thomas', 'admin'].includes(role)}
           onChanged={upsertActivation} onContactsChanged={upsertContact} onOpenContact={openEdit}
           onDeleted={id => { setActivations(as => as.filter(a => a.id !== id)); setInfluencers(rs => rs.map(r => r.activation_id === id ? { ...r, activation_id: null } : r)); setOpenActId(null) }}
           onClose={() => setOpenActId(null)} />

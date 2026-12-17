@@ -4,6 +4,7 @@ import { AlertCircle } from 'lucide-react'
 import { type InfluencerRow, TRACKING_GROUPS, isOverdue, responsibleOf, firstName, brDate } from '@/lib/influencers/contacts'
 import { type Activation, stageOf, isStageLate } from '@/lib/influencers/activations'
 import { ContactLine } from './ContactLine'
+import { awaitsApproval, isContentLate } from '@/lib/influencers/deals'
 
 export interface MemberLite { id: string; name: string; initials?: string; color?: string; avatar_url?: string | null }
 
@@ -24,9 +25,10 @@ export function InfluencerMyView({ rows, activations, people, person, me, onPers
     .filter(a => a.status === 'andamento' && (isAll || firstName(a.stage_owner ?? stageOf(a.stage).owner) === who))
     .sort((x, y) => (x.stage_due ?? '9999').localeCompare(y.stage_due ?? '9999'))
   const mine = rows.filter(r => ACTIVE.includes(r.status) && (isAll || firstName(responsibleOf(r)) === who))
-  const toApprove = isAll || APPROVES_CONTENT.includes(who) ? rows.filter(r => r.status === 'aguardando_aprovacao') : []
+  const toApprove = isAll || APPROVES_CONTENT.includes(who) ? rows.filter(awaitsApproval) : []
   const hintOf = (r: InfluencerRow) =>
-    isOverdue(r, today) ? 'cobrar: prazo vencido'
+    isContentLate(r, today) ? 'cobrar o vídeo: passou do prazo'
+      : isOverdue(r, today) ? 'cobrar: prazo vencido'
       : r.status === 'sem_resposta' ? 'sem resposta: cobrar de novo ou tirar'
       : r.status === 'a_contatar' ? 'aguardando resposta'
       : r.status === 'em_contato' || r.status === 'negociando' ? 'responder / negociar'
