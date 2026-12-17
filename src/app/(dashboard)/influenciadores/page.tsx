@@ -12,6 +12,10 @@ import {
 } from '@/lib/influencers/contacts'
 import { InfluencerOverview } from '@/components/domain/influencers/InfluencerOverview'
 import { InfluencerMyView, type MemberLite } from '@/components/domain/influencers/InfluencerMyView'
+import { ActivationPanel } from '@/components/domain/influencers/ActivationPanel'
+import { NewActivationModal } from '@/components/domain/influencers/NewActivationModal'
+import { TemplatesModal } from '@/components/domain/influencers/TemplatesModal'
+import { type Activation, type Template, DEFAULT_TEMPLATES, stageOf } from '@/lib/influencers/activations'
 
 interface Client { id: string; name: string }
 
@@ -19,7 +23,7 @@ const STATUSES = CONTACT_STATUSES
 
 const EMPTY_FORM = {
   name: '', niche: '', instagram: '', phone: '', email: '', client_id: '', value: '', responsible: '', notes: '',
-  requested_at: '', response_due: '', media_kit_url: '', followers: '', engagement: '',
+  requested_at: '', response_due: '', media_kit_url: '', followers: '', engagement: '', activation_id: '',
 }
 
 type View = 'geral' | 'minha' | 'contatos'
@@ -53,21 +57,33 @@ export default function InfluenciadoresPage() {
   const [personChoice, setPersonChoice] = useState<string | null>(null)
   const [saveErr, setSaveErr] = useState('')
   const [kitUploading, setKitUploading] = useState(false)
+  const [activations, setActivations] = useState<Activation[]>([])
+  const [templates, setTemplates] = useState<Template[]>(DEFAULT_TEMPLATES)
+  const [openActId, setOpenActId] = useState<string | null>(null)
+  const [showNewAct, setShowNewAct] = useState(false)
+  const [showTemplates, setShowTemplates] = useState(false)
   const role = useRole()
   const today = todayBRT()
 
   const load = useCallback(async () => {
-    const [inf, cli, mem] = await Promise.all([
+    const [inf, cli, mem, acts, tpls] = await Promise.all([
       fetch('/api/influencers').then(r => r.json()).catch(() => []),
       fetch('/api/clients').then(r => r.json()).catch(() => []),
       fetch('/api/members').then(r => r.json()).catch(() => []),
+      fetch('/api/influencers/activations').then(r => r.json()).catch(() => []),
+      fetch('/api/influencers/templates').then(r => r.json()).catch(() => null),
     ])
+    setActivations(Array.isArray(acts) ? acts : [])
+    if (Array.isArray(tpls)) setTemplates(tpls)
     setInfluencers(Array.isArray(inf) ? inf : [])
     setClients(Array.isArray(cli) ? cli.map((c: { id: string; name: string }) => ({ id: c.id, name: c.name })) : [])
     setMembers(Array.isArray(mem) ? mem : [])
     // ?tela=geral|minha|contatos (ex: vindo do aviso de "sem resposta")
     const t = new URLSearchParams(window.location.search).get('tela')
     if (t === 'geral' || t === 'minha' || t === 'contatos') setView(t)
+    // ?ativacao=id (vindo do aviso ou da tarefa): abre a ativação
+    const act = new URLSearchParams(window.location.search).get('ativacao')
+    if (act) { setOpenActId(act); setView('geral') }
     setLoading(false)
   }, [])
 
@@ -95,6 +111,7 @@ export default function InfluenciadoresPage() {
       media_kit_url: row.media_kit_url ?? '',
       followers: row.followers ? String(row.followers) : '',
       engagement: row.engagement ? String(row.engagement) : '',
+      activation_id: row.activation_id ?? '',
     })
     setSaveErr('')
   }
@@ -117,7 +134,7 @@ export default function InfluenciadoresPage() {
     if (!selected) return
     setSaving(true)
     setSaveErr('')
-    const { requested_at, response_due, media_kit_url, followers, engagement, ...base } = editForm
+    const { requested_at, response_due, media_kit_url, followers, engagement, activation_id, ...base } = editForm
     const extra: Record<string, unknown> = {}
     // campos novos só vão quando mudaram (o resto do quadro segue funcionando mesmo antes do SQL 076)
     if (requested_at !== (selected.requested_at ?? '')) extra.requested_at = requested_at
@@ -125,6 +142,7 @@ export default function InfluenciadoresPage() {
     if (media_kit_url !== (selected.media_kit_url ?? '')) extra.media_kit_url = media_kit_url
     if (followers !== (selected.followers ? String(selected.followers) : '')) extra.followers = followers
     if (engagement !== (selected.engagement ? String(selected.engagement) : '')) extra.engagement = engagement
+    if (activation_id !== (selected.activation_id ?? '')) extra.activation_id = activation_id
     const res = await fetch(`/api/influencers/${selected.id}`, {
       method: 'PATCH',
       headers: { 'Content-Type': 'application/json' },
@@ -251,6 +269,10 @@ export default function InfluenciadoresPage() {
   const statusInfo = selected ? statusOf(selected.status) : null
   // histórico: o mesmo influenciador em outras empresas/ativações (junta pelo @)
   const history = selected ? influencers.filter(r => r.id !== selected.id && handleKey(r) === handleKey(selected)) : []
+  const openAct = openActId ? activations.find(a => a.id === openActId) ?? null : null
+  const filteredActivations = activations.filter(a => activeClient === 'todas' || a.client_id === activeClient)
+  const upsertContact = (row: InfluencerRow) => setInfluencers(rs => rs.some(r => r.id === row.id) ? rs.map(r => r.id === row.id ? row : r) : [row, ...rs])
+  const upsertActivation = (a: Activation) => setActivations(as => as.some(x => x.id === a.id) ? as.map(x => x.id === a.id ? a : x) : [a, ...as])
 
   function renderColumn(s: typeof STATUSES[number]) {
     const cards = rowsFor(s.key)
@@ -416,9 +438,10 @@ export default function InfluenciadoresPage() {
           <div className="w-5 h-5 border-2 border-[#efefef] border-t-transparent rounded-full animate-spin" />
         </div>
       ) : view === 'geral' ? (
-        <InfluencerOverview rows={filteredInfluencers} today={today} onOpen={openEdit} />
+        <InfluencerOverview rows={filteredInfluencers} activations={filteredActivations} today={today} onOpen={openEdit}
+          onOpenActivation={a => setOpenActId(a.id)} onNewActivation={() => setShowNewAct(true)} onTemplates={() => setShowTemplates(true)} />
       ) : view === 'minha' ? (
-        <InfluencerMyView rows={filteredInfluencers} people={people} person={person} me={me} onPerson={setPersonChoice} today={today} onOpen={openEdit} />
+        <InfluencerMyView rows={filteredInfluencers} activations={filteredActivations} people={people} person={person} me={me} onPerson={setPersonChoice} today={today} onOpen={openEdit} onOpenActivation={a => setOpenActId(a.id)} />
       ) : (
         <div className="pb-4 space-y-3 md:space-y-4">
           <div className="flex flex-col gap-3 md:grid md:grid-cols-5 md:gap-4">
@@ -449,6 +472,21 @@ export default function InfluenciadoresPage() {
             <p className="text-[10px] text-[#efefef] mt-0.5">{formatBRL(activeDrag.value)}</p>
           )}
         </div>
+      )}
+
+      {/* Ativação aberta */}
+      {openAct && (
+        <ActivationPanel activation={openAct} contacts={influencers} clients={clients} members={members} templates={templates} today={today}
+          onChanged={upsertActivation} onContactsChanged={upsertContact} onOpenContact={openEdit}
+          onDeleted={id => { setActivations(as => as.filter(a => a.id !== id)); setInfluencers(rs => rs.map(r => r.activation_id === id ? { ...r, activation_id: null } : r)); setOpenActId(null) }}
+          onClose={() => setOpenActId(null)} />
+      )}
+      {showNewAct && (
+        <NewActivationModal clients={clients} defaultClientId={activeClient !== 'todas' ? activeClient : undefined} onClose={() => setShowNewAct(false)}
+          onCreated={a => { upsertActivation(a); setShowNewAct(false); setOpenActId(a.id) }} />
+      )}
+      {showTemplates && (
+        <TemplatesModal templates={templates} onClose={() => setShowTemplates(false)} onSaved={t => setTemplates(ts => ts.map(x => x.key === t.key ? t : x))} />
       )}
 
       {/* Painel lateral de edição */}
@@ -552,6 +590,24 @@ export default function InfluenciadoresPage() {
                       {editForm.responsible && !members.some(m => m.name === editForm.responsible) && <option value={editForm.responsible}>{editForm.responsible}</option>}
                     </select>
                   </div>
+                </div>
+
+                <div>
+                  <label className="text-xs text-muted-foreground flex items-center gap-1.5 mb-1.5"><Tag size={10} /> Ativação</label>
+                  <select value={editForm.activation_id} onChange={e => {
+                    const v = e.target.value
+                    const act = activations.find(a => a.id === v)
+                    setEditForm(f => ({ ...f, activation_id: v, client_id: act?.client_id ?? f.client_id }))
+                  }}
+                    className="w-full bg-[#1a1a1a] border border-[#2a2a2a] rounded-lg px-3 py-2 text-sm focus:outline-none focus:border-[#efefef] text-foreground">
+                    <option value="">Sem ativação (contato solto)</option>
+                    {activations.filter(a => a.status === 'andamento' || a.id === editForm.activation_id).filter(a => !editForm.client_id || a.client_id === editForm.client_id || a.id === editForm.activation_id).map(a => (
+                      <option key={a.id} value={a.id}>{a.clients?.name ?? 'Sem cliente'} · etapa {a.stage} ({stageOf(a.stage).short}){a.objective ? ` · ${a.objective.slice(0, 30)}` : ''}</option>
+                    ))}
+                  </select>
+                  {selected.activation_id && (
+                    <button onClick={() => { setOpenActId(selected.activation_id!); setSelected(null) }} className="text-[11px] text-[#60a5fa] hover:underline mt-1">Abrir a ativação</button>
+                  )}
                 </div>
 
                 <div className="grid grid-cols-2 gap-2">

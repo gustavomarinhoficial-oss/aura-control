@@ -36,6 +36,7 @@ export async function POST(request: Request) {
   }
   // campos novos só vão quando vierem (assim o quadro segue funcionando mesmo antes do SQL 076)
   if (body.media_kit_url) insert.media_kit_url = body.media_kit_url
+  if (body.activation_id) insert.activation_id = body.activation_id
   if (num(body.followers) !== null) insert.followers = num(body.followers)
   if (num(body.engagement) !== null) insert.engagement = num(body.engagement)
   // pedido de orçamento: data do pedido hoje e prazo de 72h, se não vier outro

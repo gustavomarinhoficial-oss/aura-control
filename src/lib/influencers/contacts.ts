@@ -21,6 +21,8 @@ export interface InfluencerRow {
   engagement?: number | null
   closed_at?: string | null
   no_response_at?: string | null
+  activation_id?: string | null
+  finalist?: boolean | null
   clients?: { id: string; name: string } | null
 }
 

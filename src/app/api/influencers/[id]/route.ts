@@ -1,6 +1,7 @@
 import { NextResponse } from 'next/server'
 import { createServiceClient } from '@/lib/supabase/server'
 import { addDays, todayBRT, RESPONSE_DAYS, isInfluencerMigrationError, INFLUENCER_MIGRATION_ERROR } from '@/lib/influencers/contacts'
+import { ACTIVATION_MIGRATION_ERROR } from '@/lib/influencers/activations'
 
 const NUMERIC = ['value', 'followers', 'engagement']
 
@@ -10,7 +11,7 @@ export async function PATCH(request: Request, { params }: { params: Promise<{ id
   const body = await request.json()
 
   const allowed = ['name', 'niche', 'instagram', 'phone', 'email', 'client_id', 'status', 'value', 'responsible', 'notes',
-    'requested_at', 'response_due', 'media_kit_url', 'followers', 'engagement']
+    'requested_at', 'response_due', 'media_kit_url', 'followers', 'engagement', 'activation_id', 'finalist']
   const updates: Record<string, unknown> = { updated_at: new Date().toISOString() }
   for (const key of allowed) {
     if (!(key in body)) continue
@@ -42,7 +43,7 @@ export async function PATCH(request: Request, { params }: { params: Promise<{ id
     .select('*, clients(id, name)')
     .single()
 
-  if (error) return NextResponse.json({ error: isInfluencerMigrationError(error.message) ? INFLUENCER_MIGRATION_ERROR : error.message }, { status: 500 })
+  if (error) return NextResponse.json({ error: /activation_id|finalist/.test(error.message) ? ACTIVATION_MIGRATION_ERROR : isInfluencerMigrationError(error.message) ? INFLUENCER_MIGRATION_ERROR : error.message }, { status: 500 })
   return NextResponse.json(data)
 }
 

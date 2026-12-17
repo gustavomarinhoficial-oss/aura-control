@@ -1,6 +1,8 @@
 'use client'
 
-import { type InfluencerRow, TRACKING_GROUPS, isOverdue, responsibleOf, firstName } from '@/lib/influencers/contacts'
+import { AlertCircle } from 'lucide-react'
+import { type InfluencerRow, TRACKING_GROUPS, isOverdue, responsibleOf, firstName, brDate } from '@/lib/influencers/contacts'
+import { type Activation, stageOf, isStageLate } from '@/lib/influencers/activations'
 import { ContactLine } from './ContactLine'
 
 export interface MemberLite { id: string; name: string; initials?: string; color?: string; avatar_url?: string | null }
@@ -12,12 +14,15 @@ const APPROVES_CONTENT = ['gabriel', 'julia']
 const ACTIVE = ['a_contatar', 'sem_resposta', 'em_contato', 'negociando', 'fechado', 'video_gravado']
 
 // Tela B: o que é da pessoa agora
-export function InfluencerMyView({ rows, people, person, me, onPerson, today, onOpen }: {
-  rows: InfluencerRow[]; people: MemberLite[]; person: string; me?: MemberLite
-  onPerson: (p: string) => void; today: string; onOpen: (r: InfluencerRow) => void
+export function InfluencerMyView({ rows, activations, people, person, me, onPerson, today, onOpen, onOpenActivation }: {
+  rows: InfluencerRow[]; activations: Activation[]; people: MemberLite[]; person: string; me?: MemberLite
+  onPerson: (p: string) => void; today: string; onOpen: (r: InfluencerRow) => void; onOpenActivation: (a: Activation) => void
 }) {
   const isAll = person === 'todos'
   const who = firstName(person)
+  const myActs = activations
+    .filter(a => a.status === 'andamento' && (isAll || firstName(a.stage_owner ?? stageOf(a.stage).owner) === who))
+    .sort((x, y) => (x.stage_due ?? '9999').localeCompare(y.stage_due ?? '9999'))
   const mine = rows.filter(r => ACTIVE.includes(r.status) && (isAll || firstName(responsibleOf(r)) === who))
   const toApprove = isAll || APPROVES_CONTENT.includes(who) ? rows.filter(r => r.status === 'aguardando_aprovacao') : []
   const hintOf = (r: InfluencerRow) =>
@@ -53,7 +58,29 @@ export function InfluencerMyView({ rows, people, person, me, onPerson, today, on
         })}
       </div>
 
-      <Section title={isAll ? 'Contatos em andamento' : 'Para cobrar ou responder'} count={sorted.length} empty="Nada com você agora.">
+      <Section title={isAll ? 'Ativações em andamento' : 'Ativações com você agora'} count={myActs.length} empty="Nenhuma ativação com você agora.">
+        {myActs.map(a => {
+          const st = stageOf(a.stage)
+          const late = isStageLate(a, today)
+          return (
+            <button key={a.id} onClick={() => onOpenActivation(a)}
+              className={`w-full text-left flex items-center gap-3 bg-[#111111] border rounded-lg px-3 py-2.5 transition-colors ${late ? 'border-[#ef4444]/40 hover:border-[#ef4444]/70' : 'border-[#2a2a2a] hover:border-[#3a3a3a]'}`}>
+              <span className="text-[11px] font-bold w-5 h-5 rounded-full flex items-center justify-center shrink-0" style={{ background: st.color + '25', color: st.color }}>{a.stage}</span>
+              <div className="min-w-0 flex-1">
+                <p className="text-sm font-medium truncate">{a.clients?.name ?? 'Sem cliente'} · {st.label}</p>
+                <p className="text-[11px] text-muted-foreground truncate">{[isAll ? a.stage_owner : null, a.objective].filter(Boolean).join(' · ') || st.todo[0]}</p>
+              </div>
+              {a.stage_due && (
+                <span className={`text-[10px] shrink-0 flex items-center gap-1 ${late ? 'text-[#ef4444]' : 'text-muted-foreground'}`}>
+                  {late && <AlertCircle size={10} />}{late ? 'vencido' : `prazo ${brDate(a.stage_due)}`}
+                </span>
+              )}
+            </button>
+          )
+        })}
+      </Section>
+
+      <Section title={isAll ? 'Contatos em andamento' : 'Contatos para cobrar ou responder'} count={sorted.length} empty="Nada com você agora.">
         {sorted.map(r => <ContactLine key={r.id} row={r} today={today} hint={hintOf(r)} onOpen={onOpen} />)}
       </Section>
 

@@ -1,12 +1,19 @@
 'use client'
 
-import { AlertCircle, Clock, Handshake, Film, Hourglass } from 'lucide-react'
-import { type InfluencerRow, isOverdue, addDays, CLOSED_STATUSES } from '@/lib/influencers/contacts'
+import { AlertCircle, Clock, Handshake, Film, Hourglass, Rocket, Plus, MessageSquareText } from 'lucide-react'
+import { type InfluencerRow, isOverdue, addDays, CLOSED_STATUSES, brDate } from '@/lib/influencers/contacts'
+import { type Activation, isStageLate, stageOf } from '@/lib/influencers/activations'
 import { formatBRL } from '@/lib/utils/format'
 import { ContactLine } from './ContactLine'
+import { ActivationBoard } from './ActivationBoard'
 
 // Tela A: visão geral para todo mundo
-export function InfluencerOverview({ rows, today, onOpen }: { rows: InfluencerRow[]; today: string; onOpen: (r: InfluencerRow) => void }) {
+export function InfluencerOverview({ rows, activations, today, onOpen, onOpenActivation, onNewActivation, onTemplates }: {
+  rows: InfluencerRow[]; activations: Activation[]; today: string; onOpen: (r: InfluencerRow) => void
+  onOpenActivation: (a: Activation) => void; onNewActivation: () => void; onTemplates: () => void
+}) {
+  const running = activations.filter(a => a.status === 'andamento')
+  const lateActs = running.filter(a => isStageLate(a, today))
   const month = today.slice(0, 7)
   const tomorrow = addDays(today, 1)
   const waiting = rows.filter(r => r.status === 'a_contatar')
@@ -26,6 +33,7 @@ export function InfluencerOverview({ rows, today, onOpen }: { rows: InfluencerRo
   ]
 
   const cards = [
+    { label: 'Ativações em andamento', value: running.length, icon: Rocket, color: '#a78bfa', sub: lateActs.length ? `${lateActs.length} com prazo vencido` : undefined },
     { label: 'Aguardando resposta', value: waiting.length, icon: Hourglass, color: '#9ca3af' },
     { label: 'Prazo vencido', value: overdue.length, icon: AlertCircle, color: overdue.length ? '#ef4444' : '#9ca3af' },
     { label: 'Fechados no mês', value: closedMonth.length, sub: closedMonth.length ? formatBRL(closedMonth.reduce((s, r) => s + (r.value ?? 0), 0)) : undefined, icon: Handshake, color: '#22c55e' },
@@ -34,7 +42,7 @@ export function InfluencerOverview({ rows, today, onOpen }: { rows: InfluencerRo
 
   return (
     <div className="space-y-5 pb-6">
-      <div className="grid grid-cols-2 lg:grid-cols-4 gap-2.5 sm:gap-4">
+      <div className="grid grid-cols-2 lg:grid-cols-5 gap-2.5 sm:gap-4">
         {cards.map(c => (
           <div key={c.label} className="bg-[#1a1a1a] border border-[#2a2a2a] rounded-xl p-3.5 sm:p-4">
             <div className="flex items-center gap-1.5 mb-2">
@@ -48,21 +56,43 @@ export function InfluencerOverview({ rows, today, onOpen }: { rows: InfluencerRo
       </div>
 
       <div>
+        <div className="flex items-center justify-between gap-2 mb-2">
+          <p className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">Ativações por etapa</p>
+          <div className="flex gap-1.5">
+            <button onClick={onTemplates} className="flex items-center gap-1 text-xs border border-[#2a2a2a] px-2.5 py-1.5 rounded-lg text-muted-foreground hover:text-foreground"><MessageSquareText size={12} /> Mensagens-padrão</button>
+            <button onClick={onNewActivation} className="flex items-center gap-1 text-xs bg-[#efefef] text-[#111111] px-2.5 py-1.5 rounded-lg hover:bg-[#d9d9d9]"><Plus size={12} /> Nova ativação</button>
+          </div>
+        </div>
+        <ActivationBoard activations={activations} today={today} onOpen={onOpenActivation} />
+      </div>
+
+      <div>
         <div className="flex items-center gap-2 mb-2">
           <Clock size={13} className="text-[#f59e0b]" />
           <p className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">Precisa de atenção hoje</p>
-          <span className="text-[10px] bg-[#1a1a1a] border border-[#2a2a2a] px-1.5 py-0.5 rounded-full text-muted-foreground">{attention.length}</span>
+          <span className="text-[10px] bg-[#1a1a1a] border border-[#2a2a2a] px-1.5 py-0.5 rounded-full text-muted-foreground">{attention.length + lateActs.length}</span>
         </div>
-        {attention.length === 0 ? (
+        {lateActs.length > 0 && (
+          <div className="space-y-1.5 mb-1.5">
+            {lateActs.map(a => (
+              <button key={a.id} onClick={() => onOpenActivation(a)} className="w-full text-left flex items-center gap-3 bg-[#111111] border border-[#ef4444]/40 hover:border-[#ef4444]/70 rounded-lg px-3 py-2.5">
+                <AlertCircle size={14} className="text-[#ef4444] shrink-0" />
+                <div className="min-w-0 flex-1">
+                  <p className="text-sm font-medium truncate">Ativação {a.clients?.name ?? ''}</p>
+                  <p className="text-[11px] text-muted-foreground truncate">etapa {a.stage} · {stageOf(a.stage).label} · com {a.stage_owner} · prazo era {brDate(a.stage_due)}</p>
+                </div>
+              </button>
+            ))}
+          </div>
+        )}
+        {attention.length === 0 && lateActs.length === 0 ? (
           <p className="text-sm text-muted-foreground bg-[#111111] border border-[#2a2a2a] rounded-lg px-3 py-4 text-center">Nada pendente por hoje.</p>
-        ) : (
+        ) : attention.length === 0 ? null : (
           <div className="space-y-1.5">
             {attention.map(({ r, hint }, i) => <ContactLine key={`${r.id}-${i}`} row={r} today={today} hint={hint} onOpen={onOpen} />)}
           </div>
         )}
       </div>
-
-      <p className="text-[11px] text-muted-foreground">O quadro das ativações por etapa entra aqui na próxima etapa.</p>
     </div>
   )
 }
