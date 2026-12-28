@@ -8,6 +8,7 @@ import {
   Plus, X, ChevronLeft, ChevronRight, ChevronDown, List, CalendarDays,
   Trash2, BarChart2, TrendingUp, ImageIcon, Share2, Copy, Check, RefreshCw,
   Download, Play, ExternalLink, Link2, Sparkles, ShieldCheck, ShieldOff, Search,
+  Target,
 } from 'lucide-react'
 import { formatDate } from '@/lib/utils/format'
 import { useRole } from '@/lib/hooks/useRole'
@@ -50,6 +51,7 @@ interface ContentPost {
   clients?: { id: string; name: string } | null
   original_scheduled_date?: string | null
   reschedule_reason?: string | null
+  adjust_count?: number | null
 }
 
 // â"€â"€ constantes â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€
@@ -1742,11 +1744,23 @@ function MetricasView({ posts, month, year, clients, clientColor, onPostClick }:
   const waiting = posts.filter(p => p.status === 'aguardando_aprovacao' || p.status === 'aguardando_interna').length
   const delta = (a: number, b: number) => b > 0 ? Math.round(((a - b) / b) * 100) : null
 
-  const byStatus = STATUSES.map(st => ({ ...st, n: monthList.filter(p => p.status === st.key).length })).filter(x => x.n > 0)
   const byClient = [...new Set(monthList.map(p => p.client_id ?? 'none'))].map(id => {
     const c = clients.find(x => x.id === id)
     return { id, name: c?.name ?? 'Sem cliente', n: monthList.filter(p => (p.client_id ?? 'none') === id).length, quota: c?.monthly_content_quota ?? null, color: id !== 'none' ? clientColor(id) : '#8e8e93' }
   }).sort((a, b) => b.n - a.n)
+  const statusGroups = [
+    { label: 'Aprovados', color: '#34c759', keys: ['aprovado', 'agendado', 'publicado'] },
+    { label: 'Em ajustes', color: '#3b82f6', keys: ['reprovado', 'ajustado'] },
+    { label: 'Em aprovação', color: '#f5c451', keys: ['aguardando_interna', 'aguardando_aprovacao'] },
+    { label: 'Rascunho', color: '#dbe2ea', keys: ['rascunho', 'em_criacao'] },
+  ].map(g => ({ ...g, n: monthList.filter(p => g.keys.includes(p.status)).length }))
+  const approvedMonth = monthList.filter(p => ['aprovado', 'agendado', 'publicado'].includes(p.status))
+  const isFirst = (p: ContentPost) => (p.adjust_count ?? 0) === 0
+  const firstAll = { total: approvedMonth.length, first: approvedMonth.filter(isFirst).length }
+  const firstByClient = [...new Set(approvedMonth.map(p => p.client_id ?? 'none'))].map(id => {
+    const list = approvedMonth.filter(p => (p.client_id ?? 'none') === id)
+    return { id, name: clients.find(x => x.id === id)?.name ?? 'Sem cliente', total: list.length, first: list.filter(isFirst).length, color: id !== 'none' ? clientColor(id) : '#8e8e93' }
+  }).sort((a, b) => b.first / b.total - a.first / a.total || b.total - a.total)
   const top = cur.posts
     .map(p => ({ p, eng: (p.result?.curtidas ?? 0) + (p.result?.comentarios ?? 0) + (p.result?.salvamentos ?? 0) }))
     .sort((a, b) => b.eng - a.eng).slice(0, 5)
@@ -1803,23 +1817,31 @@ function MetricasView({ posts, month, year, clients, clientColor, onPostClick }:
         </div>
 
         <div className={`${card} p-4 md:p-6 lg:col-span-2`}>
-          <h3 className="text-[15px] md:text-[17px] font-bold tracking-tight mb-3">Status em {MONTH_NAMES[month].toLowerCase()}</h3>
-          {byStatus.length === 0 && <p className="text-[13px] text-muted-foreground py-8 text-center">Nada criado neste mês.</p>}
-          <div className="space-y-2.5">
-            {byStatus.map(st => (
-              <div key={st.key}>
-                <div className="flex items-center justify-between text-[12.5px] mb-1">
-                  <span className="flex items-center gap-2"><span className="w-2 h-2 rounded-full" style={{ background: st.color }} />{st.label}</span>
-                  <span className="font-semibold tabular-nums">{st.n}</span>
-                </div>
-                <div className="h-1.5 rounded-full bg-surface-3 overflow-hidden"><div className="h-full rounded-full" style={{ width: `${(st.n / monthList.length) * 100}%`, background: st.color }} /></div>
-              </div>
-            ))}
+          <div className="flex items-center gap-2.5 mb-4">
+            <Target size={18} strokeWidth={1.8} />
+            <h3 className="text-[15px] md:text-[17px] font-bold tracking-tight">Status em {MONTH_NAMES[month].toLowerCase()}</h3>
           </div>
+          {monthList.length === 0 ? <p className="text-[13px] text-muted-foreground py-8 text-center">Nada criado neste mês.</p> : (
+            <>
+              <div className="flex h-3 rounded-full overflow-hidden bg-surface-3 mb-3">
+                {statusGroups.filter(g => g.n > 0).map(g => <div key={g.label} style={{ width: `${(g.n / monthList.length) * 100}%`, background: g.color }} />)}
+              </div>
+              <div className="divide-y divide-line">
+                {statusGroups.map(g => (
+                  <div key={g.label} className="flex items-center gap-3 py-2.5 text-[13px]">
+                    <span className="w-3 h-3 rounded-full shrink-0" style={{ background: g.color }} />
+                    <span className="flex-1">{g.label}</span>
+                    <span className="font-bold tabular-nums w-10 text-right">{g.n}</span>
+                    <span className="text-fg-2 tabular-nums w-12 text-right">{Math.round((g.n / monthList.length) * 100)}%</span>
+                  </div>
+                ))}
+              </div>
+            </>
+          )}
         </div>
       </div>
 
-      <div className="grid grid-cols-1 lg:grid-cols-2 gap-3 md:gap-4">
+      <div className="grid grid-cols-1 lg:grid-cols-2 2xl:grid-cols-3 gap-3 md:gap-4">
         <div className={`${card} p-4 md:p-6`}>
           <h3 className="text-[15px] md:text-[17px] font-bold tracking-tight mb-3">Por cliente</h3>
           {byClient.length === 0 && <p className="text-[13px] text-muted-foreground py-6 text-center">Nada neste mês.</p>}
@@ -1834,6 +1856,29 @@ function MetricasView({ posts, month, year, clients, clientColor, onPostClick }:
                 <span className={`text-[12.5px] font-semibold tabular-nums w-12 text-right ${c.quota && c.n >= c.quota ? 'text-success' : ''}`}>{c.n}{c.quota ? `/${c.quota}` : ''}</span>
               </div>
             ))}
+          </div>
+        </div>
+
+        <div className={`${card} p-4 md:p-6`}>
+          <div className="flex items-center justify-between mb-3">
+            <h3 className="text-[15px] md:text-[17px] font-bold tracking-tight">Aprovados de primeira</h3>
+            {firstAll.total > 0 && <span className="text-[20px] font-extrabold tabular-nums">{Math.round((firstAll.first / firstAll.total) * 100)}%</span>}
+          </div>
+          <p className="text-[12px] text-muted-foreground -mt-2 mb-2">{firstAll.total > 0 ? `${firstAll.first} de ${firstAll.total} aprovados em ${MONTH_NAMES[month].toLowerCase()} sem pedir ajuste` : 'Nenhum post aprovado neste mês.'}</p>
+          <div className="divide-y divide-line">
+            {firstByClient.map(c => {
+              const pct = Math.round((c.first / c.total) * 100)
+              return (
+                <div key={c.id} className="flex items-center gap-3 py-2.5">
+                  <span className="w-2.5 h-2.5 rounded-full shrink-0" style={{ background: c.color }} />
+                  <span className="text-[13px] font-medium truncate w-[38%]">{c.name}</span>
+                  <div className="flex-1 h-1.5 rounded-full bg-surface-3 overflow-hidden">
+                    <div className="h-full rounded-full" style={{ width: `${pct}%`, background: pct >= 80 ? 'var(--success)' : pct >= 50 ? '#f5c451' : 'var(--danger)' }} />
+                  </div>
+                  <span className="text-[12.5px] font-semibold tabular-nums w-[92px] whitespace-nowrap text-right">{pct}% <span className="text-muted-foreground font-normal">{c.first}/{c.total}</span></span>
+                </div>
+              )
+            })}
           </div>
         </div>
 
