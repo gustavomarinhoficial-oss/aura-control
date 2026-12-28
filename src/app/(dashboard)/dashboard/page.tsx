@@ -337,6 +337,7 @@ function GustavoDashboard() {
   return (
     <div className="space-y-8 md:space-y-10">
       <BusinessPanel hide={hideNums} onToggleHide={toggleHide} alertCount={totalAlerts}
+        kpis={{ mrr: data.mrr, activeClients: data.activeClients, mrrChurn: data.mrrChurn, pipeline: pipelineTotal, pipelineLeads: activeLeads.length }}
         onBell={() => { setDismissed(false); setTimeout(() => document.getElementById('atencao')?.scrollIntoView({ behavior: 'smooth', block: 'start' }), 50) }} />
 
       <Section title="Hoje">
@@ -368,15 +369,10 @@ function GustavoDashboard() {
       <TodayMeetingsCard />
 
       <Section title="Visão geral">
-        <div className="grid grid-cols-2 lg:grid-cols-4 gap-3 md:gap-4">
-          <KpiCard label="Clientes ativos" value={String(data.activeClients)} numericValue={data.activeClients} sub="na carteira" icon={Users} goalKey="activeClients" hide={hideNums} />
-          <KpiCard label="MRR" value={formatBRL(data.mrr)} numericValue={data.mrr} sub="receita recorrente" icon={TrendingUp} accent goalKey="mrr" isCurrency hide={hideNums} />
-          <KpiCard label="Ticket médio" value={data.activeClients > 0 ? formatBRL(data.mrr / data.activeClients) : '—'} numericValue={data.activeClients > 0 ? data.mrr / data.activeClients : 0} sub="por cliente ativo" icon={TrendingUp} goalKey="ticketMedio" isCurrency hide={hideNums} />
+        <div className="grid grid-cols-2 lg:grid-cols-3 gap-3 md:gap-4">
           <KpiCard label="Receita do mês" value={formatBRL(data.receivedMonth)} numericValue={data.receivedMonth} sub={`${pctReceived}% de ${formatBRL(data.estimatedMonth)}`} icon={DollarSign} goalKey="receivedMonth" isCurrency hide={hideNums} />
           <KpiCard label="Churn de clientes" value={String(data.clientChurn)} numericValue={data.clientChurn} sub={data.clientChurn === 0 ? 'nenhum cancelamento' : `cancelamento${data.clientChurn !== 1 ? 's' : ''} este mês`} icon={Users} highlight={data.clientChurn > 0} goalKey="clientChurn" hide={hideNums} />
-          <KpiCard label="Churn de MRR" value={data.mrrChurn > 0 ? formatBRL(data.mrrChurn) : 'R$ 0'} numericValue={data.mrrChurn} sub={data.mrrChurn === 0 ? 'sem perda de receita' : 'receita perdida este mês'} icon={DollarSign} highlight={data.mrrChurn > 0} goalKey="mrrChurn" isCurrency hide={hideNums} />
           <KpiCard label="Inadimplentes" value={String(data.overdueCount)} numericValue={data.overdueCount} sub="cobranças em atraso" icon={AlertCircle} highlight={data.overdueCount > 0} goalKey="overdue" hide={hideNums} />
-          <KpiCard label="Pipeline ativo" value={formatBRL(pipelineTotal)} numericValue={pipelineTotal} sub={`${activeLeads.length} lead${activeLeads.length !== 1 ? 's' : ''} em aberto`} icon={Kanban} accent={pipelineTotal > 0} goalKey="pipeline" isCurrency hide={hideNums} />
         </div>
       </Section>
 

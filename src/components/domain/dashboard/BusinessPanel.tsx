@@ -5,7 +5,7 @@ import { useEffect, useMemo, useRef, useState } from 'react'
 import Link from 'next/link'
 import { useRouter } from 'next/navigation'
 import { AreaChart, Area, XAxis, YAxis, Tooltip, ResponsiveContainer, PieChart, Pie, Cell } from 'recharts'
-import { Search, Bell, Eye, EyeOff, CalendarDays, ChevronDown, ChevronRight, Layers, TrendingUp, Wallet, ShieldCheck, ArrowRight } from 'lucide-react'
+import { Search, Bell, Eye, EyeOff, CalendarDays, ChevronDown, ChevronRight, Layers, TrendingUp, ShieldCheck, ArrowRight, Repeat, Receipt, TrendingDown, Kanban, Users } from 'lucide-react'
 import { formatBRL } from '@/lib/utils/format'
 import { BUSINESS_UNITS, UNIT_KEYS, type BusinessUnit } from '@/lib/finance/units'
 import { ClientAvatar } from '@/components/domain/ClientAvatar'
@@ -118,7 +118,9 @@ function KpiTile({ icon: Icon, label, value, delta, foot, href, hide, children }
   return href ? <Link href={href} className="block min-w-0">{body}</Link> : body
 }
 
-export function BusinessPanel({ hide, onToggleHide, alertCount, onBell }: { hide: boolean; onToggleHide: () => void; alertCount: number; onBell: () => void }) {
+export interface PanelKpis { mrr: number; activeClients: number; mrrChurn: number; pipeline: number; pipelineLeads: number }
+
+export function BusinessPanel({ hide, onToggleHide, alertCount, onBell, kpis }: { hide: boolean; onToggleHide: () => void; alertCount: number; onBell: () => void; kpis?: PanelKpis | null }) {
   const [month, setMonth] = useState(thisMonth)
   const [unit, setUnit] = useState<'all' | BusinessUnit>('all')
   const [range, setRange] = useState<'mensal' | 'trimestral' | 'anual'>('mensal')
@@ -222,7 +224,11 @@ export function BusinessPanel({ hide, onToggleHide, alertCount, onBell }: { hide
           <div className="grid grid-cols-2 xl:grid-cols-4 gap-3 md:gap-4">
             <KpiTile icon={Layers} label="Faturamento" value={brl0(data.revenue)} delta={pctDelta(data.revenue, data.prevRevenue)} foot={`vs. ${prevLabel}`} href="/financeiro" hide={hide} />
             <KpiTile icon={TrendingUp} label="Lucro" value={brl0(data.profit)} delta={pctDelta(data.profit, data.prevProfit)} foot={`despesas ${brl0(data.expenses)}`} href="/financeiro" hide={hide} />
-            <KpiTile icon={Wallet} label="Caixa" value={brl0(data.cash)} foot={data.cashUpdatedAt ? `atualizado ${new Date(data.cashUpdatedAt).toLocaleDateString('pt-BR')}` : 'informe no Financeiro'} href="/financeiro" hide={hide} />
+            <KpiTile icon={Repeat} label="MRR" value={kpis ? brl0(kpis.mrr) : '—'} foot="receita recorrente" href="/clientes" hide={hide} />
+            <KpiTile icon={Receipt} label="Ticket médio" value={kpis && kpis.activeClients > 0 ? brl0(kpis.mrr / kpis.activeClients) : '—'} foot="por cliente ativo" href="/clientes" hide={hide} />
+            <KpiTile icon={TrendingDown} label="Churn de MRR" value={kpis ? brl0(kpis.mrrChurn) : '—'} foot={kpis && kpis.mrrChurn > 0 ? 'receita perdida no mês' : 'sem perda de receita'} href="/clientes" hide={hide} />
+            <KpiTile icon={Kanban} label="Pipeline ativo" value={kpis ? brl0(kpis.pipeline) : '—'} foot={kpis ? `${kpis.pipelineLeads} lead${kpis.pipelineLeads !== 1 ? 's' : ''} em aberto` : ''} href="/pipeline" hide={hide} />
+            <KpiTile icon={Users} label="Clientes ativos" value={kpis ? String(kpis.activeClients) : '—'} foot="na carteira" href="/clientes" hide={hide} />
             <KpiTile icon={ShieldCheck} label="Reserva" value={brl0(data.reserve)} foot={data.reserveTarget > 0 ? `${Math.round(reservePct)}% da meta ${brl0(data.reserveTarget)}` : 'defina a meta'} href="/caixa" hide={hide}>
               {data.reserveTarget > 0 && <span className="hidden sm:inline-flex"><Ring pct={reservePct} size={62} stroke={6} /></span>}
             </KpiTile>
