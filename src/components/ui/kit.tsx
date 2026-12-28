@@ -46,8 +46,8 @@ export function Section({ title, action, children, className = '', id }: {
 }
 
 /** Painel branco (claro) / grafite (escuro), cantos arredondados e sombra suave. */
-export function Panel({ children, className = '', padded = true }: { children: ReactNode; className?: string; padded?: boolean }) {
-  return <div className={`bg-surface rounded-[20px] shadow-card ${padded ? 'p-4 md:p-6' : ''} ${className}`}>{children}</div>
+export function Panel({ children, className = '', padded = true, priv = false }: { children: ReactNode; className?: string; padded?: boolean; priv?: boolean }) {
+  return <div data-private={priv ? '' : undefined} className={`bg-surface rounded-[20px] shadow-card ${padded ? 'p-4 md:p-6' : ''} ${className}`}>{children}</div>
 }
 
 /** Linha de lista (dentro de um Panel sem padding). Mostra seta quando é link. */
@@ -72,9 +72,9 @@ export function ListRow({ href, onClick, leading, title, subtitle, trailing, cla
 }
 
 /** Lista agrupada: linhas separadas por fio fino, recuado como no iOS. */
-export function GroupedList({ children, className = '' }: { children: ReactNode; className?: string }) {
+export function GroupedList({ children, className = '', priv = false }: { children: ReactNode; className?: string; priv?: boolean }) {
   return (
-    <div className={`bg-surface rounded-[20px] shadow-card overflow-hidden divide-y divide-line [&>*]:relative ${className}`}>
+    <div data-private={priv ? '' : undefined} className={`bg-surface rounded-[20px] shadow-card overflow-hidden divide-y divide-line [&>*]:relative ${className}`}>
       {children}
     </div>
   )

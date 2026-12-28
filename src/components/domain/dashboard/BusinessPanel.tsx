@@ -18,7 +18,7 @@ interface PanelData {
   series: { key: string; revenue: number; expenses: number; profit: number }[]
   byUnit: { unit: BusinessUnit; value: number }[]
   topClients: { id: string; name: string; logo_url: string | null; status: string; paid: number; fee: number }[]
-  projects: { id: string; title: string; deadline: string | null; client: { id: string; name: string; logo_url: string | null } | null; pct: number; steps: number }[]
+  tasks: { id: string; title: string; status: string; priority: string; due_date: string | null; client: { id: string; name: string; logo_url: string | null } | null }[]
 }
 
 const MONTHS = ['jan', 'fev', 'mar', 'abr', 'mai', 'jun', 'jul', 'ago', 'set', 'out', 'nov', 'dez']
@@ -90,23 +90,23 @@ function PanelSearch() {
   )
 }
 
-function Card({ children, className = '' }: { children: React.ReactNode; className?: string }) {
-  return <div className={`bg-surface rounded-[22px] shadow-card min-w-0 ${className}`}>{children}</div>
+function Card({ children, className = '', priv = false }: { children: React.ReactNode; className?: string; priv?: boolean }) {
+  return <div data-private={priv ? '' : undefined} className={`bg-surface rounded-[22px] shadow-card min-w-0 ${className}`}>{children}</div>
 }
 
 function KpiTile({ icon: Icon, label, value, delta, foot, href, hide, children }: {
   icon: React.ElementType; label: string; value: string; delta?: number; foot?: string; href?: string; hide: boolean; children?: React.ReactNode
 }) {
   const body = (
-    <Card className="p-3.5 md:p-5 h-full flex items-center gap-3 hover:bg-surface-2/50 transition-colors">
+    <Card priv className="p-3.5 md:p-5 h-full flex items-center gap-3 hover:bg-surface-2/50 transition-colors">
       <div className="min-w-0 flex-1">
         <div className="flex items-center gap-2.5">
           <Icon size={20} strokeWidth={1.6} className="hidden md:block text-fg-2 shrink-0" />
           <p className="text-[12.5px] md:text-[13px] font-medium text-fg-2 truncate">{label}</p>
         </div>
-        <p className={`text-[21px] md:text-[25px] leading-tight font-extrabold tracking-[-0.02em] tabular-nums mt-2 truncate ${hide ? 'blur-sm select-none' : ''}`}>{value}</p>
+        <p className={`text-[21px] md:text-[25px] leading-tight font-extrabold tracking-[-0.02em] tabular-nums mt-2 truncate `}>{value}</p>
         {(delta !== undefined || foot) && (
-          <div className={`flex items-center gap-2 mt-2 min-w-0 ${hide ? 'blur-sm select-none' : ''}`}>
+          <div className={`flex items-center gap-2 mt-2 min-w-0 `}>
             {delta !== undefined && isFinite(delta) && <Delta value={delta} />}
             {foot && <span className={`text-[12px] text-muted-foreground truncate ${delta !== undefined && isFinite(delta) ? 'hidden md:inline' : ''}`}>{foot}</span>}
           </div>
@@ -166,7 +166,7 @@ export function BusinessPanel({ hide, onToggleHide, alertCount, onBell }: { hide
     return [...years.entries()].map(([label, value]) => ({ label, value }))
   }, [data, range])
 
-  const blur = hide ? 'blur-sm select-none' : ''
+  const blur = ''
   const prevLabel = data ? short(data.series[data.series.length - 2].key) + '/' + data.series[data.series.length - 2].key.slice(0, 4) : ''
   const unitTotal = data ? data.byUnit.reduce((s, u) => s + u.value, 0) : 0
   const reservePct = data && data.reserveTarget > 0 ? (data.reserve / data.reserveTarget) * 100 : 0
@@ -230,7 +230,7 @@ export function BusinessPanel({ hide, onToggleHide, alertCount, onBell }: { hide
 
           {/* Evolução + receita por negócio */}
           <div className="grid grid-cols-1 lg:grid-cols-5 gap-3 md:gap-4">
-            <Card className="lg:col-span-3 p-5 md:p-6">
+            <Card priv className="lg:col-span-3 p-5 md:p-6">
               <div className="flex items-center justify-between gap-3 flex-wrap">
                 <h2 className="text-[17px] font-bold tracking-tight">Evolução do faturamento</h2>
                 <Segmented value={range} onChange={v => setRange(v as typeof range)} options={[{ value: 'mensal', label: 'Mensal' }, { value: 'trimestral', label: 'Trimestral' }, { value: 'anual', label: 'Anual' }]} />
@@ -254,7 +254,7 @@ export function BusinessPanel({ hide, onToggleHide, alertCount, onBell }: { hide
               </div>
             </Card>
 
-            <Card className="lg:col-span-2 p-5 md:p-6">
+            <Card priv className="lg:col-span-2 p-5 md:p-6">
               <h2 className="text-[17px] font-bold tracking-tight">Receita por negócio</h2>
               <div className="flex flex-col sm:flex-row lg:flex-col xl:flex-row items-center gap-5 mt-4">
                 <div className="relative w-[170px] h-[170px] shrink-0">
@@ -286,7 +286,7 @@ export function BusinessPanel({ hide, onToggleHide, alertCount, onBell }: { hide
 
           {/* Clientes + projetos */}
           <div className="grid grid-cols-1 lg:grid-cols-2 gap-3 md:gap-4">
-            <Card className="p-5 md:p-6">
+            <Card priv className="p-5 md:p-6">
               <div className="flex items-center justify-between mb-3">
                 <h2 className="text-[17px] font-bold tracking-tight">Principais clientes</h2>
                 <Link href="/clientes" className="text-[13px] text-fg-2 hover:text-ink flex items-center gap-1">Ver todos <ArrowRight size={14} /></Link>
@@ -314,24 +314,28 @@ export function BusinessPanel({ hide, onToggleHide, alertCount, onBell }: { hide
 
             <Card className="p-5 md:p-6">
               <div className="flex items-center justify-between mb-3">
-                <h2 className="text-[17px] font-bold tracking-tight">Projetos em andamento</h2>
-                <Link href="/projetos" className="text-[13px] text-fg-2 hover:text-ink flex items-center gap-1">Ver todos <ChevronRight size={14} /></Link>
+                <h2 className="text-[17px] font-bold tracking-tight">Próximas tarefas</h2>
+                <Link href="/tarefas" className="text-[13px] text-fg-2 hover:text-ink flex items-center gap-1">Ver todas <ChevronRight size={14} /></Link>
               </div>
-              {data.projects.length === 0 && <p className="text-[13px] text-muted-foreground text-center py-8">Nenhum projeto em andamento.</p>}
+              {(data.tasks ?? []).length === 0 && <p className="text-[13px] text-muted-foreground text-center py-8">Nenhuma tarefa aberta.</p>}
               <div className="space-y-2">
-                {data.projects.map(p => (
-                  <Link key={p.id} href="/projetos" className="flex items-center gap-3 px-3 py-2.5 rounded-2xl bg-surface-2/50 hover:bg-surface-2">
-                    <ClientAvatar name={p.client?.name ?? p.title} logoUrl={p.client?.logo_url} size={38} square />
-                    <div className="min-w-0 flex-1">
-                      <p className="text-[13.5px] font-semibold truncate">{p.title}</p>
-                      <p className="text-[12px] text-muted-foreground truncate">{p.client?.name ?? 'Interno'}{p.deadline ? ` · até ${p.deadline.slice(8, 10)}/${p.deadline.slice(5, 7)}` : ''}</p>
-                    </div>
-                    <div className="w-[34%] max-w-[170px] h-1.5 rounded-full bg-surface-3 overflow-hidden shrink-0">
-                      <div className="h-full rounded-full bg-ink transition-all" style={{ width: `${p.pct}%` }} />
-                    </div>
-                    <span className="text-[12.5px] font-semibold tabular-nums w-9 text-right shrink-0">{p.steps ? `${p.pct}%` : '—'}</span>
-                  </Link>
-                ))}
+                {(data.tasks ?? []).map(t => {
+                  const today = new Date().toISOString().slice(0, 10)
+                  const late = !!t.due_date && t.due_date < today && t.status !== 'aguardando_cliente'
+                  const isToday = t.due_date === today
+                  const when = !t.due_date ? 'Sem prazo' : isToday ? 'Hoje' : `${t.due_date.slice(8, 10)}/${t.due_date.slice(5, 7)}`
+                  return (
+                    <Link key={t.id} href="/tarefas" className="flex items-center gap-3 px-3 py-2.5 rounded-2xl bg-surface-2/50 hover:bg-surface-2">
+                      <ClientAvatar name={t.client?.name ?? t.title} logoUrl={t.client?.logo_url} size={38} square />
+                      <div className="min-w-0 flex-1">
+                        <p className="text-[13.5px] font-semibold truncate">{t.title}</p>
+                        <p className="text-[12px] text-muted-foreground truncate">{t.client?.name ?? 'Interno'}{t.status === 'em_andamento' ? ' · fazendo' : t.status === 'aguardando_cliente' ? ' · esperando cliente' : ''}</p>
+                      </div>
+                      {t.priority === 'alta' && <span className="hidden sm:inline text-[11px] font-semibold px-2 py-0.5 rounded-full bg-danger/12 text-danger shrink-0">Alta</span>}
+                      <span className={`text-[12.5px] font-semibold tabular-nums shrink-0 ${late ? 'text-danger' : isToday ? 'text-warning' : 'text-fg-2'}`}>{when}</span>
+                    </Link>
+                  )
+                })}
               </div>
             </Card>
           </div>

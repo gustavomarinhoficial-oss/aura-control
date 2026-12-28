@@ -269,3 +269,8 @@ button, a { -webkit-tap-highlight-color: transparent; }
 @layer utilities {
   .shadow-card:not(.bg-ink) { background-image: var(--sheen); }
 }
+
+/* Ocultar valores (olhinho): borra o card inteiro, não só o número */
+[data-private] > * { transition: filter .25s ease; }
+html[data-hide="1"] [data-private] > * { filter: blur(9px); user-select: none; pointer-events: none; }
+html[data-hide="1"] [data-private-rest] > :not(:first-child):not(.fixed) { filter: blur(9px); user-select: none; pointer-events: none; }

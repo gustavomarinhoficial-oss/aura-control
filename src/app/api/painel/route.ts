@@ -35,7 +35,7 @@ export async function GET(request: Request) {
     sb.from('cash_movements').select('amount'),
     sb.from('cash_settings').select('reserve_target').limit(1).maybeSingle(),
     sb.from('services').select('client_id, amount, type, active').eq('active', true).eq('type', 'recorrente'),
-    sb.from('projects').select('id, title, status, deadline, checklist, clients(id, name, logo_url)').neq('status', 'concluido').order('deadline', { ascending: true, nullsFirst: false }).limit(12),
+    sb.from('tasks').select('id, title, status, priority, due_date, is_template, clients(id, name, logo_url)').eq('workspace', 'owl').neq('status', 'concluido').order('due_date', { ascending: true, nullsFirst: false }).limit(40),
     sb.from('clients').select('id, name, logo_url, status'),
   ])
   const err = chargesRes.error || expensesRes.error
@@ -78,11 +78,11 @@ export async function GET(request: Request) {
     .sort((a, b) => Math.max(b.paid, b.fee) - Math.max(a.paid, a.fee))
     .slice(0, 6)
 
-  const projects = (projectsRes.data ?? []).map(p => {
-    const list = (p.checklist as { done: boolean }[] | null) ?? []
-    const done = list.filter(i => i.done).length
-    return { id: p.id, title: p.title, deadline: p.deadline, client: p.clients, pct: list.length ? Math.round((done / list.length) * 100) : 0, steps: list.length }
-  }).slice(0, 6)
+  // Próximas tarefas (abertas, pelo prazo; modelos ficam de fora)
+  const tasks = ((projectsRes.data ?? []) as unknown as { id: string; title: string; status: string; priority: string; due_date: string | null; is_template?: boolean | null; clients: { id: string; name: string; logo_url: string | null } | null }[])
+    .filter(t => !t.is_template)
+    .slice(0, 6)
+    .map(t => ({ id: t.id, title: t.title, status: t.status, priority: t.priority, due_date: t.due_date, client: t.clients }))
 
   const reserve = (movRes.data ?? []).reduce((s, r) => s + Number(r.amount), 0)
 
@@ -92,6 +92,6 @@ export async function GET(request: Request) {
     profit: cur.profit, prevProfit: prev.profit, expenses: cur.expenses,
     cash: Number(cashRes.data?.amount ?? 0), cashUpdatedAt: cashRes.data?.updated_at ?? null,
     reserve, reserveTarget: Number(settingsRes.data?.reserve_target ?? 0),
-    series, byUnit, topClients, projects,
+    series, byUnit, topClients, tasks,
   })
 }

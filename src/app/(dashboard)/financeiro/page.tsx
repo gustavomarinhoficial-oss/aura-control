@@ -28,6 +28,8 @@ import {
 import type { Charge } from '@/lib/supabase/types'
 import { paymentDelay, delayLabel, delayColor, paidDay, officialDue, diffDays } from '@/lib/chargeTiming'
 import { alpha } from '@/lib/utils'
+import { useHideValues } from '@/lib/useHideValues'
+import { Eye, EyeOff } from 'lucide-react'
 
 // ── tipos ──────────────────────────────────────────────────────────────────
 type ChargeService = { active: boolean; contract_end?: string | null } | null
@@ -498,6 +500,7 @@ function ExpenseModal({ initial, prefill, onClose, onSaved, defaultUnit }: {
 
 // ── Página principal ─────────────────────────────────────────────────────────
 export default function FinanceiroPage() {
+  const [hideValues, toggleHide] = useHideValues()
   const today = new Date()
   const [year, setYear] = useState(today.getFullYear())
   const [month, setMonth] = useState(today.getMonth() + 1)
@@ -695,7 +698,7 @@ export default function FinanceiroPage() {
 
   // ── UI ───────────────────────────────────────────────────────────────────
   return (
-    <div className="space-y-6">
+    <div className="space-y-6" data-private-rest="">
 
       {/* Header */}
       <div className="flex items-center justify-between flex-wrap gap-3">
@@ -709,6 +712,10 @@ export default function FinanceiroPage() {
             <span className="text-xs px-3 capitalize min-w-[130px] text-center">{monthName}</span>
             <button onClick={nextMonth} className="p-2.5 sm:p-2 hover:bg-surface-2 rounded-r-lg transition-colors"><ChevronRight size={14} /></button>
           </div>
+          <button onClick={toggleHide} aria-label={hideValues ? 'Mostrar valores' : 'Ocultar valores'} title={hideValues ? 'Mostrar valores' : 'Ocultar valores'}
+            className="w-10 h-10 shrink-0 rounded-full bg-surface shadow-card flex items-center justify-center text-fg-2 hover:text-ink">
+            {hideValues ? <EyeOff size={16} /> : <Eye size={16} />}
+          </button>
           <button onClick={() => setShowNewExpense(true)}
             className="flex flex-1 sm:flex-none items-center justify-center gap-2 border border-line hover:bg-surface text-sm font-medium px-4 py-2 rounded-lg transition-colors whitespace-nowrap">
             <Plus size={14} /> Nova despesa

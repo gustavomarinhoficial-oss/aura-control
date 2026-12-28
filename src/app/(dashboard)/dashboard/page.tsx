@@ -7,6 +7,7 @@ import { LineChart, Line, XAxis, YAxis, Tooltip, ResponsiveContainer, Area, Area
 import { Users, TrendingUp, DollarSign, AlertCircle, ArrowUpRight, CheckSquare, Bell, Clock, X, Kanban, Pencil, Check, CalendarDays, Layers, ImageIcon, AlertTriangle, Eye, EyeOff, Download, Sun, Repeat, ChevronRight } from 'lucide-react'
 import Link from 'next/link'
 import { Section, Panel, GroupedList, IconBox } from '@/components/ui/kit'
+import { useHideValues } from '@/lib/useHideValues'
 import { BusinessPanel } from '@/components/domain/dashboard/BusinessPanel'
 import { createClient } from '@/lib/supabase/client'
 import { getRole, type Role } from '@/lib/roles'
@@ -207,7 +208,7 @@ function KpiCard({ label, value, numericValue, sub, icon: Icon, highlight, accen
   const barColor = overGoal ? 'var(--success)' : pct && pct >= 70 ? 'var(--warning)' : 'var(--ink)'
 
   return (
-    <div className="relative bg-surface rounded-[20px] shadow-card p-4 md:p-5 overflow-hidden group min-w-0">
+    <div data-private="" className="relative bg-surface rounded-[20px] shadow-card p-4 md:p-5 overflow-hidden group min-w-0">
       <div className="flex items-start justify-between gap-2">
         <IconBox className={`w-9 h-9 md:w-10 md:h-10 ${highlight ? 'text-danger' : ''}`}><Icon size={17} strokeWidth={1.8} /></IconBox>
         <button onClick={() => { setEditing(true); setInput(goal ? String(goal) : '') }}
@@ -216,11 +217,11 @@ function KpiCard({ label, value, numericValue, sub, icon: Icon, highlight, accen
         </button>
       </div>
       <p className="text-[12.5px] font-medium text-muted-foreground truncate mt-3">{label}</p>
-      <p className={`text-[20px] md:text-[24px] leading-tight font-bold tracking-tight tabular-nums mt-0.5 truncate ${highlight ? 'text-danger' : accent ? 'text-ink' : 'text-ink'} ${hide ? 'blur-sm select-none' : ''}`}>{value}</p>
+      <p className={`text-[20px] md:text-[24px] leading-tight font-bold tracking-tight tabular-nums mt-0.5 truncate ${highlight ? 'text-danger' : accent ? 'text-ink' : 'text-ink'} `}>{value}</p>
       {goal ? (
         <div className="mt-2 space-y-1.5">
           <div className="flex items-center justify-between gap-2">
-            <p className={`text-[12px] ${overGoal ? 'text-success' : 'text-muted-foreground'} ${hide ? 'blur-sm select-none' : ''}`}>
+            <p className={`text-[12px] ${overGoal ? 'text-success' : 'text-muted-foreground'} `}>
               {overGoal ? '✓ meta atingida' : `${Math.round(pct ?? 0)}% de ${isCurrency ? formatBRL(goal) : goal}`}
             </p>
             <button onClick={clearGoal} className="text-[11px] text-muted-foreground hover:text-ink opacity-100 md:opacity-0 md:group-hover:opacity-100 transition-opacity">limpar</button>
@@ -229,7 +230,7 @@ function KpiCard({ label, value, numericValue, sub, icon: Icon, highlight, accen
             <div className="h-full rounded-full transition-all duration-500" style={{ width: `${pct}%`, backgroundColor: barColor }} />
           </div>
         </div>
-      ) : sub && <p className={`text-[12px] text-muted-foreground mt-1 truncate ${hide ? 'blur-sm select-none' : ''}`}>{sub}</p>}
+      ) : sub && <p className={`text-[12px] text-muted-foreground mt-1 truncate `}>{sub}</p>}
       {editing && (
         <div className="absolute inset-0 bg-surface rounded-[20px] p-4 flex flex-col justify-center z-10" onClick={e => e.stopPropagation()}>
           <p className="text-[12px] text-muted-foreground mb-2">Meta para <strong className="text-ink">{label}</strong></p>
@@ -258,18 +259,9 @@ function GustavoDashboard() {
   const [dismissed, setDismissed] = useState(false)
   const [loading, setLoading]   = useState(true)
   const [loadError, setLoadError] = useState('')
-  const [hideNums, setHideNums] = useState(false)
+  const [hideNums, toggleHide] = useHideValues()
   const [editorialAlerts, setEditorialAlerts] = useState<{ id: string; clientName: string; daysLeft: number; valid_until: string; client_id: string }[]>([])
 
-  useEffect(() => {
-    setHideNums(localStorage.getItem('aura_hideNums') === '1')
-  }, [])
-
-  function toggleHide() {
-    const next = !hideNums
-    setHideNums(next)
-    localStorage.setItem('aura_hideNums', next ? '1' : '0')
-  }
 
   const load = useCallback(() => {
     setLoading(true)
@@ -340,7 +332,7 @@ function GustavoDashboard() {
     ...alerts.renewals.map(r => ({ key: 'r' + r.id, dot: r.level === 'soon' ? 'bg-warning' : 'bg-danger', label: r.level === 'ended' ? 'Contrato vencido' : r.level === 'soon' ? 'Renovar' : 'Último mês', labelColor: r.level === 'soon' ? 'text-warning' : 'text-danger', text: `${r.clients?.name ?? ''} · ${r.name}` })),
     ...editorialAlerts.map(ea => ({ key: 'e' + ea.id, dot: ea.daysLeft <= 5 ? 'bg-danger' : ea.daysLeft <= 15 ? 'bg-warning' : 'bg-fg-4', label: ea.daysLeft < 0 ? 'Editorial expirado' : `Editorial em ${ea.daysLeft}d`, labelColor: ea.daysLeft <= 5 ? 'text-danger' : ea.daysLeft <= 15 ? 'text-warning' : 'text-ink', text: `${ea.clientName} · vence ${formatDate(ea.valid_until)}`, href: `/clientes/${ea.client_id}?tab=editorial` })),
   ]
-  const blur = hideNums ? 'blur-sm select-none' : ''
+  const blur = ''
 
   return (
     <div className="space-y-8 md:space-y-10">
@@ -390,7 +382,7 @@ function GustavoDashboard() {
 
       {pipelineTotal > 0 && (
         <Section title="Receita potencial" action={{ label: 'Ver pipeline', href: '/pipeline' }}>
-          <Panel>
+          <Panel priv>
             <div className="grid grid-cols-3 gap-2 md:gap-4 mb-5">
               <div><p className="text-[12px] text-muted-foreground">MRR atual</p><p className={`text-[17px] md:text-[22px] font-semibold tracking-tight tabular-nums mt-0.5 ${blur}`}>{formatBRL(data.mrr)}</p></div>
               <div><p className="text-[12px] text-muted-foreground">Quase fechando</p><p className={`text-[17px] md:text-[22px] font-semibold tracking-tight tabular-nums mt-0.5 text-warning ${blur}`}>{formatBRL(hotTotal)}</p><p className={`text-[11px] text-muted-foreground ${blur}`}>{hotLeads.length} lead{hotLeads.length !== 1 ? 's' : ''}</p></div>
@@ -421,7 +413,7 @@ function GustavoDashboard() {
           {data.upcoming.length === 0 ? (
             <Panel><p className="text-sm text-muted-foreground text-center py-8">Nenhuma cobrança próxima</p></Panel>
           ) : (
-            <GroupedList>
+            <GroupedList priv>
               {data.upcoming.map(c => (
                 <div key={c.id} className="flex items-center justify-between gap-3 px-4 py-3">
                   <div className="min-w-0">
