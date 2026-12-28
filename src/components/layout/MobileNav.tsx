@@ -106,7 +106,7 @@ export function MobileNav() {
     <>
       {/* Gaveta "Mais" (estilo folha do iPhone) */}
       {open && (
-        <div className="fixed inset-0 z-[60] md:hidden" onClick={() => setOpen(false)}>
+        <div className="fixed inset-0 z-[60] lg:hidden" onClick={() => setOpen(false)}>
           <div className="absolute inset-0 bg-black/40 backdrop-blur-[2px] animate-in fade-in duration-200" />
 
           <div
@@ -168,7 +168,7 @@ export function MobileNav() {
 
       {/* Barra de abas (vidro fosco, como no iPhone) */}
       <nav
-        className="fixed bottom-0 left-0 right-0 z-50 transform-gpu md:hidden px-3 pointer-events-none"
+        className="fixed bottom-0 left-0 right-0 z-50 transform-gpu lg:hidden px-3 pointer-events-none"
         style={{ paddingBottom: 'max(env(safe-area-inset-bottom), 10px)' }}
       >
        <div className="pointer-events-auto flex glass rounded-[26px] shadow-float px-1">

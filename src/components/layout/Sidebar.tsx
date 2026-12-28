@@ -131,7 +131,7 @@ export function Sidebar() {
   const roleLabel = role === 'julia' ? 'Social Media' : role === 'mariana' ? 'Assistente Executiva' : role === 'admin' ? 'Admin' : 'Sócio'
 
   return (
-    <aside className="fixed left-0 top-0 h-full w-[240px] bg-chrome/70 backdrop-blur-2xl border-r border-line hidden md:flex flex-col z-40">
+    <aside className="fixed left-0 top-0 h-full w-[240px] bg-chrome/70 backdrop-blur-2xl border-r border-line hidden lg:flex flex-col z-40">
       {/* Marca */}
       <div className="px-6 pt-7 pb-6 flex items-center gap-3">
         <OwlMark size={30} />

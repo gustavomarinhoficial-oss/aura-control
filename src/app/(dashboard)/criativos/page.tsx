@@ -124,11 +124,11 @@ export default function CriativosPage() {
       {/* números */}
       <div className="grid grid-cols-4 gap-2 md:gap-4">
         {kpis.map(k => (
-          <div key={k.label} className="bg-surface rounded-[18px] md:rounded-[20px] shadow-card p-3 md:p-5 flex flex-col md:flex-row md:items-center gap-2 md:gap-4 min-w-0">
-            <span className="w-8 h-8 md:w-11 md:h-11 rounded-full bg-surface-2 flex items-center justify-center shrink-0"><k.icon size={16} strokeWidth={1.8} /></span>
+          <div key={k.label} className="bg-surface rounded-[18px] md:rounded-[20px] shadow-card p-3 md:p-4 xl:p-5 flex flex-col xl:flex-row xl:items-center gap-2 xl:gap-4 min-w-0">
+            <span className="w-8 h-8 xl:w-11 xl:h-11 rounded-full bg-surface-2 flex items-center justify-center shrink-0"><k.icon size={16} strokeWidth={1.8} /></span>
             <div className="min-w-0">
-              <p className="text-[20px] md:text-[26px] font-extrabold tabular-nums leading-none">{loading ? '–' : k.value}</p>
-              <p className="text-[10.5px] md:text-[13px] text-fg-2 mt-1 leading-tight">{k.label}</p>
+              <p className="text-[20px] md:text-[24px] xl:text-[26px] font-extrabold tabular-nums leading-none">{loading ? '–' : k.value}</p>
+              <p className="text-[10.5px] md:text-[12px] xl:text-[13px] text-fg-2 mt-1 leading-tight">{k.label}</p>
             </div>
           </div>
         ))}

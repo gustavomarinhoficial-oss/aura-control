@@ -25,15 +25,13 @@ export async function POST(request: Request) {
   const supabase = createServiceClient()
   const body = await request.json()
 
-  const { data, error } = await supabase
-    .from('content_posts')
-    .insert({
+  const row: Record<string, unknown> = {
       client_id:      body.client_id,
       title:          body.title,
       caption:        body.caption || null,
       platform:       body.platform || 'instagram',
       content_type:   body.content_type || null,
-      status:         body.status || 'rascunho',
+      status:         body.status || 'em_criacao',
       scheduled_date: body.scheduled_date || null,
       scheduled_time: body.scheduled_time || null,
       published_at:   body.published_at || null,
@@ -42,9 +40,14 @@ export async function POST(request: Request) {
       notes:          body.notes || null,
       media_url:      body.media_url || null,
       media_urls:     body.media_urls ?? [],
-    })
-    .select('*, clients(id, name)')
-    .single()
+  }
+  if (Array.isArray(body.platforms) && body.platforms.length) row.platforms = body.platforms
+  let { data, error } = await supabase.from('content_posts').insert(row).select('*, clients(id, name)').single()
+  // sem a coluna platforms (migration 081 ainda não rodou): cria sem ela
+  if (error && /platforms/.test(error.message)) {
+    delete row.platforms
+    ;({ data, error } = await supabase.from('content_posts').insert(row).select('*, clients(id, name)').single())
+  }
 
   if (error) return NextResponse.json({ error: isInternalMigrationError(error.message) ? INTERNAL_MIGRATION_ERROR : error.message }, { status: 500 })
   return NextResponse.json(data, { status: 201 })

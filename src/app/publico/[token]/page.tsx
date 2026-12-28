@@ -78,7 +78,7 @@ const STATUS_LABEL: Record<string, { label: string; color: string }> = {
   reprovado:             { label: 'Reprovado',              color: '#ef4444' },
 }
 const CONTENT_TYPE_LABEL: Record<string, string> = {
-  feed: 'Feed/Post', stories: 'Stories', reels: 'Reels', carrossel: 'Carrossel', video: 'Vídeo',
+  feed: 'Post', stories: 'Stories', reels: 'Vídeo curto', carrossel: 'Carrossel', video: 'Vídeo',
 }
 function displayTitle(post: Post) {
   const label = post.content_type ? (CONTENT_TYPE_LABEL[post.content_type] ?? post.content_type) : null

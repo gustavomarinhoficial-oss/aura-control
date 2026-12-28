@@ -53,7 +53,7 @@ export async function PATCH(request: Request, { params }: { params: Promise<{ id
     return NextResponse.json(data)
   }
 
-  const allowed = ['title', 'caption', 'platform', 'content_type', 'status', 'scheduled_date', 'scheduled_time', 'published_at', 'responsible', 'result', 'notes', 'client_id', 'media_url', 'media_urls', 'rejection_reason', 'rejection_images', 'post_link']
+  const allowed = ['title', 'caption', 'platform', 'content_type', 'status', 'scheduled_date', 'scheduled_time', 'published_at', 'responsible', 'result', 'notes', 'client_id', 'media_url', 'media_urls', 'rejection_reason', 'rejection_images', 'post_link', 'platforms']
   const update: Record<string, unknown> = { updated_at: new Date().toISOString() }
   for (const key of allowed) {
     if (key in body) update[key] = body[key] === '' ? null : body[key]
@@ -65,12 +65,17 @@ export async function PATCH(request: Request, { params }: { params: Promise<{ id
   // "Aprovação interna" passa antes pelo Gustavo
   if (update.status === INTERNAL_STATUS) update.updated_at = new Date().toISOString()
 
-  const { data, error } = await supabase
+  let { data, error } = await supabase
     .from('content_posts')
     .update(update)
     .eq('id', id)
     .select('*, clients(id, name)')
     .single()
+  // sem a coluna platforms (migration 081 ainda não rodou): salva o resto
+  if (error && 'platforms' in update && /platforms/.test(error.message)) {
+    delete update.platforms
+    ;({ data, error } = await supabase.from('content_posts').update(update).eq('id', id).select('*, clients(id, name)').single())
+  }
 
   if (error) return NextResponse.json({ error: isInternalMigrationError(error.message) ? INTERNAL_MIGRATION_ERROR : error.message }, { status: 500 })
   return NextResponse.json(data)
