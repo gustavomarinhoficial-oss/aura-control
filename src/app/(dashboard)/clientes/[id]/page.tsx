@@ -13,8 +13,10 @@ import {
   ArrowLeft, Edit2, Check, X, Plus, CheckCircle, XCircle,
   Mail, Phone, Calendar, FileText, TrendingUp, DollarSign, AlertCircle,
   MessageCircle, Copy, Trash2, Clock, Upload, Download, File,
-  Eye, Folder, ChevronLeft, Sparkles, Loader2
+  Eye, Folder, ChevronLeft, Sparkles, Loader2, Home, ClipboardList, Layers, CheckCircle2, Wallet, BarChart3, FolderOpen, BookOpen, History as HistoryIcon
 } from 'lucide-react'
+import { ClientOverview } from '@/components/domain/clientes/ClientOverview'
+import { btnPrimary, btnIcon } from '@/components/ui/kit'
 import { DiagnosticoTab } from '@/components/domain/onboarding/DiagnosticoTab'
 import type { Client, Service, ClientStatusHistory, Charge, Task } from '@/lib/supabase/types'
 import { MoneyInput } from '@/components/ui/MoneyInput'
@@ -390,177 +392,79 @@ export default function ClientProfilePage() {
   const totalPending = chargesWithStatus.filter(c => c.status === 'pendente').reduce((sum, c) => sum + Number(c.amount), 0)
   const totalOverdue = chargesWithStatus.filter(c => c.status === 'atrasado').reduce((sum, c) => sum + Number(c.amount), 0)
 
-  return (
-    <div className="space-y-6 max-w-4xl">
-      {/* Header */}
-      <div>
-        <button
-          onClick={() => router.push('/clientes')}
-          className="flex items-center gap-2 text-xs text-muted-foreground hover:text-foreground transition-colors mb-4"
-        >
-          <ArrowLeft size={12} /> Clientes
-        </button>
+  const TAB_LIST = ([
+    ['visao', 'Visão geral', Home], ['diagnostico', 'Diagnóstico', ClipboardList], ['servicos', 'Serviços', Layers], ['tarefas', 'Tarefas', CheckCircle2],
+    ['financeiro', 'Financeiro', Wallet], ['relatorios', 'Relatórios', BarChart3], ['documentos', 'Documentos', FolderOpen],
+    ['historico', 'Histórico', HistoryIcon], ['editorial', 'Editorial', BookOpen],
+  ] as const).filter(([tab]) => !isJulia || (tab !== 'servicos' && tab !== 'financeiro'))
+  const startedLabel = client.started_at ? `${['jan', 'fev', 'mar', 'abr', 'mai', 'jun', 'jul', 'ago', 'set', 'out', 'nov', 'dez'][Number(client.started_at.slice(5, 7)) - 1]}/${client.started_at.slice(0, 4)}` : '—'
 
-        <div className="flex items-start justify-between">
-          <div className="flex items-center gap-4">
-            <ClientAvatar name={client.name} logoUrl={client.logo_url} size={48} className="border border-ink/20" />
-            <div>
-              <div className="flex items-center gap-3">
-                <h1 className="text-[22px] md:text-[26px] leading-tight font-bold tracking-tight">{client.name}</h1>
-                <span className={`text-xs font-medium px-2.5 py-0.5 rounded-full ${statusBadge[client.status]}`}>
-                  {statusLabel[client.status]}
-                </span>
-              </div>
-              <p className="text-xs text-muted-foreground mt-0.5">Cliente desde {formatDate(client.started_at)}</p>
-            </div>
+  return (
+    <div className="space-y-5">
+      {/* Header */}
+      <div className="flex items-center gap-3 md:gap-4">
+        <button onClick={() => router.push('/clientes')} aria-label="Voltar para Clientes" className="w-10 h-10 rounded-full flex items-center justify-center hover:bg-surface-2 shrink-0 -ml-2"><ArrowLeft size={20} /></button>
+        <ClientAvatar name={client.name} logoUrl={client.logo_url} size={60} square className="shrink-0" />
+        <div className="min-w-0 flex-1">
+          <div className="flex items-center gap-2.5 flex-wrap">
+            <h1 className="text-[24px] md:text-[32px] leading-tight font-extrabold tracking-[-0.025em] truncate">{client.name}</h1>
+            <span className={`text-[12px] font-semibold px-2.5 py-0.5 rounded-full ${statusBadge[client.status]}`}>{statusLabel[client.status]}</span>
           </div>
-          <div className="flex items-center gap-2">
-            <button
-              onClick={() => router.push(`/clientes/${id}/hub`)}
-              className="flex items-center gap-2 bg-ink hover:bg-ink-hover text-on-ink text-sm font-medium px-3 py-2 rounded-lg transition-colors"
-            >
-              <Sparkles size={13} /> Hub da marca
-            </button>
-            {!isJulia && (
-              <>
-                <button
-                  onClick={() => setEditing(true)}
-                  className="flex items-center gap-2 border border-line text-sm px-3 py-2 rounded-lg hover:bg-surface transition-colors text-muted-foreground hover:text-foreground"
-                >
-                  <Edit2 size={13} /> Editar
-                </button>
-                <button
-                  onClick={() => setShowDelete(true)}
-                  className="flex items-center gap-2 border border-danger/30 text-sm px-3 py-2 rounded-lg hover:bg-danger/10 transition-colors text-danger/70 hover:text-danger"
-                >
-                  <Trash2 size={13} /> Excluir
-                </button>
-              </>
-            )}
-          </div>
+          <p className="text-[13px] md:text-[14px] text-fg-2 mt-0.5">
+            Cliente desde {startedLabel}
+            {!isJulia && <span data-private=""> <span>· MRR: <span className="font-bold text-ink">{formatBRL(mrr)}</span></span></span>}
+          </p>
+        </div>
+        <div className="flex items-center gap-2 shrink-0">
+          <button onClick={() => router.push(`/clientes/${id}/hub`)} className={`${btnPrimary} hidden md:inline-flex`}><Sparkles size={14} /> Hub da marca</button>
+          <button onClick={() => router.push(`/clientes/${id}/hub`)} aria-label="Hub da marca" className={`${btnIcon} md:hidden`}><Sparkles size={16} /></button>
+          {!isJulia && (
+            <>
+              <button onClick={() => setEditing(true)} aria-label="Editar cliente" title="Editar" className={btnIcon}><Edit2 size={15} /></button>
+              <button onClick={() => setShowDelete(true)} aria-label="Excluir cliente" title="Excluir" className={`${btnIcon} hidden md:inline-flex text-danger/80 hover:text-danger`}><Trash2 size={15} /></button>
+            </>
+          )}
         </div>
       </div>
 
-      {/* KPIs */}
-      {!isJulia && (
-        <div className="grid grid-cols-2 md:grid-cols-4 gap-3">
-          <div className="bg-surface rounded-2xl p-4 shadow-card">
-            <div className="flex items-center gap-2 mb-2">
-              <TrendingUp size={13} className="text-ink" />
-              <span className="text-xs text-muted-foreground font-medium">MRR</span>
-            </div>
-            <p className="text-xl font-semibold">{formatBRL(mrr)}</p>
-          </div>
-          <div className="bg-surface rounded-2xl p-4 shadow-card">
-            <div className="flex items-center gap-2 mb-2">
-              <DollarSign size={13} className="text-success" />
-              <span className="text-xs text-muted-foreground font-medium">Recebido total</span>
-            </div>
-            <p className="text-xl font-semibold text-success">{formatBRL(totalReceived)}</p>
-          </div>
-          <div className="bg-surface rounded-2xl p-4 shadow-card">
-            <div className="flex items-center gap-2 mb-2">
-              <FileText size={13} className="text-muted-foreground" />
-              <span className="text-xs text-muted-foreground font-medium">Serviços ativos</span>
-            </div>
-            <p className="text-xl font-semibold">{activeServices}</p>
-          </div>
-          <div className="bg-surface rounded-2xl p-4 shadow-card">
-            <div className="flex items-center gap-2 mb-2">
-              <AlertCircle size={13} className={totalOverdue > 0 ? 'text-danger' : 'text-muted-foreground'} />
-              <span className="text-xs text-muted-foreground font-medium">Em atraso</span>
-            </div>
-            <p className={`text-xl font-semibold ${totalOverdue > 0 ? 'text-danger' : ''}`}>{formatBRL(totalOverdue)}</p>
-          </div>
-        </div>
-      )}
-
-      {/* Tabs */}
-      <div className="flex gap-1 bg-surface border border-line rounded-lg p-1 w-fit overflow-x-auto max-w-full">
-        {(([['visao', 'Visão geral'], ['servicos', 'Serviços'], ['financeiro', 'Financeiro'], ['tarefas', 'Tarefas'], ['relatorios', 'Relatórios'], ['documentos', 'Documentos'], ['diagnostico', 'Diagnóstico'], ['historico', 'Histórico'], ['editorial', 'Editorial']] as const)
-          .filter(([tab]) => !isJulia || (tab !== 'servicos' && tab !== 'financeiro'))
-        ).map(([tab, lbl]) => (
-          <button
-            key={tab}
-            onClick={() => setActiveTab(tab)}
-            className={`px-4 py-1.5 text-xs font-medium rounded-md transition-colors ${
-              activeTab === tab ? 'bg-surface-3 text-foreground' : 'text-muted-foreground hover:text-foreground'
-            }`}
-          >
-            {lbl}
+      {/* Tabs: no computador todas; no celular as 4 primeiras + Mais */}
+      <div className="hidden md:flex flex-wrap gap-0.5 p-1 rounded-full bg-surface shadow-card w-fit max-w-full">
+        {TAB_LIST.map(([tab, lbl, Icon]) => (
+          <button key={tab} onClick={() => setActiveTab(tab)}
+            className={`h-9 px-4 rounded-full text-[13.5px] inline-flex items-center gap-2 ${activeTab === tab ? 'bg-ink text-on-ink font-semibold' : 'text-fg-3 hover:text-ink font-medium'}`}>
+            <Icon size={16} strokeWidth={1.8} />{lbl}
           </button>
         ))}
+      </div>
+      <div className="md:hidden grid grid-cols-4 gap-0.5 p-1 rounded-full bg-surface shadow-card">
+        {TAB_LIST.slice(0, 3).map(([tab, lbl]) => (
+          <button key={tab} onClick={() => setActiveTab(tab)}
+            className={`h-9 rounded-full text-[12.5px] truncate px-1 ${activeTab === tab ? 'bg-ink text-on-ink font-semibold' : 'text-fg-3 font-medium'}`}>{tab === 'visao' ? 'Geral' : lbl}</button>
+        ))}
+        <select value={TAB_LIST.slice(0, 3).some(([t]) => t === activeTab) ? '' : activeTab} onChange={e => e.target.value && setActiveTab(e.target.value as typeof activeTab)}
+          aria-label="Mais abas"
+          className={`h-9 rounded-full text-[12.5px] text-center appearance-none px-2 ${TAB_LIST.slice(0, 3).some(([t]) => t === activeTab) ? 'bg-transparent text-fg-3' : 'bg-ink text-on-ink font-semibold'}`}>
+          <option value="">Mais ▾</option>
+          {TAB_LIST.slice(3).map(([tab, lbl]) => <option key={tab} value={tab}>{lbl}</option>)}
+        </select>
       </div>
 
       {/* Tab: Visão geral */}
       {activeTab === 'visao' && (
-        <div className={`grid grid-cols-1 gap-6 ${isJulia ? '' : 'md:grid-cols-2'}`}>
-          <div className="bg-surface rounded-2xl p-5 space-y-4 shadow-card">
-            <h3 className="text-xs font-medium text-muted-foreground">Informações</h3>
-            <div className="space-y-3">
-              {client.email && (
-                <div className="flex items-center gap-3">
-                  <Mail size={13} className="text-muted-foreground shrink-0" />
-                  <span className="text-sm">{client.email}</span>
-                </div>
-              )}
-              {client.phone && (
-                <div className="flex items-center gap-3">
-                  <Phone size={13} className="text-muted-foreground shrink-0" />
-                  <span className="text-sm">{client.phone}</span>
-                </div>
-              )}
-              <div className="flex items-center gap-3">
-                <Calendar size={13} className="text-muted-foreground shrink-0" />
-                <span className="text-sm">Cliente desde {formatDate(client.started_at)}</span>
-              </div>
-              <div className="flex items-center gap-3">
-                <Clock size={13} className="text-muted-foreground shrink-0" />
-                <span className="text-sm flex items-center gap-2 flex-wrap">
-                  {(() => {
-                    const end = effectiveContractEnd(client, client.services)
-                    return end
-                      ? <><span>Contrato até <span className="font-semibold text-ink">{formatDate(end)}</span></span><ContractBadge end={end} /></>
-                      : <span className="text-muted-foreground">Contrato sem fim definido</span>
-                  })()}
-                </span>
-              </div>
-              {!isJulia && client.billing_day && (
-                <div className="flex items-center gap-3">
-                  <Clock size={13} className="text-muted-foreground shrink-0" />
-                  <span className="text-sm">Vence todo dia <span className="font-semibold text-ink">{client.billing_day}</span></span>
-                </div>
-              )}
-            </div>
-            {client.notes && (
-              <>
-                <div className="border-t border-line pt-4">
-                  <p className="text-xs text-muted-foreground mb-2">Observações</p>
-                  <p className="text-sm text-foreground/80 whitespace-pre-wrap">{client.notes}</p>
-                </div>
-              </>
-            )}
-          </div>
-
-          {!isJulia && (
-            <div className="bg-surface rounded-2xl p-5 shadow-card">
-              <h3 className="text-xs font-medium text-muted-foreground mb-4">Resumo financeiro</h3>
-              <div className="space-y-3">
-                {[
-                  { label: 'MRR atual', value: formatBRL(mrr), color: 'text-ink' },
-                  { label: 'Total recebido', value: formatBRL(totalReceived), color: 'text-success' },
-                  { label: 'Pendente', value: formatBRL(totalPending), color: 'text-muted-foreground' },
-                  { label: 'Atrasado', value: formatBRL(totalOverdue), color: totalOverdue > 0 ? 'text-danger' : 'text-muted-foreground' },
-                ].map(row => (
-                  <div key={row.label} className="flex justify-between items-center">
-                    <span className="text-xs text-muted-foreground">{row.label}</span>
-                    <span className={`text-sm font-semibold ${row.color}`}>{row.value}</span>
-                  </div>
-                ))}
-              </div>
-            </div>
-          )}
-        </div>
+        <ClientOverview
+          clientId={id}
+          clientName={client.name}
+          services={client.services}
+          charges={chargesWithStatus}
+          tasks={tasks}
+          reports={weeklyReports}
+          files={files}
+          contractEnd={effectiveContractEnd(client, client.services)}
+          email={client.email}
+          phone={client.phone}
+          hideFinance={isJulia}
+          onTab={t => setActiveTab(t)}
+        />
       )}
 
       {/* Tab: Serviços */}

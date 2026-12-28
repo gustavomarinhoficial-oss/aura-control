@@ -46,6 +46,8 @@ export default function ClientesPage() {
     const matchStatus = filterStatus === 'atuais' ? c.status !== 'encerrado' : c.status === filterStatus
     return matchSearch && matchStatus
   })
+  // quem paga mais primeiro (quem não vê valores continua em ordem alfabética)
+  if (!hideFinance) filtered.sort((a, b) => clientMRR(b) - clientMRR(a) || a.name.localeCompare(b.name))
 
   // Contratos acabando (ou vencidos) dos clientes ativos, o que vence primeiro no topo
   const contractsToRenew = clients
