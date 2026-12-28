@@ -40,4 +40,15 @@ create table if not exists lead_events (
 create index if not exists lead_events_lead_idx on lead_events (lead_id, created_at desc);
 alter table lead_events enable row level security;
 
+-- Data da reunião marcada no negócio (vira uma reunião na aba Reuniões)
+alter table leads add column if not exists meeting_at timestamptz;
+alter table leads add column if not exists meeting_id uuid references meetings(id) on delete set null;
+
+-- Avisos do pipeline já enviados (lembretes da reunião e resumo diário da cadência), para não repetir
+create table if not exists lead_reminders_sent (
+  reminder_key text primary key,
+  sent_at timestamptz not null default now()
+);
+alter table lead_reminders_sent enable row level security;
+
 notify pgrst, 'reload schema';

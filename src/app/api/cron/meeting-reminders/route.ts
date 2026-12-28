@@ -6,6 +6,7 @@ import { dealReminders } from '@/lib/influencers/dealReminders'
 import { sendTaskReminders } from '@/lib/push/taskReminders'
 import { runRecurringTasks } from '@/lib/tasks/recurrenceRunner'
 import { sendContentReviewDigest } from '@/lib/push/contentReview'
+import { sendPipelineReminders } from '@/lib/push/pipelineReminders'
 
 // Roda a cada minuto (agendador do Supabase). Só envia o que está no horário e nunca repete:
 // cada lembrete é registrado em meeting_reminders_sent antes de ser enviado.
@@ -93,7 +94,10 @@ async function run() {
   // véspera da postagem e vídeo atrasado: avisa a Mariana
   const influenciadoresConteudo = await dealReminders(date, nowMin).catch(e => ({ error: String(e) }))
 
-  return { date, nowMin, reminders: result, tasks, recorrentes, conteudo, influenciadores, influenciadoresConteudo }
+  // pipeline: lembretes 48h/24h/1h da reunião marcada no negócio e resumo da cadência às 9h (para o Thomas)
+  const pipeline = await sendPipelineReminders(date, nowMin).catch(e => ({ error: String(e) }))
+
+  return { date, nowMin, reminders: result, tasks, recorrentes, conteudo, influenciadores, influenciadoresConteudo, pipeline }
 }
 
 export async function GET() {

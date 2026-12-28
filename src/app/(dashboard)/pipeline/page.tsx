@@ -82,6 +82,8 @@ interface Lead {
   last_contact_at: string | null
   cadence_step?: number | null
   cadence_started_at?: string | null
+  meeting_at?: string | null
+  meeting_id?: string | null
   created_at: string
 }
 
@@ -93,6 +95,10 @@ const EMPTY_FORM = {
   company_name: '', contact_name: '', contact_phone: '', contact_email: '',
   instagram: '', origem: '', responsavel: '', estimated_value: '', notes: '', last_contact_at: '',
 }
+
+// Etapas em que a data da reunião é marcada (vira reunião na aba Reuniões, com lembretes)
+const MEETING_STAGES = ['reuniao_agendada', 'in_reuniao', 'so_reuniao', 'ind_reuniao', 'proposta_agendada']
+const fmtMeeting = (iso: string) => new Date(iso).toLocaleString('pt-BR', { weekday: 'short', day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' })
 
 const leadFunnel = (l: Lead): Funnel => (l.funnel && FUNNELS.some(f => f.key === l.funnel) ? l.funnel : 'inbound')
 const leadStatus = (l: Lead): LeadStatus => l.status ?? 'aberto'
@@ -146,6 +152,9 @@ export default function PipelinePage() {
     // lembra o último funil aberto (só existe no navegador, por isso depois de montar)
     // eslint-disable-next-line react-hooks/set-state-in-effect
     try { const f = localStorage.getItem('pipeline-funnel-v2'); if (f && FUNNELS.some(x => x.key === f)) setFunnelState(f as Funnel) } catch {}
+    // aviso do celular abre direto o negócio
+    const neg = new URLSearchParams(window.location.search).get('negocio')
+    if (neg) setSelectedId(neg)
     createClient().auth.getUser().then(({ data: { user } }) => {
       if (user) setMyName(ROLE_NAME[getRole(user.user_metadata)] || '')
     })
@@ -441,7 +450,7 @@ export default function PipelinePage() {
 
                 <div className="px-2 pb-2.5 space-y-2 flex-1">
                   {cards.map(lead => {
-                    const cs = currentStep(lead.stage, lead.cadence_step, lead.cadence_started_at)
+                    const cs = currentStep(lead.stage, lead.cadence_step, lead.cadence_started_at, lead.meeting_at)
                     const days = daysInStage(lead)
                     const isStale = days > STALE_DAYS
                     return (
@@ -458,6 +467,9 @@ export default function PipelinePage() {
                             {isStale && '⚠ '}{days}d
                           </span>
                         </div>
+                        {lead.meeting_at && MEETING_STAGES.includes(lead.stage) && (
+                          <p className="mt-2 text-[11px] font-medium text-[#a78bfa] flex items-center gap-1"><Clock size={11} /> {fmtMeeting(lead.meeting_at)}</p>
+                        )}
                         {cs ? (
                           <p className={`mt-2 text-[11px] font-medium leading-snug rounded-[8px] px-2 py-1 truncate ${cs.done ? 'bg-success/10 text-success' : cs.late ? 'bg-danger/12 text-danger' : 'bg-surface-2 text-fg-2'}`}>
                             {cs.done ? '✓ Cadência concluída' : `${cs.late ? 'Atrasada: ' : '▸ '}${cs.step.title}${cs.due && !cs.late ? ` · ${dueLabel(cs.due)}` : ''}`}
@@ -565,7 +577,7 @@ function DealModal({ lead, myName, onClose, onMove, onStep, onSave, onWin, onLos
     if (up) { setNote(''); loadEvents() }
   }
 
-  const evIcon = (k: string) => k === 'ganho' ? Trophy : k === 'perdido' ? ThumbsDown : k === 'nota' ? MessageSquare : k === 'criado' ? Plus : ArrowRight
+  const evIcon = (k: string) => k === 'reuniao' ? Clock : k === 'ganho' ? Trophy : k === 'perdido' ? ThumbsDown : k === 'nota' ? MessageSquare : k === 'criado' ? Plus : ArrowRight
 
   return (
     <div className="fixed inset-0 z-50 h-dvh" onClick={e => { if (e.target === e.currentTarget) onClose() }}>
@@ -671,11 +683,14 @@ function DealModal({ lead, myName, onClose, onMove, onStep, onSave, onWin, onLos
 
             {/* Cadência + histórico */}
             <div className="space-y-5 min-w-0">
+              {status === 'aberto' && MEETING_STAGES.includes(lead.stage) && (
+                <MeetingBox lead={lead} onSave={v => onSave({ meeting_at: v })} />
+              )}
               {status === 'aberto' && hasOutboundGuide(lead.stage) && (
                 <div className="rounded-[18px] bg-surface p-4">
                   <p className="text-[13px] font-bold mb-2.5">O que fazer agora</p>
                   <OutboundGuide key={lead.stage} stage={lead.stage} contactName={lead.contact_name} phone={lead.contact_phone} myName={myName}
-                    step={lead.cadence_step} startedAt={lead.cadence_started_at} onStep={onStep} />
+                    step={lead.cadence_step} startedAt={lead.cadence_started_at} meetingAt={lead.meeting_at} onStep={onStep} />
                 </div>
               )}
               <div>
@@ -745,6 +760,44 @@ function DealModal({ lead, myName, onClose, onMove, onStep, onSave, onWin, onLos
           </div>
         </div>
       )}
+    </div>
+  )
+}
+
+// Data da reunião: ao salvar, entra na aba Reuniões (com o Thomas) e os lembretes de 48h, 24h e 1h passam a valer
+function MeetingBox({ lead, onSave }: { lead: Lead; onSave: (v: string | null) => Promise<Lead | null> }) {
+  const parts = (iso: string | null | undefined) => {
+    if (!iso) return { d: '', t: '' }
+    const dt = new Date(iso)
+    return { d: dt.toLocaleDateString('en-CA'), t: dt.toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit', hourCycle: 'h23' }) }
+  }
+  const init = parts(lead.meeting_at)
+  const [d, setD] = useState(init.d)
+  const [t, setT] = useState(init.t)
+  const [saving, setSaving] = useState(false)
+  const changed = d !== init.d || t !== init.t
+  async function save(clear = false) {
+    setSaving(true)
+    await onSave(clear || !d ? null : new Date(`${d}T${t || '10:00'}:00`).toISOString())
+    setSaving(false)
+  }
+  return (
+    <div className="rounded-[18px] bg-surface p-4">
+      <p className="text-[13px] font-bold mb-1 flex items-center gap-1.5"><Clock size={14} /> Data da reunião</p>
+      <p className="text-[11.5px] text-muted-foreground mb-3">Entra na aba Reuniões e o Thomas recebe aviso 48h, 24h e 1h antes para mandar o lembrete.</p>
+      <div className="flex gap-2">
+        <input type="date" value={d} onChange={e => setD(e.target.value)} className={`${inputCls} flex-1 min-w-0`} />
+        <input type="time" value={t} onChange={e => setT(e.target.value)} className={`${inputCls} !w-[110px] shrink-0`} />
+      </div>
+      <div className="flex items-center justify-between gap-2 mt-2.5">
+        {lead.meeting_at && !changed ? (
+          <p className="text-[11.5px] text-success flex items-center gap-1"><Check size={12} /> Marcada para {fmtMeeting(lead.meeting_at)}</p>
+        ) : <span />}
+        <div className="flex items-center gap-2">
+          {lead.meeting_at && <button onClick={() => save(true)} disabled={saving} className="text-[12px] text-muted-foreground hover:text-danger">Tirar data</button>}
+          {changed && d && <button onClick={() => save()} disabled={saving} className={btnPrimary}>{saving ? 'Salvando...' : 'Salvar data'}</button>}
+        </div>
+      </div>
     </div>
   )
 }

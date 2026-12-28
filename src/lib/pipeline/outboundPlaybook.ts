@@ -16,6 +16,7 @@ export interface PlaybookStep {
   channel: StepChannel
   day?: number          // dia útil da cadência (0 = entrada no estágio). Sem day = sem prazo fixo
   when?: string         // quando fazer, se não for por dia (ex.: "48h antes da reunião")
+  before?: number       // horas antes da reunião (com a data da reunião marcada, vira o prazo do passo)
   goal?: string
   text?: string         // mensagem ou script (com os campos entre colchetes)
 }
@@ -131,23 +132,23 @@ Escolhi essa pessoa pelo conhecimento que ela tem em clínicas como a sua e, pri
 Seu bate papo ficou marcado para [DATA], às [HORÁRIO].
 Link da reunião: [LINK]
 Me confirma aqui que você recebeu? Qualquer dúvida, estou por aqui!` },
-      { when: '48h antes da reunião', channel: 'whatsapp', title: 'Aquecimento', goal: 'Reativar a atenção e reforçar data e horário.', text: `Oi [NOME DO LEAD], tudo certo?
+      { when: '48h antes da reunião', before: 48, channel: 'whatsapp', title: 'Aquecimento', goal: 'Reativar a atenção e reforçar data e horário.', text: `Oi [NOME DO LEAD], tudo certo?
 Passando só para lembrar que seu bate papo com a ${COMPANY} está marcado para [DATA], às [HORÁRIO], e acontece daqui a 2 dias.
 Nosso especialista vai te ajudar com direcionamentos sobre [DOR CAPTURADA]. Vale muito a pena estar num local tranquilo, com a câmera ligada, de preferência fora do horário de atendimento.
 A maioria dos donos de clínica que passam por essa conversa saem com um caminho claro para atrair mais pacientes pelo digital, sem depender só de indicação e convênio.
 Qualquer dúvida, estou por aqui. Me confirma que está tudo certo para [DATA]?` },
-      { when: '24h antes da reunião', channel: 'whatsapp', title: 'Lembrete', goal: 'Último lembrete antes do dia, pedindo confirmação.', text: `Oi [NOME DO LEAD]!
+      { when: '24h antes da reunião', before: 24, channel: 'whatsapp', title: 'Lembrete', goal: 'Último lembrete antes do dia, pedindo confirmação.', text: `Oi [NOME DO LEAD]!
 Passando para te lembrar do bate papo que você tem marcado com a ${COMPANY} amanhã, às [HORÁRIO].
 Grande parte das clínicas que conversamos passam pela dificuldade de [DOR CAPTURADA], e tenho certeza que você vai sair dessa conversa com um plano personalizado para resolver isso de verdade.
 Link da reunião: [LINK]
 Até amanhã!` },
-      { when: 'No dia da reunião, às 9h', channel: 'ligacao', title: 'Ligação de confirmação', goal: 'Confirmar presença por voz, câmera ligada e local tranquilo.', text: `Oi, é o(a) [NOME DO LEAD]? Aqui é o [SEU NOME], da ${COMPANY}. Tudo certo por aí?
+      { when: 'No dia da reunião, às 9h', before: 0, channel: 'ligacao', title: 'Ligação de confirmação', goal: 'Confirmar presença por voz, câmera ligada e local tranquilo.', text: `Oi, é o(a) [NOME DO LEAD]? Aqui é o [SEU NOME], da ${COMPANY}. Tudo certo por aí?
 Estou te ligando rapidinho só para deixar tudo certo para nossa conversa de hoje, às [HORÁRIO].
 Vai ser com o [NOME DO ESPECIALISTA], que é quem cuida dos casos mais parecidos com o seu aqui dentro, por isso ele foi escalado para esse bate papo contigo.
 Não é apresentação nem proposta. A ideia é olhar com lupa o que está travando a sua clínica hoje e desenhar junto um caminho prático para atrair mais pacientes pelo digital.
 Só peço que você esteja num lugar mais tranquilo, sem paciente marcado no horário, e com a câmera ligada, porque isso muda totalmente a qualidade da conversa.
 Posso confirmar aqui com o especialista que você estará presente às [HORÁRIO]?` },
-      { when: '1h antes da reunião', channel: 'whatsapp', title: 'Última milha', goal: 'Mandar o link e facilitar a entrada na call.', text: `Oi [NOME DO LEAD], tudo certo?
+      { when: '1h antes da reunião', before: 1, channel: 'whatsapp', title: 'Última milha', goal: 'Mandar o link e facilitar a entrada na call.', text: `Oi [NOME DO LEAD], tudo certo?
 Só para reforçar: seu bate papo com a ${COMPANY} acontece em uma hora e estamos prontos para ter uma conversa valiosa.
 Nos últimos meses, mais de [NÚMERO] clínicas com desafios parecidos com o seu saíram dessa conversa com um plano claro para atrair mais pacientes, preencher os horários vagos e transformar o digital em resultado de verdade.
 Link da reunião: [LINK]
@@ -272,12 +273,18 @@ function addDays(date: string, n: number) {
 }
 
 // Passo atual do lead na cadência do estágio, com prazo
-export function currentStep(stage: string, step: number | null | undefined, startedAt: string | null | undefined) {
+// Dia (yyyy-mm-dd, horário de Brasília) que cai X horas antes da reunião
+export function dayBeforeMeeting(meetingAt: string, hours: number): string {
+  return new Date(new Date(meetingAt).getTime() - hours * 3600000).toLocaleDateString('en-CA', { timeZone: 'America/Sao_Paulo' })
+}
+
+export function currentStep(stage: string, step: number | null | undefined, startedAt: string | null | undefined, meetingAt?: string | null, today = localToday()) {
   const pb = OUTBOUND_PLAYBOOK[stage]
   if (!pb) return null
   const idx = Math.max(0, step ?? 0)
   const s = pb.steps[idx]
   if (!s) return { done: true as const, idx, total: pb.steps.length }
-  const due = s.day !== undefined && startedAt ? addBusinessDays(startedAt, s.day) : null
-  return { done: false as const, idx, total: pb.steps.length, step: s, due, late: !!due && due < localToday() }
+  const due = s.before !== undefined && meetingAt ? dayBeforeMeeting(meetingAt, s.before)
+    : s.day !== undefined && startedAt ? addBusinessDays(startedAt, s.day) : null
+  return { done: false as const, idx, total: pb.steps.length, step: s, due, late: !!due && due < today }
 }

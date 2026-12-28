@@ -2,7 +2,7 @@
 
 import { useState } from 'react'
 import { Check, ChevronDown, ChevronRight, Copy, MessageCircle, Phone, ListChecks, Lightbulb, Undo2, CircleCheck, AlertCircle } from 'lucide-react'
-import { OUTBOUND_PLAYBOOK, fillScript, addBusinessDays, dueLabel, currentStep, localToday, type PlaybookStep } from '@/lib/pipeline/outboundPlaybook'
+import { OUTBOUND_PLAYBOOK, fillScript, addBusinessDays, dueLabel, currentStep, localToday, dayBeforeMeeting, type PlaybookStep } from '@/lib/pipeline/outboundPlaybook'
 import { alpha } from '@/lib/utils'
 
 const CHANNEL = {
@@ -72,9 +72,9 @@ function StepRow({ step, label, state, contactName, phone, myName }: {
 
 // O que fazer agora com o lead: mostra um passo por vez da cadência do estágio, com prazo.
 // Concluir leva pro próximo passo; dá pra ver a cadência inteira embaixo.
-export function OutboundGuide({ stage, contactName, phone, myName, step, startedAt, onStep }: {
+export function OutboundGuide({ stage, contactName, phone, myName, step, startedAt, meetingAt, onStep }: {
   stage: string; contactName: string | null; phone: string | null; myName: string
-  step: number | null | undefined; startedAt: string | null | undefined
+  step: number | null | undefined; startedAt: string | null | undefined; meetingAt?: string | null
   onStep: (next: number) => void
 }) {
   const pb = OUTBOUND_PLAYBOOK[stage]
@@ -82,8 +82,9 @@ export function OutboundGuide({ stage, contactName, phone, myName, step, started
   const [showTips, setShowTips] = useState(false)
   if (!pb) return null
   const start = startedAt || localToday()
-  const cur = currentStep(stage, step, start)!
+  const cur = currentStep(stage, step, start, meetingAt)!
   const labelOf = (s: PlaybookStep, i: number) => {
+    if (s.before !== undefined && meetingAt) return `${s.when} · ${dueLabel(dayBeforeMeeting(meetingAt, s.before))}`
     if (s.day !== undefined && !s.when) return `Dia ${s.day + 1} · ${dueLabel(addBusinessDays(start, s.day))}`
     return s.when ?? `Passo ${i + 1}`
   }
