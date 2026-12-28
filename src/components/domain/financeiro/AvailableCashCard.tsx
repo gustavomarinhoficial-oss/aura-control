@@ -52,14 +52,14 @@ export function AvailableCashCard({ workspace }: { workspace: 'owl' | 'fdmc' }) 
     : null
 
   return (
-    <div className="bg-[#1a1a1a] border border-[#efefef]/30 rounded-xl p-3.5 sm:p-5">
+    <div className="bg-surface border border-ink/30 rounded-xl p-3.5 sm:p-5 shadow-card">
       <div className="flex items-center justify-between mb-3">
         <div className="flex items-center gap-2">
-          <Landmark size={13} className="text-[#efefef]" />
+          <Landmark size={13} className="text-ink" />
           <p className="text-[10px] sm:text-xs text-muted-foreground uppercase tracking-wider truncate">Caixa disponível</p>
         </div>
         {!editing && (
-          <button onClick={startEdit} className="text-muted-foreground/60 hover:text-foreground p-1 rounded-md hover:bg-[#2a2a2a] transition-colors" aria-label="Atualizar caixa disponível" title="Atualizar valor">
+          <button onClick={startEdit} className="text-muted-foreground/60 hover:text-foreground p-1 rounded-md hover:bg-surface-3 transition-colors" aria-label="Atualizar caixa disponível" title="Atualizar valor">
             <Pencil size={12} />
           </button>
         )}
@@ -68,15 +68,15 @@ export function AvailableCashCard({ workspace }: { workspace: 'owl' | 'fdmc' }) 
       {editing ? (
         <div className="space-y-2">
           <MoneyInput autoFocus value={value} onValueChange={v => setValue(v)} placeholder="0,00"
-            className="w-full bg-[#111111] border border-[#2a2a2a] rounded-lg px-3 py-2 text-sm focus:outline-none focus:border-[#efefef]" />
+            className="w-full bg-canvas border border-line rounded-lg px-3 py-2 text-sm focus:outline-none focus:border-ink" />
           <input value={note} onChange={e => setNote(e.target.value)} placeholder="Nota (opcional): ex. Itaú conta corrente"
-            className="w-full bg-[#111111] border border-[#2a2a2a] rounded-lg px-3 py-2 text-xs focus:outline-none focus:border-[#efefef]" />
-          {error && <p className="text-[11px] text-[#ef4444]">{error}</p>}
+            className="w-full bg-canvas border border-line rounded-lg px-3 py-2 text-xs focus:outline-none focus:border-ink" />
+          {error && <p className="text-[11px] text-danger">{error}</p>}
           <div className="flex gap-2">
-            <button onClick={save} disabled={saving} className="flex-1 flex items-center justify-center gap-1 bg-[#efefef] text-[#111] text-xs font-medium py-1.5 rounded-lg disabled:opacity-60">
+            <button onClick={save} disabled={saving} className="flex-1 flex items-center justify-center gap-1 bg-ink text-on-ink text-xs font-medium py-1.5 rounded-lg disabled:opacity-60">
               {saving ? <Loader2 size={12} className="animate-spin" /> : <Check size={12} />} Salvar
             </button>
-            <button onClick={() => setEditing(false)} className="px-3 border border-[#2a2a2a] rounded-lg text-xs text-muted-foreground hover:text-foreground"><X size={12} /></button>
+            <button onClick={() => setEditing(false)} className="px-3 border border-line rounded-lg text-xs text-muted-foreground hover:text-foreground"><X size={12} /></button>
           </div>
         </div>
       ) : (

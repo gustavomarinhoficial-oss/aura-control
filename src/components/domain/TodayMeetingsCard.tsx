@@ -27,9 +27,9 @@ export function TodayMeetingsCard() {
   if (loading || mine.length === 0) return null
 
   return (
-    <div className="bg-[#1a1a1a] border border-[#2a2a2a] rounded-xl p-4">
+    <div className="bg-surface border border-line rounded-xl p-4 shadow-card">
       <Link href="/reunioes" className="flex items-center gap-2 mb-3 hover:opacity-80 transition-opacity">
-        <CalendarClock size={14} className="text-[#efefef]" />
+        <CalendarClock size={14} className="text-ink" />
         <h2 className="text-sm font-medium">Reunião hoje</h2>
       </Link>
       <div className="space-y-2.5">
@@ -48,12 +48,12 @@ export function TodayMeetingsCard() {
                 <a
                   href={m.meeting_link} target="_blank" rel="noopener noreferrer"
                   onClick={e => e.stopPropagation()}
-                  className="flex items-center gap-1 text-[11px] font-medium text-[#60a5fa] bg-[#60a5fa]/10 hover:bg-[#60a5fa]/20 px-2 py-0.5 rounded-full"
+                  className="flex items-center gap-1 text-[11px] font-medium text-info bg-info/10 hover:bg-info/20 px-2 py-0.5 rounded-full"
                 >
                   <Video size={10} /> Entrar
                 </a>
               )}
-              {m.start_time && <span className="text-xs text-[#efefef] font-medium">{m.start_time.slice(0, 5)}{m.end_time ? `–${m.end_time.slice(0, 5)}` : ''}</span>}
+              {m.start_time && <span className="text-xs text-ink font-medium">{m.start_time.slice(0, 5)}{m.end_time ? `–${m.end_time.slice(0, 5)}` : ''}</span>}
             </div>
           </Link>
         ))}

@@ -39,7 +39,7 @@ export function GoogleSyncBadge({ onSynced }: { onSynced: () => void }) {
         <RefreshCw size={11} className={busy ? 'animate-spin' : ''} />
         Google Agenda: {busy ? 'sincronizando...' : status.last_ok_at ? `sincronizado ${ago(status.last_ok_at)}` : 'ainda não sincronizou'}
       </button>
-      {error && <p className="flex items-start gap-1.5 text-[#f59e0b] mt-1"><AlertTriangle size={11} className="mt-0.5 shrink-0" />{error}</p>}
+      {error && <p className="flex items-start gap-1.5 text-warning mt-1"><AlertTriangle size={11} className="mt-0.5 shrink-0" />{error}</p>}
     </div>
   )
 }

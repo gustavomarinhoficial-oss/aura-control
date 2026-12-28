@@ -19,10 +19,10 @@ const WINDOWS = [7, 15, 30, 60, 90]
 const LIMITS = [1, 2, 3, 4, 6, 8]
 
 const SLOT_STYLE: Record<SlotState, string> = {
-  livre: 'border-[#22c55e]/50 bg-[#22c55e]/15 text-[#86efac]',
-  retirado: 'border-[#2a2a2a] text-muted-foreground',
-  ocupado: 'border-transparent bg-[#111111] text-[#5a5a5a] line-through cursor-not-allowed',
-  cedo: 'border-transparent bg-[#111111] text-[#4a4a4a] cursor-not-allowed',
+  livre: 'border-success/50 bg-success/15 text-success',
+  retirado: 'border-line text-muted-foreground',
+  ocupado: 'border-transparent bg-canvas text-fg-4 line-through cursor-not-allowed',
+  cedo: 'border-transparent bg-canvas text-fg-4 cursor-not-allowed',
 }
 
 // Valor salvo fora da lista pronta continua aparecendo no select
@@ -127,8 +127,8 @@ export function BookingLinkForm({ clients, members, initial, defaultMembers, onC
 
   return (
     <div className="fixed inset-0 bg-black/60 z-50 flex items-end sm:items-center justify-center sm:p-4">
-      <div className="bg-[#1a1a1a] border border-[#2a2a2a] rounded-t-2xl sm:rounded-xl w-full max-w-2xl max-h-[92dvh] flex flex-col">
-        <div className="flex items-center justify-between px-5 py-4 border-b border-[#2a2a2a]">
+      <div className="bg-surface border border-line rounded-t-2xl sm:rounded-xl w-full max-w-2xl max-h-[92dvh] flex flex-col">
+        <div className="flex items-center justify-between px-5 py-4 border-b border-line">
           <h2 className="text-base font-semibold">{initial ? 'Editar link de agendamento' : 'Novo link de agendamento'}</h2>
           <button onClick={onClose} aria-label="Fechar" className="text-muted-foreground hover:text-foreground"><X size={18} /></button>
         </div>
@@ -155,7 +155,7 @@ export function BookingLinkForm({ clients, members, initial, defaultMembers, onC
                 const on = form.member_ids.includes(m.id)
                 return (
                   <button key={m.id} type="button" onClick={() => set('member_ids', on ? form.member_ids.filter(i => i !== m.id) : [...form.member_ids, m.id])}
-                    className={`px-3 py-1.5 rounded-full border text-xs font-medium transition-colors ${on ? 'border-[#efefef] bg-[#efefef]/15 text-[#efefef]' : 'border-[#2a2a2a] text-muted-foreground'}`}>
+                    className={`px-3 py-1.5 rounded-full border text-xs font-medium transition-colors ${on ? 'border-ink bg-ink/15 text-ink' : 'border-line text-muted-foreground'}`}>
                     {m.name}
                   </button>
                 )
@@ -234,14 +234,14 @@ export function BookingLinkForm({ clients, members, initial, defaultMembers, onC
 
           <div>
             <Label hint="(a captação inteira cabe dentro dessa faixa)">Dias e horários da semana</Label>
-            <div className="rounded-lg border border-[#2a2a2a] divide-y divide-[#2a2a2a]">
+            <div className="rounded-lg border border-line divide-y divide-line">
               {WEEK.map(([day, label]) => {
                 const ranges = form.weekly[day] ?? []
                 const on = ranges.length > 0
                 return (
                   <div key={day} className="flex items-start gap-3 px-3 py-2">
                     <label className="flex items-center gap-2 text-sm w-16 shrink-0 py-1.5 cursor-pointer">
-                      <input type="checkbox" checked={on} onChange={() => setDay(day, on ? [] : [['11:00', '17:00']])} className="accent-[#efefef]" />
+                      <input type="checkbox" checked={on} onChange={() => setDay(day, on ? [] : [['11:00', '17:00']])} className="accent-ink" />
                       <span className={on ? '' : 'text-muted-foreground'}>{label}</span>
                     </label>
                     <div className="flex-1 space-y-1.5">
@@ -250,7 +250,7 @@ export function BookingLinkForm({ clients, members, initial, defaultMembers, onC
                           <input type="time" value={a} aria-label="Início" onChange={e => setDay(day, ranges.map((r, j) => j === i ? [e.target.value, r[1]] : r))} className={`${inputCls} !w-auto !py-1.5`} />
                           <span className="text-xs text-muted-foreground">às</span>
                           <input type="time" value={b} aria-label="Fim" onChange={e => setDay(day, ranges.map((r, j) => j === i ? [r[0], e.target.value] : r))} className={`${inputCls} !w-auto !py-1.5`} />
-                          {ranges.length > 1 && <button type="button" aria-label="Remover faixa" onClick={() => setDay(day, ranges.filter((_, j) => j !== i))} className="text-muted-foreground hover:text-[#ef4444] p-1"><X size={13} /></button>}
+                          {ranges.length > 1 && <button type="button" aria-label="Remover faixa" onClick={() => setDay(day, ranges.filter((_, j) => j !== i))} className="text-muted-foreground hover:text-danger p-1"><X size={13} /></button>}
                           {i === ranges.length - 1 && ranges.length < 4 && <button type="button" aria-label="Adicionar faixa" title="Adicionar outra faixa" onClick={() => setDay(day, [...ranges, ['14:00', '18:00']])} className="text-muted-foreground hover:text-foreground p-1"><Plus size={14} /></button>}
                         </div>
                       ))}
@@ -264,15 +264,15 @@ export function BookingLinkForm({ clients, members, initial, defaultMembers, onC
 
           <div>
             <Label>O que o cliente pode escolher</Label>
-            <div className="grid grid-cols-2 gap-1 p-1 rounded-lg bg-[#111111] border border-[#2a2a2a]">
+            <div className="grid grid-cols-2 gap-1 p-1 rounded-lg bg-canvas border border-line">
               {([['semanal', 'Todos os horários livres'], ['escolhidos', 'Só os que eu escolher']] as const).map(([v, l]) => (
-                <button key={v} type="button" onClick={() => set('mode', v)} className={`text-xs sm:text-sm py-2 rounded-md transition-colors ${form.mode === v ? 'bg-[#efefef] text-[#111111] font-medium' : 'text-muted-foreground'}`}>{l}</button>
+                <button key={v} type="button" onClick={() => set('mode', v)} className={`text-xs sm:text-sm py-2 rounded-md transition-colors ${form.mode === v ? 'bg-ink text-on-ink font-medium' : 'text-muted-foreground'}`}>{l}</button>
               ))}
             </div>
             <p className="text-[11px] text-muted-foreground mt-1.5">
               {form.mode === 'semanal' ? 'Clique num horário para tirar ele do link.' : 'Clique nos horários que quer oferecer.'} Verde é o que o cliente vê; riscado já está ocupado na agenda. Clique no dia para marcar ou tirar tudo.
             </p>
-            <div className="mt-2 rounded-lg border border-[#2a2a2a] max-h-72 overflow-y-auto divide-y divide-[#222]">
+            <div className="mt-2 rounded-lg border border-line max-h-72 overflow-y-auto divide-y divide-line">
               {busy === null ? (
                 <div className="flex justify-center py-6"><Loader2 size={16} className="animate-spin text-muted-foreground" /></div>
               ) : days.length === 0 ? (
@@ -300,11 +300,11 @@ export function BookingLinkForm({ clients, members, initial, defaultMembers, onC
           </div>
         </div>
 
-        <div className="px-5 py-4 border-t border-[#2a2a2a] space-y-2">
-          {error && <p className="text-xs text-[#ef4444]">{error}</p>}
+        <div className="px-5 py-4 border-t border-line space-y-2">
+          {error && <p className="text-xs text-danger">{error}</p>}
           <div className="flex items-center justify-between gap-3">
             <p className="text-xs text-muted-foreground">{busy !== null && `${freeCount} horário${freeCount !== 1 ? 's' : ''} no link`}</p>
-            <button onClick={save} disabled={saving} className="flex items-center gap-2 bg-[#efefef] hover:bg-[#d9d9d9] text-[#111111] text-sm font-medium px-5 py-2.5 rounded-lg disabled:opacity-60">
+            <button onClick={save} disabled={saving} className="flex items-center gap-2 bg-ink hover:bg-ink-hover text-on-ink text-sm font-medium px-5 py-2.5 rounded-lg disabled:opacity-60">
               {saving && <Loader2 size={14} className="animate-spin" />}{initial ? 'Salvar' : 'Criar link'}
             </button>
           </div>

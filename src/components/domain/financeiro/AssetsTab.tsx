@@ -5,6 +5,7 @@ import { Plus, X, Pencil, Trash2, Paperclip, Loader2, Package, Camera, Mic, Moni
 import { formatBRL, formatDate } from '@/lib/utils/format'
 import { MoneyInput } from '@/components/ui/MoneyInput'
 import { addMonthsClamped, installmentAmounts, parseInstallments, MAX_INSTALLMENTS } from '@/lib/finance/installments'
+import { alpha } from '@/lib/utils'
 
 // Patrimônio da empresa: os bens (câmeras, lentes, iluminação...) e quanto deles já foi pago
 
@@ -43,7 +44,7 @@ const CONDITIONS: Record<string, { label: string; color: string }> = {
   perdido:    { label: 'Perdido',        color: '#ef4444' },
 }
 
-const inputCls = 'w-full bg-[#111111] border border-[#2a2a2a] rounded-lg px-3 py-2 text-sm focus:outline-none focus:border-[#efefef] transition-colors'
+const inputCls = 'w-full bg-canvas border border-line rounded-lg px-3 py-2 text-sm focus:outline-none focus:border-ink transition-colors'
 const today = () => new Date().toLocaleDateString('en-CA', { timeZone: 'America/Sao_Paulo' })
 
 export function AssetsTab({ onChanged }: { onChanged?: () => void }) {
@@ -81,74 +82,74 @@ export function AssetsTab({ onChanged }: { onChanged?: () => void }) {
   return (
     <div className="space-y-4">
       <div className="grid grid-cols-2 md:grid-cols-3 gap-3">
-        <div className="bg-[#1a1a1a] border border-[#efefef]/30 rounded-xl p-4">
+        <div className="bg-surface border border-ink/30 rounded-xl p-4 shadow-card">
           <p className="text-[11px] text-muted-foreground uppercase tracking-wider mb-1">Valor do patrimônio</p>
           <p className="text-2xl font-bold">{formatBRL(totals.value)}</p>
           <p className="text-[11px] text-muted-foreground mt-0.5">bens ativos (sem vendidos/perdidos)</p>
         </div>
-        <div className="bg-[#1a1a1a] border border-[#2a2a2a] rounded-xl p-4">
+        <div className="bg-surface border border-line rounded-xl p-4 shadow-card">
           <p className="text-[11px] text-muted-foreground uppercase tracking-wider mb-1">Itens</p>
           <p className="text-2xl font-bold">{totals.count}</p>
         </div>
-        <div className="bg-[#1a1a1a] border border-[#2a2a2a] rounded-xl p-4 col-span-2 md:col-span-1">
+        <div className="bg-surface border border-line rounded-xl p-4 col-span-2 md:col-span-1 shadow-card">
           <p className="text-[11px] text-muted-foreground uppercase tracking-wider mb-1">Parcelas a pagar</p>
-          <p className="text-2xl font-bold text-[#f59e0b]">{formatBRL(totals.pendingInstallments)}</p>
+          <p className="text-2xl font-bold text-warning">{formatBRL(totals.pendingInstallments)}</p>
           <p className="text-[11px] text-muted-foreground mt-0.5">ainda em aberto no Financeiro</p>
         </div>
       </div>
 
       <div className="flex items-center justify-between gap-3 flex-wrap">
         <div className="flex gap-2 flex-wrap">
-          <select value={category} onChange={e => setCategory(e.target.value)} className="bg-[#1a1a1a] border border-[#2a2a2a] rounded-lg px-3 py-1.5 text-xs">
+          <select value={category} onChange={e => setCategory(e.target.value)} className="bg-surface border border-line rounded-lg px-3 py-1.5 text-xs">
             <option value="todas">Todas as categorias</option>
             {Object.entries(CATEGORIES).map(([k, v]) => <option key={k} value={k}>{v.label}</option>)}
           </select>
-          <select value={condition} onChange={e => setCondition(e.target.value)} className="bg-[#1a1a1a] border border-[#2a2a2a] rounded-lg px-3 py-1.5 text-xs">
+          <select value={condition} onChange={e => setCondition(e.target.value)} className="bg-surface border border-line rounded-lg px-3 py-1.5 text-xs">
             <option value="ativos">Ativos</option>
             <option value="todos">Todos os estados</option>
             {Object.entries(CONDITIONS).map(([k, v]) => <option key={k} value={k}>{v.label}</option>)}
           </select>
         </div>
-        <button onClick={() => setEditing('new')} className="flex items-center gap-1.5 bg-[#efefef] hover:bg-[#d9d9d9] text-[#111111] text-xs font-medium px-3 py-2 rounded-lg">
+        <button onClick={() => setEditing('new')} className="flex items-center gap-1.5 bg-ink hover:bg-ink-hover text-on-ink text-xs font-medium px-3 py-2 rounded-lg">
           <Plus size={13} /> Novo bem
         </button>
       </div>
 
-      {error && <p className="text-xs text-[#ef4444] flex items-center gap-1"><AlertCircle size={12} />{error}</p>}
+      {error && <p className="text-xs text-danger flex items-center gap-1"><AlertCircle size={12} />{error}</p>}
 
-      <div className="bg-[#1a1a1a] border border-[#2a2a2a] rounded-xl overflow-hidden">
+      <div className="bg-surface border border-line rounded-xl overflow-hidden shadow-card">
         {loading ? (
-          <div className="flex items-center justify-center h-32"><div className="w-5 h-5 border-2 border-[#efefef] border-t-transparent rounded-full animate-spin" /></div>
+          <div className="flex items-center justify-center h-32"><div className="w-5 h-5 border-2 border-ink border-t-transparent rounded-full animate-spin" /></div>
         ) : filtered.length === 0 ? (
           <div className="flex flex-col items-center justify-center h-32 gap-2 text-sm text-muted-foreground">
             <Package size={22} className="opacity-30" />
             {assets.length === 0 ? 'Nenhum bem cadastrado ainda' : 'Nenhum bem com esses filtros'}
           </div>
         ) : (
-          <div className="divide-y divide-[#2a2a2a]">
+          <div className="divide-y divide-line">
             {filtered.map(a => {
               const cat = CATEGORIES[a.category] ?? CATEGORIES.outros
               const cond = CONDITIONS[a.condition] ?? CONDITIONS.em_uso
               return (
                 <div key={a.id} className="p-4 flex items-start gap-3">
-                  <div className="w-9 h-9 rounded-lg bg-[#111111] border border-[#2a2a2a] flex items-center justify-center shrink-0">
+                  <div className="w-9 h-9 rounded-lg bg-canvas border border-line flex items-center justify-center shrink-0">
                     <cat.icon size={15} className="text-muted-foreground" />
                   </div>
                   <div className="flex-1 min-w-0">
                     <div className="flex items-center gap-2 flex-wrap">
                       <p className="text-sm font-medium">{a.name}</p>
-                      <span style={{ color: cond.color, backgroundColor: cond.color + '1a' }} className="text-[10px] font-medium px-1.5 py-0.5 rounded-full">{cond.label}</span>
+                      <span style={{ color: cond.color, backgroundColor: alpha(cond.color, '1a') }} className="text-[10px] font-medium px-1.5 py-0.5 rounded-full">{cond.label}</span>
                     </div>
                     <p className="text-xs text-muted-foreground mt-0.5">
                       {[cat.label, a.brand_model, a.serial_number ? `nº ${a.serial_number}` : null, a.holder ? `com ${a.holder}` : null].filter(Boolean).join(' · ')}
                     </p>
                     <p className="text-xs text-muted-foreground mt-0.5">
                       Comprado em {formatDate(a.purchase_date)} · {a.payment_method === 'parcelado'
-                        ? <>{a.installments}x{a.card ? ` no ${a.card}` : ''} · <span className={a.finance.paidCount === a.finance.count ? 'text-[#22c55e]' : 'text-[#f59e0b]'}>{a.finance.paidCount}/{a.finance.count} pagas</span></>
+                        ? <>{a.installments}x{a.card ? ` no ${a.card}` : ''} · <span className={a.finance.paidCount === a.finance.count ? 'text-success' : 'text-warning'}>{a.finance.paidCount}/{a.finance.count} pagas</span></>
                         : <>à vista{a.card ? ` (${a.card})` : ''}</>}
                     </p>
                     {a.invoice_url && (
-                      <a href={a.invoice_url} target="_blank" rel="noreferrer" className="inline-flex items-center gap-1 text-[11px] text-[#60a5fa] hover:underline mt-1">
+                      <a href={a.invoice_url} target="_blank" rel="noreferrer" className="inline-flex items-center gap-1 text-[11px] text-info hover:underline mt-1">
                         <Paperclip size={10} /> {a.invoice_name || 'Nota fiscal'}
                       </a>
                     )}
@@ -157,8 +158,8 @@ export function AssetsTab({ onChanged }: { onChanged?: () => void }) {
                   <div className="text-right shrink-0">
                     <p className="text-sm font-semibold">{formatBRL(Number(a.total_amount))}</p>
                     <div className="flex items-center justify-end gap-1 mt-2">
-                      <button onClick={() => setEditing(a)} className="text-muted-foreground hover:text-foreground p-1.5 rounded-lg hover:bg-[#2a2a2a]" title="Editar"><Pencil size={12} /></button>
-                      <button onClick={() => remove(a)} className="text-muted-foreground hover:text-[#ef4444] p-1.5 rounded-lg hover:bg-[#ef4444]/5" title="Apagar"><Trash2 size={12} /></button>
+                      <button onClick={() => setEditing(a)} className="text-muted-foreground hover:text-foreground p-1.5 rounded-lg hover:bg-surface-3" title="Editar"><Pencil size={12} /></button>
+                      <button onClick={() => remove(a)} className="text-muted-foreground hover:text-danger p-1.5 rounded-lg hover:bg-danger/5" title="Apagar"><Trash2 size={12} /></button>
                     </div>
                   </div>
                 </div>
@@ -249,7 +250,7 @@ function AssetModal({ initial, onClose, onSaved }: { initial: Asset | null; onCl
 
   return (
     <div className="fixed inset-0 bg-black/60 z-50 flex items-center justify-center p-4" onClick={e => { if (e.target === e.currentTarget) onClose() }}>
-      <div className="bg-[#1a1a1a] border border-[#2a2a2a] rounded-xl w-full max-w-lg max-h-[90vh] overflow-y-auto p-6 space-y-4">
+      <div className="bg-surface border border-line rounded-xl w-full max-w-lg max-h-[90vh] overflow-y-auto p-6 space-y-4 shadow-card">
         <div className="flex items-center justify-between">
           <h2 className="text-sm font-semibold">{initial ? 'Editar bem' : 'Novo bem'}</h2>
           <button onClick={onClose} className="text-muted-foreground hover:text-foreground"><X size={15} /></button>
@@ -289,8 +290,8 @@ function AssetModal({ initial, onClose, onSaved }: { initial: Asset | null; onCl
             <input value={form.holder} onChange={e => set({ holder: e.target.value })} placeholder="Ex: Gabriel, escritório..." className={inputCls} />
           </div>
 
-          <div className={`rounded-lg border border-[#2a2a2a] p-3 space-y-3 ${locked ? 'opacity-60' : ''}`}>
-            {locked && <p className="text-[11px] text-[#f59e0b]">Já tem parcela paga: valor e pagamento ficam travados. Ajuste as parcelas no Financeiro.</p>}
+          <div className={`rounded-lg border border-line p-3 space-y-3 ${locked ? 'opacity-60' : ''}`}>
+            {locked && <p className="text-[11px] text-warning">Já tem parcela paga: valor e pagamento ficam travados. Ajuste as parcelas no Financeiro.</p>}
             <div className="grid grid-cols-2 gap-3">
               <div>
                 <label className="block text-xs text-muted-foreground mb-1">Data da compra</label>
@@ -305,7 +306,7 @@ function AssetModal({ initial, onClose, onSaved }: { initial: Asset | null; onCl
             <div className="grid grid-cols-2 gap-1.5">
               {(['avista', 'parcelado'] as const).map(m => (
                 <button key={m} type="button" disabled={locked} onClick={() => set({ payment_method: m })}
-                  className={`text-xs font-medium py-2 rounded-lg border transition-colors ${form.payment_method === m ? 'bg-[#efefef] text-[#111111] border-[#efefef]' : 'border-[#2a2a2a] text-muted-foreground hover:text-foreground'}`}>
+                  className={`text-xs font-medium py-2 rounded-lg border transition-colors ${form.payment_method === m ? 'bg-ink text-on-ink border-ink' : 'border-line text-muted-foreground hover:text-foreground'}`}>
                   {m === 'avista' ? 'À vista' : 'Parcelado'}
                 </button>
               ))}
@@ -323,7 +324,7 @@ function AssetModal({ initial, onClose, onSaved }: { initial: Asset | null; onCl
               </div>
             ) : !initial && (
               <label className="flex items-center gap-2 text-xs cursor-pointer">
-                <input type="checkbox" checked={form.paid_upfront} onChange={e => set({ paid_upfront: e.target.checked })} className="accent-[#22c55e]" />
+                <input type="checkbox" checked={form.paid_upfront} onChange={e => set({ paid_upfront: e.target.checked })} className="accent-success" />
                 Já está pago (lança no Financeiro como pago no dia da compra)
               </label>
             )}
@@ -348,13 +349,13 @@ function AssetModal({ initial, onClose, onSaved }: { initial: Asset | null; onCl
             <label className="block text-xs text-muted-foreground mb-1">Nota fiscal (PDF ou foto)</label>
             <div className="flex items-center gap-2">
               <button type="button" onClick={() => fileRef.current?.click()} disabled={uploading}
-                className="flex items-center gap-1.5 text-xs border border-[#2a2a2a] hover:border-[#efefef] rounded-lg px-3 py-2 transition-colors">
+                className="flex items-center gap-1.5 text-xs border border-line hover:border-ink rounded-lg px-3 py-2 transition-colors">
                 {uploading ? <Loader2 size={12} className="animate-spin" /> : <Paperclip size={12} />} {form.invoice_url ? 'Trocar arquivo' : 'Anexar'}
               </button>
               {form.invoice_url && (
                 <>
-                  <a href={form.invoice_url} target="_blank" rel="noreferrer" className="text-xs text-[#60a5fa] hover:underline truncate max-w-[200px]">{form.invoice_name || 'Nota fiscal'}</a>
-                  <button type="button" onClick={() => set({ invoice_url: '', invoice_name: '' })} className="text-muted-foreground hover:text-[#ef4444]"><X size={12} /></button>
+                  <a href={form.invoice_url} target="_blank" rel="noreferrer" className="text-xs text-info hover:underline truncate max-w-[200px]">{form.invoice_name || 'Nota fiscal'}</a>
+                  <button type="button" onClick={() => set({ invoice_url: '', invoice_name: '' })} className="text-muted-foreground hover:text-danger"><X size={12} /></button>
                 </>
               )}
             </div>
@@ -366,10 +367,10 @@ function AssetModal({ initial, onClose, onSaved }: { initial: Asset | null; onCl
           </div>
         </div>
 
-        {error && <p className="text-xs text-[#ef4444] flex items-center gap-1"><AlertCircle size={12} />{error}</p>}
+        {error && <p className="text-xs text-danger flex items-center gap-1"><AlertCircle size={12} />{error}</p>}
         <div className="flex gap-3">
-          <button onClick={onClose} className="flex-1 border border-[#2a2a2a] text-sm py-2.5 rounded-lg hover:bg-[#222222] transition-colors">Cancelar</button>
-          <button onClick={save} disabled={saving || uploading} className="flex-1 bg-[#efefef] hover:bg-[#d9d9d9] text-[#111111] text-sm py-2.5 rounded-lg transition-colors disabled:opacity-50">
+          <button onClick={onClose} className="flex-1 border border-line text-sm py-2.5 rounded-lg hover:bg-surface-2 transition-colors">Cancelar</button>
+          <button onClick={save} disabled={saving || uploading} className="flex-1 bg-ink hover:bg-ink-hover text-on-ink text-sm py-2.5 rounded-lg transition-colors disabled:opacity-50">
             {saving ? 'Salvando...' : 'Salvar'}
           </button>
         </div>

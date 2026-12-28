@@ -8,6 +8,7 @@ import {
   Search, Plus, X, Copy, Check, ExternalLink, Star, StarOff,
   Trash2, ChevronRight, Tag, Clock, TrendingUp, Paperclip, Download, Pencil
 } from 'lucide-react'
+import { alpha } from '@/lib/utils'
 
 // ── tipos ──────────────────────────────────────────────────────────────────────
 interface AIResource {
@@ -29,7 +30,7 @@ interface AIResource {
 
 // ── categorias ─────────────────────────────────────────────────────────────────
 const CATEGORIES = [
-  { key: 'prompt',    label: 'Prompt',     icon: Sparkles,   color: '#efefef', bg: '#efefef18' },
+  { key: 'prompt',    label: 'Prompt',     icon: Sparkles,   color: 'var(--ink)', bg: 'color-mix(in srgb, var(--ink) 9.4%, transparent)' },
   { key: 'gpt',       label: 'GPT',        icon: Bot,        color: '#60a5fa', bg: '#60a5fa18' },
   { key: 'automacao', label: 'Automação',  icon: Zap,        color: '#f97316', bg: '#f9731618' },
   { key: 'agente',    label: 'Agente',     icon: Brain,      color: '#f472b6', bg: '#f472b618' },
@@ -73,9 +74,9 @@ function ResourceCard({ item, onClick, onToggleFeatured }: {
   return (
     <div
       onClick={onClick}
-      className="group relative bg-[#111111] border border-[#1f1f1f] rounded-2xl p-5 cursor-pointer transition-all duration-200 hover:border-[#2a2a2a] hover:bg-[#141414] hover:-translate-y-0.5"
-      style={{ boxShadow: `0 0 0 0 ${cat.color}00`, transition: 'box-shadow 0.2s, transform 0.15s, border-color 0.15s, background-color 0.15s' }}
-      onMouseEnter={e => { (e.currentTarget as HTMLDivElement).style.boxShadow = `0 0 20px -4px ${cat.color}30` }}
+      className="group relative bg-canvas border border-line rounded-2xl p-5 cursor-pointer transition-all duration-200 hover:border-line hover:bg-surface hover:-translate-y-0.5"
+      style={{ boxShadow: `0 0 0 0 ${alpha(cat.color, '00')}`, transition: 'box-shadow 0.2s, transform 0.15s, border-color 0.15s, background-color 0.15s' }}
+      onMouseEnter={e => { (e.currentTarget as HTMLDivElement).style.boxShadow = `0 0 20px -4px ${alpha(cat.color, '30')}` }}
       onMouseLeave={e => { (e.currentTarget as HTMLDivElement).style.boxShadow = 'none' }}
     >
       {/* Header */}
@@ -93,20 +94,20 @@ function ResourceCard({ item, onClick, onToggleFeatured }: {
         {/* Actions */}
         <div className="flex items-center gap-1 opacity-100 md:opacity-0 md:group-hover:opacity-100 transition-opacity shrink-0">
           {(item.content || item.link) && (
-            <button onClick={handleCopy} className="w-7 h-7 rounded-lg flex items-center justify-center hover:bg-[#222] transition-colors" title="Copiar">
+            <button onClick={handleCopy} className="w-7 h-7 rounded-lg flex items-center justify-center hover:bg-surface-2 transition-colors" title="Copiar">
               {copied ? <Check size={13} className="text-[#34d399]" /> : <Copy size={13} className="text-muted-foreground" />}
             </button>
           )}
           {item.link && (
             <a href={item.link} target="_blank" rel="noreferrer" onClick={e => e.stopPropagation()}
-              className="w-7 h-7 rounded-lg flex items-center justify-center hover:bg-[#222] transition-colors">
+              className="w-7 h-7 rounded-lg flex items-center justify-center hover:bg-surface-2 transition-colors">
               <ExternalLink size={13} className="text-muted-foreground" />
             </a>
           )}
           <button onClick={e => { e.stopPropagation(); onToggleFeatured(item) }}
-            className="w-7 h-7 rounded-lg flex items-center justify-center hover:bg-[#222] transition-colors" title={item.featured ? 'Remover destaque' : 'Destacar'}>
+            className="w-7 h-7 rounded-lg flex items-center justify-center hover:bg-surface-2 transition-colors" title={item.featured ? 'Remover destaque' : 'Destacar'}>
             {item.featured
-              ? <Star size={13} className="text-[#fbbf24] fill-[#fbbf24]" />
+              ? <Star size={13} className="text-warning fill-warning" />
               : <StarOff size={13} className="text-muted-foreground" />}
           </button>
         </div>
@@ -119,7 +120,7 @@ function ResourceCard({ item, onClick, onToggleFeatured }: {
 
       {/* Content preview */}
       {item.content && (
-        <div className="bg-[#0d0d0d] border border-[#1a1a1a] rounded-lg px-3 py-2 mb-3">
+        <div className="bg-chrome border border-line rounded-lg px-3 py-2 mb-3">
           <p className="text-[11px] text-muted-foreground font-mono line-clamp-2 leading-relaxed">{item.content}</p>
         </div>
       )}
@@ -128,9 +129,9 @@ function ResourceCard({ item, onClick, onToggleFeatured }: {
       {item.tags.length > 0 && (
         <div className="flex flex-wrap gap-1 mb-3">
           {item.tags.slice(0, 4).map(tag => (
-            <span key={tag} className="text-[10px] px-2 py-0.5 rounded-full bg-[#1a1a1a] text-muted-foreground">{tag}</span>
+            <span key={tag} className="text-[10px] px-2 py-0.5 rounded-full bg-surface text-muted-foreground">{tag}</span>
           ))}
-          {item.tags.length > 4 && <span className="text-[10px] px-2 py-0.5 rounded-full bg-[#1a1a1a] text-muted-foreground">+{item.tags.length - 4}</span>}
+          {item.tags.length > 4 && <span className="text-[10px] px-2 py-0.5 rounded-full bg-surface text-muted-foreground">+{item.tags.length - 4}</span>}
         </div>
       )}
 
@@ -139,7 +140,7 @@ function ResourceCard({ item, onClick, onToggleFeatured }: {
         <div className="flex items-center gap-2">
           {item.author && (
             <div className="flex items-center gap-1">
-              <div className="w-4 h-4 rounded-full bg-[#efefef]/30 flex items-center justify-center text-[8px] font-bold text-[#efefef]">
+              <div className="w-4 h-4 rounded-full bg-ink/30 flex items-center justify-center text-[8px] font-bold text-ink">
                 {item.author[0]?.toUpperCase()}
               </div>
               <span className="text-[10px] text-muted-foreground">{item.author}</span>
@@ -159,7 +160,7 @@ function ResourceCard({ item, onClick, onToggleFeatured }: {
         </div>
       </div>
 
-      <ChevronRight size={12} className="absolute right-3 bottom-3 text-[#2a2a2a] group-hover:text-muted-foreground transition-colors" />
+      <ChevronRight size={12} className="absolute right-3 bottom-3 text-fg-4 group-hover:text-muted-foreground transition-colors" />
     </div>
   )
 }
@@ -217,11 +218,11 @@ function ResourcePanel({ item, onClose, onUpdate, onDelete }: {
     <div className="fixed inset-0 z-50" onClick={onClose}>
       <div className="absolute inset-0 bg-black/60 backdrop-blur-sm" />
       <div
-        className="absolute right-0 top-0 h-full w-full max-w-lg bg-[#0d0d0d] border-l border-[#1f1f1f] flex flex-col overflow-hidden"
+        className="absolute right-0 top-0 h-full w-full max-w-lg bg-chrome border-l border-line flex flex-col overflow-hidden"
         onClick={e => e.stopPropagation()}
       >
         {/* Header */}
-        <div className="flex items-start justify-between p-6 border-b border-[#1a1a1a]">
+        <div className="flex items-start justify-between p-6 border-b border-line">
           <div className="flex items-center gap-3 min-w-0">
             <div className="w-10 h-10 rounded-xl flex items-center justify-center shrink-0" style={{ background: cat.bg }}>
               <Icon size={18} style={{ color: cat.color }} strokeWidth={1.8} />
@@ -232,13 +233,13 @@ function ResourcePanel({ item, onClose, onUpdate, onDelete }: {
             </div>
           </div>
           <div className="flex items-center gap-1 shrink-0">
-            <button onClick={toggleFeatured} className="w-8 h-8 rounded-lg flex items-center justify-center hover:bg-[#1a1a1a] transition-colors" title={item.featured ? 'Remover destaque' : 'Destacar'}>
-              {item.featured ? <Star size={15} className="text-[#fbbf24] fill-[#fbbf24]" /> : <StarOff size={15} className="text-muted-foreground" />}
+            <button onClick={toggleFeatured} className="w-8 h-8 rounded-lg flex items-center justify-center hover:bg-surface transition-colors" title={item.featured ? 'Remover destaque' : 'Destacar'}>
+              {item.featured ? <Star size={15} className="text-warning fill-warning" /> : <StarOff size={15} className="text-muted-foreground" />}
             </button>
-            <button onClick={() => setEditing(true)} className="w-8 h-8 rounded-lg flex items-center justify-center hover:bg-[#1a1a1a] transition-colors" title="Editar recurso">
+            <button onClick={() => setEditing(true)} className="w-8 h-8 rounded-lg flex items-center justify-center hover:bg-surface transition-colors" title="Editar recurso">
               <Pencil size={14} className="text-muted-foreground" />
             </button>
-            <button onClick={onClose} className="w-8 h-8 rounded-lg flex items-center justify-center hover:bg-[#1a1a1a] transition-colors">
+            <button onClick={onClose} className="w-8 h-8 rounded-lg flex items-center justify-center hover:bg-surface transition-colors">
               <X size={16} className="text-muted-foreground" />
             </button>
           </div>
@@ -254,7 +255,7 @@ function ResourcePanel({ item, onClose, onUpdate, onDelete }: {
           {item.content && (
             <div>
               <p className="text-[10px] text-muted-foreground uppercase tracking-wider mb-2">Conteúdo / Prompt</p>
-              <div className="bg-[#111111] border border-[#1f1f1f] rounded-xl p-4">
+              <div className="bg-canvas border border-line rounded-xl p-4">
                 <p className="text-sm font-mono leading-relaxed whitespace-pre-wrap text-foreground/90">{item.content}</p>
               </div>
             </div>
@@ -265,7 +266,7 @@ function ResourcePanel({ item, onClose, onUpdate, onDelete }: {
             <div>
               <p className="text-[10px] text-muted-foreground uppercase tracking-wider mb-2">Link</p>
               <a href={item.link} target="_blank" rel="noreferrer"
-                className="flex items-center gap-2 bg-[#111111] border border-[#1f1f1f] rounded-xl px-4 py-3 text-sm text-[#60a5fa] hover:border-[#60a5fa]/30 transition-colors group">
+                className="flex items-center gap-2 bg-canvas border border-line rounded-xl px-4 py-3 text-sm text-info hover:border-info/30 transition-colors group">
                 <ExternalLink size={14} />
                 <span className="truncate flex-1">{item.link}</span>
                 <ChevronRight size={13} className="shrink-0 opacity-0 group-hover:opacity-100 transition-opacity" />
@@ -279,7 +280,7 @@ function ResourcePanel({ item, onClose, onUpdate, onDelete }: {
               <p className="text-[10px] text-muted-foreground uppercase tracking-wider mb-2 flex items-center gap-1"><Paperclip size={9} /> Arquivo anexo</p>
               <button
                 onClick={downloadFile}
-                className="w-full flex items-center gap-3 bg-[#111111] border border-[#1f1f1f] hover:border-[#34d399]/30 rounded-xl px-4 py-3 transition-colors group"
+                className="w-full flex items-center gap-3 bg-canvas border border-line hover:border-[#34d399]/30 rounded-xl px-4 py-3 transition-colors group"
               >
                 <div className="w-8 h-8 rounded-lg bg-[#34d399]/10 flex items-center justify-center shrink-0">
                   <Download size={14} className="text-[#34d399]" />
@@ -298,7 +299,7 @@ function ResourcePanel({ item, onClose, onUpdate, onDelete }: {
               <p className="text-[10px] text-muted-foreground uppercase tracking-wider mb-2 flex items-center gap-1"><Tag size={9} /> Tags</p>
               <div className="flex flex-wrap gap-1.5">
                 {item.tags.map(tag => (
-                  <span key={tag} className="text-xs px-2.5 py-1 rounded-full bg-[#1a1a1a] border border-[#2a2a2a] text-muted-foreground">{tag}</span>
+                  <span key={tag} className="text-xs px-2.5 py-1 rounded-full bg-surface border border-line text-muted-foreground">{tag}</span>
                 ))}
               </div>
             </div>
@@ -307,17 +308,17 @@ function ResourcePanel({ item, onClose, onUpdate, onDelete }: {
           {/* Meta */}
           <div className="grid grid-cols-2 gap-3">
             {item.author && (
-              <div className="bg-[#111111] border border-[#1f1f1f] rounded-xl p-3">
+              <div className="bg-canvas border border-line rounded-xl p-3">
                 <p className="text-[10px] text-muted-foreground mb-1">Adicionado por</p>
                 <p className="text-sm font-medium">{item.author}</p>
               </div>
             )}
-            <div className="bg-[#111111] border border-[#1f1f1f] rounded-xl p-3">
+            <div className="bg-canvas border border-line rounded-xl p-3">
               <p className="text-[10px] text-muted-foreground mb-1 flex items-center gap-1"><Clock size={9} /> Adicionado</p>
               <p className="text-sm font-medium">{timeAgo(item.created_at)}</p>
             </div>
             {item.uses_count > 0 && (
-              <div className="bg-[#111111] border border-[#1f1f1f] rounded-xl p-3">
+              <div className="bg-canvas border border-line rounded-xl p-3">
                 <p className="text-[10px] text-muted-foreground mb-1 flex items-center gap-1"><TrendingUp size={9} /> Usos</p>
                 <p className="text-sm font-medium">{item.uses_count}×</p>
               </div>
@@ -326,22 +327,22 @@ function ResourcePanel({ item, onClose, onUpdate, onDelete }: {
         </div>
 
         {/* Footer */}
-        <div className="p-4 border-t border-[#1a1a1a] space-y-2">
+        <div className="p-4 border-t border-line space-y-2">
           <div className="flex items-center gap-2">
             {(item.content || item.link) && (
               <button onClick={handleUse}
-                className="flex-1 flex items-center justify-center gap-2 bg-[#efefef] hover:bg-[#d9d9d9] text-[#111111] text-sm font-medium py-2.5 rounded-xl transition-colors">
+                className="flex-1 flex items-center justify-center gap-2 bg-ink hover:bg-ink-hover text-on-ink text-sm font-medium py-2.5 rounded-xl transition-colors">
                 {copied ? <><Check size={14} /> Copiado!</> : <><Copy size={14} /> Copiar e usar</>}
               </button>
             )}
             {item.link && (
               <a href={item.link} target="_blank" rel="noreferrer"
-                className="flex items-center justify-center gap-2 border border-[#2a2a2a] hover:border-[#3a3a3a] text-sm font-medium py-2.5 px-4 rounded-xl transition-colors">
+                className="flex items-center justify-center gap-2 border border-line hover:border-line-strong text-sm font-medium py-2.5 px-4 rounded-xl transition-colors">
                 <ExternalLink size={14} />
               </a>
             )}
             <button onClick={handleDelete} disabled={deleting}
-              className="flex items-center justify-center gap-2 border border-[#2a2a2a] hover:border-[#ef4444]/40 hover:text-[#ef4444] text-muted-foreground text-sm py-2.5 px-4 rounded-xl transition-colors">
+              className="flex items-center justify-center gap-2 border border-line hover:border-danger/40 hover:text-danger text-muted-foreground text-sm py-2.5 px-4 rounded-xl transition-colors">
               <Trash2 size={14} />
             </button>
           </div>
@@ -429,10 +430,10 @@ function EditItemModal({ item, onClose, onSaved }: {
     <div className="fixed inset-0 z-[60] flex items-center justify-center" onClick={onClose}>
       <div className="absolute inset-0 bg-black/70 backdrop-blur-sm" />
       <form onSubmit={handleSubmit}
-        className="relative bg-[#0d0d0d] border border-[#2a2a2a] rounded-2xl w-full max-w-lg mx-4 overflow-hidden shadow-2xl"
+        className="relative bg-chrome border border-line rounded-2xl w-full max-w-lg mx-4 overflow-hidden shadow-2xl"
         onClick={e => e.stopPropagation()}>
 
-        <div className="flex items-center justify-between px-6 py-5 border-b border-[#1a1a1a]">
+        <div className="flex items-center justify-between px-6 py-5 border-b border-line">
           <h3 className="text-base font-semibold">Editar recurso</h3>
           <button type="button" onClick={onClose} className="text-muted-foreground hover:text-foreground transition-colors">
             <X size={16} />
@@ -450,7 +451,7 @@ function EditItemModal({ item, onClose, onSaved }: {
                 return (
                   <button key={cat.key} type="button" onClick={() => set('category', cat.key)}
                     className="flex flex-col items-center gap-1 py-2.5 px-2 rounded-xl border text-center transition-all"
-                    style={{ borderColor: active ? cat.color + '60' : '#1f1f1f', background: active ? cat.bg : 'transparent' }}>
+                    style={{ borderColor: active ? alpha(cat.color, '60') : '#1f1f1f', background: active ? cat.bg : 'transparent' }}>
                     <CIcon size={14} style={{ color: active ? cat.color : '#555' }} strokeWidth={1.8} />
                     <span className="text-[10px]" style={{ color: active ? cat.color : '#555' }}>{cat.label}</span>
                   </button>
@@ -462,7 +463,7 @@ function EditItemModal({ item, onClose, onSaved }: {
           {/* Título */}
           <div>
             <p className="text-[11px] text-muted-foreground uppercase tracking-wider mb-1.5">Título *</p>
-            <div className="flex items-center gap-2 bg-[#111111] border border-[#1f1f1f] rounded-xl px-3 py-2.5 focus-within:border-[#efefef]/50">
+            <div className="flex items-center gap-2 bg-canvas border border-line rounded-xl px-3 py-2.5 focus-within:border-ink/50">
               <SelIcon size={14} style={{ color: selectedCat.color }} strokeWidth={1.8} />
               <input autoFocus value={form.title} onChange={e => set('title', e.target.value)}
                 placeholder="Nome do recurso" required
@@ -475,7 +476,7 @@ function EditItemModal({ item, onClose, onSaved }: {
             <p className="text-[11px] text-muted-foreground uppercase tracking-wider mb-1.5">Descrição</p>
             <textarea value={form.description} onChange={e => set('description', e.target.value)}
               rows={2} placeholder="Para que serve, como usar..."
-              className="w-full bg-[#111111] border border-[#1f1f1f] rounded-xl px-3 py-2.5 text-sm focus:outline-none focus:border-[#efefef]/50 placeholder:text-muted-foreground resize-none" />
+              className="w-full bg-canvas border border-line rounded-xl px-3 py-2.5 text-sm focus:outline-none focus:border-ink/50 placeholder:text-muted-foreground resize-none" />
           </div>
 
           {/* Conteúdo */}
@@ -485,7 +486,7 @@ function EditItemModal({ item, onClose, onSaved }: {
             </p>
             <textarea value={form.content} onChange={e => set('content', e.target.value)}
               rows={4} placeholder="Cole o prompt, instruções ou descrição detalhada..."
-              className="w-full bg-[#111111] border border-[#1f1f1f] rounded-xl px-3 py-2.5 text-sm font-mono focus:outline-none focus:border-[#efefef]/50 placeholder:text-muted-foreground resize-none" />
+              className="w-full bg-canvas border border-line rounded-xl px-3 py-2.5 text-sm font-mono focus:outline-none focus:border-ink/50 placeholder:text-muted-foreground resize-none" />
           </div>
 
           {/* Link */}
@@ -493,7 +494,7 @@ function EditItemModal({ item, onClose, onSaved }: {
             <p className="text-[11px] text-muted-foreground uppercase tracking-wider mb-1.5">Link externo</p>
             <input type="url" value={form.link} onChange={e => set('link', e.target.value)}
               placeholder="https://..."
-              className="w-full bg-[#111111] border border-[#1f1f1f] rounded-xl px-3 py-2.5 text-sm focus:outline-none focus:border-[#efefef]/50 placeholder:text-muted-foreground" />
+              className="w-full bg-canvas border border-line rounded-xl px-3 py-2.5 text-sm focus:outline-none focus:border-ink/50 placeholder:text-muted-foreground" />
           </div>
 
           {/* Tags + Autor */}
@@ -502,13 +503,13 @@ function EditItemModal({ item, onClose, onSaved }: {
               <p className="text-[11px] text-muted-foreground uppercase tracking-wider mb-1.5">Tags</p>
               <input value={form.tags} onChange={e => set('tags', e.target.value)}
                 placeholder="copywriting, social"
-                className="w-full bg-[#111111] border border-[#1f1f1f] rounded-xl px-3 py-2.5 text-sm focus:outline-none focus:border-[#efefef]/50 placeholder:text-muted-foreground" />
+                className="w-full bg-canvas border border-line rounded-xl px-3 py-2.5 text-sm focus:outline-none focus:border-ink/50 placeholder:text-muted-foreground" />
             </div>
             <div>
               <p className="text-[11px] text-muted-foreground uppercase tracking-wider mb-1.5">Adicionado por</p>
               <input value={form.author} onChange={e => set('author', e.target.value)}
                 placeholder="Seu nome"
-                className="w-full bg-[#111111] border border-[#1f1f1f] rounded-xl px-3 py-2.5 text-sm focus:outline-none focus:border-[#efefef]/50 placeholder:text-muted-foreground" />
+                className="w-full bg-canvas border border-line rounded-xl px-3 py-2.5 text-sm focus:outline-none focus:border-ink/50 placeholder:text-muted-foreground" />
             </div>
           </div>
 
@@ -518,22 +519,22 @@ function EditItemModal({ item, onClose, onSaved }: {
             <input ref={fileRef} type="file" className="hidden"
               onChange={e => { setSelectedFile(e.target.files?.[0] ?? null); setRemovingFile(false) }} />
             {selectedFile ? (
-              <div className="flex items-center gap-3 bg-[#111111] border border-[#34d399]/30 rounded-xl px-3 py-2.5">
+              <div className="flex items-center gap-3 bg-canvas border border-[#34d399]/30 rounded-xl px-3 py-2.5">
                 <Paperclip size={13} className="text-[#34d399] shrink-0" />
                 <span className="flex-1 text-sm truncate">{selectedFile.name}</span>
                 <button type="button" onClick={() => { setSelectedFile(null); if (fileRef.current) fileRef.current.value = '' }}
                   className="text-muted-foreground hover:text-foreground transition-colors"><X size={13} /></button>
               </div>
             ) : currentFileName && !removingFile ? (
-              <div className="flex items-center gap-3 bg-[#111111] border border-[#1f1f1f] rounded-xl px-3 py-2.5">
+              <div className="flex items-center gap-3 bg-canvas border border-line rounded-xl px-3 py-2.5">
                 <Paperclip size={13} className="text-[#34d399] shrink-0" />
                 <span className="flex-1 text-sm truncate">{currentFileName}</span>
                 <button type="button" onClick={() => setRemovingFile(true)}
-                  className="text-muted-foreground hover:text-[#ef4444] transition-colors" title="Remover arquivo"><X size={13} /></button>
+                  className="text-muted-foreground hover:text-danger transition-colors" title="Remover arquivo"><X size={13} /></button>
               </div>
             ) : (
               <button type="button" onClick={() => { fileRef.current?.click(); setRemovingFile(false) }}
-                className="w-full flex items-center gap-2 bg-[#111111] border border-dashed border-[#2a2a2a] hover:border-[#34d399]/30 rounded-xl px-3 py-2.5 text-sm text-muted-foreground hover:text-foreground transition-colors">
+                className="w-full flex items-center gap-2 bg-canvas border border-dashed border-line hover:border-[#34d399]/30 rounded-xl px-3 py-2.5 text-sm text-muted-foreground hover:text-foreground transition-colors">
                 <Paperclip size={13} />
                 {removingFile ? 'Selecionar novo arquivo' : 'Selecionar arquivo (CSV, PDF, imagem...)'}
               </button>
@@ -541,13 +542,13 @@ function EditItemModal({ item, onClose, onSaved }: {
           </div>
         </div>
 
-        <div className="px-6 py-4 border-t border-[#1a1a1a] flex gap-2">
+        <div className="px-6 py-4 border-t border-line flex gap-2">
           <button type="button" onClick={onClose}
-            className="flex-1 border border-[#2a2a2a] text-sm py-2.5 rounded-xl hover:bg-[#111] transition-colors">
+            className="flex-1 border border-line text-sm py-2.5 rounded-xl hover:bg-canvas transition-colors">
             Cancelar
           </button>
           <button type="submit" disabled={saving || !form.title.trim()}
-            className="flex-1 bg-[#efefef] hover:bg-[#d9d9d9] disabled:opacity-50 text-[#111111] text-sm font-medium py-2.5 rounded-xl transition-colors flex items-center justify-center gap-2">
+            className="flex-1 bg-ink hover:bg-ink-hover disabled:opacity-50 text-on-ink text-sm font-medium py-2.5 rounded-xl transition-colors flex items-center justify-center gap-2">
             {saving ? <div className="w-4 h-4 border-2 border-white/30 border-t-white rounded-full animate-spin" /> : <><Check size={14} /> Salvar</>}
           </button>
         </div>
@@ -613,11 +614,11 @@ function NewItemModal({ authorName, workspace, onClose, onCreated }: {
     <div className="fixed inset-0 z-50 flex items-center justify-center" onClick={onClose}>
       <div className="absolute inset-0 bg-black/70 backdrop-blur-sm" />
       <form onSubmit={handleSubmit}
-        className="relative bg-[#0d0d0d] border border-[#2a2a2a] rounded-2xl w-full max-w-lg mx-4 overflow-hidden shadow-2xl"
+        className="relative bg-chrome border border-line rounded-2xl w-full max-w-lg mx-4 overflow-hidden shadow-2xl"
         onClick={e => e.stopPropagation()}>
 
         {/* Header */}
-        <div className="flex items-center justify-between px-6 py-5 border-b border-[#1a1a1a]">
+        <div className="flex items-center justify-between px-6 py-5 border-b border-line">
           <h3 className="text-base font-semibold">Novo recurso de IA</h3>
           <button type="button" onClick={onClose} className="text-muted-foreground hover:text-foreground transition-colors">
             <X size={16} />
@@ -636,7 +637,7 @@ function NewItemModal({ authorName, workspace, onClose, onCreated }: {
                   <button key={cat.key} type="button" onClick={() => set('category', cat.key)}
                     className="flex flex-col items-center gap-1 py-2.5 px-2 rounded-xl border text-center transition-all"
                     style={{
-                      borderColor: active ? cat.color + '60' : '#1f1f1f',
+                      borderColor: active ? alpha(cat.color, '60') : '#1f1f1f',
                       background: active ? cat.bg : 'transparent',
                     }}>
                     <CIcon size={14} style={{ color: active ? cat.color : '#555' }} strokeWidth={1.8} />
@@ -650,7 +651,7 @@ function NewItemModal({ authorName, workspace, onClose, onCreated }: {
           {/* Título */}
           <div>
             <p className="text-[11px] text-muted-foreground uppercase tracking-wider mb-1.5">Título *</p>
-            <div className="flex items-center gap-2 bg-[#111111] border border-[#1f1f1f] rounded-xl px-3 py-2.5 focus-within:border-[#efefef]/50">
+            <div className="flex items-center gap-2 bg-canvas border border-line rounded-xl px-3 py-2.5 focus-within:border-ink/50">
               <SelIcon size={14} style={{ color: selectedCat.color }} strokeWidth={1.8} />
               <input autoFocus value={form.title} onChange={e => set('title', e.target.value)}
                 placeholder="Nome do recurso" required
@@ -663,7 +664,7 @@ function NewItemModal({ authorName, workspace, onClose, onCreated }: {
             <p className="text-[11px] text-muted-foreground uppercase tracking-wider mb-1.5">Descrição</p>
             <textarea value={form.description} onChange={e => set('description', e.target.value)}
               rows={2} placeholder="Para que serve, como usar..."
-              className="w-full bg-[#111111] border border-[#1f1f1f] rounded-xl px-3 py-2.5 text-sm focus:outline-none focus:border-[#efefef]/50 placeholder:text-muted-foreground resize-none" />
+              className="w-full bg-canvas border border-line rounded-xl px-3 py-2.5 text-sm focus:outline-none focus:border-ink/50 placeholder:text-muted-foreground resize-none" />
           </div>
 
           {/* Conteúdo / Prompt */}
@@ -673,7 +674,7 @@ function NewItemModal({ authorName, workspace, onClose, onCreated }: {
             </p>
             <textarea value={form.content} onChange={e => set('content', e.target.value)}
               rows={4} placeholder="Cole o prompt, instruções ou descrição detalhada..."
-              className="w-full bg-[#111111] border border-[#1f1f1f] rounded-xl px-3 py-2.5 text-sm font-mono focus:outline-none focus:border-[#efefef]/50 placeholder:text-muted-foreground resize-none" />
+              className="w-full bg-canvas border border-line rounded-xl px-3 py-2.5 text-sm font-mono focus:outline-none focus:border-ink/50 placeholder:text-muted-foreground resize-none" />
           </div>
 
           {/* Link */}
@@ -681,7 +682,7 @@ function NewItemModal({ authorName, workspace, onClose, onCreated }: {
             <p className="text-[11px] text-muted-foreground uppercase tracking-wider mb-1.5">Link externo</p>
             <input type="url" value={form.link} onChange={e => set('link', e.target.value)}
               placeholder="https://chatgpt.com/g/... ou Make, Zapier, etc."
-              className="w-full bg-[#111111] border border-[#1f1f1f] rounded-xl px-3 py-2.5 text-sm focus:outline-none focus:border-[#efefef]/50 placeholder:text-muted-foreground" />
+              className="w-full bg-canvas border border-line rounded-xl px-3 py-2.5 text-sm focus:outline-none focus:border-ink/50 placeholder:text-muted-foreground" />
           </div>
 
           {/* Tags + Autor */}
@@ -690,14 +691,14 @@ function NewItemModal({ authorName, workspace, onClose, onCreated }: {
               <p className="text-[11px] text-muted-foreground uppercase tracking-wider mb-1.5">Tags</p>
               <input value={form.tags} onChange={e => set('tags', e.target.value)}
                 placeholder="copywriting, social, ads"
-                className="w-full bg-[#111111] border border-[#1f1f1f] rounded-xl px-3 py-2.5 text-sm focus:outline-none focus:border-[#efefef]/50 placeholder:text-muted-foreground" />
+                className="w-full bg-canvas border border-line rounded-xl px-3 py-2.5 text-sm focus:outline-none focus:border-ink/50 placeholder:text-muted-foreground" />
               <p className="text-[9px] text-muted-foreground mt-1">separadas por vírgula</p>
             </div>
             <div>
               <p className="text-[11px] text-muted-foreground uppercase tracking-wider mb-1.5">Adicionado por</p>
               <input value={form.author} onChange={e => set('author', e.target.value)}
                 placeholder="Seu nome"
-                className="w-full bg-[#111111] border border-[#1f1f1f] rounded-xl px-3 py-2.5 text-sm focus:outline-none focus:border-[#efefef]/50 placeholder:text-muted-foreground" />
+                className="w-full bg-canvas border border-line rounded-xl px-3 py-2.5 text-sm focus:outline-none focus:border-ink/50 placeholder:text-muted-foreground" />
             </div>
           </div>
 
@@ -707,7 +708,7 @@ function NewItemModal({ authorName, workspace, onClose, onCreated }: {
             <input ref={fileRef} type="file" className="hidden"
               onChange={e => setSelectedFile(e.target.files?.[0] ?? null)} />
             {selectedFile ? (
-              <div className="flex items-center gap-3 bg-[#111111] border border-[#34d399]/30 rounded-xl px-3 py-2.5">
+              <div className="flex items-center gap-3 bg-canvas border border-[#34d399]/30 rounded-xl px-3 py-2.5">
                 <Paperclip size={13} className="text-[#34d399] shrink-0" />
                 <span className="flex-1 text-sm truncate">{selectedFile.name}</span>
                 <button type="button" onClick={() => { setSelectedFile(null); if (fileRef.current) fileRef.current.value = '' }}
@@ -717,7 +718,7 @@ function NewItemModal({ authorName, workspace, onClose, onCreated }: {
               </div>
             ) : (
               <button type="button" onClick={() => fileRef.current?.click()}
-                className="w-full flex items-center gap-2 bg-[#111111] border border-dashed border-[#2a2a2a] hover:border-[#34d399]/30 rounded-xl px-3 py-2.5 text-sm text-muted-foreground hover:text-foreground transition-colors">
+                className="w-full flex items-center gap-2 bg-canvas border border-dashed border-line hover:border-[#34d399]/30 rounded-xl px-3 py-2.5 text-sm text-muted-foreground hover:text-foreground transition-colors">
                 <Paperclip size={13} />
                 Selecionar arquivo (CSV, PDF, imagem...)
               </button>
@@ -725,13 +726,13 @@ function NewItemModal({ authorName, workspace, onClose, onCreated }: {
           </div>
         </div>
 
-        <div className="px-6 py-4 border-t border-[#1a1a1a] flex gap-2">
+        <div className="px-6 py-4 border-t border-line flex gap-2">
           <button type="button" onClick={onClose}
-            className="flex-1 border border-[#2a2a2a] text-sm py-2.5 rounded-xl hover:bg-[#111] transition-colors">
+            className="flex-1 border border-line text-sm py-2.5 rounded-xl hover:bg-canvas transition-colors">
             Cancelar
           </button>
           <button type="submit" disabled={saving || !form.title.trim()}
-            className="flex-1 bg-[#efefef] hover:bg-[#d9d9d9] disabled:opacity-50 text-[#111111] text-sm font-medium py-2.5 rounded-xl transition-colors flex items-center justify-center gap-2">
+            className="flex-1 bg-ink hover:bg-ink-hover disabled:opacity-50 text-on-ink text-sm font-medium py-2.5 rounded-xl transition-colors flex items-center justify-center gap-2">
             {saving ? <div className="w-4 h-4 border-2 border-white/30 border-t-white rounded-full animate-spin" /> : <><Plus size={14} /> Adicionar</>}
           </button>
         </div>
@@ -810,15 +811,15 @@ export function IaView({ workspace = 'owl' }: { workspace?: 'owl' | 'fdmc' } = {
         <div className="flex items-start justify-between">
           <div>
             <div className="flex items-center gap-2 mb-1">
-              <div className="w-8 h-8 rounded-xl bg-gradient-to-br from-[#efefef] to-[#f472b6] flex items-center justify-center">
+              <div className="w-8 h-8 rounded-xl bg-gradient-to-br from-ink to-[#f472b6] flex items-center justify-center">
                 <Brain size={16} className="text-white" strokeWidth={1.8} />
               </div>
-              <h1 className="text-xl font-semibold tracking-tight">{workspace === 'fdmc' ? 'Central de IA — FDMC' : 'Central de IA'}</h1>
+              <h1 className="text-[22px] sm:text-[26px] md:text-[30px] leading-tight font-bold tracking-tight">{workspace === 'fdmc' ? 'Central de IA — FDMC' : 'Central de IA'}</h1>
             </div>
             <p className="text-sm text-muted-foreground">Prompts, GPTs, automações e tudo que a equipe descobre.</p>
           </div>
           <button onClick={() => setShowNew(true)}
-            className="flex items-center gap-2 bg-[#efefef] hover:bg-[#d9d9d9] text-[#111111] text-sm font-medium px-4 py-2.5 rounded-xl transition-colors">
+            className="flex items-center gap-2 bg-ink hover:bg-ink-hover text-on-ink text-sm font-medium px-4 py-2.5 rounded-xl transition-colors">
             <Plus size={15} /> Adicionar
           </button>
         </div>
@@ -828,7 +829,7 @@ export function IaView({ workspace = 'owl' }: { workspace?: 'owl' | 'fdmc' } = {
           <Search size={15} className="absolute left-4 top-1/2 -translate-y-1/2 text-muted-foreground" />
           <input ref={searchRef} value={search} onChange={e => setSearch(e.target.value)}
             placeholder="Buscar prompts, ferramentas, automações..."
-            className="w-full bg-[#111111] border border-[#1f1f1f] rounded-2xl pl-10 pr-4 py-3 text-sm focus:outline-none focus:border-[#efefef]/40 placeholder:text-muted-foreground transition-colors" />
+            className="w-full bg-canvas border border-line rounded-2xl pl-10 pr-4 py-3 text-sm focus:outline-none focus:border-ink/40 placeholder:text-muted-foreground transition-colors" />
           {search && (
             <button onClick={() => setSearch('')} className="absolute right-4 top-1/2 -translate-y-1/2 text-muted-foreground hover:text-foreground transition-colors">
               <X size={13} />
@@ -843,7 +844,7 @@ export function IaView({ workspace = 'owl' }: { workspace?: 'owl' | 'fdmc' } = {
             {featured.length > 0 && (
               <div>
                 <div className="flex items-center gap-2 mb-3">
-                  <Star size={13} className="text-[#fbbf24] fill-[#fbbf24]" />
+                  <Star size={13} className="text-warning fill-warning" />
                   <h2 className="text-sm font-medium">Em destaque</h2>
                 </div>
                 <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-3">
@@ -869,7 +870,7 @@ export function IaView({ workspace = 'owl' }: { workspace?: 'owl' | 'fdmc' } = {
                         const CIcon = cat.icon
                         return (
                           <div key={item.id} onClick={() => setSelected(item)}
-                            className="flex items-center gap-3 bg-[#111111] border border-[#1f1f1f] rounded-xl px-4 py-3 cursor-pointer hover:border-[#2a2a2a] transition-colors group">
+                            className="flex items-center gap-3 bg-canvas border border-line rounded-xl px-4 py-3 cursor-pointer hover:border-line transition-colors group">
                             <span className="text-[11px] text-muted-foreground w-4">{i + 1}</span>
                             <div className="w-7 h-7 rounded-lg flex items-center justify-center shrink-0" style={{ background: cat.bg }}>
                               <CIcon size={13} style={{ color: cat.color }} strokeWidth={1.8} />
@@ -889,7 +890,7 @@ export function IaView({ workspace = 'owl' }: { workspace?: 'owl' | 'fdmc' } = {
                 {recent.length > 0 && (
                   <div>
                     <div className="flex items-center gap-2 mb-3">
-                      <Clock size={13} className="text-[#60a5fa]" />
+                      <Clock size={13} className="text-info" />
                       <h2 className="text-sm font-medium">Adicionados recentemente</h2>
                     </div>
                     <div className="space-y-2">
@@ -898,7 +899,7 @@ export function IaView({ workspace = 'owl' }: { workspace?: 'owl' | 'fdmc' } = {
                         const CIcon = cat.icon
                         return (
                           <div key={item.id} onClick={() => setSelected(item)}
-                            className="flex items-center gap-3 bg-[#111111] border border-[#1f1f1f] rounded-xl px-4 py-3 cursor-pointer hover:border-[#2a2a2a] transition-colors group">
+                            className="flex items-center gap-3 bg-canvas border border-line rounded-xl px-4 py-3 cursor-pointer hover:border-line transition-colors group">
                             <div className="w-7 h-7 rounded-lg flex items-center justify-center shrink-0" style={{ background: cat.bg }}>
                               <CIcon size={13} style={{ color: cat.color }} strokeWidth={1.8} />
                             </div>
@@ -917,7 +918,7 @@ export function IaView({ workspace = 'owl' }: { workspace?: 'owl' | 'fdmc' } = {
               </div>
             )}
 
-            {items.length > 0 && <div className="border-t border-[#1a1a1a]" />}
+            {items.length > 0 && <div className="border-t border-line" />}
           </div>
         )}
 
@@ -925,7 +926,7 @@ export function IaView({ workspace = 'owl' }: { workspace?: 'owl' | 'fdmc' } = {
         <div className="flex items-center gap-2 overflow-x-auto pb-1 scrollbar-none">
           <button onClick={() => setActivecat('todos')}
             className={`flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-medium whitespace-nowrap transition-colors shrink-0 ${
-              activecat === 'todos' ? 'bg-[#efefef]/15 text-[#efefef] border border-[#efefef]/30' : 'bg-[#111111] border border-[#1f1f1f] text-muted-foreground hover:text-foreground'
+              activecat === 'todos' ? 'bg-ink/15 text-ink border border-ink/30' : 'bg-canvas border border-line text-muted-foreground hover:text-foreground'
             }`}>
             Todos <span className="opacity-60">{items.length}</span>
           </button>
@@ -936,8 +937,8 @@ export function IaView({ workspace = 'owl' }: { workspace?: 'owl' | 'fdmc' } = {
               <button key={cat.key} onClick={() => setActivecat(active ? 'todos' : cat.key)}
                 className="flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-medium whitespace-nowrap transition-all shrink-0 border"
                 style={{
-                  background:   active ? cat.bg : '#111111',
-                  borderColor:  active ? cat.color + '40' : '#1f1f1f',
+                  background:   active ? cat.bg : 'var(--canvas)',
+                  borderColor:  active ? alpha(cat.color, '40') : '#1f1f1f',
                   color:        active ? cat.color : '#888',
                 }}>
                 <CIcon size={11} strokeWidth={1.8} />
@@ -951,11 +952,11 @@ export function IaView({ workspace = 'owl' }: { workspace?: 'owl' | 'fdmc' } = {
         {/* Grid principal */}
         {loading ? (
           <div className="flex items-center justify-center h-40">
-            <div className="w-5 h-5 border-2 border-[#efefef] border-t-transparent rounded-full animate-spin" />
+            <div className="w-5 h-5 border-2 border-ink border-t-transparent rounded-full animate-spin" />
           </div>
         ) : filtered.length === 0 ? (
           <div className="flex flex-col items-center justify-center h-48 text-center">
-            <div className="w-14 h-14 rounded-2xl bg-[#111111] border border-[#1f1f1f] flex items-center justify-center mb-3">
+            <div className="w-14 h-14 rounded-2xl bg-canvas border border-line flex items-center justify-center mb-3">
               <Brain size={22} className="text-muted-foreground" strokeWidth={1.5} />
             </div>
             <p className="text-sm font-medium mb-1">
@@ -966,7 +967,7 @@ export function IaView({ workspace = 'owl' }: { workspace?: 'owl' | 'fdmc' } = {
             </p>
             {!search && (
               <button onClick={() => setShowNew(true)}
-                className="flex items-center gap-2 bg-[#efefef] hover:bg-[#d9d9d9] text-[#111111] text-sm font-medium px-4 py-2.5 rounded-xl transition-colors">
+                className="flex items-center gap-2 bg-ink hover:bg-ink-hover text-on-ink text-sm font-medium px-4 py-2.5 rounded-xl transition-colors">
                 <Plus size={14} /> Adicionar primeiro
               </button>
             )}

@@ -16,15 +16,16 @@ import { useRole } from '@/lib/hooks/useRole'
 import { JULIA_TASK_MEMBERS, ROLE_NAME } from '@/lib/roles'
 import { Select, SelectContent, SelectItem, SelectTrigger } from '@/components/ui/select'
 import type { Meeting, MeetingStatus, MeetingType, Member } from '@/lib/supabase/types'
+import { alpha } from '@/lib/utils'
 
 const statusConfig: Record<MeetingStatus, { label: string; icon: React.ElementType; color: string }> = {
-  agendada:  { label: 'Agendada',  icon: Clock,        color: 'text-[#f59e0b]' },
-  realizada: { label: 'Realizada', icon: CheckCircle2, color: 'text-[#22c55e]' },
+  agendada:  { label: 'Agendada',  icon: Clock,        color: 'text-warning' },
+  realizada: { label: 'Realizada', icon: CheckCircle2, color: 'text-success' },
   cancelada: { label: 'Cancelada', icon: XCircle,       color: 'text-muted-foreground' },
 }
 
 const typeConfig: Record<MeetingType, { label: string; icon: React.ElementType; color: string }> = {
-  reuniao:  { label: 'Reunião',  icon: Users, color: '#efefef' },
+  reuniao:  { label: 'Reunião',  icon: Users, color: 'var(--ink)' },
   captacao: { label: 'Captação', icon: Video, color: '#8b5cf6' },
 }
 
@@ -39,12 +40,12 @@ function localDateStr(d: Date): string {
 function MemberAvatar({ member, size = 20 }: { member: { initials: string; color: string; name: string; avatar_url?: string | null }; size?: number }) {
   if (member.avatar_url) {
     // eslint-disable-next-line @next/next/no-img-element
-    return <img src={member.avatar_url} alt={member.name} title={member.name} style={{ width: size, height: size }} className="rounded-full object-cover border border-[#2a2a2a] shrink-0 cursor-default" />
+    return <img src={member.avatar_url} alt={member.name} title={member.name} style={{ width: size, height: size }} className="rounded-full object-cover border border-line shrink-0 cursor-default" />
   }
   return (
     <div
       title={member.name}
-      style={{ width: size, height: size, backgroundColor: member.color + '33', borderColor: member.color + '66', fontSize: size * 0.38 }}
+      style={{ width: size, height: size, backgroundColor: alpha(member.color, '33'), borderColor: alpha(member.color, '66'), fontSize: size * 0.38 }}
       className="rounded-full border flex items-center justify-center font-semibold shrink-0 cursor-default"
     >
       <span style={{ color: member.color }}>{member.initials}</span>
@@ -77,8 +78,8 @@ function AttendeeMultiSelect({ members, value, onChange }: { members: Member[]; 
             onClick={() => toggle(m.id)}
             className={`flex items-center gap-1.5 pl-1.5 pr-2.5 py-1 rounded-full border text-xs font-medium transition-colors ${
               active
-                ? 'border-[#efefef] bg-[#efefef]/15 text-[#efefef]'
-                : 'border-[#2a2a2a] text-muted-foreground hover:border-[#3a3a3a] hover:text-foreground'
+                ? 'border-ink bg-ink/15 text-ink'
+                : 'border-line text-muted-foreground hover:border-line-strong hover:text-foreground'
             }`}
           >
             <MemberAvatar member={m} size={16} />
@@ -164,8 +165,8 @@ function MeetingForm({ initial, clients, leads, members, onSubmit, submitLabel, 
                 key={t}
                 type="button"
                 onClick={() => setType(t)}
-                style={active ? { borderColor: cfg.color + '66', backgroundColor: cfg.color + '15', color: cfg.color } : undefined}
-                className={`flex-1 flex items-center justify-center gap-1.5 text-sm py-2 rounded-lg border transition-colors ${active ? '' : 'border-[#2a2a2a] text-muted-foreground'}`}
+                style={active ? { borderColor: alpha(cfg.color, '66'), backgroundColor: alpha(cfg.color, '15'), color: cfg.color } : undefined}
+                className={`flex-1 flex items-center justify-center gap-1.5 text-sm py-2 rounded-lg border transition-colors ${active ? '' : 'border-line text-muted-foreground'}`}
               >
                 <cfg.icon size={13} /> {cfg.label}
               </button>
@@ -178,14 +179,14 @@ function MeetingForm({ initial, clients, leads, members, onSubmit, submitLabel, 
         <input
           value={title} onChange={e => setTitle(e.target.value)}
           placeholder={type === 'captacao' ? 'Ex: Captação de conteúdo — Cliente X' : 'Ex: Reunião de alinhamento — Cliente X'}
-          className="w-full bg-[#111111] border border-[#2a2a2a] rounded-lg px-3 py-2.5 text-sm focus:outline-none focus:border-[#efefef] transition-colors"
+          className="w-full bg-canvas border border-line rounded-lg px-3 py-2.5 text-sm focus:outline-none focus:border-ink transition-colors"
         />
       </div>
       <div>
         <label className="block text-xs text-muted-foreground mb-1">Cliente (opcional)</label>
         <select
           value={entityValue} onChange={e => setEntityValue(e.target.value)}
-          className="w-full bg-[#111111] border border-[#2a2a2a] rounded-lg px-3 py-2.5 text-sm focus:outline-none focus:border-[#efefef] transition-colors"
+          className="w-full bg-canvas border border-line rounded-lg px-3 py-2.5 text-sm focus:outline-none focus:border-ink transition-colors"
         >
           <option value="">— Nenhum cliente —</option>
           {clients.map(c => <option key={c.id} value={c.id}>{c.name}</option>)}
@@ -200,17 +201,17 @@ function MeetingForm({ initial, clients, leads, members, onSubmit, submitLabel, 
         <div>
           <label className="block text-xs text-muted-foreground mb-1">Data *</label>
           <input type="date" value={date} onChange={e => setDate(e.target.value)}
-            className="w-full bg-[#111111] border border-[#2a2a2a] rounded-lg px-3 py-2.5 text-sm focus:outline-none focus:border-[#efefef] transition-colors" />
+            className="w-full bg-canvas border border-line rounded-lg px-3 py-2.5 text-sm focus:outline-none focus:border-ink transition-colors" />
         </div>
         <div>
           <label className="block text-xs text-muted-foreground mb-1">Início</label>
           <input type="time" value={time} onChange={e => setTime(e.target.value)}
-            className="w-full bg-[#111111] border border-[#2a2a2a] rounded-lg px-3 py-2.5 text-sm focus:outline-none focus:border-[#efefef] transition-colors" />
+            className="w-full bg-canvas border border-line rounded-lg px-3 py-2.5 text-sm focus:outline-none focus:border-ink transition-colors" />
         </div>
         <div>
           <label className="block text-xs text-muted-foreground mb-1">Término</label>
           <input type="time" value={endTime} onChange={e => setEndTime(e.target.value)} min={time || undefined}
-            className="w-full bg-[#111111] border border-[#2a2a2a] rounded-lg px-3 py-2.5 text-sm focus:outline-none focus:border-[#efefef] transition-colors" />
+            className="w-full bg-canvas border border-line rounded-lg px-3 py-2.5 text-sm focus:outline-none focus:border-ink transition-colors" />
         </div>
       </div>
       <p className="text-[11px] text-muted-foreground -mt-2">Sem horário de término, o compromisso ocupa 1 hora no calendário.</p>
@@ -219,7 +220,7 @@ function MeetingForm({ initial, clients, leads, members, onSubmit, submitLabel, 
         <input
           value={location} onChange={e => setLocation(e.target.value)}
           placeholder="Ex: Escritório, endereço do cliente..."
-          className="w-full bg-[#111111] border border-[#2a2a2a] rounded-lg px-3 py-2.5 text-sm focus:outline-none focus:border-[#efefef] transition-colors"
+          className="w-full bg-canvas border border-line rounded-lg px-3 py-2.5 text-sm focus:outline-none focus:border-ink transition-colors"
         />
       </div>
       <div>
@@ -227,7 +228,7 @@ function MeetingForm({ initial, clients, leads, members, onSubmit, submitLabel, 
         <input
           value={meetingLink} onChange={e => setMeetingLink(e.target.value)}
           placeholder="Ex: https://meet.google.com/abc-defg-hij"
-          className="w-full bg-[#111111] border border-[#2a2a2a] rounded-lg px-3 py-2.5 text-sm focus:outline-none focus:border-[#efefef] transition-colors"
+          className="w-full bg-canvas border border-line rounded-lg px-3 py-2.5 text-sm focus:outline-none focus:border-ink transition-colors"
         />
       </div>
       <div>
@@ -240,12 +241,12 @@ function MeetingForm({ initial, clients, leads, members, onSubmit, submitLabel, 
           value={notes} onChange={e => setNotes(e.target.value)}
           rows={2}
           placeholder="Pauta, contexto..."
-          className="w-full bg-[#111111] border border-[#2a2a2a] rounded-lg px-3 py-2.5 text-sm focus:outline-none focus:border-[#efefef] transition-colors resize-none"
+          className="w-full bg-canvas border border-line rounded-lg px-3 py-2.5 text-sm focus:outline-none focus:border-ink transition-colors resize-none"
         />
       </div>
-      {error && <p className="text-xs text-[#ef4444] flex items-center gap-1"><AlertCircle size={12} />{error}</p>}
+      {error && <p className="text-xs text-danger flex items-center gap-1"><AlertCircle size={12} />{error}</p>}
       <div className="flex gap-3 pt-1">
-        <button type="submit" disabled={saving} className="flex-1 bg-[#efefef] hover:bg-[#d9d9d9] text-[#111111] text-sm py-2.5 rounded-lg transition-colors disabled:opacity-60 font-medium">
+        <button type="submit" disabled={saving} className="flex-1 bg-ink hover:bg-ink-hover text-on-ink text-sm py-2.5 rounded-lg transition-colors disabled:opacity-60 font-medium">
           {saving ? 'Salvando...' : submitLabel}
         </button>
       </div>
@@ -416,15 +417,15 @@ export function ReunioesView({ workspace = 'owl' }: { workspace?: 'owl' | 'fdmc'
     return (
       <div
         id={`meeting-${meeting.id}`}
-        className={`group bg-[#1a1a1a] border rounded-xl px-4 md:px-5 py-3.5 md:py-4 transition-all duration-500 ${
-          pulseMeeting === meeting.id ? 'border-[#efefef] ring-2 ring-[#efefef]/40' : 'border-[#2a2a2a] hover:border-[#3a3a3a]'
+        className={`group bg-surface border rounded-xl px-4 md:px-5 py-3.5 md:py-4 transition-all duration-500 ${
+          pulseMeeting === meeting.id ? 'border-ink ring-2 ring-ink/40' : 'border-line hover:border-line-strong'
         }`}
       >
         <div className="flex items-start gap-3 md:gap-4">
           <Select value={meeting.status} onValueChange={v => updateStatus(meeting.id, v as MeetingStatus)}>
             <SelectTrigger
               aria-label="Alterar status da reunião"
-              className="h-auto w-auto gap-0.5 p-0.5 border-0 bg-transparent rounded-md mt-0.5 hover:bg-[#2a2a2a] data-[size=default]:h-auto [&_svg:not([class*='size-'])]:size-3"
+              className="h-auto w-auto gap-0.5 p-0.5 border-0 bg-transparent rounded-md mt-0.5 hover:bg-surface-3 data-[size=default]:h-auto [&_svg:not([class*='size-'])]:size-3"
             >
               <sc.icon size={18} className={sc.color} strokeWidth={1.5} />
             </SelectTrigger>
@@ -448,7 +449,7 @@ export function ReunioesView({ workspace = 'owl' }: { workspace?: 'owl' | 'fdmc'
               </p>
               <button
                 onClick={() => setEditing(meeting)}
-                className="opacity-100 md:opacity-0 md:group-hover:opacity-100 text-muted-foreground hover:text-[#efefef] transition-all shrink-0"
+                className="opacity-100 md:opacity-0 md:group-hover:opacity-100 text-muted-foreground hover:text-ink transition-all shrink-0"
                 title="Editar reunião"
               >
                 <Edit2 size={11} />
@@ -460,20 +461,20 @@ export function ReunioesView({ workspace = 'owl' }: { workspace?: 'owl' | 'fdmc'
                 {formatDate(meeting.meeting_date)}{meeting.start_time && ` · ${meeting.start_time.slice(0, 5)}${meeting.end_time ? `–${meeting.end_time.slice(0, 5)}` : ''}`}
               </span>
               {meeting.type === 'captacao' && (
-                <span className="flex items-center gap-1 text-[11px] font-medium px-2 py-0.5 rounded-full" style={{ color: tc.color, backgroundColor: tc.color + '1a' }}>
+                <span className="flex items-center gap-1 text-[11px] font-medium px-2 py-0.5 rounded-full" style={{ color: tc.color, backgroundColor: alpha(tc.color, '1a') }}>
                   <tc.icon size={10} /> Captação
                 </span>
               )}
               {meeting.clients ? (
-                <span className="text-[11px] text-[#efefef] bg-[#efefef]/10 px-2 py-0.5 rounded-full">{meeting.clients.name}</span>
+                <span className="text-[11px] text-ink bg-ink/10 px-2 py-0.5 rounded-full">{meeting.clients.name}</span>
               ) : meeting.leads && (
-                <span className="text-[11px] text-[#f59e0b] bg-[#f59e0b]/10 px-2 py-0.5 rounded-full">(Lead) {meeting.leads.company_name}</span>
+                <span className="text-[11px] text-warning bg-warning/10 px-2 py-0.5 rounded-full">(Lead) {meeting.leads.company_name}</span>
               )}
               {meeting.meeting_link && (
                 <a
                   href={meeting.meeting_link} target="_blank" rel="noopener noreferrer"
                   onClick={e => e.stopPropagation()}
-                  className="flex items-center gap-1 text-[11px] font-medium text-[#60a5fa] bg-[#60a5fa]/10 hover:bg-[#60a5fa]/20 px-2 py-0.5 rounded-full transition-colors"
+                  className="flex items-center gap-1 text-[11px] font-medium text-info bg-info/10 hover:bg-info/20 px-2 py-0.5 rounded-full transition-colors"
                 >
                   <Video size={10} /> Entrar na reunião
                 </a>
@@ -483,7 +484,7 @@ export function ReunioesView({ workspace = 'owl' }: { workspace?: 'owl' | 'fdmc'
                   <a
                     href={meeting.location.trim()} target="_blank" rel="noopener noreferrer"
                     onClick={e => e.stopPropagation()}
-                    className="flex items-center gap-1 text-[11px] text-[#60a5fa] hover:underline truncate max-w-[220px]"
+                    className="flex items-center gap-1 text-[11px] text-info hover:underline truncate max-w-[220px]"
                   >
                     <MapPin size={10} />{meeting.location}
                   </a>
@@ -500,7 +501,7 @@ export function ReunioesView({ workspace = 'owl' }: { workspace?: 'owl' | 'fdmc'
 
           <button
             onClick={() => deleteMeeting(meeting.id)}
-            className="opacity-100 md:opacity-0 md:group-hover:opacity-100 text-muted-foreground hover:text-[#ef4444] transition-all mt-0.5"
+            className="opacity-100 md:opacity-0 md:group-hover:opacity-100 text-muted-foreground hover:text-danger transition-all mt-0.5"
           >
             <Trash2 size={14} />
           </button>
@@ -513,7 +514,7 @@ export function ReunioesView({ workspace = 'owl' }: { workspace?: 'owl' | 'fdmc'
     <div className="space-y-4 md:space-y-6">
       <div className="flex flex-col md:flex-row md:items-center justify-between gap-3">
         <div className="min-w-0">
-          <h1 className="text-xl font-semibold tracking-tight">{workspace === 'fdmc' ? 'Reuniões e Captações — FDMC' : 'Reuniões e Captações'}</h1>
+          <h1 className="text-[22px] sm:text-[26px] md:text-[30px] leading-tight font-bold tracking-tight">{workspace === 'fdmc' ? 'Reuniões e Captações — FDMC' : 'Reuniões e Captações'}</h1>
           <p className="text-sm text-muted-foreground mt-1">
             {upcoming.length} próxima{upcoming.length !== 1 ? 's' : ''}
           </p>
@@ -522,13 +523,13 @@ export function ReunioesView({ workspace = 'owl' }: { workspace?: 'owl' | 'fdmc'
         <div className="flex items-center gap-2 md:flex-wrap md:justify-end">
           <VoiceDictation me={ROLE_NAME[role] || ''} onResult={applyVoice} />
           {workspace === 'owl' && (
-            <Link href="/reunioes/agendamento" title="Links de agendamento" className="flex items-center gap-2 border border-[#2a2a2a] hover:border-[#3a3a3a] text-sm px-3 md:px-4 py-2 rounded-lg transition-colors shrink-0">
+            <Link href="/reunioes/agendamento" title="Links de agendamento" className="flex items-center gap-2 border border-line hover:border-line-strong text-sm px-3 md:px-4 py-2 rounded-lg transition-colors shrink-0">
               <Link2 size={14} /> <span className="hidden md:inline">Links de agendamento</span><span className="md:hidden">Links</span>
             </Link>
           )}
           <button
             onClick={() => { setCreateInit(undefined); setVoiceTranscript(''); setShowNew(true) }}
-            className="flex flex-1 md:flex-none items-center justify-center gap-2 bg-[#efefef] hover:bg-[#d9d9d9] text-[#111111] text-sm font-medium px-4 py-2 rounded-lg transition-colors whitespace-nowrap"
+            className="flex flex-1 md:flex-none items-center justify-center gap-2 bg-ink hover:bg-ink-hover text-on-ink text-sm font-medium px-4 py-2 rounded-lg transition-colors whitespace-nowrap"
           >
             <Plus size={14} />
             <span className="md:hidden">Agendar</span><span className="hidden md:inline">Novo compromisso</span>
@@ -544,8 +545,8 @@ export function ReunioesView({ workspace = 'owl' }: { workspace?: 'owl' | 'fdmc'
               onClick={() => setActiveOwner(o.id)}
               className={`px-3 py-1.5 rounded-lg text-sm whitespace-nowrap transition-colors shrink-0 ${
                 activeOwner === o.id
-                  ? 'bg-[#efefef]/15 text-[#efefef] font-medium'
-                  : 'text-muted-foreground hover:text-foreground hover:bg-[#1a1a1a]'
+                  ? 'bg-ink/15 text-ink font-medium'
+                  : 'text-muted-foreground hover:text-foreground hover:bg-surface'
               }`}
             >
               {o.name}
@@ -562,7 +563,7 @@ export function ReunioesView({ workspace = 'owl' }: { workspace?: 'owl' | 'fdmc'
       {!loading && upcoming.length > 0 && (
         <>
           <h2 className="text-sm font-semibold pt-2 hidden md:block">Lista de compromissos</h2>
-          <button type="button" onClick={() => setShowList(v => !v)} className="md:hidden w-full flex items-center justify-between text-sm font-medium px-3.5 py-3 rounded-xl border border-[#2a2a2a] bg-[#141414]">
+          <button type="button" onClick={() => setShowList(v => !v)} className="md:hidden w-full flex items-center justify-between text-sm font-medium px-3.5 py-3 rounded-xl border border-line bg-surface shadow-card">
             <span>Ver em lista <span className="text-muted-foreground font-normal">· {upcoming.length} próximo{upcoming.length !== 1 ? 's' : ''}</span></span>
             {showList ? <ChevronDown size={15} /> : <ChevronRight size={15} />}
           </button>
@@ -572,10 +573,10 @@ export function ReunioesView({ workspace = 'owl' }: { workspace?: 'owl' | 'fdmc'
 
       {loading ? (
         <div className="flex items-center justify-center h-40">
-          <div className="w-5 h-5 border-2 border-[#efefef] border-t-transparent rounded-full animate-spin" />
+          <div className="w-5 h-5 border-2 border-ink border-t-transparent rounded-full animate-spin" />
         </div>
       ) : upcoming.length === 0 ? (
-        <div className="flex flex-col items-center justify-center h-48 gap-3 text-center bg-[#1a1a1a] border border-[#2a2a2a] rounded-xl">
+        <div className="flex flex-col items-center justify-center h-48 gap-3 text-center bg-surface border border-line rounded-xl shadow-card">
           <CalendarClock size={28} className="text-muted-foreground" strokeWidth={1} />
           <div>
             <p className="text-sm font-medium">Nenhum compromisso agendado</p>
@@ -607,12 +608,12 @@ export function ReunioesView({ workspace = 'owl' }: { workspace?: 'owl' | 'fdmc'
 
       {showNew && (
         <div className="fixed inset-0 bg-black/60 z-50 flex items-end sm:items-center justify-center sm:p-4">
-          <div className="bg-[#1a1a1a] border border-[#2a2a2a] rounded-t-2xl sm:rounded-xl w-full max-w-md p-5 sm:p-6 max-h-[92dvh] overflow-y-auto overscroll-contain pb-[max(1.25rem,env(safe-area-inset-bottom))]">
+          <div className="bg-surface border border-line rounded-t-2xl sm:rounded-xl w-full max-w-md p-5 sm:p-6 max-h-[92dvh] overflow-y-auto overscroll-contain pb-[max(1.25rem,env(safe-area-inset-bottom))]">
             <h2 className="text-base font-semibold mb-4 sm:mb-5">Novo compromisso</h2>
             {voiceTranscript && (
-              <div className="mb-4 rounded-lg border border-[#2a2a2a] bg-[#111111] px-3 py-2">
+              <div className="mb-4 rounded-lg border border-line bg-canvas px-3 py-2">
                 <p className="text-[10px] uppercase tracking-wider text-muted-foreground mb-1">Você disse</p>
-                <p className="text-xs italic text-[#d4d4d4]">“{voiceTranscript}”</p>
+                <p className="text-xs italic text-fg-2">“{voiceTranscript}”</p>
                 <p className="text-[10px] text-muted-foreground mt-1.5">Confira os campos abaixo e corrija se precisar.</p>
               </div>
             )}
@@ -624,7 +625,7 @@ export function ReunioesView({ workspace = 'owl' }: { workspace?: 'owl' | 'fdmc'
 
       {editing && (
         <div className="fixed inset-0 bg-black/60 z-50 flex items-end sm:items-center justify-center sm:p-4">
-          <div className="bg-[#1a1a1a] border border-[#2a2a2a] rounded-t-2xl sm:rounded-xl w-full max-w-md p-5 sm:p-6 max-h-[92dvh] overflow-y-auto overscroll-contain pb-[max(1.25rem,env(safe-area-inset-bottom))]">
+          <div className="bg-surface border border-line rounded-t-2xl sm:rounded-xl w-full max-w-md p-5 sm:p-6 max-h-[92dvh] overflow-y-auto overscroll-contain pb-[max(1.25rem,env(safe-area-inset-bottom))]">
             <h2 className="text-base font-semibold mb-4 sm:mb-5">Editar compromisso</h2>
             <MeetingForm initial={editing} clients={clients} leads={leads} members={members} onSubmit={d => updateMeeting(editing.id, d)} submitLabel="Salvar" saving={saving} error={error} />
             <button onClick={() => { setEditing(null); setError('') }} className="w-full text-center text-sm text-muted-foreground hover:text-foreground mt-3 py-1">Cancelar</button>

@@ -35,8 +35,8 @@ export function NewGoalModal({ onClose, onCreated }: Props) {
 
   return (
     <div className="fixed inset-0 bg-black/60 flex items-center justify-center z-50 p-4">
-      <div className="bg-[#1a1a1a] border border-[#2a2a2a] rounded-xl w-full max-w-sm">
-        <div className="flex items-center justify-between px-6 py-4 border-b border-[#2a2a2a]">
+      <div className="bg-surface border border-line rounded-xl w-full max-w-sm shadow-card">
+        <div className="flex items-center justify-between px-6 py-4 border-b border-line">
           <h2 className="text-sm font-semibold">Nova meta</h2>
           <button onClick={onClose} className="text-muted-foreground hover:text-foreground transition-colors"><X size={16} /></button>
         </div>
@@ -46,7 +46,7 @@ export function NewGoalModal({ onClose, onCreated }: Props) {
             <select
               value={form.period}
               onChange={e => set('period', e.target.value)}
-              className="w-full bg-[#111111] border border-[#2a2a2a] rounded-lg px-3 py-2.5 text-sm text-foreground focus:outline-none focus:border-[#efefef] transition-colors capitalize"
+              className="w-full bg-canvas border border-line rounded-lg px-3 py-2.5 text-sm text-foreground focus:outline-none focus:border-ink transition-colors capitalize"
             >
               {months.map(m => <option key={m.val} value={m.val} className="capitalize">{m.label}</option>)}
             </select>
@@ -61,8 +61,8 @@ export function NewGoalModal({ onClose, onCreated }: Props) {
                   onClick={() => set('type', v)}
                   className={`flex-1 py-2.5 rounded-lg text-xs font-medium border transition-colors ${
                     form.type === v
-                      ? 'bg-[#efefef]/10 border-[#efefef]/30 text-[#efefef]'
-                      : 'border-[#2a2a2a] text-muted-foreground hover:text-foreground'
+                      ? 'bg-ink/10 border-ink/30 text-ink'
+                      : 'border-line text-muted-foreground hover:text-foreground'
                   }`}
                 >
                   {l}
@@ -79,13 +79,13 @@ export function NewGoalModal({ onClose, onCreated }: Props) {
               value={form.target_value}
               onChange={e => set('target_value', e.target.value)}
               placeholder={form.type === 'mrr' ? '10000' : '20'}
-              className="w-full bg-[#111111] border border-[#2a2a2a] rounded-lg px-3 py-2.5 text-sm text-foreground placeholder:text-muted-foreground focus:outline-none focus:border-[#efefef] transition-colors"
+              className="w-full bg-canvas border border-line rounded-lg px-3 py-2.5 text-sm text-foreground placeholder:text-muted-foreground focus:outline-none focus:border-ink transition-colors"
             />
           </div>
           {error && <p className="text-xs text-destructive">{error}</p>}
           <div className="flex gap-3 pt-2">
-            <button type="button" onClick={onClose} className="flex-1 border border-[#2a2a2a] text-sm font-medium py-2.5 rounded-lg hover:bg-[#222222] transition-colors">Cancelar</button>
-            <button type="submit" disabled={saving} className="flex-1 bg-[#efefef] hover:bg-[#d9d9d9] text-[#111111] text-sm font-medium py-2.5 rounded-lg transition-colors disabled:opacity-50">
+            <button type="button" onClick={onClose} className="flex-1 border border-line text-sm font-medium py-2.5 rounded-lg hover:bg-surface-2 transition-colors">Cancelar</button>
+            <button type="submit" disabled={saving} className="flex-1 bg-ink hover:bg-ink-hover text-on-ink text-sm font-medium py-2.5 rounded-lg transition-colors disabled:opacity-50">
               {saving ? 'Salvando...' : 'Criar meta'}
             </button>
           </div>

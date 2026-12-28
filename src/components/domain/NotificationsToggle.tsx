@@ -83,7 +83,7 @@ export function NotificationsToggle({ className = '' }: { className?: string }) 
 
   if (state === 'loading') return null
 
-  const base = `flex items-center gap-3 px-3 py-2.5 w-full rounded-lg text-sm transition-colors ${className}`
+  const base = `flex items-center gap-2.5 h-9 px-2.5 w-full rounded-lg text-[13px] font-medium ${className}`
 
   if (state === 'unsupported') {
     return (
@@ -93,20 +93,20 @@ export function NotificationsToggle({ className = '' }: { className?: string }) 
     )
   }
   if (state === 'blocked') {
-    return <p className="px-3 py-2 text-[11px] text-muted-foreground leading-snug">Notificações bloqueadas. Libere em Ajustes do celular → Notificações → OWL Hub.</p>
+    return <p title="Libere nos ajustes do aparelho/navegador: Notificações → OWL Hub." className="flex items-center gap-2.5 h-9 px-2.5 text-[13px] text-muted-foreground"><BellOff size={17} strokeWidth={1.7} />Avisos bloqueados</p>
   }
 
   return (
     <div>
       {state === 'on' ? (
-        <button onClick={disable} disabled={busy} className={`${base} text-[#22c55e] hover:bg-[#1a1a1a]`}>
-          {busy ? <Loader2 size={16} className="animate-spin" /> : <Bell size={16} strokeWidth={1.5} />}
-          Avisos de reunião ligados
+        <button onClick={disable} disabled={busy} className={`${base} text-success hover:bg-surface-2`}>
+          {busy ? <Loader2 size={16} className="animate-spin" /> : <Bell size={17} strokeWidth={1.7} />}
+          Avisos ligados
         </button>
       ) : (
-        <button onClick={() => enable()} disabled={busy} className={`${base} text-muted-foreground hover:text-foreground hover:bg-[#1a1a1a]`}>
-          {busy ? <Loader2 size={16} className="animate-spin" /> : <BellOff size={16} strokeWidth={1.5} />}
-          Ativar avisos de reunião
+        <button onClick={() => enable()} disabled={busy} className={`${base} text-fg-3 hover:text-ink hover:bg-surface-2`}>
+          {busy ? <Loader2 size={16} className="animate-spin" /> : <BellOff size={17} strokeWidth={1.7} />}
+          Ativar avisos
         </button>
       )}
       {pickMembers && (
@@ -114,12 +114,12 @@ export function NotificationsToggle({ className = '' }: { className?: string }) 
           <p className="text-[11px] text-muted-foreground">Quem é você na equipe?</p>
           <div className="flex flex-wrap gap-1.5">
             {pickMembers.map(m => (
-              <button key={m.id} onClick={() => enable(m.id)} className="text-xs border border-[#2a2a2a] hover:border-[#efefef] rounded-full px-3 py-1">{m.name}</button>
+              <button key={m.id} onClick={() => enable(m.id)} className="text-xs border border-line hover:border-ink rounded-full px-3 py-1">{m.name}</button>
             ))}
           </div>
         </div>
       )}
-      {error && <p className="px-3 py-1 text-[11px] text-[#ef4444]">{error}</p>}
+      {error && <p className="px-3 py-1 text-[11px] text-danger">{error}</p>}
     </div>
   )
 }

@@ -23,7 +23,7 @@ function DeadlineBadge({ deadline }: { deadline: string | null }) {
   if (days === null) return null
   const overdue = days < 0
   const urgent = days >= 0 && days <= 7
-  const color = overdue ? 'text-[#ef4444] bg-[#ef4444]/10' : urgent ? 'text-[#f59e0b] bg-[#f59e0b]/10' : 'text-muted-foreground bg-[#2a2a2a]'
+  const color = overdue ? 'text-danger bg-danger/10' : urgent ? 'text-warning bg-warning/10' : 'text-muted-foreground bg-surface-3'
   const label = overdue ? `${Math.abs(days)}d atrasada` : days === 0 ? 'Hoje' : `${days}d restantes`
   return <span className={`text-[10px] font-medium px-2 py-0.5 rounded-full ${color}`}>{label}</span>
 }
@@ -123,7 +123,7 @@ export default function MetasPage() {
     <div className="space-y-6">
       <div className="flex items-center justify-between">
         <div>
-          <h1 className="text-xl font-semibold tracking-tight">Metas</h1>
+          <h1 className="text-[22px] sm:text-[26px] md:text-[30px] leading-tight font-bold tracking-tight">Metas</h1>
           <p className="text-sm text-muted-foreground mt-1">
             {(isJulia ? goals.filter(g => g.type === 'custom' && g.title) : goals).length} meta
             {(isJulia ? goals.filter(g => g.type === 'custom' && g.title) : goals).length !== 1 ? 's' : ''} cadastrada
@@ -132,7 +132,7 @@ export default function MetasPage() {
         </div>
         <button
           onClick={() => setShowNew(true)}
-          className="flex items-center gap-2 bg-[#efefef] hover:bg-[#d9d9d9] text-[#111111] text-sm font-medium px-4 py-2 rounded-lg transition-colors"
+          className="flex items-center gap-2 bg-ink hover:bg-ink-hover text-on-ink text-sm font-medium px-4 py-2 rounded-lg transition-colors"
         >
           <Plus size={14} />
           Nova meta
@@ -141,7 +141,7 @@ export default function MetasPage() {
 
       {loading ? (
         <div className="flex items-center justify-center h-40">
-          <div className="w-5 h-5 border-2 border-[#efefef] border-t-transparent rounded-full animate-spin" />
+          <div className="w-5 h-5 border-2 border-ink border-t-transparent rounded-full animate-spin" />
         </div>
       ) : (isJulia ? goals.filter(g => g.type === 'custom' && g.title) : goals).length === 0 ? (
         <div className="flex flex-col items-center justify-center h-64 gap-4 text-center">
@@ -150,7 +150,7 @@ export default function MetasPage() {
             <p className="text-sm font-medium">Nenhuma meta cadastrada</p>
             <p className="text-xs text-muted-foreground mt-1">Crie metas automáticas de MRR ou metas personalizadas</p>
           </div>
-          <button onClick={() => setShowNew(true)} className="text-xs text-[#efefef] hover:text-[#efefef] transition-colors">
+          <button onClick={() => setShowNew(true)} className="text-xs text-ink hover:text-ink transition-colors">
             Criar primeira meta
           </button>
         </div>
@@ -164,32 +164,32 @@ export default function MetasPage() {
             const done = p >= 100
 
             return (
-              <div key={g.id} className="group bg-[#1a1a1a] border border-[#2a2a2a] rounded-xl p-6 space-y-4">
+              <div key={g.id} className="group bg-surface border border-line rounded-xl p-6 space-y-4 shadow-card">
                 {/* Header */}
                 <div className="flex items-start justify-between gap-3">
                   <div className="flex-1 min-w-0">
                     <div className="flex items-center gap-2">
                       <p className="text-sm font-semibold leading-snug">{goalTitle(g)}</p>
                       {isAuto && (
-                        <span title="Atualizado automaticamente" className="text-[#efefef]">
+                        <span title="Atualizado automaticamente" className="text-ink">
                           <Zap size={11} fill="currentColor" />
                         </span>
                       )}
                     </div>
                     <div className="flex items-center gap-2 mt-1 flex-wrap">
                       {!isAuto && g.clients && (
-                        <span className="text-[10px] text-[#efefef] bg-[#efefef]/10 px-2 py-0.5 rounded-full">
+                        <span className="text-[10px] text-ink bg-ink/10 px-2 py-0.5 rounded-full">
                           {g.clients.name}
                         </span>
                       )}
                       {isAuto && (
-                        <span className="text-[10px] text-muted-foreground bg-[#2a2a2a] px-2 py-0.5 rounded-full capitalize">
+                        <span className="text-[10px] text-muted-foreground bg-surface-3 px-2 py-0.5 rounded-full capitalize">
                           {getPeriodLabel(g.period)}
                         </span>
                       )}
                       <DeadlineBadge deadline={g.deadline} />
                       {done && (
-                        <span className="text-[10px] font-medium px-2 py-0.5 rounded-full text-[#22c55e] bg-[#22c55e]/10">
+                        <span className="text-[10px] font-medium px-2 py-0.5 rounded-full text-success bg-success/10">
                           Concluída!
                         </span>
                       )}
@@ -199,7 +199,7 @@ export default function MetasPage() {
                     {!isAuto && (
                       <button
                         onClick={() => startEditCurrent(g)}
-                        className="opacity-100 md:opacity-0 md:group-hover:opacity-100 text-muted-foreground hover:text-[#efefef] transition-all"
+                        className="opacity-100 md:opacity-0 md:group-hover:opacity-100 text-muted-foreground hover:text-ink transition-all"
                         title="Atualizar progresso"
                       >
                         <TrendingUp size={13} />
@@ -208,7 +208,7 @@ export default function MetasPage() {
                     <button
                       onClick={() => deleteGoal(g.id)}
                       disabled={isDeleting}
-                      className="opacity-100 md:opacity-0 md:group-hover:opacity-100 text-muted-foreground hover:text-[#ef4444] transition-all disabled:opacity-50"
+                      className="opacity-100 md:opacity-0 md:group-hover:opacity-100 text-muted-foreground hover:text-danger transition-all disabled:opacity-50"
                       title="Apagar meta"
                     >
                       <Trash2 size={13} />
@@ -222,10 +222,10 @@ export default function MetasPage() {
                     <span className="text-3xl font-bold tracking-tight">{p}%</span>
                     <span className="text-xs text-muted-foreground">{displayValue(g)}</span>
                   </div>
-                  <div className="w-full h-1.5 bg-[#2a2a2a] rounded-full overflow-hidden">
+                  <div className="w-full h-1.5 bg-surface-3 rounded-full overflow-hidden">
                     <div
                       className="h-full rounded-full transition-all duration-500"
-                      style={{ width: `${p}%`, background: done ? '#22c55e' : '#efefef' }}
+                      style={{ width: `${p}%`, background: done ? '#22c55e' : 'var(--ink)' }}
                     />
                   </div>
                 </div>
@@ -240,9 +240,9 @@ export default function MetasPage() {
                       onChange={e => setEditCurrent(e.target.value)}
                       onKeyDown={e => { if (e.key === 'Enter') saveCurrent(g.id); if (e.key === 'Escape') setEditingId(null) }}
                       autoFocus
-                      className="flex-1 bg-[#111111] border border-[#efefef]/40 rounded-lg px-3 py-1.5 text-sm focus:outline-none focus:border-[#efefef] transition-colors"
+                      className="flex-1 bg-canvas border border-ink/40 rounded-lg px-3 py-1.5 text-sm focus:outline-none focus:border-ink transition-colors"
                     />
-                    <button onClick={() => saveCurrent(g.id)} className="text-[#22c55e] hover:text-[#4ade80] transition-colors"><Check size={14} /></button>
+                    <button onClick={() => saveCurrent(g.id)} className="text-success hover:text-success transition-colors"><Check size={14} /></button>
                     <button onClick={() => setEditingId(null)} className="text-muted-foreground hover:text-foreground transition-colors"><X size={14} /></button>
                   </div>
                 )}
@@ -326,8 +326,8 @@ function NewGoalModal({ clients, onlyCustom, onClose, onCreated }: { clients: Cl
 
   return (
     <div className="fixed inset-0 bg-black/60 flex items-center justify-center z-50 p-4">
-      <div className="bg-[#1a1a1a] border border-[#2a2a2a] rounded-xl w-full max-w-sm">
-        <div className="flex items-center justify-between px-6 py-4 border-b border-[#2a2a2a]">
+      <div className="bg-surface border border-line rounded-xl w-full max-w-sm shadow-card">
+        <div className="flex items-center justify-between px-6 py-4 border-b border-line">
           <h2 className="text-sm font-semibold">Nova meta</h2>
           <button onClick={onClose} className="text-muted-foreground hover:text-foreground transition-colors"><X size={16} /></button>
         </div>
@@ -339,7 +339,7 @@ function NewGoalModal({ clients, onlyCustom, onClose, onCreated }: { clients: Cl
                 type="button"
                 onClick={() => setMode('auto')}
                 className={`flex-1 flex items-center justify-center gap-1.5 py-2.5 rounded-lg text-xs font-medium border transition-colors ${
-                  mode === 'auto' ? 'bg-[#efefef]/10 border-[#efefef]/30 text-[#efefef]' : 'border-[#2a2a2a] text-muted-foreground hover:text-foreground'
+                  mode === 'auto' ? 'bg-ink/10 border-ink/30 text-ink' : 'border-line text-muted-foreground hover:text-foreground'
                 }`}
               >
                 <Zap size={11} fill={mode === 'auto' ? 'currentColor' : 'none'} />
@@ -349,7 +349,7 @@ function NewGoalModal({ clients, onlyCustom, onClose, onCreated }: { clients: Cl
                 type="button"
                 onClick={() => setMode('custom')}
                 className={`flex-1 flex items-center justify-center gap-1.5 py-2.5 rounded-lg text-xs font-medium border transition-colors ${
-                  mode === 'custom' ? 'bg-[#efefef]/10 border-[#efefef]/30 text-[#efefef]' : 'border-[#2a2a2a] text-muted-foreground hover:text-foreground'
+                  mode === 'custom' ? 'bg-ink/10 border-ink/30 text-ink' : 'border-line text-muted-foreground hover:text-foreground'
                 }`}
               >
                 Personalizada
@@ -364,7 +364,7 @@ function NewGoalModal({ clients, onlyCustom, onClose, onCreated }: { clients: Cl
                 <div className="flex gap-2">
                   {([['mrr', 'MRR (receita)'], ['clientes', 'Clientes ativos']] as const).map(([v, l]) => (
                     <button key={v} type="button" onClick={() => setAutoType(v)}
-                      className={`flex-1 py-2.5 rounded-lg text-xs font-medium border transition-colors ${autoType === v ? 'bg-[#efefef]/10 border-[#efefef]/30 text-[#efefef]' : 'border-[#2a2a2a] text-muted-foreground hover:text-foreground'}`}>
+                      className={`flex-1 py-2.5 rounded-lg text-xs font-medium border transition-colors ${autoType === v ? 'bg-ink/10 border-ink/30 text-ink' : 'border-line text-muted-foreground hover:text-foreground'}`}>
                       {l}
                     </button>
                   ))}
@@ -373,7 +373,7 @@ function NewGoalModal({ clients, onlyCustom, onClose, onCreated }: { clients: Cl
               <div>
                 <label className="block text-xs text-muted-foreground mb-1.5">Período</label>
                 <select value={period} onChange={e => setPeriod(e.target.value)}
-                  className="w-full bg-[#111111] border border-[#2a2a2a] rounded-lg px-3 py-2.5 text-sm text-foreground focus:outline-none focus:border-[#efefef] transition-colors capitalize">
+                  className="w-full bg-canvas border border-line rounded-lg px-3 py-2.5 text-sm text-foreground focus:outline-none focus:border-ink transition-colors capitalize">
                   {months.map(m => <option key={m.val} value={m.val} className="capitalize">{m.label}</option>)}
                 </select>
               </div>
@@ -383,10 +383,10 @@ function NewGoalModal({ clients, onlyCustom, onClose, onCreated }: { clients: Cl
                 </label>
                 <input type="number" value={form.target_value} onChange={e => setF('target_value', e.target.value)}
                   placeholder={autoType === 'mrr' ? '10000' : '20'}
-                  className="w-full bg-[#111111] border border-[#2a2a2a] rounded-lg px-3 py-2.5 text-sm text-foreground placeholder:text-muted-foreground focus:outline-none focus:border-[#efefef] transition-colors" />
+                  className="w-full bg-canvas border border-line rounded-lg px-3 py-2.5 text-sm text-foreground placeholder:text-muted-foreground focus:outline-none focus:border-ink transition-colors" />
               </div>
               <p className="text-[11px] text-muted-foreground flex items-center gap-1.5">
-                <Zap size={10} className="text-[#efefef]" fill="currentColor" />
+                <Zap size={10} className="text-ink" fill="currentColor" />
                 O progresso é atualizado automaticamente com os dados reais da agência.
               </p>
             </>
@@ -396,12 +396,12 @@ function NewGoalModal({ clients, onlyCustom, onClose, onCreated }: { clients: Cl
                 <label className="block text-xs text-muted-foreground mb-1.5">Título *</label>
                 <input type="text" value={form.title} onChange={e => setF('title', e.target.value)}
                   placeholder="Ex: Bater 10k seguidores" autoFocus
-                  className="w-full bg-[#111111] border border-[#2a2a2a] rounded-lg px-3 py-2.5 text-sm text-foreground placeholder:text-muted-foreground focus:outline-none focus:border-[#efefef] transition-colors" />
+                  className="w-full bg-canvas border border-line rounded-lg px-3 py-2.5 text-sm text-foreground placeholder:text-muted-foreground focus:outline-none focus:border-ink transition-colors" />
               </div>
               <div>
                 <label className="block text-xs text-muted-foreground mb-1.5">Cliente (opcional)</label>
                 <select value={form.client_id} onChange={e => setF('client_id', e.target.value)}
-                  className="w-full bg-[#111111] border border-[#2a2a2a] rounded-lg px-3 py-2.5 text-sm text-foreground focus:outline-none focus:border-[#efefef] transition-colors">
+                  className="w-full bg-canvas border border-line rounded-lg px-3 py-2.5 text-sm text-foreground focus:outline-none focus:border-ink transition-colors">
                   <option value="">Nenhum (meta interna)</option>
                   {clients.map(c => <option key={c.id} value={c.id}>{c.name}</option>)}
                 </select>
@@ -411,13 +411,13 @@ function NewGoalModal({ clients, onlyCustom, onClose, onCreated }: { clients: Cl
                   <label className="block text-xs text-muted-foreground mb-1.5">Valor alvo *</label>
                   <input type="number" value={form.target_value} onChange={e => setF('target_value', e.target.value)}
                     placeholder="10000"
-                    className="w-full bg-[#111111] border border-[#2a2a2a] rounded-lg px-3 py-2.5 text-sm text-foreground placeholder:text-muted-foreground focus:outline-none focus:border-[#efefef] transition-colors" />
+                    className="w-full bg-canvas border border-line rounded-lg px-3 py-2.5 text-sm text-foreground placeholder:text-muted-foreground focus:outline-none focus:border-ink transition-colors" />
                 </div>
                 <div>
                   <label className="block text-xs text-muted-foreground mb-1.5">Unidade</label>
                   <input type="text" value={form.unit} onChange={e => setF('unit', e.target.value)}
                     placeholder="seguidores"
-                    className="w-full bg-[#111111] border border-[#2a2a2a] rounded-lg px-3 py-2.5 text-sm text-foreground placeholder:text-muted-foreground focus:outline-none focus:border-[#efefef] transition-colors" />
+                    className="w-full bg-canvas border border-line rounded-lg px-3 py-2.5 text-sm text-foreground placeholder:text-muted-foreground focus:outline-none focus:border-ink transition-colors" />
                 </div>
               </div>
               <div className="grid grid-cols-2 gap-3">
@@ -425,21 +425,21 @@ function NewGoalModal({ clients, onlyCustom, onClose, onCreated }: { clients: Cl
                   <label className="block text-xs text-muted-foreground mb-1.5">Valor atual</label>
                   <input type="number" value={form.current_value} onChange={e => setF('current_value', e.target.value)}
                     placeholder="0"
-                    className="w-full bg-[#111111] border border-[#2a2a2a] rounded-lg px-3 py-2.5 text-sm text-foreground placeholder:text-muted-foreground focus:outline-none focus:border-[#efefef] transition-colors" />
+                    className="w-full bg-canvas border border-line rounded-lg px-3 py-2.5 text-sm text-foreground placeholder:text-muted-foreground focus:outline-none focus:border-ink transition-colors" />
                 </div>
                 <div>
                   <label className="block text-xs text-muted-foreground mb-1.5">Prazo</label>
                   <input type="date" value={form.deadline} onChange={e => setF('deadline', e.target.value)}
-                    className="w-full bg-[#111111] border border-[#2a2a2a] rounded-lg px-3 py-2.5 text-sm text-foreground focus:outline-none focus:border-[#efefef] transition-colors" />
+                    className="w-full bg-canvas border border-line rounded-lg px-3 py-2.5 text-sm text-foreground focus:outline-none focus:border-ink transition-colors" />
                 </div>
               </div>
             </>
           )}
 
-          {error && <p className="text-xs text-[#ef4444]">{error}</p>}
+          {error && <p className="text-xs text-danger">{error}</p>}
           <div className="flex gap-3 pt-2">
-            <button type="button" onClick={onClose} className="flex-1 border border-[#2a2a2a] text-sm font-medium py-2.5 rounded-lg hover:bg-[#222222] transition-colors">Cancelar</button>
-            <button type="submit" disabled={saving} className="flex-1 bg-[#efefef] hover:bg-[#d9d9d9] text-[#111111] text-sm font-medium py-2.5 rounded-lg transition-colors disabled:opacity-50">
+            <button type="button" onClick={onClose} className="flex-1 border border-line text-sm font-medium py-2.5 rounded-lg hover:bg-surface-2 transition-colors">Cancelar</button>
+            <button type="submit" disabled={saving} className="flex-1 bg-ink hover:bg-ink-hover text-on-ink text-sm font-medium py-2.5 rounded-lg transition-colors disabled:opacity-50">
               {saving ? 'Criando...' : 'Criar meta'}
             </button>
           </div>

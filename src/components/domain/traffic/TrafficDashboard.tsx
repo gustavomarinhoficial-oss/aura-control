@@ -11,6 +11,7 @@ import {
   TRAFFIC_COLORS,
   type TrafficCampaign, type TrafficReport,
 } from '@/lib/traffic/metrics'
+import { alpha } from '@/lib/utils'
 
 function useCountUp(target: number, duration = 1000) {
   const [value, setValue] = useState(0)
@@ -41,10 +42,10 @@ function Delta({ cur, prev, good, compact }: { cur: number | null; prev: number 
   const flat = Math.abs(change) < 0.05
   const up = change > 0
   const positive = good === 'neutral' ? null : good === 'up' ? up : !up
-  const color = flat || positive === null ? '#9ca3af' : positive ? '#34d399' : '#f87171'
+  const color = flat || positive === null ? 'var(--fg-3)' : positive ? '#34d399' : '#f87171'
   const Icon = flat ? Minus : up ? ArrowUpRight : ArrowDownRight
   return (
-    <span className="inline-flex items-center gap-0.5 text-[11px] font-medium px-1.5 py-0.5 rounded-full" style={{ color, backgroundColor: color + '1f' }}>
+    <span className="inline-flex items-center gap-0.5 text-[11px] font-medium px-1.5 py-0.5 rounded-full" style={{ color, backgroundColor: alpha(color, '1f') }}>
       <Icon size={11} />
       {fmtDec(Math.abs(change))}%
       <span className={`opacity-70 font-normal ml-0.5 ${compact ? 'hidden sm:inline' : ''}`}>vs período anterior</span>
@@ -57,18 +58,18 @@ function BigCard({ icon: Icon, color, label, hint, value, format, delta }: {
   value: number; format: (n: number) => string; delta: React.ReactNode
 }) {
   return (
-    <div className="relative overflow-hidden rounded-2xl border border-[#232323] bg-[#141414] p-5">
+    <div className="relative overflow-hidden rounded-2xl border border-line bg-surface p-5 shadow-card">
       <div className="pointer-events-none absolute -top-10 -right-10 h-32 w-32 rounded-full blur-3xl opacity-25" style={{ backgroundColor: color }} />
       <div className="flex items-center gap-2 mb-3">
-        <span className="flex h-7 w-7 items-center justify-center rounded-lg" style={{ backgroundColor: color + '22', color }}>
+        <span className="flex h-7 w-7 items-center justify-center rounded-lg" style={{ backgroundColor: alpha(color, '22'), color }}>
           <Icon size={15} />
         </span>
-        <p className="text-xs font-medium uppercase tracking-wider text-[#9ca3af]">{label}</p>
+        <p className="text-xs font-medium uppercase tracking-wider text-fg-3">{label}</p>
       </div>
       <p className="text-3xl sm:text-4xl font-bold tracking-tight tabular-nums" style={{ color }}>
         <AnimatedNumber value={value} format={format} />
       </p>
-      <p className="mt-1.5 text-xs text-[#7a7a7a] leading-snug">{hint}</p>
+      <p className="mt-1.5 text-xs text-muted-foreground leading-snug">{hint}</p>
       <div className="mt-3 min-h-[22px]">{delta}</div>
     </div>
   )
@@ -79,16 +80,16 @@ function SmallCard({ icon: Icon, color, label, hint, value, format, delta, sub }
   value: number | null; format: (n: number) => string; delta: React.ReactNode; sub?: string
 }) {
   return (
-    <div className="rounded-2xl border border-[#232323] bg-[#141414] p-4">
+    <div className="rounded-2xl border border-line bg-surface p-4 shadow-card">
       <div className="flex items-center gap-2 mb-2">
         <Icon size={14} style={{ color }} />
-        <p className="text-[11px] font-medium uppercase tracking-wider text-[#9ca3af]">{label}</p>
+        <p className="text-[11px] font-medium uppercase tracking-wider text-fg-3">{label}</p>
       </div>
       <p className="text-2xl font-bold tracking-tight tabular-nums text-white">
         {value === null ? '—' : <AnimatedNumber value={value} format={format} />}
       </p>
       {sub && <p className="text-[11px] font-medium mt-0.5" style={{ color }}>{sub}</p>}
-      <p className="mt-1 text-[11px] text-[#7a7a7a] leading-snug">{hint}</p>
+      <p className="mt-1 text-[11px] text-muted-foreground leading-snug">{hint}</p>
       <div className="mt-2 min-h-[22px]">{delta}</div>
     </div>
   )
@@ -115,12 +116,12 @@ function Funnel({ r }: { r: TrafficReport }) {
   if (steps.length < 2) return null
   const n = steps.length
   return (
-    <div className="rounded-2xl border border-[#232323] bg-[#141414] p-5">
+    <div className="rounded-2xl border border-line bg-surface p-5 shadow-card">
       <div className="flex items-center gap-2 mb-1">
-        <BarChart3 size={14} className="text-[#9ca3af]" />
-        <h3 className="text-xs font-medium uppercase tracking-wider text-[#9ca3af]">Do anúncio ao resultado</h3>
+        <BarChart3 size={14} className="text-fg-3" />
+        <h3 className="text-xs font-medium uppercase tracking-wider text-fg-3">Do anúncio ao resultado</h3>
       </div>
-      <p className="text-xs text-[#7a7a7a] mb-5">O caminho que as pessoas percorreram, da primeira vez que viram a campanha até agir.</p>
+      <p className="text-xs text-muted-foreground mb-5">O caminho que as pessoas percorreram, da primeira vez que viram a campanha até agir.</p>
       <div className="space-y-2.5">
         {steps.map((s, i) => {
           const width = 100 - (i * 56) / Math.max(1, n - 1)
@@ -132,7 +133,7 @@ function Funnel({ r }: { r: TrafficReport }) {
                   width: mounted ? `${width}%` : '0%',
                   minWidth: mounted ? '220px' : 0,
                   maxWidth: '100%',
-                  background: `linear-gradient(90deg, ${s.color}cc, ${s.color}66)`,
+                  background: `linear-gradient(90deg, ${alpha(s.color, 'cc')}, ${alpha(s.color, '66')})`,
                   transitionDelay: `${i * 120}ms`,
                   overflow: 'hidden',
                 }}
@@ -140,7 +141,7 @@ function Funnel({ r }: { r: TrafficReport }) {
                 <span className="text-xs sm:text-sm font-medium text-white truncate">{s.label}</span>
                 <span className="text-sm sm:text-base font-bold text-white tabular-nums whitespace-nowrap">{fmtInt(s.value)}</span>
               </div>
-              {s.note && <p className="mt-1 text-center text-[11px] text-[#7a7a7a]">{s.note}</p>}
+              {s.note && <p className="mt-1 text-center text-[11px] text-muted-foreground">{s.note}</p>}
             </div>
           )
         })}
@@ -178,11 +179,11 @@ function Trend({ history, kind = 'period' }: { history: TrafficReport[]; kind?: 
     : 'Passe o dedo ou o mouse sobre o gráfico pra ver o valor de cada ponto.'
 
   return (
-    <div className="rounded-2xl border border-[#232323] bg-[#141414] p-5">
+    <div className="rounded-2xl border border-line bg-surface p-5 shadow-card">
       <div className="flex items-center justify-between flex-wrap gap-3 mb-4">
         <div>
-          <h3 className="text-xs font-medium uppercase tracking-wider text-[#9ca3af]">{title}</h3>
-          <p className="text-xs text-[#7a7a7a] mt-1">{subtitle}</p>
+          <h3 className="text-xs font-medium uppercase tracking-wider text-fg-3">{title}</h3>
+          <p className="text-xs text-muted-foreground mt-1">{subtitle}</p>
         </div>
         <div className="flex flex-wrap gap-1.5">
           {TREND_METRICS.map(m => (
@@ -191,8 +192,8 @@ function Trend({ history, kind = 'period' }: { history: TrafficReport[]; kind?: 
               onClick={() => setKey(m.key)}
               className="text-[11px] font-medium px-2.5 py-1 rounded-full border transition-colors"
               style={key === m.key
-                ? { color: m.color, borderColor: m.color + '66', backgroundColor: m.color + '1a' }
-                : { color: '#9ca3af', borderColor: '#2a2a2a' }}
+                ? { color: m.color, borderColor: alpha(m.color, '66'), backgroundColor: alpha(m.color, '1a') }
+                : { color: 'var(--fg-3)', borderColor: 'var(--line)' }}
             >
               {m.label}
             </button>
@@ -200,7 +201,7 @@ function Trend({ history, kind = 'period' }: { history: TrafficReport[]; kind?: 
         </div>
       </div>
       {history.length < 2 ? (
-        <div className="flex h-40 items-center justify-center text-center text-xs text-[#7a7a7a] px-6">
+        <div className="flex h-40 items-center justify-center text-center text-xs text-muted-foreground px-6">
           {kind === 'period' ? 'A evolução aparece a partir do segundo período.' : 'Poucos dados pra mostrar a evolução nesse período.'}
         </div>
       ) : (
@@ -217,9 +218,9 @@ function Trend({ history, kind = 'period' }: { history: TrafficReport[]; kind?: 
               <XAxis dataKey="period" tick={{ fill: '#7a7a7a', fontSize: 11 }} axisLine={false} tickLine={false} interval={kind === 'period' ? 0 : 'preserveStartEnd'} minTickGap={28} padding={{ left: 20, right: 20 }} />
               <YAxis hide domain={[0, (max: number) => max * 1.15]} />
               <Tooltip
-                cursor={{ stroke: '#333' }}
-                contentStyle={{ background: '#0d0d0d', border: '1px solid #2a2a2a', borderRadius: 12, fontSize: 12 }}
-                labelStyle={{ color: '#9ca3af' }}
+                cursor={{ stroke: 'var(--line-strong)' }}
+                contentStyle={{ background: 'var(--chrome)', border: '1px solid var(--line)', borderRadius: 12, fontSize: 12 }}
+                labelStyle={{ color: 'var(--fg-3)' }}
                 itemStyle={{ color: '#fff' }}
                 labelFormatter={label => (kind === 'period' ? `Período iniciado em ${label}` : kind === 'day' ? `Dia ${label}` : `Mês ${label}`)}
                 formatter={(v) => [metric.fmt(Number(v)), metric.label] as [string, string]}
@@ -244,8 +245,8 @@ const CAMPAIGN_METRICS = [
 function LiveDot({ size = 8 }: { size?: number }) {
   return (
     <span className="relative inline-flex shrink-0" style={{ width: size, height: size }}>
-      <span className="absolute inset-0 rounded-full bg-[#ef4444] opacity-75 motion-safe:animate-ping" />
-      <span className="relative rounded-full bg-[#ef4444]" style={{ width: size, height: size }} />
+      <span className="absolute inset-0 rounded-full bg-danger opacity-75 motion-safe:animate-ping" />
+      <span className="relative rounded-full bg-danger" style={{ width: size, height: size }} />
     </span>
   )
 }
@@ -271,7 +272,7 @@ function StatusBadge({ c, periodRunning }: { c: TrafficCampaign; periodRunning: 
   return (
     <span
       className="shrink-0 text-[10px] font-medium px-1.5 py-0.5 rounded-full"
-      style={ended ? { color: '#fbbf24', backgroundColor: '#fbbf241f' } : { color: '#9ca3af', backgroundColor: '#9ca3af1f' }}
+      style={ended ? { color: '#fbbf24', backgroundColor: '#fbbf241f' } : { color: 'var(--fg-3)', backgroundColor: '#9ca3af1f' }}
     >
       {ended ? 'Encerrada' : 'Ativa até o fim'}
     </span>
@@ -301,11 +302,11 @@ function Campaigns({ r, onSelect, custom }: { r: TrafficReport; onSelect: (key: 
   const running = periodStatus(r.period_start, r.period_end) === 'running'
 
   return (
-    <div className="rounded-2xl border border-[#232323] bg-[#141414] p-5">
+    <div className="rounded-2xl border border-line bg-surface p-5 shadow-card">
       <div className="flex items-center justify-between flex-wrap gap-3 mb-1">
         <div className="flex items-center gap-2">
-          <Megaphone size={14} className="text-[#9ca3af]" />
-          <h3 className="text-xs font-medium uppercase tracking-wider text-[#9ca3af]">Campanhas do período</h3>
+          <Megaphone size={14} className="text-fg-3" />
+          <h3 className="text-xs font-medium uppercase tracking-wider text-fg-3">Campanhas do período</h3>
         </div>
         <div className="flex flex-wrap gap-1.5">
           {options.map(m => (
@@ -314,15 +315,15 @@ function Campaigns({ r, onSelect, custom }: { r: TrafficReport; onSelect: (key: 
               onClick={() => setPick(m.key)}
               className="text-[11px] font-medium px-2.5 py-1 rounded-full border transition-colors"
               style={key === m.key
-                ? { color: m.color, borderColor: m.color + '66', backgroundColor: m.color + '1a' }
-                : { color: '#9ca3af', borderColor: '#2a2a2a' }}
+                ? { color: m.color, borderColor: alpha(m.color, '66'), backgroundColor: alpha(m.color, '1a') }
+                : { color: 'var(--fg-3)', borderColor: 'var(--line)' }}
             >
               {m.label}
             </button>
           ))}
         </div>
       </div>
-      <p className="text-xs text-[#7a7a7a] mb-4">Toque numa campanha pra ver os números só dela.</p>
+      <p className="text-xs text-muted-foreground mb-4">Toque numa campanha pra ver os números só dela.</p>
       <div className="space-y-1">
         {rows.map((c, i) => {
           const cm = computeMetrics(c)
@@ -331,7 +332,7 @@ function Campaigns({ r, onSelect, custom }: { r: TrafficReport; onSelect: (key: 
             <button
               key={`${c.id ?? c.name}-${i}`}
               onClick={() => onSelect(c.id ?? c.name)}
-              className="group block w-full text-left rounded-xl px-3 py-3 -mx-3 hover:bg-[#1a1a1a] transition-colors"
+              className="group block w-full text-left rounded-xl px-3 py-3 -mx-3 hover:bg-surface transition-colors"
             >
               <div className="flex items-baseline justify-between gap-3 mb-1.5">
                 <div className="flex items-center gap-2 min-w-0">
@@ -340,19 +341,19 @@ function Campaigns({ r, onSelect, custom }: { r: TrafficReport; onSelect: (key: 
                 </div>
                 <div className="flex items-center gap-1 shrink-0">
                   <p className="text-sm font-bold tabular-nums whitespace-nowrap" style={{ color: metric.color }}>{metric.fmt(c[key])}</p>
-                  <ChevronRight size={14} className="text-[#4b4b4b] group-hover:text-white transition-colors" />
+                  <ChevronRight size={14} className="text-fg-4 group-hover:text-white transition-colors" />
                 </div>
               </div>
-              <div className="h-2 rounded-full bg-[#1f1f1f] overflow-hidden">
+              <div className="h-2 rounded-full bg-surface-2 overflow-hidden">
                 <div className="h-full rounded-full transition-all duration-700" style={{ width: `${(c[key] / max) * 100}%`, backgroundColor: metric.color }} />
               </div>
-              {run && <p className="mt-1 text-[11px] text-[#9ca3af]">{run}</p>}
-              <p className="mt-1 text-[11px] text-[#7a7a7a]">
+              {run && <p className="mt-1 text-[11px] text-fg-3">{run}</p>}
+              <p className="mt-1 text-[11px] text-muted-foreground">
                 {fmtBRL(c.spend)} investidos
                 {cm.cpcLink !== null && ` · ${fmtBRL(cm.cpcLink)} por clique`}
                 {cm.costPerResult !== null && c.results > 0 && ` · ${fmtBRL(cm.costPerResult)} por resultado`}
               </p>
-              {c.note && <p className="mt-1 text-[11px] italic text-[#7a7a7a]">{c.note}</p>}
+              {c.note && <p className="mt-1 text-[11px] italic text-muted-foreground">{c.note}</p>}
             </button>
           )
         })}
@@ -440,12 +441,12 @@ export function TrafficDashboard({ report, previous, history, custom = null }: {
 
   if (!report || (custom && report.spend === 0 && report.impressions === 0)) {
     return (
-      <div className="rounded-2xl border border-dashed border-[#2a2a2a] bg-[#141414] px-6 py-14 text-center">
-        <BarChart3 size={28} className="mx-auto mb-3 text-[#4b4b4b]" strokeWidth={1.2} />
+      <div className="rounded-2xl border border-dashed border-line bg-surface px-6 py-14 text-center shadow-card">
+        <BarChart3 size={28} className="mx-auto mb-3 text-fg-4" strokeWidth={1.2} />
         <p className="text-sm font-medium text-white">
           {custom ? 'Não houve campanhas rodando nesse período' : 'Ainda não há números para este período'}
         </p>
-        <p className="mt-1 text-xs text-[#7a7a7a]">
+        <p className="mt-1 text-xs text-muted-foreground">
           {custom ? 'Escolha outras datas pra ver os resultados.' : 'Assim que forem atualizados, o relatório aparece aqui.'}
         </p>
       </div>
@@ -489,14 +490,14 @@ export function TrafficDashboard({ report, previous, history, custom = null }: {
       }}
     >
       {custom && (
-        <div className="rounded-2xl border border-[#232323] bg-[#141414] px-4 py-3">
-          <div className="flex items-center gap-2 text-xs text-[#d4d4d4] flex-wrap">
+        <div className="rounded-2xl border border-line bg-surface px-4 py-3 shadow-card">
+          <div className="flex items-center gap-2 text-xs text-fg-2 flex-wrap">
             {running ? (
               <span className="shrink-0 inline-flex items-center gap-1.5 text-[10px] font-semibold tracking-wide px-2 py-0.5 rounded-full" style={{ color: '#f87171', backgroundColor: '#ef44441f' }}>
                 <LiveDot size={6} /> AO VIVO
               </span>
             ) : (
-              <CalendarRange size={13} className="text-[#fbbf24]" />
+              <CalendarRange size={13} className="text-warning" />
             )}
             <span>
               Período escolhido: <strong>{custom.days} {custom.days === 1 ? 'dia' : 'dias'}</strong>, de {fmtDayMonthYear(report.period_start)} a {fmtDayMonthYear(report.period_end)}.
@@ -507,25 +508,25 @@ export function TrafficDashboard({ report, previous, history, custom = null }: {
       )}
 
       {!custom && status !== 'closed' && (
-        <div className="rounded-2xl border border-[#232323] bg-[#141414] px-4 py-3">
-          <div className="flex items-center gap-2 text-xs text-[#d4d4d4]">
+        <div className="rounded-2xl border border-line bg-surface px-4 py-3 shadow-card">
+          <div className="flex items-center gap-2 text-xs text-fg-2">
             {running ? (
               <span className="shrink-0 inline-flex items-center gap-1.5 text-[10px] font-semibold tracking-wide px-2 py-0.5 rounded-full" style={{ color: '#f87171', backgroundColor: '#ef44441f' }}>
                 <LiveDot size={6} /> AO VIVO
               </span>
             ) : (
-              <CalendarRange size={13} className="text-[#fbbf24]" />
+              <CalendarRange size={13} className="text-warning" />
             )}
             {status === 'running'
               ? <span>Período em andamento — dia <strong>{elapsed}</strong> de {total}. Os números são parciais e continuam subindo até {fmtDayMonth(report.period_end)}.</span>
               : <span>Este período ainda não começou.</span>}
           </div>
           {status === 'running' && (
-            <div className="mt-2 h-1.5 rounded-full bg-[#1f1f1f] overflow-hidden">
-              <div className="h-full rounded-full bg-[#fbbf24]" style={{ width: `${Math.min(100, (elapsed / total) * 100)}%` }} />
+            <div className="mt-2 h-1.5 rounded-full bg-surface-2 overflow-hidden">
+              <div className="h-full rounded-full bg-warning" style={{ width: `${Math.min(100, (elapsed / total) * 100)}%` }} />
             </div>
           )}
-          <p className="mt-2 text-[11px] text-[#7a7a7a]">A comparação com o período anterior aparece quando este fechar.</p>
+          <p className="mt-2 text-[11px] text-muted-foreground">A comparação com o período anterior aparece quando este fechar.</p>
         </div>
       )}
 
@@ -536,8 +537,8 @@ export function TrafficDashboard({ report, previous, history, custom = null }: {
             onClick={() => setScope('all')}
             className="shrink-0 text-xs font-medium px-3 py-1.5 rounded-full border transition-colors"
             style={scope === 'all'
-              ? { color: '#111111', backgroundColor: '#efefef', borderColor: '#efefef' }
-              : { color: '#9ca3af', borderColor: '#2a2a2a' }}
+              ? { color: 'var(--on-ink)', backgroundColor: 'var(--ink)', borderColor: 'var(--ink)' }
+              : { color: 'var(--fg-3)', borderColor: 'var(--line)' }}
           >
             Visão geral
           </button>
@@ -546,8 +547,8 @@ export function TrafficDashboard({ report, previous, history, custom = null }: {
             { label: otherList.length > 0 && liveList.length > 0 ? 'Encerradas' : '', list: otherList, live: false },
           ].filter(g => g.list.length > 0).map(g => (
             <div key={g.label || 'campanhas'} className="contents">
-              <span className="shrink-0 mx-1 flex items-center gap-1.5 text-[10px] font-semibold uppercase tracking-wider text-[#5a5a5a]">
-                <span className="h-4 w-px bg-[#2a2a2a]" />
+              <span className="shrink-0 mx-1 flex items-center gap-1.5 text-[10px] font-semibold uppercase tracking-wider text-fg-4">
+                <span className="h-4 w-px bg-surface-3" />
                 {g.live && <LiveDot size={6} />}
                 {g.label}
               </span>
@@ -561,10 +562,10 @@ export function TrafficDashboard({ report, previous, history, custom = null }: {
                     onClick={() => setScope(campKey(c))}
                     className="shrink-0 flex items-center gap-1.5 text-xs font-medium px-3 py-1.5 rounded-full border transition-colors whitespace-nowrap"
                     style={active
-                      ? { color: '#111111', backgroundColor: '#efefef', borderColor: '#efefef' }
+                      ? { color: 'var(--on-ink)', backgroundColor: 'var(--ink)', borderColor: 'var(--ink)' }
                       : live
                         ? { color: '#fca5a5', borderColor: '#ef444455', backgroundColor: '#ef44440f' }
-                        : { color: '#9ca3af', borderColor: '#2a2a2a' }}
+                        : { color: 'var(--fg-3)', borderColor: 'var(--line)' }}
                   >
                     {live
                       ? <LiveDot size={6} />
@@ -579,20 +580,20 @@ export function TrafficDashboard({ report, previous, history, custom = null }: {
       )}
 
       {selected && (
-        <div className="rounded-2xl border border-[#232323] bg-gradient-to-br from-[#161616] to-[#121212] p-5">
+        <div className="rounded-2xl border border-line bg-gradient-to-br from-surface to-canvas p-5">
           <div className="mb-3 flex items-center justify-between gap-2">
             <button
               onClick={() => setScope('all')}
-              className="flex items-center gap-1 text-[11px] text-[#9ca3af] hover:text-white transition-colors"
+              className="flex items-center gap-1 text-[11px] text-fg-3 hover:text-white transition-colors"
             >
               <ArrowLeft size={12} /> Voltar à visão geral
             </button>
             {campaigns.length > 1 && (
-              <div className="flex items-center gap-1 text-[11px] text-[#9ca3af]">
+              <div className="flex items-center gap-1 text-[11px] text-fg-3">
                 <button
                   onClick={() => go(-1)}
                   aria-label="Campanha anterior"
-                  className="p-1.5 rounded-lg border border-[#2a2a2a] hover:text-white hover:bg-[#1f1f1f] transition-colors"
+                  className="p-1.5 rounded-lg border border-line hover:text-white hover:bg-surface-2 transition-colors"
                 >
                   <ChevronLeft size={14} />
                 </button>
@@ -600,7 +601,7 @@ export function TrafficDashboard({ report, previous, history, custom = null }: {
                 <button
                   onClick={() => go(1)}
                   aria-label="Próxima campanha"
-                  className="p-1.5 rounded-lg border border-[#2a2a2a] hover:text-white hover:bg-[#1f1f1f] transition-colors"
+                  className="p-1.5 rounded-lg border border-line hover:text-white hover:bg-surface-2 transition-colors"
                 >
                   <ChevronRight size={14} />
                 </button>
@@ -611,13 +612,13 @@ export function TrafficDashboard({ report, previous, history, custom = null }: {
             <h2 className="text-lg font-bold text-white">{selected.name}</h2>
             <StatusBadge c={selected} periodRunning={running} />
           </div>
-          <p className="mt-1 text-xs text-[#9ca3af]">
+          <p className="mt-1 text-xs text-fg-3">
             {[
               runText(selected, running, !!custom),
               report.spend > 0 ? `${fmtDec((selected.spend / report.spend) * 100)}% do investimento do período` : null,
             ].filter(Boolean).join(' · ')}
           </p>
-          {selected.note && <p className="mt-2 text-xs italic text-[#9ca3af]">{selected.note}</p>}
+          {selected.note && <p className="mt-2 text-xs italic text-fg-3">{selected.note}</p>}
         </div>
       )}
 
@@ -684,10 +685,10 @@ export function TrafficDashboard({ report, previous, history, custom = null }: {
       {!selected && report.campaigns.length > 0 && <Campaigns r={report} onSelect={openCampaign} custom={!!custom} />}
 
       {!selected && report.analysis && (
-        <div className="relative rounded-2xl border border-[#232323] bg-gradient-to-br from-[#161616] to-[#121212] p-5">
-          <Quote size={18} className="mb-2 text-[#4b4b4b]" />
-          <h3 className="text-xs font-medium uppercase tracking-wider text-[#9ca3af] mb-2">Análise do período</h3>
-          <p className="text-sm leading-relaxed text-[#d4d4d4] whitespace-pre-line">{report.analysis}</p>
+        <div className="relative rounded-2xl border border-line bg-gradient-to-br from-surface to-canvas p-5">
+          <Quote size={18} className="mb-2 text-fg-4" />
+          <h3 className="text-xs font-medium uppercase tracking-wider text-fg-3 mb-2">Análise do período</h3>
+          <p className="text-sm leading-relaxed text-fg-2 whitespace-pre-line">{report.analysis}</p>
         </div>
       )}
     </div>

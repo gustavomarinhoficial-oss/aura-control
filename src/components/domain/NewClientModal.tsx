@@ -29,8 +29,8 @@ export function NewClientModal({ onClose, onCreated }: Props) {
 
   return (
     <div className="fixed inset-0 bg-black/60 flex items-center justify-center z-50 p-4">
-      <div className="bg-[#1a1a1a] border border-[#2a2a2a] rounded-xl w-full max-w-md">
-        <div className="flex items-center justify-between px-6 py-4 border-b border-[#2a2a2a]">
+      <div className="bg-surface border border-line rounded-xl w-full max-w-md shadow-card">
+        <div className="flex items-center justify-between px-6 py-4 border-b border-line">
           <h2 className="text-sm font-semibold">Novo cliente</h2>
           <button onClick={onClose} className="text-muted-foreground hover:text-foreground transition-colors"><X size={16} /></button>
         </div>
@@ -44,7 +44,7 @@ export function NewClientModal({ onClose, onCreated }: Props) {
             <select
               value={form.billing_day}
               onChange={e => set('billing_day', e.target.value)}
-              className="w-full bg-[#111111] border border-[#2a2a2a] rounded-lg px-3 py-2.5 text-sm text-foreground focus:outline-none focus:border-[#efefef] transition-colors"
+              className="w-full bg-canvas border border-line rounded-lg px-3 py-2.5 text-sm text-foreground focus:outline-none focus:border-ink transition-colors"
             >
               <option value="">Não definido</option>
               {Array.from({ length: 28 }, (_, i) => i + 1).map(d => <option key={d} value={d}>Todo dia {d}</option>)}
@@ -61,14 +61,14 @@ export function NewClientModal({ onClose, onCreated }: Props) {
               value={form.notes}
               onChange={e => set('notes', e.target.value)}
               rows={3}
-              className="w-full bg-[#111111] border border-[#2a2a2a] rounded-lg px-3 py-2.5 text-sm text-foreground placeholder:text-muted-foreground focus:outline-none focus:border-[#efefef] transition-colors resize-none"
+              className="w-full bg-canvas border border-line rounded-lg px-3 py-2.5 text-sm text-foreground placeholder:text-muted-foreground focus:outline-none focus:border-ink transition-colors resize-none"
               placeholder="Observações opcionais..."
             />
           </div>
           {error && <p className="text-xs text-destructive">{error}</p>}
           <div className="flex gap-3 pt-2">
-            <button type="button" onClick={onClose} className="flex-1 border border-[#2a2a2a] text-sm font-medium py-2.5 rounded-lg hover:bg-[#222222] transition-colors">Cancelar</button>
-            <button type="submit" disabled={saving} className="flex-1 bg-[#efefef] hover:bg-[#d9d9d9] text-[#111111] text-sm font-medium py-2.5 rounded-lg transition-colors disabled:opacity-50">
+            <button type="button" onClick={onClose} className="flex-1 border border-line text-sm font-medium py-2.5 rounded-lg hover:bg-surface-2 transition-colors">Cancelar</button>
+            <button type="submit" disabled={saving} className="flex-1 bg-ink hover:bg-ink-hover text-on-ink text-sm font-medium py-2.5 rounded-lg transition-colors disabled:opacity-50">
               {saving ? 'Salvando...' : 'Criar cliente'}
             </button>
           </div>
@@ -89,7 +89,7 @@ function Field({ label, value, onChange, placeholder, type = 'text' }: {
         value={value}
         onChange={e => onChange(e.target.value)}
         placeholder={placeholder}
-        className="w-full bg-[#111111] border border-[#2a2a2a] rounded-lg px-3 py-2.5 text-sm text-foreground placeholder:text-muted-foreground focus:outline-none focus:border-[#efefef] transition-colors"
+        className="w-full bg-canvas border border-line rounded-lg px-3 py-2.5 text-sm text-foreground placeholder:text-muted-foreground focus:outline-none focus:border-ink transition-colors"
       />
     </div>
   )

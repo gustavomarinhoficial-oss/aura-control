@@ -6,6 +6,7 @@ import { useRouter } from 'next/navigation'
 import { Plus, Loader2, Megaphone, ChevronRight } from 'lucide-react'
 import { CampaignForm } from '@/components/domain/ads/CampaignForm'
 import { OBJECTIVES, CAMPAIGN_STATUS, formatBudget, formatPeriod, type AdCampaign, type CreativeCounts } from '@/lib/ads/constants'
+import { alpha } from '@/lib/utils'
 
 type Row = AdCampaign & { counts: CreativeCounts; clients: { id: string; name: string } | null }
 interface ClientOpt { id: string; name: string; status: string }
@@ -54,22 +55,22 @@ export default function CriativosPage() {
     <div className="space-y-6">
       <div className="flex items-center justify-between flex-wrap gap-3">
         <div>
-          <h1 className="text-xl font-semibold tracking-tight">Criativos de Tráfego</h1>
+          <h1 className="text-[22px] sm:text-[26px] md:text-[30px] leading-tight font-bold tracking-tight">Criativos de Tráfego</h1>
           <p className="text-sm text-muted-foreground mt-1">Campanhas de anúncios e os criativos que o cliente aprova pelo link (aba Anúncios).</p>
         </div>
-        <button onClick={() => setCreating(true)} className="flex items-center gap-1.5 text-sm font-medium px-3.5 py-2 rounded-lg bg-[#efefef] text-[#111]">
+        <button onClick={() => setCreating(true)} className="flex items-center gap-1.5 text-sm font-medium px-3.5 py-2 rounded-lg bg-ink text-on-ink">
           <Plus size={14} /> Nova campanha
         </button>
       </div>
 
       <div className="flex items-center gap-3 flex-wrap">
-        <select value={clientFilter} onChange={e => setClientFilter(e.target.value)} className="bg-[#111] border border-[#2a2a2a] rounded-lg px-3 py-2 text-sm focus:outline-none focus:border-[#efefef]">
+        <select value={clientFilter} onChange={e => setClientFilter(e.target.value)} className="bg-canvas border border-line rounded-lg px-3 py-2 text-sm focus:outline-none focus:border-ink">
           <option value="">Todos os clientes</option>
           {clients.map(c => <option key={c.id} value={c.id}>{c.name}{c.status === 'encerrado' ? ' (encerrado)' : ''}</option>)}
         </select>
         {endedCount > 0 && (
           <label className="flex items-center gap-2 text-xs text-muted-foreground cursor-pointer">
-            <input type="checkbox" checked={showEnded} onChange={e => setShowEnded(e.target.checked)} className="accent-[#efefef]" />
+            <input type="checkbox" checked={showEnded} onChange={e => setShowEnded(e.target.checked)} className="accent-ink" />
             Mostrar encerradas ({endedCount})
           </label>
         )}
@@ -78,9 +79,9 @@ export default function CriativosPage() {
       {loading ? (
         <div className="flex justify-center py-20"><Loader2 size={20} className="animate-spin text-muted-foreground" /></div>
       ) : error ? (
-        <div className="bg-[#ef4444]/10 border border-[#ef4444]/25 text-[#fca5a5] text-sm rounded-xl px-4 py-3">{error}</div>
+        <div className="bg-danger/10 border border-danger/25 text-danger text-sm rounded-xl px-4 py-3">{error}</div>
       ) : groups.length === 0 ? (
-        <div className="bg-[#1a1a1a] border border-[#2a2a2a] rounded-xl flex flex-col items-center justify-center gap-2 h-48 text-sm text-muted-foreground">
+        <div className="bg-surface border border-line rounded-xl flex flex-col items-center justify-center gap-2 h-48 text-sm text-muted-foreground shadow-card">
           <Megaphone size={24} className="opacity-30" />
           Nenhuma campanha {clientFilter ? 'para este cliente' : 'ainda'}.
         </div>
@@ -89,7 +90,7 @@ export default function CriativosPage() {
           {groups.map(([clientId, g]) => (
             <section key={clientId} className="space-y-2.5">
               <h2 className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">{g.name}</h2>
-              <div className="bg-[#1a1a1a] border border-[#2a2a2a] rounded-xl divide-y divide-[#2a2a2a]">
+              <div className="bg-surface border border-line rounded-xl divide-y divide-line shadow-card">
                 {g.items.map(r => <CampaignRow key={r.id} row={r} />)}
               </div>
             </section>
@@ -113,11 +114,11 @@ function CampaignRow({ row }: { row: Row }) {
   const st = CAMPAIGN_STATUS[row.status]
   const k = row.counts
   return (
-    <Link href={`/criativos/${row.id}`} className="flex items-center gap-4 px-4 py-3.5 hover:bg-[#202020] transition-colors">
+    <Link href={`/criativos/${row.id}`} className="flex items-center gap-4 px-4 py-3.5 hover:bg-surface-2 transition-colors">
       <div className="min-w-0 flex-1 space-y-1.5">
         <div className="flex items-center gap-2 flex-wrap">
           <p className="text-sm font-medium truncate">{row.name}</p>
-          <span className="text-[11px] font-medium px-2 py-0.5 rounded-full" style={{ background: st.color + '22', color: st.color }}>{st.label}</span>
+          <span className="text-[11px] font-medium px-2 py-0.5 rounded-full" style={{ background: alpha(st.color, '22'), color: st.color }}>{st.label}</span>
         </div>
         <p className="text-xs text-muted-foreground">
           {OBJECTIVES[row.objective]} · {formatBudget(row.budget_type, row.budget_amount)} · {formatPeriod(row.start_date, row.end_date)}
@@ -141,5 +142,5 @@ function CampaignRow({ row }: { row: Row }) {
 }
 
 function Chip({ color, label }: { color: string; label: string }) {
-  return <span className="text-[11px] font-medium px-2 py-0.5 rounded-full" style={{ background: color + '1f', color }}>{label}</span>
+  return <span className="text-[11px] font-medium px-2 py-0.5 rounded-full" style={{ background: alpha(color, '1f'), color }}>{label}</span>
 }

@@ -2,7 +2,7 @@
 export type BusinessUnit = 'brands' | 'creators' | 'films'
 
 export const BUSINESS_UNITS: Record<BusinessUnit, { label: string; short: string; color: string; hint: string }> = {
-  brands:   { label: 'OWL Brands',   short: 'Brands',   color: '#efefef', hint: 'empresas (gestão, conteúdo, tráfego)' },
+  brands:   { label: 'OWL Brands',   short: 'Brands',   color: 'var(--ink)', hint: 'empresas (gestão, conteúdo, tráfego)' },
   creators: { label: 'OWL Creators', short: 'Creators', color: '#c084fc', hint: 'comissão de agenciamento de creators' },
   films:    { label: 'OWL Films',    short: 'Films',    color: '#f59e0b', hint: 'coberturas de evento' },
 }

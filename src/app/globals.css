@@ -7,7 +7,25 @@
 @theme inline {
   --color-background: var(--background);
   --color-foreground: var(--foreground);
-  --font-sans: var(--font-inter), -apple-system, BlinkMacSystemFont, sans-serif;
+  --font-sans: -apple-system, BlinkMacSystemFont, "SF Pro Text", var(--font-inter), "Helvetica Neue", sans-serif;
+  /* cores do OWL Hub (estilo Apple) — trocam sozinhas entre claro e escuro */
+  --color-canvas: var(--canvas);
+  --color-chrome: var(--chrome);
+  --color-surface: var(--surface);
+  --color-surface-2: var(--surface-2);
+  --color-surface-3: var(--surface-3);
+  --color-line: var(--line);
+  --color-line-strong: var(--line-strong);
+  --color-ink: var(--ink);
+  --color-ink-hover: var(--ink-hover);
+  --color-on-ink: var(--on-ink);
+  --color-fg-2: var(--fg-2);
+  --color-fg-3: var(--fg-3);
+  --color-fg-4: var(--fg-4);
+  --color-danger: var(--danger);
+  --color-success: var(--success);
+  --color-warning: var(--warning);
+  --color-info: var(--info);
   --color-sidebar-ring: var(--sidebar-ring);
   --color-sidebar-border: var(--sidebar-border);
   --color-sidebar-accent-foreground: var(--sidebar-accent-foreground);
@@ -37,49 +55,128 @@
   --color-popover: var(--popover);
   --color-card-foreground: var(--card-foreground);
   --color-card: var(--card);
-  --color-success: var(--success);
+  --color-success-foreground: var(--on-ink);
   --radius-sm: calc(var(--radius) * 0.6);
   --radius-md: calc(var(--radius) * 0.8);
   --radius-lg: var(--radius);
   --radius-xl: calc(var(--radius) * 1.4);
+  --shadow-card: var(--elev-1);
+  --shadow-float: var(--elev-2);
 }
 
-/* Aura dark theme — aplicado globalmente */
+/* Escuro (padrão) — inspirado no modo escuro do iPhone */
 :root {
-  --background: #111111;
-  --foreground: #f0eeea;
-  --card: #1a1a1a;
-  --card-foreground: #f0eeea;
-  --popover: #1a1a1a;
-  --popover-foreground: #f0eeea;
-  --primary: #efefef;
-  --primary-foreground: #111111;
-  --secondary: #1f1f1f;
-  --secondary-foreground: #f0eeea;
-  --muted: #222222;
-  --muted-foreground: #888888;
-  --accent: #efefef;
-  --accent-foreground: #111111;
-  --destructive: #ef4444;
+  --canvas: #000000;
+  --chrome: #0e0e10;
+  --surface: #1c1c1e;
+  --surface-2: #2c2c2e;
+  --surface-3: #3a3a3c;
+  --line: #2e2e31;
+  --line-strong: #48484a;
+  --ink: #f5f5f7;
+  --ink-hover: #d2d2d7;
+  --on-ink: #1d1d1f;
+  --fg-2: #d1d1d6;
+  --fg-3: #aeaeb2;
+  --fg-4: #636366;
+  --muted-foreground: #8e8e93;
+  --danger: #ff453a;
+  --success: #30d158;
+  --warning: #ff9f0a;
+  --info: #64a8ff;
+  --elev-1: 0 0 0 0.5px rgba(255, 255, 255, 0.06), 0 1px 2px rgba(0, 0, 0, 0.4);
+  --elev-2: 0 0 0 0.5px rgba(255, 255, 255, 0.08), 0 12px 40px rgba(0, 0, 0, 0.55);
+  --glass: rgba(22, 22, 24, 0.72);
+  --scheme: dark;
+}
+
+/* Claro — escolhido no botão (data-theme="light") ou seguindo o aparelho no modo Automático */
+:root[data-theme="light"] {
+    --canvas: #f5f5f7;
+    --chrome: #fbfbfd;
+    --surface: #ffffff;
+    --surface-2: #f0f0f3;
+    --surface-3: #e5e5ea;
+    --line: #e3e3e8;
+    --line-strong: #c7c7cc;
+    --ink: #1d1d1f;
+    --ink-hover: #424245;
+    --on-ink: #ffffff;
+    --fg-2: #3a3a3c;
+    --fg-3: #636366;
+    --fg-4: #aeaeb2;
+    --muted-foreground: #6e6e73;
+    --danger: #e0352b;
+    --success: #1f8f3a;
+    --warning: #b86e00;
+    --info: #0a66d1;
+    --elev-1: 0 0 0 0.5px rgba(0, 0, 0, 0.05), 0 1px 3px rgba(0, 0, 0, 0.06);
+    --elev-2: 0 0 0 0.5px rgba(0, 0, 0, 0.06), 0 12px 40px rgba(0, 0, 0, 0.14);
+    --glass: rgba(251, 251, 253, 0.78);
+    --scheme: light;
+}
+@media (prefers-color-scheme: light) {
+  :root:not([data-theme="dark"]) {
+    --canvas: #f5f5f7;
+    --chrome: #fbfbfd;
+    --surface: #ffffff;
+    --surface-2: #f0f0f3;
+    --surface-3: #e5e5ea;
+    --line: #e3e3e8;
+    --line-strong: #c7c7cc;
+    --ink: #1d1d1f;
+    --ink-hover: #424245;
+    --on-ink: #ffffff;
+    --fg-2: #3a3a3c;
+    --fg-3: #636366;
+    --fg-4: #aeaeb2;
+    --muted-foreground: #6e6e73;
+    --danger: #e0352b;
+    --success: #1f8f3a;
+    --warning: #b86e00;
+    --info: #0a66d1;
+    --elev-1: 0 0 0 0.5px rgba(0, 0, 0, 0.05), 0 1px 3px rgba(0, 0, 0, 0.06);
+    --elev-2: 0 0 0 0.5px rgba(0, 0, 0, 0.06), 0 12px 40px rgba(0, 0, 0, 0.14);
+    --glass: rgba(251, 251, 253, 0.78);
+    --scheme: light;
+  }
+}
+:root[data-theme="dark"] { color-scheme: dark; }
+:root[data-theme="light"] { color-scheme: light; }
+
+:root {
+  --background: var(--canvas);
+  --foreground: var(--ink);
+  --card: var(--surface);
+  --card-foreground: var(--ink);
+  --popover: var(--surface);
+  --popover-foreground: var(--ink);
+  --primary: var(--ink);
+  --primary-foreground: var(--on-ink);
+  --secondary: var(--surface-2);
+  --secondary-foreground: var(--ink);
+  --muted: var(--surface-2);
+  --accent: var(--surface-2);
+  --accent-foreground: var(--ink);
+  --destructive: var(--danger);
   --destructive-foreground: #ffffff;
-  --border: #2a2a2a;
-  --input: #1a1a1a;
-  --ring: #efefef;
-  --success: #22c55e;
-  --chart-1: #efefef;
-  --chart-2: #d9d9d9;
-  --chart-3: #b8b8b8;
-  --chart-4: #8a8a8a;
-  --chart-5: #5c5c5c;
-  --radius: 0.5rem;
-  --sidebar: #0d0d0d;
-  --sidebar-foreground: #f0eeea;
-  --sidebar-primary: #efefef;
-  --sidebar-primary-foreground: #111111;
-  --sidebar-accent: #1a1a1a;
-  --sidebar-accent-foreground: #f0eeea;
-  --sidebar-border: #1f1f1f;
-  --sidebar-ring: #efefef;
+  --border: var(--line);
+  --input: var(--line);
+  --ring: var(--ink);
+  --chart-1: var(--ink);
+  --chart-2: var(--fg-2);
+  --chart-3: var(--fg-3);
+  --chart-4: var(--muted-foreground);
+  --chart-5: var(--fg-4);
+  --radius: 0.75rem;
+  --sidebar: var(--chrome);
+  --sidebar-foreground: var(--ink);
+  --sidebar-primary: var(--ink);
+  --sidebar-primary-foreground: var(--on-ink);
+  --sidebar-accent: var(--surface-2);
+  --sidebar-accent-foreground: var(--ink);
+  --sidebar-border: var(--line);
+  --sidebar-ring: var(--ink);
 }
 
 /* Safe-area padding utilities */
@@ -100,15 +197,17 @@
   }
   body {
     @apply bg-background text-foreground;
-    font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+    font-family: var(--font-sans);
     -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+    letter-spacing: -0.006em;
     /* clip (e não hidden): hidden transforma o body em área de rolagem no iPhone
        e a barra de baixo (position: fixed) se solta e sobe junto com a página */
     overflow-x: clip;
     overscroll-behavior-y: none;
   }
   html {
-    color-scheme: dark;
+    color-scheme: light dark;
     overflow-x: clip;
     overscroll-behavior-y: none;
   }
@@ -132,3 +231,24 @@ button, a { -webkit-tap-highlight-color: transparent; }
 /* lista que rola de lado sem mostrar a barra */
 .no-scrollbar { scrollbar-width: none; -ms-overflow-style: none; }
 .no-scrollbar::-webkit-scrollbar { display: none; }
+
+/* Vidro fosco (barras e menus no estilo Apple) */
+.glass { background: var(--glass); -webkit-backdrop-filter: saturate(180%) blur(20px); backdrop-filter: saturate(180%) blur(20px); }
+
+@layer base {
+  /* Toque no celular: botões e links "afundam" levemente ao tocar, como no iPhone */
+  @media (hover: none) {
+    button:not(:disabled):active, a:active, [role="button"]:active { transform: scale(0.97); transition: transform 80ms ease-out; }
+  }
+  button, a, [role="button"] { transition-property: color, background-color, border-color, box-shadow, opacity, transform; transition-duration: 150ms; transition-timing-function: cubic-bezier(0.25, 0.1, 0.25, 1); }
+  /* Campos: anel suave ao focar (como no macOS) */
+  input:not([type="checkbox"]):not([type="radio"]):not([type="range"]):focus-visible, textarea:focus-visible, select:focus-visible {
+    outline: none;
+    box-shadow: 0 0 0 3px color-mix(in srgb, var(--ink) 14%, transparent);
+  }
+  input[type="checkbox"], input[type="radio"], input[type="range"] { accent-color: var(--ink); }
+  ::selection { background: color-mix(in srgb, var(--info) 32%, transparent); }
+  h1, h2, h3 { letter-spacing: -0.02em; }
+  /* Barras de rolagem discretas */
+  * { scrollbar-width: thin; scrollbar-color: var(--line-strong) transparent; }
+}

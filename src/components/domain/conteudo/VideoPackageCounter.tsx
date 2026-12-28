@@ -34,7 +34,7 @@ export function VideoPackageCounter() {
     setBusy(null)
   }
 
-  if (error) return <p className="mb-4 text-xs text-[#ef4444]">Contador de vídeos: {error}</p>
+  if (error) return <p className="mb-4 text-xs text-danger">Contador de vídeos: {error}</p>
   if (items.length === 0) return null
 
   return (
@@ -43,7 +43,7 @@ export function VideoPackageCounter() {
         const complete = p.delivered >= p.total_videos
         const pct = Math.min(100, Math.round((p.delivered / p.total_videos) * 100))
         return (
-          <div key={p.id} className="bg-[#1a1a1a] border border-[#2a2a2a] rounded-xl p-4 space-y-3">
+          <div key={p.id} className="bg-surface border border-line rounded-xl p-4 space-y-3 shadow-card">
             <div className="flex items-center justify-between gap-3">
               <div className="flex items-center gap-2 min-w-0">
                 <Film size={14} className="shrink-0" />
@@ -51,12 +51,12 @@ export function VideoPackageCounter() {
               </div>
               <p className="text-lg font-semibold leading-none shrink-0">{p.delivered}<span className="text-muted-foreground text-sm">/{p.total_videos}</span></p>
             </div>
-            <div className="h-1.5 rounded-full bg-[#2a2a2a] overflow-hidden">
-              <div className="h-full rounded-full transition-all" style={{ width: `${pct}%`, backgroundColor: complete ? '#22c55e' : '#efefef' }} />
+            <div className="h-1.5 rounded-full bg-surface-3 overflow-hidden">
+              <div className="h-full rounded-full transition-all" style={{ width: `${pct}%`, backgroundColor: complete ? '#22c55e' : 'var(--ink)' }} />
             </div>
             <div className="flex items-center gap-2">
               <button onClick={() => change(p.id, 1)} disabled={busy === p.id}
-                className="flex items-center gap-1.5 text-xs font-medium px-3 py-1.5 rounded-lg bg-[#efefef] text-[#111111] hover:bg-[#d9d9d9] disabled:opacity-50">
+                className="flex items-center gap-1.5 text-xs font-medium px-3 py-1.5 rounded-lg bg-ink text-on-ink hover:bg-ink-hover disabled:opacity-50">
                 {busy === p.id ? <Loader2 size={12} className="animate-spin" /> : <Plus size={12} />} Vídeo entregue
               </button>
               {p.delivered > 0 && (
@@ -64,7 +64,7 @@ export function VideoPackageCounter() {
                   <Undo2 size={12} /> Desfazer
                 </button>
               )}
-              {complete && <span className="text-[11px] text-[#22c55e] ml-auto">Pacote completo!</span>}
+              {complete && <span className="text-[11px] text-success ml-auto">Pacote completo!</span>}
             </div>
           </div>
         )

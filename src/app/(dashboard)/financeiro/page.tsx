@@ -27,6 +27,7 @@ import {
 } from 'recharts'
 import type { Charge } from '@/lib/supabase/types'
 import { paymentDelay, delayLabel, delayColor, paidDay, officialDue, diffDays } from '@/lib/chargeTiming'
+import { alpha } from '@/lib/utils'
 
 // ── tipos ──────────────────────────────────────────────────────────────────
 type ChargeService = { active: boolean; contract_end?: string | null } | null
@@ -55,7 +56,7 @@ interface HistoricoPoint { label: string; key: string; revenue: number; expenses
 
 // ── constantes ──────────────────────────────────────────────────────────────
 const EXPENSE_CATEGORIES: Record<string, { label: string; color: string }> = {
-  prolabore:  { label: 'Pró-labore',    color: '#efefef' },
+  prolabore:  { label: 'Pró-labore',    color: 'var(--ink)' },
   aplicacao:  { label: 'Aplicação / aporte', color: '#e879f9' },
   salario:    { label: 'Salário',       color: '#818cf8' },
   freelancer: { label: 'Freelancer',    color: '#2dd4bf' },
@@ -121,7 +122,7 @@ function PayChargeModal({ charge, onClose, onPaid }: { charge: ChargeWithStatus;
 
   return (
     <div className="fixed inset-0 bg-black/60 flex items-center justify-center z-50 p-4" onClick={e => { if (e.target === e.currentTarget) onClose() }}>
-      <div className="bg-[#1a1a1a] border border-[#2a2a2a] rounded-xl w-full max-w-sm p-5 sm:p-6 space-y-4 max-h-[88dvh] overflow-y-auto overscroll-contain">
+      <div className="bg-surface border border-line rounded-xl w-full max-w-sm p-5 sm:p-6 space-y-4 max-h-[88dvh] overflow-y-auto overscroll-contain shadow-card">
         <div className="flex items-center justify-between">
           <h2 className="text-sm font-semibold">Marcar como pago</h2>
           <button onClick={onClose} className="text-muted-foreground hover:text-foreground transition-colors"><X size={16} /></button>
@@ -130,7 +131,7 @@ function PayChargeModal({ charge, onClose, onPaid }: { charge: ChargeWithStatus;
         <div>
           <label className="block text-xs text-muted-foreground mb-1.5">Dia em que o cliente pagou</label>
           <input type="date" value={date} onChange={e => setDate(e.target.value)}
-            className="w-full bg-[#111111] border border-[#2a2a2a] rounded-lg px-3 py-2.5 text-sm focus:outline-none focus:border-[#efefef]" />
+            className="w-full bg-canvas border border-line rounded-lg px-3 py-2.5 text-sm focus:outline-none focus:border-ink" />
         </div>
         <p className="text-xs">
           Vencimento oficial: <span className="font-medium">{formatDate(official)}</span>
@@ -139,8 +140,8 @@ function PayChargeModal({ charge, onClose, onPaid }: { charge: ChargeWithStatus;
         <p className="text-[11px] text-muted-foreground">O vencimento continua sendo o do painel do cliente. O atraso fica salvo nessa cobrança.</p>
         {error && <p className="text-xs text-destructive">{error}</p>}
         <div className="flex gap-3">
-          <button onClick={onClose} className="flex-1 border border-[#2a2a2a] text-sm py-2.5 rounded-lg hover:bg-[#222222] transition-colors">Cancelar</button>
-          <button onClick={confirm} disabled={busy || !date} className="flex-1 bg-[#22c55e] hover:bg-[#16a34a] text-[#04120a] font-medium text-sm py-2.5 rounded-lg transition-colors disabled:opacity-50">
+          <button onClick={onClose} className="flex-1 border border-line text-sm py-2.5 rounded-lg hover:bg-surface-2 transition-colors">Cancelar</button>
+          <button onClick={confirm} disabled={busy || !date} className="flex-1 bg-success hover:bg-success text-[#04120a] font-medium text-sm py-2.5 rounded-lg transition-colors disabled:opacity-50">
             {busy ? 'Salvando...' : 'Confirmar'}
           </button>
         </div>
@@ -178,7 +179,7 @@ function DeleteChargeModal({ charge, onClose, onDeleted }: {
 
   return (
     <div className="fixed inset-0 bg-black/60 flex items-center justify-center z-50 p-4" onClick={e => { if (e.target === e.currentTarget) onClose() }}>
-      <div className="bg-[#1a1a1a] border border-[#2a2a2a] rounded-xl w-full max-w-sm p-5 sm:p-6 space-y-4 max-h-[88dvh] overflow-y-auto overscroll-contain">
+      <div className="bg-surface border border-line rounded-xl w-full max-w-sm p-5 sm:p-6 space-y-4 max-h-[88dvh] overflow-y-auto overscroll-contain shadow-card">
         <div className="flex items-center justify-between">
           <h2 className="text-sm font-semibold">Apagar cobrança</h2>
           <button onClick={onClose} className="text-muted-foreground hover:text-foreground transition-colors"><X size={16} /></button>
@@ -188,14 +189,14 @@ function DeleteChargeModal({ charge, onClose, onDeleted }: {
         {error && <p className="text-xs text-destructive">{error}</p>}
         <div className="space-y-2">
           <button onClick={deleteThisOnly} disabled={busy}
-            className="w-full text-left border border-[#2a2a2a] hover:bg-[#222222] text-sm px-4 py-2.5 rounded-lg transition-colors disabled:opacity-50">
+            className="w-full text-left border border-line hover:bg-surface-2 text-sm px-4 py-2.5 rounded-lg transition-colors disabled:opacity-50">
             Apagar só esse mês
             <span className="block text-[11px] text-muted-foreground mt-0.5">Os próximos meses continuam sendo gerados normalmente.</span>
           </button>
           <button onClick={deleteAll} disabled={busy}
-            className="w-full text-left border border-[#ef4444]/30 hover:bg-[#ef4444]/10 text-sm text-[#ef4444] px-4 py-2.5 rounded-lg transition-colors disabled:opacity-50">
+            className="w-full text-left border border-danger/30 hover:bg-danger/10 text-sm text-danger px-4 py-2.5 rounded-lg transition-colors disabled:opacity-50">
             Apagar toda a recorrência
-            <span className="block text-[11px] text-[#ef4444]/70 mt-0.5">Apaga esse mês e os futuros, e nunca mais gera essa cobrança de novo.</span>
+            <span className="block text-[11px] text-danger/70 mt-0.5">Apaga esse mês e os futuros, e nunca mais gera essa cobrança de novo.</span>
           </button>
         </div>
       </div>
@@ -220,18 +221,18 @@ function WhatsAppModal({ charge, onClose }: { charge: ChargeWithStatus; onClose:
 
   return (
     <div className="fixed inset-0 bg-black/60 z-50 flex items-center justify-center p-4" onClick={e => { if (e.target === e.currentTarget) onClose() }}>
-      <div className="bg-[#1a1a1a] border border-[#2a2a2a] rounded-xl w-full max-w-lg p-5 sm:p-6 space-y-4 max-h-[88dvh] overflow-y-auto overscroll-contain">
+      <div className="bg-surface border border-line rounded-xl w-full max-w-lg p-5 sm:p-6 space-y-4 max-h-[88dvh] overflow-y-auto overscroll-contain shadow-card">
         <div className="flex items-center justify-between">
           <div className="flex items-center gap-2"><MessageCircle size={15} className="text-[#25d366]" /><h2 className="text-sm font-semibold">Mensagem de cobrança</h2></div>
           <button onClick={onClose} className="text-muted-foreground hover:text-foreground"><X size={15} /></button>
         </div>
-        {!pixKey && <div className="flex items-start gap-2 bg-[#f59e0b]/10 border border-[#f59e0b]/20 rounded-lg px-3 py-2.5"><span className="text-[#f59e0b] text-xs">⚠️ Chave PIX não configurada. Acesse <strong>Configurações</strong>.</span></div>}
-        <div className="bg-[#111111] border border-[#2a2a2a] rounded-xl p-4"><pre className="text-xs text-foreground whitespace-pre-wrap font-sans leading-relaxed">{msg}</pre></div>
+        {!pixKey && <div className="flex items-start gap-2 bg-warning/10 border border-warning/20 rounded-lg px-3 py-2.5"><span className="text-warning text-xs">⚠️ Chave PIX não configurada. Acesse <strong>Configurações</strong>.</span></div>}
+        <div className="bg-canvas border border-line rounded-xl p-4"><pre className="text-xs text-foreground whitespace-pre-wrap font-sans leading-relaxed">{msg}</pre></div>
         <div className="flex gap-2">
-          <button onClick={copyMsg} className={`flex-1 flex items-center justify-center gap-2 text-sm py-2.5 rounded-lg border transition-all ${copied ? 'border-[#22c55e]/40 text-[#22c55e] bg-[#22c55e]/5' : 'border-[#2a2a2a] hover:bg-[#222222]'}`}>
+          <button onClick={copyMsg} className={`flex-1 flex items-center justify-center gap-2 text-sm py-2.5 rounded-lg border transition-all ${copied ? 'border-success/40 text-success bg-success/5' : 'border-line hover:bg-surface-2'}`}>
             {copied ? <><Check size={13} /> Copiado!</> : <><Copy size={13} /> Copiar</>}
           </button>
-          <button onClick={openWA} className="flex-1 flex items-center justify-center gap-2 text-sm py-2.5 rounded-lg bg-[#25d366] hover:bg-[#22c55e] text-white font-medium transition-colors">
+          <button onClick={openWA} className="flex-1 flex items-center justify-center gap-2 text-sm py-2.5 rounded-lg bg-[#25d366] hover:bg-success text-white font-medium transition-colors">
             <MessageCircle size={13} />{phone ? 'Abrir WhatsApp' : 'WhatsApp Web'}
           </button>
         </div>
@@ -329,7 +330,7 @@ function ExpenseModal({ initial, prefill, onClose, onSaved, defaultUnit }: {
 
   return (
     <div className="fixed inset-0 bg-black/60 z-50 flex items-center justify-center p-4" onClick={e => { if (e.target === e.currentTarget) onClose() }}>
-      <div className="bg-[#1a1a1a] border border-[#2a2a2a] rounded-xl w-full max-w-md p-5 sm:p-6 space-y-4 max-h-[88dvh] overflow-y-auto overscroll-contain">
+      <div className="bg-surface border border-line rounded-xl w-full max-w-md p-5 sm:p-6 space-y-4 max-h-[88dvh] overflow-y-auto overscroll-contain shadow-card">
         <div className="flex items-center justify-between">
           <h2 className="text-sm font-semibold">{initial ? 'Editar despesa' : prefill ? 'Repetir despesa' : 'Nova despesa'}</h2>
           <button onClick={onClose} className="text-muted-foreground hover:text-foreground"><X size={15} /></button>
@@ -341,40 +342,40 @@ function ExpenseModal({ initial, prefill, onClose, onSaved, defaultUnit }: {
             <label className="block text-xs text-muted-foreground mb-1">Descrição</label>
             <input value={form.description} onChange={e => setForm(f => ({ ...f, description: e.target.value }))}
               placeholder="Ex: Pró-labore do sócio, Imposto DAS..."
-              className="w-full bg-[#111111] border border-[#2a2a2a] rounded-lg px-3 py-2 text-sm focus:outline-none focus:border-[#efefef] transition-colors" />
+              className="w-full bg-canvas border border-line rounded-lg px-3 py-2 text-sm focus:outline-none focus:border-ink transition-colors" />
           </div>
           <div className="grid grid-cols-2 gap-3">
             <div>
               <label className="block text-xs text-muted-foreground mb-1">Valor (R$)</label>
               <MoneyInput value={form.amount} onValueChange={v => setForm(f => ({ ...f, amount: v }))}
-                className="w-full bg-[#111111] border border-[#2a2a2a] rounded-lg px-3 py-2 text-sm focus:outline-none focus:border-[#efefef] transition-colors" />
+                className="w-full bg-canvas border border-line rounded-lg px-3 py-2 text-sm focus:outline-none focus:border-ink transition-colors" />
             </div>
             <div>
               <label className="block text-xs text-muted-foreground mb-1">Vencimento</label>
               <input type="date" value={form.due_date} onChange={e => { const v = e.target.value; setForm(f => ({ ...f, due_date: v })); if (!paidTouched) setPaidDate(v) }}
-                className="w-full bg-[#111111] border border-[#2a2a2a] rounded-lg px-3 py-2 text-sm focus:outline-none focus:border-[#efefef] transition-colors" />
+                className="w-full bg-canvas border border-line rounded-lg px-3 py-2 text-sm focus:outline-none focus:border-ink transition-colors" />
             </div>
           </div>
           <div>
             <label className="block text-xs text-muted-foreground mb-1">Categoria</label>
             <select value={form.category} onChange={e => setForm(f => ({ ...f, category: e.target.value }))}
-              className="w-full bg-[#111111] border border-[#2a2a2a] rounded-lg px-3 py-2 text-sm focus:outline-none focus:border-[#efefef] transition-colors">
+              className="w-full bg-canvas border border-line rounded-lg px-3 py-2 text-sm focus:outline-none focus:border-ink transition-colors">
               {Object.entries(EXPENSE_CATEGORIES).map(([k, v]) => (
                 <option key={k} value={k}>{v.label}</option>
               ))}
             </select>
           </div>
           {!initial && (
-            <div className="rounded-lg border border-[#2a2a2a] p-3 space-y-2">
+            <div className="rounded-lg border border-line p-3 space-y-2">
               <label className="flex items-center gap-2 text-sm cursor-pointer">
-                <input type="checkbox" checked={alreadyPaid} onChange={e => { setAlreadyPaid(e.target.checked); if (e.target.checked && !paidTouched) setPaidDate(form.due_date) }} className="accent-[#22c55e]" />
+                <input type="checkbox" checked={alreadyPaid} onChange={e => { setAlreadyPaid(e.target.checked); if (e.target.checked && !paidTouched) setPaidDate(form.due_date) }} className="accent-success" />
                 Já está paga
               </label>
               {alreadyPaid && (
                 <div>
                   <label className="block text-xs text-muted-foreground mb-1">Data do pagamento</label>
                   <input type="date" value={paidDate} onChange={e => { setPaidDate(e.target.value); setPaidTouched(true) }}
-                    className="w-full bg-[#111111] border border-[#2a2a2a] rounded-lg px-3 py-2 text-sm focus:outline-none focus:border-[#efefef] transition-colors" />
+                    className="w-full bg-canvas border border-line rounded-lg px-3 py-2 text-sm focus:outline-none focus:border-ink transition-colors" />
                 </div>
               )}
             </div>
@@ -383,16 +384,16 @@ function ExpenseModal({ initial, prefill, onClose, onSaved, defaultUnit }: {
             <label className="block text-xs text-muted-foreground mb-1">Observações (opcional)</label>
             <input value={form.notes} onChange={e => setForm(f => ({ ...f, notes: e.target.value }))}
               placeholder="Referência, número NF..."
-              className="w-full bg-[#111111] border border-[#2a2a2a] rounded-lg px-3 py-2 text-sm focus:outline-none focus:border-[#efefef] transition-colors" />
+              className="w-full bg-canvas border border-line rounded-lg px-3 py-2 text-sm focus:outline-none focus:border-ink transition-colors" />
           </div>
           {isRecurringEdit ? (
             <div className="space-y-2">
               {initial!.installments_total ? (
-                <p className="text-[11px] text-[#60a5fa] flex items-center gap-1.5">
+                <p className="text-[11px] text-info flex items-center gap-1.5">
                   <Tag size={11} />Parcela {initial!.installment_number}/{initial!.installments_total} — as outras parcelas seguem vinculadas.
                 </p>
               ) : initial!.recurrence_end_date ? (
-                <p className="text-[11px] text-[#f59e0b] flex items-center gap-1.5">
+                <p className="text-[11px] text-warning flex items-center gap-1.5">
                   <Tag size={11} />Recorrência encerra a partir de {formatDate(initial!.recurrence_end_date)}.
                 </p>
               ) : (
@@ -401,19 +402,19 @@ function ExpenseModal({ initial, prefill, onClose, onSaved, defaultUnit }: {
                 </p>
               )}
               {!stopping ? (
-                <button type="button" onClick={() => setStopping(true)} className="text-[11px] text-[#ef4444] hover:underline">
+                <button type="button" onClick={() => setStopping(true)} className="text-[11px] text-danger hover:underline">
                   {initial!.installments_total ? 'Cancelar as parcelas restantes' : initial!.recurrence_end_date ? 'Mudar o fim da recorrência' : 'Encerrar recorrência'}
                 </button>
               ) : (
-                <div className="bg-[#ef4444]/10 border border-[#ef4444]/20 rounded-lg p-3 space-y-2">
+                <div className="bg-danger/10 border border-danger/20 rounded-lg p-3 space-y-2">
                   <p className="text-xs text-foreground">{initial!.recurrence_end_date ? 'Até quando essa despesa se repete? Pode adiantar ou estender.' : 'A partir de qual mês parar de gerar essa despesa?'}</p>
                   <input type="date" value={stopFrom} onChange={e => setStopFrom(e.target.value)}
-                    className="w-full bg-[#111111] border border-[#2a2a2a] rounded-lg px-3 py-2 text-sm focus:outline-none focus:border-[#ef4444] transition-colors" />
+                    className="w-full bg-canvas border border-line rounded-lg px-3 py-2 text-sm focus:outline-none focus:border-danger transition-colors" />
                   <p className="text-[11px] text-muted-foreground">O último mês gerado é o anterior a essa data: os não pagos a partir dela saem, e se a data for mais pra frente os meses que faltam voltam. O Hub mostra até 3 meses à frente e cria os seguintes conforme o tempo passa.</p>
                   <div className="flex gap-2 pt-1">
-                    <button type="button" onClick={() => setStopping(false)} className="flex-1 border border-[#2a2a2a] text-xs py-2 rounded-lg hover:bg-[#222222] transition-colors">Cancelar</button>
+                    <button type="button" onClick={() => setStopping(false)} className="flex-1 border border-line text-xs py-2 rounded-lg hover:bg-surface-2 transition-colors">Cancelar</button>
                     <button type="button" onClick={stopRecurrence} disabled={stopSaving}
-                      className="flex-1 bg-[#ef4444] hover:bg-[#dc2626] text-white text-xs py-2 rounded-lg transition-colors disabled:opacity-60 font-medium">
+                      className="flex-1 bg-danger hover:bg-danger text-white text-xs py-2 rounded-lg transition-colors disabled:opacity-60 font-medium">
                       {stopSaving ? 'Encerrando...' : 'Confirmar'}
                     </button>
                   </div>
@@ -426,13 +427,13 @@ function ExpenseModal({ initial, prefill, onClose, onSaved, defaultUnit }: {
               onChange={setPayment}
               amount={form.amount}
               firstDate={form.due_date}
-              inputCls="w-full bg-[#111111] border border-[#2a2a2a] rounded-lg px-3 py-2 text-sm focus:outline-none focus:border-[#efefef] transition-colors"
+              inputCls="w-full bg-canvas border border-line rounded-lg px-3 py-2 text-sm focus:outline-none focus:border-ink transition-colors"
             />
           ) : (
             <div className="space-y-2">
               <label className="flex items-center gap-2 cursor-pointer">
                 <input type="checkbox" checked={form.recurrent} onChange={e => setForm(f => ({ ...f, recurrent: e.target.checked }))}
-                  className="w-4 h-4 accent-[#efefef]" />
+                  className="w-4 h-4 accent-ink" />
                 <span className="text-sm">Despesa recorrente (mensal)</span>
               </label>
               {form.recurrent && (
@@ -440,53 +441,53 @@ function ExpenseModal({ initial, prefill, onClose, onSaved, defaultUnit }: {
                   <label className="block text-xs text-muted-foreground mb-1">Repetir até quando? (opcional)</label>
                   <input type="date" value={form.recurrence_end_date}
                     onChange={e => setForm(f => ({ ...f, recurrence_end_date: e.target.value }))}
-                    className="w-full bg-[#111111] border border-[#2a2a2a] rounded-lg px-3 py-2 text-sm focus:outline-none focus:border-[#efefef] transition-colors" />
+                    className="w-full bg-canvas border border-line rounded-lg px-3 py-2 text-sm focus:outline-none focus:border-ink transition-colors" />
                   <p className="text-[11px] text-muted-foreground mt-1">Ex: despesa por 6 meses — coloque a data do último mês. Deixe em branco pra repetir sem prazo.</p>
                 </div>
               )}
             </div>
           )}
           {dateChanged && (
-            <div className="bg-[#efefef]/10 border border-[#efefef]/20 rounded-lg p-3 space-y-2.5">
+            <div className="bg-ink/10 border border-ink/20 rounded-lg p-3 space-y-2.5">
               <p className="text-xs text-foreground">A data mudou. Vale pra quais meses?</p>
               <label className="flex items-start gap-2 text-sm cursor-pointer">
-                <input type="radio" checked={moveForward} onChange={() => setMoveForward(true)} className="mt-1 accent-[#efefef]" />
+                <input type="radio" checked={moveForward} onChange={() => setMoveForward(true)} className="mt-1 accent-ink" />
                 <span>Esta e os próximos meses<span className="block text-[11px] text-muted-foreground">Os próximos vencimentos ainda não pagos passam pro dia {Number(form.due_date.slice(8, 10))}.</span></span>
               </label>
               <label className="flex items-start gap-2 text-sm cursor-pointer">
-                <input type="radio" checked={!moveForward} onChange={() => setMoveForward(false)} className="mt-1 accent-[#efefef]" />
+                <input type="radio" checked={!moveForward} onChange={() => setMoveForward(false)} className="mt-1 accent-ink" />
                 <span>Só esta despesa<span className="block text-[11px] text-muted-foreground">Os outros meses continuam no dia de antes.</span></span>
               </label>
             </div>
           )}
           {isRecurringEdit && amountChanged && (
-            <div className="bg-[#efefef]/10 border border-[#efefef]/20 rounded-lg p-3 space-y-2.5">
+            <div className="bg-ink/10 border border-ink/20 rounded-lg p-3 space-y-2.5">
               <p className="text-xs text-foreground">O valor mudou. Vale pra quais meses?</p>
               <label className="flex items-start gap-2 text-sm cursor-pointer">
-                <input type="radio" checked={!applyForward} onChange={() => setApplyForward(false)} className="mt-1 accent-[#efefef]" />
+                <input type="radio" checked={!applyForward} onChange={() => setApplyForward(false)} className="mt-1 accent-ink" />
                 <span>Só esta despesa<span className="block text-[11px] text-muted-foreground">Os outros meses continuam com o valor de antes.</span></span>
               </label>
               <label className="flex items-start gap-2 text-sm cursor-pointer">
-                <input type="radio" checked={applyForward} onChange={() => setApplyForward(true)} className="mt-1 accent-[#efefef]" />
+                <input type="radio" checked={applyForward} onChange={() => setApplyForward(true)} className="mt-1 accent-ink" />
                 <span>Esta e os próximos meses<span className="block text-[11px] text-muted-foreground">Reajuste: atualiza as parcelas futuras ainda não pagas.</span></span>
               </label>
               {applyForward && (
                 <div>
                   <label className="block text-[11px] text-muted-foreground mb-1">A partir de</label>
                   <input type="date" value={effectiveDate} onChange={e => setEffectiveDate(e.target.value)}
-                    className="w-full bg-[#111111] border border-[#2a2a2a] rounded-lg px-3 py-2 text-sm focus:outline-none focus:border-[#efefef] transition-colors" />
+                    className="w-full bg-canvas border border-line rounded-lg px-3 py-2 text-sm focus:outline-none focus:border-ink transition-colors" />
                 </div>
               )}
             </div>
           )}
         </div>
 
-        {error && <p className="text-xs text-[#ef4444] flex items-center gap-1"><AlertCircle size={12} />{error}</p>}
+        {error && <p className="text-xs text-danger flex items-center gap-1"><AlertCircle size={12} />{error}</p>}
 
         <div className="flex gap-3 pt-1">
-          <button onClick={onClose} className="flex-1 border border-[#2a2a2a] text-sm py-2.5 rounded-lg hover:bg-[#222222] transition-colors">Cancelar</button>
+          <button onClick={onClose} className="flex-1 border border-line text-sm py-2.5 rounded-lg hover:bg-surface-2 transition-colors">Cancelar</button>
           <button onClick={save} disabled={saving}
-            className="flex-1 bg-[#efefef] hover:bg-[#d9d9d9] text-[#111111] text-sm py-2.5 rounded-lg transition-colors disabled:opacity-60 font-medium">
+            className="flex-1 bg-ink hover:bg-ink-hover text-on-ink text-sm py-2.5 rounded-lg transition-colors disabled:opacity-60 font-medium">
             {saving ? 'Salvando...' : initial ? 'Salvar' : 'Criar despesa'}
           </button>
         </div>
@@ -691,32 +692,32 @@ export default function FinanceiroPage() {
       {/* Header */}
       <div className="flex items-center justify-between flex-wrap gap-3">
         <div>
-          <h1 className="text-xl font-semibold tracking-tight">Financeiro{unitFilter !== 'tudo' && <span style={{ color: BUSINESS_UNITS[unitFilter].color }}> · {BUSINESS_UNITS[unitFilter].label}</span>}</h1>
+          <h1 className="text-[22px] sm:text-[26px] md:text-[30px] leading-tight font-bold tracking-tight">Financeiro{unitFilter !== 'tudo' && <span style={{ color: BUSINESS_UNITS[unitFilter].color }}> · {BUSINESS_UNITS[unitFilter].label}</span>}</h1>
           <p className="text-sm text-muted-foreground mt-1 capitalize">{monthName}</p>
         </div>
         <div className="flex items-center gap-2 flex-wrap w-full sm:w-auto">
-          <div className="flex items-center justify-between gap-1 bg-[#1a1a1a] border border-[#2a2a2a] rounded-lg w-full sm:w-auto">
-            <button onClick={prevMonth} className="p-2.5 sm:p-2 hover:bg-[#222222] rounded-l-lg transition-colors"><ChevronLeft size={14} /></button>
+          <div className="flex items-center justify-between gap-1 bg-surface border border-line rounded-lg w-full sm:w-auto">
+            <button onClick={prevMonth} className="p-2.5 sm:p-2 hover:bg-surface-2 rounded-l-lg transition-colors"><ChevronLeft size={14} /></button>
             <span className="text-xs px-3 capitalize min-w-[130px] text-center">{monthName}</span>
-            <button onClick={nextMonth} className="p-2.5 sm:p-2 hover:bg-[#222222] rounded-r-lg transition-colors"><ChevronRight size={14} /></button>
+            <button onClick={nextMonth} className="p-2.5 sm:p-2 hover:bg-surface-2 rounded-r-lg transition-colors"><ChevronRight size={14} /></button>
           </div>
           <button onClick={() => setShowNewExpense(true)}
-            className="flex flex-1 sm:flex-none items-center justify-center gap-2 border border-[#2a2a2a] hover:bg-[#1a1a1a] text-sm font-medium px-4 py-2 rounded-lg transition-colors whitespace-nowrap">
+            className="flex flex-1 sm:flex-none items-center justify-center gap-2 border border-line hover:bg-surface text-sm font-medium px-4 py-2 rounded-lg transition-colors whitespace-nowrap">
             <Plus size={14} /> Nova despesa
           </button>
           <button onClick={() => setShowNewCharge(true)}
-            className="flex flex-1 sm:flex-none items-center justify-center gap-2 bg-[#efefef] hover:bg-[#d9d9d9] text-[#111111] text-sm font-medium px-4 py-2 rounded-lg transition-colors whitespace-nowrap">
+            className="flex flex-1 sm:flex-none items-center justify-center gap-2 bg-ink hover:bg-ink-hover text-on-ink text-sm font-medium px-4 py-2 rounded-lg transition-colors whitespace-nowrap">
             <Plus size={14} /> Nova receita
           </button>
         </div>
       </div>
 
       {/* Frentes de negócio */}
-      <div className="flex gap-1 bg-[#1a1a1a] border border-[#2a2a2a] rounded-lg p-1 w-full sm:w-fit overflow-x-auto no-scrollbar">
-        {([['tudo', 'OWL inteira', '#efefef'] as const, ...UNIT_KEYS.map(u => [u, BUSINESS_UNITS[u].label, BUSINESS_UNITS[u].color] as const)]).map(([k, lbl, color]) => (
+      <div className="flex gap-1 bg-surface border border-line rounded-lg p-1 w-full sm:w-fit overflow-x-auto no-scrollbar">
+        {([['tudo', 'OWL inteira', 'var(--ink)'] as const, ...UNIT_KEYS.map(u => [u, BUSINESS_UNITS[u].label, BUSINESS_UNITS[u].color] as const)]).map(([k, lbl, color]) => (
           <button key={k} onClick={() => setUnitFilter(k)}
-            style={unitFilter === k && k !== 'tudo' ? { background: color + '22', color } : undefined}
-            className={`px-3 py-2 sm:py-1.5 text-xs font-medium rounded-md transition-colors whitespace-nowrap shrink-0 ${unitFilter === k ? (k === 'tudo' ? 'bg-[#2a2a2a] text-foreground' : '') : 'text-muted-foreground hover:text-foreground'}`}>
+            style={unitFilter === k && k !== 'tudo' ? { background: alpha(color, '22'), color } : undefined}
+            className={`px-3 py-2 sm:py-1.5 text-xs font-medium rounded-md transition-colors whitespace-nowrap shrink-0 ${unitFilter === k ? (k === 'tudo' ? 'bg-surface-3 text-foreground' : '') : 'text-muted-foreground hover:text-foreground'}`}>
             {lbl}
           </button>
         ))}
@@ -728,8 +729,8 @@ export default function FinanceiroPage() {
             const info = BUSINESS_UNITS[f.unit]
             return (
               <button key={f.unit} type="button" onClick={() => setUnitFilter(f.unit)}
-                className="text-left bg-[#1a1a1a] border rounded-xl p-3.5 sm:p-4 transition-colors hover:bg-[#1f1f1f] min-w-[72%] sm:min-w-0 snap-start shrink-0 sm:shrink"
-                style={{ borderColor: info.color + '30' }}>
+                className="text-left bg-surface border rounded-xl p-3.5 sm:p-4 transition-colors hover:bg-surface-2 min-w-[72%] sm:min-w-0 snap-start shrink-0 sm:shrink shadow-card"
+                style={{ borderColor: alpha(info.color, '30') }}>
                 <div className="flex items-center justify-between gap-2">
                   <p className="text-xs font-semibold uppercase tracking-wider" style={{ color: info.color }}>{info.label}</p>
                   <p className="text-[11px] text-muted-foreground">{f.share.toFixed(0)}% do faturamento</p>
@@ -741,7 +742,7 @@ export default function FinanceiroPage() {
                 {f.gasto > 0 && (
                   <p className="text-[11px] mt-1.5">
                     <span className="text-muted-foreground">gastos {formatBRL(f.gasto)} · resultado </span>
-                    <span className={f.resultado >= 0 ? 'text-[#22c55e]' : 'text-[#ef4444]'}>{formatBRL(f.resultado)}</span>
+                    <span className={f.resultado >= 0 ? 'text-success' : 'text-danger'}>{formatBRL(f.resultado)}</span>
                   </p>
                 )}
               </button>
@@ -755,11 +756,11 @@ export default function FinanceiroPage() {
       )}
 
       {/* Sobra do mês (previsto) */}
-      <div className={`bg-[#1a1a1a] border rounded-xl p-4 sm:p-5 ${sobraPrevista >= 0 ? 'border-[#22c55e]/25' : 'border-[#ef4444]/30'}`}>
+      <div className={`bg-surface border rounded-xl p-4 sm:p-5 ${sobraPrevista >= 0 ? 'border-success/25' : 'border-danger/30'}`}>
         <div className="flex flex-col sm:flex-row sm:items-end sm:justify-between gap-2">
           <div>
             <p className="text-[10px] sm:text-xs text-muted-foreground uppercase tracking-wider">Sobra do mês (previsto)</p>
-            <p className={`text-2xl sm:text-3xl font-semibold mt-1 ${sobraPrevista >= 0 ? 'text-[#22c55e]' : 'text-[#ef4444]'}`}>{formatBRL(sobraPrevista)}</p>
+            <p className={`text-2xl sm:text-3xl font-semibold mt-1 ${sobraPrevista >= 0 ? 'text-success' : 'text-danger'}`}>{formatBRL(sobraPrevista)}</p>
           </div>
           <p className="text-[11px] sm:text-xs text-muted-foreground leading-snug sm:text-right">
             faturamento {formatBRL(faturamentoPrevisto)} − despesas {formatBRL(despesaTotal)} − pró-labore {formatBRL(proTotal)}
@@ -771,63 +772,63 @@ export default function FinanceiroPage() {
       {/* KPI cards */}
       <div className="grid grid-cols-2 lg:grid-cols-4 gap-2.5 sm:gap-4">
         <AvailableCashCard workspace="owl" />
-        <div className="bg-[#1a1a1a] border border-[#2a2a2a] rounded-xl p-3.5 sm:p-5">
+        <div className="bg-surface border border-line rounded-xl p-3.5 sm:p-5 shadow-card">
           <div className="flex items-center gap-1.5 sm:gap-2 mb-2 sm:mb-3">
-            <ArrowUpCircle size={13} className="text-[#22c55e]" />
+            <ArrowUpCircle size={13} className="text-success" />
             <p className="text-[10px] sm:text-xs text-muted-foreground uppercase tracking-wider truncate">Faturamento</p>
           </div>
-          <p className="text-base sm:text-xl font-semibold text-[#22c55e]">{formatBRL(receita)}</p>
+          <p className="text-base sm:text-xl font-semibold text-success">{formatBRL(receita)}</p>
           <p className="text-[10px] sm:text-[11px] text-muted-foreground mt-1 leading-snug">
             {formatBRL(aReceber + inadimplente)} a receber
-            {inadimplente > 0 && <span className="block text-[#f59e0b]">inclui {formatBRL(inadimplente)} em atraso</span>}
+            {inadimplente > 0 && <span className="block text-warning">inclui {formatBRL(inadimplente)} em atraso</span>}
           </p>
         </div>
-        <div className="bg-[#1a1a1a] border border-[#2a2a2a] rounded-xl p-3.5 sm:p-5">
+        <div className="bg-surface border border-line rounded-xl p-3.5 sm:p-5 shadow-card">
           <div className="flex items-center gap-1.5 sm:gap-2 mb-2 sm:mb-3">
-            <ArrowDownCircle size={13} className="text-[#ef4444]" />
+            <ArrowDownCircle size={13} className="text-danger" />
             <p className="text-[10px] sm:text-xs text-muted-foreground uppercase tracking-wider truncate">Despesas</p>
           </div>
-          <p className="text-base sm:text-xl font-semibold text-[#ef4444]">{formatBRL(despesaTotal)}</p>
+          <p className="text-base sm:text-xl font-semibold text-danger">{formatBRL(despesaTotal)}</p>
           <p className="text-[10px] sm:text-[11px] text-muted-foreground mt-1 leading-snug">{formatBRL(despesaPendente)} pendente</p>
         </div>
-        <div className={`bg-[#1a1a1a] border rounded-xl p-3.5 sm:p-5 ${lucro >= 0 ? 'border-[#2a2a2a]' : 'border-[#ef4444]/20'}`}>
+        <div className={`bg-surface border rounded-xl p-3.5 sm:p-5 ${lucro >= 0 ? 'border-line' : 'border-danger/20'}`}>
           <div className="flex items-center gap-1.5 sm:gap-2 mb-2 sm:mb-3">
-            <Wallet size={13} className="text-[#efefef]" />
+            <Wallet size={13} className="text-ink" />
             <p className="text-[10px] sm:text-xs text-muted-foreground uppercase tracking-wider truncate">Lucro</p>
           </div>
-          <p className={`text-base sm:text-xl font-semibold ${lucro >= 0 ? 'text-[#efefef]' : 'text-[#ef4444]'}`}>{formatBRL(lucro)}</p>
+          <p className={`text-base sm:text-xl font-semibold ${lucro >= 0 ? 'text-ink' : 'text-danger'}`}>{formatBRL(lucro)}</p>
           <p className="text-[10px] sm:text-[11px] text-muted-foreground mt-1 leading-snug">receita − despesas (antes do pró-labore)</p>
         </div>
-        <div className={`bg-[#1a1a1a] border rounded-xl p-3.5 sm:p-5 ${margemLucro >= 0 ? 'border-[#2a2a2a]' : 'border-[#ef4444]/20'}`}>
+        <div className={`bg-surface border rounded-xl p-3.5 sm:p-5 ${margemLucro >= 0 ? 'border-line' : 'border-danger/20'}`}>
           <div className="flex items-center gap-1.5 sm:gap-2 mb-2 sm:mb-3">
-            <TrendingUp size={13} className={margemLucro >= 0 ? 'text-[#efefef]' : 'text-[#ef4444]'} />
+            <TrendingUp size={13} className={margemLucro >= 0 ? 'text-ink' : 'text-danger'} />
             <p className="text-[10px] sm:text-xs text-muted-foreground uppercase tracking-wider truncate">Margem de lucro</p>
           </div>
-          <p className={`text-base sm:text-xl font-semibold ${margemLucro >= 0 ? 'text-[#efefef]' : 'text-[#ef4444]'}`}>{margemLucro.toFixed(1)}%</p>
+          <p className={`text-base sm:text-xl font-semibold ${margemLucro >= 0 ? 'text-ink' : 'text-danger'}`}>{margemLucro.toFixed(1)}%</p>
           <p className="text-[10px] sm:text-[11px] text-muted-foreground mt-1 leading-snug">lucro ÷ faturamento (antes do pró-labore)</p>
         </div>
-        <div className={`bg-[#1a1a1a] border rounded-xl p-3.5 sm:p-5 ${margemAposPro >= 0 ? 'border-[#2a2a2a]' : 'border-[#ef4444]/20'}`}>
+        <div className={`bg-surface border rounded-xl p-3.5 sm:p-5 ${margemAposPro >= 0 ? 'border-line' : 'border-danger/20'}`}>
           <div className="flex items-center gap-1.5 sm:gap-2 mb-2 sm:mb-3">
-            <TrendingUp size={13} className={margemAposPro >= 0 ? 'text-[#efefef]' : 'text-[#ef4444]'} />
+            <TrendingUp size={13} className={margemAposPro >= 0 ? 'text-ink' : 'text-danger'} />
             <p className="text-[10px] sm:text-xs text-muted-foreground uppercase tracking-wider truncate">Margem após pró-labore</p>
           </div>
-          <p className={`text-base sm:text-xl font-semibold ${margemAposPro >= 0 ? 'text-[#efefef]' : 'text-[#ef4444]'}`}>{margemAposPro.toFixed(1)}%</p>
+          <p className={`text-base sm:text-xl font-semibold ${margemAposPro >= 0 ? 'text-ink' : 'text-danger'}`}>{margemAposPro.toFixed(1)}%</p>
           <p className="text-[10px] sm:text-[11px] text-muted-foreground mt-1 leading-snug">fica hoje (só o já recebido e pago): {formatBRL(sobraAposPro)}</p>
         </div>
-        <div className={`bg-[#1a1a1a] border rounded-xl p-3.5 sm:p-5 ${sobraAposPro >= 0 ? 'border-[#2a2a2a]' : 'border-[#ef4444]/20'}`}>
+        <div className={`bg-surface border rounded-xl p-3.5 sm:p-5 ${sobraAposPro >= 0 ? 'border-line' : 'border-danger/20'}`}>
           <div className="flex items-center gap-1.5 sm:gap-2 mb-2 sm:mb-3">
-            <Wallet size={13} className="text-[#efefef]" />
+            <Wallet size={13} className="text-ink" />
             <p className="text-[10px] sm:text-xs text-muted-foreground uppercase tracking-wider truncate">Pró-labore</p>
           </div>
-          <p className="text-base sm:text-xl font-semibold text-[#efefef]">{formatBRL(proTotal)}</p>
+          <p className="text-base sm:text-xl font-semibold text-ink">{formatBRL(proTotal)}</p>
           <p className="text-[10px] sm:text-[11px] text-muted-foreground mt-1 leading-snug">{formatBRL(proPendente)} pendente · sobra {formatBRL(sobraAposPro)}</p>
         </div>
-        <div className={`bg-[#1a1a1a] border rounded-xl p-3.5 sm:p-5 ${inadimplente > 0 ? 'border-[#ef4444]/20' : 'border-[#2a2a2a]'}`}>
+        <div className={`bg-surface border rounded-xl p-3.5 sm:p-5 ${inadimplente > 0 ? 'border-danger/20' : 'border-line'}`}>
           <div className="flex items-center gap-1.5 sm:gap-2 mb-2 sm:mb-3">
-            <AlertCircle size={13} className={inadimplente > 0 ? 'text-[#ef4444]' : 'text-muted-foreground'} />
+            <AlertCircle size={13} className={inadimplente > 0 ? 'text-danger' : 'text-muted-foreground'} />
             <p className="text-[10px] sm:text-xs text-muted-foreground uppercase tracking-wider truncate">Inadimplente</p>
           </div>
-          <p className={`text-base sm:text-xl font-semibold ${inadimplente > 0 ? 'text-[#ef4444]' : 'text-muted-foreground'}`}>{formatBRL(inadimplente)}</p>
+          <p className={`text-base sm:text-xl font-semibold ${inadimplente > 0 ? 'text-danger' : 'text-muted-foreground'}`}>{formatBRL(inadimplente)}</p>
           <p className="text-[10px] sm:text-[11px] text-muted-foreground mt-1 leading-snug">{withStatus.filter(c => c.status === 'atrasado').length} cobrança(s) em atraso</p>
         </div>
       </div>
@@ -837,10 +838,10 @@ export default function FinanceiroPage() {
       <CashFlowPanel workspace="owl" month={monthStr} version={flowVersion} />
 
       {/* Tabs */}
-      <div className="flex gap-1 bg-[#1a1a1a] border border-[#2a2a2a] rounded-lg p-1 w-full sm:w-fit overflow-x-auto no-scrollbar">
+      <div className="flex gap-1 bg-surface border border-line rounded-lg p-1 w-full sm:w-fit overflow-x-auto no-scrollbar">
         {([['visao', 'Visão geral'], ['receitas', 'Receitas'], ['despesas', 'Despesas'], ['vencimentos', 'Vencimentos'], ['patrimonio', 'Patrimônio']] as const).map(([k, lbl]) => (
           <button key={k} onClick={() => setTab(k)}
-            className={`px-4 py-2 sm:py-1.5 text-xs font-medium rounded-md transition-colors whitespace-nowrap shrink-0 ${tab === k ? 'bg-[#2a2a2a] text-foreground' : 'text-muted-foreground hover:text-foreground'}`}>
+            className={`px-4 py-2 sm:py-1.5 text-xs font-medium rounded-md transition-colors whitespace-nowrap shrink-0 ${tab === k ? 'bg-surface-3 text-foreground' : 'text-muted-foreground hover:text-foreground'}`}>
             {lbl}
           </button>
         ))}
@@ -856,9 +857,9 @@ export default function FinanceiroPage() {
           />
 
           {/* Gráfico comparativo 6 meses */}
-          <div className="bg-[#1a1a1a] border border-[#2a2a2a] rounded-xl p-5">
+          <div className="bg-surface border border-line rounded-xl p-5 shadow-card">
             <div className="flex items-center gap-2 mb-5">
-              <TrendingUp size={14} className="text-[#efefef]" />
+              <TrendingUp size={14} className="text-ink" />
               <h2 className="text-sm font-medium">Receita vs Despesas — últimos 6 meses</h2>
             </div>
             {historico.length === 0 ? (
@@ -876,11 +877,11 @@ export default function FinanceiroPage() {
                       <stop offset="100%" stopColor="#ef4444" stopOpacity={0.4} />
                     </linearGradient>
                   </defs>
-                  <CartesianGrid vertical={false} stroke="#2a2a2a" />
+                  <CartesianGrid vertical={false} stroke="var(--line)" />
                   <XAxis dataKey="label" tick={{ fontSize: 11, fill: '#888' }} axisLine={false} tickLine={false} />
                   <YAxis hide />
                   <Tooltip
-                    contentStyle={{ background: '#1a1a1a', border: '1px solid #2a2a2a', borderRadius: 8, fontSize: 12 }}
+                    contentStyle={{ background: 'var(--surface)', border: '1px solid var(--line)', borderRadius: 8, fontSize: 12 }}
                     formatter={(v: unknown) => [formatBRL(Number(v)), '']}
                   />
                   <Legend iconType="circle" iconSize={8} wrapperStyle={{ fontSize: 11, paddingTop: 12 }}
@@ -895,27 +896,27 @@ export default function FinanceiroPage() {
 
           {/* Fluxo de caixa */}
           {historico.length > 0 && (
-            <div className="bg-[#1a1a1a] border border-[#2a2a2a] rounded-xl p-5">
+            <div className="bg-surface border border-line rounded-xl p-5 shadow-card">
               <div className="flex items-center gap-2 mb-5">
-                <Wallet size={14} className="text-[#efefef]" />
+                <Wallet size={14} className="text-ink" />
                 <h2 className="text-sm font-medium">Lucro líquido — últimos 6 meses</h2>
               </div>
               <ResponsiveContainer width="100%" height={160}>
                 <AreaChart data={historico}>
                   <defs>
                     <linearGradient id="gProfit" x1="0" y1="0" x2="0" y2="1">
-                      <stop offset="0%" stopColor="#efefef" stopOpacity={0.4} />
-                      <stop offset="100%" stopColor="#efefef" stopOpacity={0} />
+                      <stop offset="0%" stopColor="var(--ink)" stopOpacity={0.4} />
+                      <stop offset="100%" stopColor="var(--ink)" stopOpacity={0} />
                     </linearGradient>
                   </defs>
-                  <CartesianGrid vertical={false} stroke="#2a2a2a" />
+                  <CartesianGrid vertical={false} stroke="var(--line)" />
                   <XAxis dataKey="label" tick={{ fontSize: 11, fill: '#888' }} axisLine={false} tickLine={false} />
                   <YAxis hide />
                   <Tooltip
-                    contentStyle={{ background: '#1a1a1a', border: '1px solid #2a2a2a', borderRadius: 8, fontSize: 12 }}
+                    contentStyle={{ background: 'var(--surface)', border: '1px solid var(--line)', borderRadius: 8, fontSize: 12 }}
                     formatter={(v: unknown) => [formatBRL(Number(v)), 'Lucro']}
                   />
-                  <Area type="monotone" dataKey="profit" stroke="#efefef" fill="url(#gProfit)" strokeWidth={2} dot={{ fill: '#efefef', r: 3 }} />
+                  <Area type="monotone" dataKey="profit" stroke="var(--ink)" fill="url(#gProfit)" strokeWidth={2} dot={{ fill: 'var(--ink)', r: 3 }} />
                 </AreaChart>
               </ResponsiveContainer>
             </div>
@@ -923,22 +924,22 @@ export default function FinanceiroPage() {
 
           {/* Comparativo por mês */}
           {historico.length > 0 && (
-            <div className="bg-[#1a1a1a] border border-[#2a2a2a] rounded-xl divide-y divide-[#2a2a2a]">
+            <div className="bg-surface border border-line rounded-xl divide-y divide-line shadow-card">
               {historico.slice().reverse().map(h => (
                 <div key={h.key} className="px-5 py-4 flex items-center gap-4">
                   <span className="text-sm text-muted-foreground capitalize w-20">{h.label}</span>
                   <div className="flex-1 grid grid-cols-2 sm:grid-cols-5 gap-4 text-sm">
                     <div>
                       <p className="text-[10px] text-muted-foreground mb-0.5">Receita</p>
-                      <p className="font-medium text-[#22c55e]">{formatBRL(h.revenue)}</p>
+                      <p className="font-medium text-success">{formatBRL(h.revenue)}</p>
                     </div>
                     <div>
                       <p className="text-[10px] text-muted-foreground mb-0.5">Despesas</p>
-                      <p className="font-medium text-[#ef4444]">{formatBRL(h.expenses)}</p>
+                      <p className="font-medium text-danger">{formatBRL(h.expenses)}</p>
                     </div>
                     <div>
                       <p className="text-[10px] text-muted-foreground mb-0.5">Pró-labore</p>
-                      <p className="font-medium text-[#efefef]">{formatBRL(h.prolabore ?? 0)}</p>
+                      <p className="font-medium text-ink">{formatBRL(h.prolabore ?? 0)}</p>
                     </div>
                     <div>
                       <p className="text-[10px] text-muted-foreground mb-0.5">Reinvestimento</p>
@@ -946,7 +947,7 @@ export default function FinanceiroPage() {
                     </div>
                     <div>
                       <p className="text-[10px] text-muted-foreground mb-0.5">Lucro</p>
-                      <p className={`font-medium ${h.profit >= 0 ? 'text-[#efefef]' : 'text-[#ef4444]'}`}>{formatBRL(h.profit)}</p>
+                      <p className={`font-medium ${h.profit >= 0 ? 'text-ink' : 'text-danger'}`}>{formatBRL(h.profit)}</p>
                     </div>
                   </div>
                 </div>
@@ -956,7 +957,7 @@ export default function FinanceiroPage() {
 
           {/* Despesas por categoria */}
           {byCategory.length > 0 && (
-            <div className="bg-[#1a1a1a] border border-[#2a2a2a] rounded-xl p-5 space-y-4">
+            <div className="bg-surface border border-line rounded-xl p-5 space-y-4 shadow-card">
               <div className="flex items-center gap-2">
                 <Tag size={13} className="text-muted-foreground" />
                 <h2 className="text-sm font-medium">Despesas por categoria — {monthName}</h2>
@@ -974,7 +975,7 @@ export default function FinanceiroPage() {
                           <span className="text-sm font-medium">{formatBRL(val)}</span>
                         </div>
                       </div>
-                      <div className="h-1.5 bg-[#2a2a2a] rounded-full overflow-hidden">
+                      <div className="h-1.5 bg-surface-3 rounded-full overflow-hidden">
                         <div className="h-full rounded-full transition-all" style={{ width: `${pct}%`, background: info.color }} />
                       </div>
                     </div>
@@ -989,13 +990,13 @@ export default function FinanceiroPage() {
       {/* ── Tab: Receitas ─────────────────────────────────────────────────── */}
       {tab === 'receitas' && <StatusFilter value={statusFilter} onChange={setStatusFilter} counts={chargeCounts} />}
       {tab === 'receitas' && (
-        <div className="bg-[#1a1a1a] border border-[#2a2a2a] rounded-xl overflow-hidden">
+        <div className="bg-surface border border-line rounded-xl overflow-hidden shadow-card">
           {loading ? (
-            <div className="flex items-center justify-center h-40"><div className="w-5 h-5 border-2 border-[#efefef] border-t-transparent rounded-full animate-spin" /></div>
+            <div className="flex items-center justify-center h-40"><div className="w-5 h-5 border-2 border-ink border-t-transparent rounded-full animate-spin" /></div>
           ) : chargesListed.length === 0 ? (
             <div className="flex items-center justify-center h-40 text-sm text-muted-foreground">{withStatus.length === 0 ? 'Nenhuma receita neste mês' : 'Nada com esse status neste mês'}</div>
           ) : (
-            <div className="divide-y divide-[#2a2a2a]">
+            <div className="divide-y divide-line">
               {chargesListed.map(c => (
                 <div key={c.id} className={`p-4 space-y-3 ${c.status === 'anulado' ? 'opacity-60' : ''}`}>
                   {/* Linha 1: cliente + valor */}
@@ -1011,7 +1012,7 @@ export default function FinanceiroPage() {
                       <AmountColumns row={c} struck={c.status === 'anulado'} onEditActual={() => setHoldTarget({ kind: 'charge', id: c.id, title: `${c.clients?.name ?? ''} — ${c.description}`, mode: 'valor_real', initial: actualInitial(c) })} />
                       <p className="text-xs text-muted-foreground mt-0.5">{formatDate(c.due_date)}</p>
                       {c.original_due_date && c.original_due_date !== c.due_date && (
-                        <p className="text-[10px] text-[#f59e0b] mt-0.5">reagendada · oficial {formatDate(c.original_due_date)}</p>
+                        <p className="text-[10px] text-warning mt-0.5">reagendada · oficial {formatDate(c.original_due_date)}</p>
                       )}
                     </div>
                   </div>
@@ -1028,7 +1029,7 @@ export default function FinanceiroPage() {
                     <StatusChip status={c.status as FinStatus} />
                     <div className="flex items-center gap-2">
                       {!c.hold_status && <button onClick={() => (c.paid_at ? markChargePaid(c.id, true) : setPayingCharge(c as ChargeWithStatus))} disabled={paying === c.id}
-                        className={`flex items-center gap-1.5 text-xs font-medium px-3 py-2 sm:py-1.5 rounded-lg transition-colors whitespace-nowrap ${c.paid_at ? 'border border-[#2a2a2a] text-muted-foreground hover:text-foreground' : 'bg-[#22c55e]/10 text-[#22c55e] hover:bg-[#22c55e]/20 border border-[#22c55e]/20'}`}>
+                        className={`flex items-center gap-1.5 text-xs font-medium px-3 py-2 sm:py-1.5 rounded-lg transition-colors whitespace-nowrap ${c.paid_at ? 'border border-line text-muted-foreground hover:text-foreground' : 'bg-success/10 text-success hover:bg-success/20 border border-success/20'}`}>
                         <Check size={12} />{c.paid_at ? 'Desfazer' : <><span className="sm:hidden">Pago</span><span className="hidden sm:inline">Marcar pago</span></>}
                       </button>}
                       {!c.paid_at && !c.hold_status && c.status !== 'encerrado' && (
@@ -1038,11 +1039,11 @@ export default function FinanceiroPage() {
                         </button>
                       )}
                       <button onClick={() => setEditingCharge(c as ChargeWithStatus)}
-                        className="text-muted-foreground/50 hover:text-foreground p-2 sm:p-1.5 rounded-lg hover:bg-[#2a2a2a] transition-colors">
+                        className="text-muted-foreground/50 hover:text-foreground p-2 sm:p-1.5 rounded-lg hover:bg-surface-3 transition-colors">
                         <Edit2 size={12} />
                       </button>
                       <button onClick={() => { if (c.service_id) setConfirmDeleteCharge(c as ChargeWithStatus); else if (confirm('Apagar esta cobrança?')) deleteCharge(c.id) }} disabled={deletingCharge === c.id}
-                        className="text-muted-foreground/50 hover:text-[#ef4444] p-2 sm:p-1.5 rounded-lg hover:bg-[#ef4444]/5 transition-colors">
+                        className="text-muted-foreground/50 hover:text-danger p-2 sm:p-1.5 rounded-lg hover:bg-danger/5 transition-colors">
                         <Trash2 size={12} />
                       </button>
                     </div>
@@ -1070,13 +1071,13 @@ export default function FinanceiroPage() {
           <FreelancerPackages onExpenseLaunched={load} />
           <StatusFilter value={statusFilter} onChange={setStatusFilter} counts={expCounts} />
           {expListed.length === 0 && !loading && statusFilter !== 'todos' && (
-            <div className="bg-[#1a1a1a] border border-[#2a2a2a] rounded-xl flex items-center justify-center h-24 text-sm text-muted-foreground">Nada com esse status neste mês</div>
+            <div className="bg-surface border border-line rounded-xl flex items-center justify-center h-24 text-sm text-muted-foreground shadow-card">Nada com esse status neste mês</div>
           )}
           {expensesShown.length === 0 && !loading && (
-            <div className="bg-[#1a1a1a] border border-[#2a2a2a] rounded-xl flex flex-col items-center justify-center h-40 gap-3 text-sm text-muted-foreground">
+            <div className="bg-surface border border-line rounded-xl flex flex-col items-center justify-center h-40 gap-3 text-sm text-muted-foreground shadow-card">
               <ArrowDownCircle size={24} className="opacity-30" />
               Nenhuma despesa neste mês
-              <button onClick={() => setShowNewExpense(true)} className="flex items-center gap-1 text-xs text-[#efefef] hover:text-[#efefef] transition-colors">
+              <button onClick={() => setShowNewExpense(true)} className="flex items-center gap-1 text-xs text-ink hover:text-ink transition-colors">
                 <Plus size={12} /> Adicionar despesa
               </button>
             </div>
@@ -1084,8 +1085,8 @@ export default function FinanceiroPage() {
           {expGroups.filter(g => g.list.length > 0).map(group => (
             <div key={group.title} className="space-y-2">
               <p className="text-xs uppercase tracking-wider text-muted-foreground px-1">{group.title}</p>
-            <div className="bg-[#1a1a1a] border border-[#2a2a2a] rounded-xl overflow-hidden">
-              <div className="divide-y divide-[#2a2a2a]">
+            <div className="bg-surface border border-line rounded-xl overflow-hidden shadow-card">
+              <div className="divide-y divide-line">
                 {group.list.map(e => {
                   const catInfo = EXPENSE_CATEGORIES[e.category] ?? EXPENSE_CATEGORIES.outro
                   const isPaid = !!e.paid_at
@@ -1096,16 +1097,16 @@ export default function FinanceiroPage() {
                         <div className="min-w-0">
                           <p className="text-sm font-medium truncate">{e.description}</p>
                           <div className="flex items-center gap-2 mt-1">
-                            <span className="text-xs px-2 py-0.5 rounded-full font-medium" style={{ background: catInfo.color + '20', color: catInfo.color }}>
+                            <span className="text-xs px-2 py-0.5 rounded-full font-medium" style={{ background: alpha(catInfo.color, '20'), color: catInfo.color }}>
                               {catInfo.label}
                             </span>
                             {unitFilter === 'tudo' && <UnitBadge unit={unitOf(e)} />}
                             {e.installments_total ? (
-                              <span className="text-xs font-medium px-2 py-0.5 rounded-full bg-[#60a5fa]/15 text-[#60a5fa]" title={`Parcelado em ${e.installments_total}x`}>
+                              <span className="text-xs font-medium px-2 py-0.5 rounded-full bg-info/15 text-info" title={`Parcelado em ${e.installments_total}x`}>
                                 Parcela {e.installment_number}/{e.installments_total}
                               </span>
                             ) : !e.recurrent && (
-                              <span className="text-xs px-2 py-0.5 rounded-full bg-[#2a2a2a] text-muted-foreground">À vista</span>
+                              <span className="text-xs px-2 py-0.5 rounded-full bg-surface-3 text-muted-foreground">À vista</span>
                             )}
                             {e.recurrent && (
                               <span className="text-xs text-muted-foreground flex items-center gap-1" title={e.recurrence_end_date ? `Encerra em ${formatDate(e.recurrence_end_date)}` : 'Recorrente'}>
@@ -1125,13 +1126,13 @@ export default function FinanceiroPage() {
                         <StatusChip status={e.status} />
                         <div className="flex items-center gap-2">
                           {!e.hold_status && <button onClick={() => markExpensePaid(e.id, isPaid)} disabled={payingExp === e.id}
-                            className={`flex items-center gap-1.5 text-xs font-medium px-3 py-2 sm:py-1.5 rounded-lg transition-colors whitespace-nowrap ${isPaid ? 'border border-[#2a2a2a] text-muted-foreground hover:text-foreground' : 'bg-[#22c55e]/10 text-[#22c55e] hover:bg-[#22c55e]/20 border border-[#22c55e]/20'}`}>
+                            className={`flex items-center gap-1.5 text-xs font-medium px-3 py-2 sm:py-1.5 rounded-lg transition-colors whitespace-nowrap ${isPaid ? 'border border-line text-muted-foreground hover:text-foreground' : 'bg-success/10 text-success hover:bg-success/20 border border-success/20'}`}>
                             <Check size={12} />{isPaid ? 'Desfazer' : <><span className="sm:hidden">Pago</span><span className="hidden sm:inline">Marcar pago</span></>}
                           </button>}
-                          <button onClick={() => setRepeatingExpense(e)} title="Repetir despesa" className="text-muted-foreground/50 hover:text-foreground p-2 sm:p-1.5 rounded-lg hover:bg-[#2a2a2a] transition-colors"><Copy size={12} /></button>
-                          <button onClick={() => setEditingExpense(e)} className="text-muted-foreground/50 hover:text-foreground p-2 sm:p-1.5 rounded-lg hover:bg-[#2a2a2a] transition-colors"><Edit2 size={12} /></button>
+                          <button onClick={() => setRepeatingExpense(e)} title="Repetir despesa" className="text-muted-foreground/50 hover:text-foreground p-2 sm:p-1.5 rounded-lg hover:bg-surface-3 transition-colors"><Copy size={12} /></button>
+                          <button onClick={() => setEditingExpense(e)} className="text-muted-foreground/50 hover:text-foreground p-2 sm:p-1.5 rounded-lg hover:bg-surface-3 transition-colors"><Edit2 size={12} /></button>
                           <button onClick={() => { if (confirm('Apagar esta despesa?')) deleteExpense(e.id) }} disabled={deletingExp === e.id}
-                            className="text-muted-foreground/50 hover:text-[#ef4444] p-2 sm:p-1.5 rounded-lg hover:bg-[#ef4444]/5 transition-colors"><Trash2 size={12} /></button>
+                            className="text-muted-foreground/50 hover:text-danger p-2 sm:p-1.5 rounded-lg hover:bg-danger/5 transition-colors"><Trash2 size={12} /></button>
                         </div>
                       </div>
                       <div className="flex items-center justify-between gap-2 flex-wrap">
@@ -1154,11 +1155,11 @@ export default function FinanceiroPage() {
             <div className="grid grid-cols-2 sm:grid-cols-4 gap-4">
               {[
                 { label: 'Despesas do mês', value: despesaTotal, color: 'text-foreground' },
-                { label: 'Despesas pagas', value: despesaPaga, color: 'text-[#22c55e]' },
-                { label: 'Despesas pendentes', value: despesaPendente, color: 'text-[#f59e0b]' },
-                { label: 'Pró-labore (pago)', value: proPago, color: 'text-[#efefef]' },
+                { label: 'Despesas pagas', value: despesaPaga, color: 'text-success' },
+                { label: 'Despesas pendentes', value: despesaPendente, color: 'text-warning' },
+                { label: 'Pró-labore (pago)', value: proPago, color: 'text-ink' },
               ].map(({ label, value, color }) => (
-                <div key={label} className="bg-[#1a1a1a] border border-[#2a2a2a] rounded-xl p-4">
+                <div key={label} className="bg-surface border border-line rounded-xl p-4 shadow-card">
                   <p className="text-xs text-muted-foreground mb-2">{label}</p>
                   <p className={`text-lg font-semibold ${color}`}>{formatBRL(value)}</p>
                 </div>
@@ -1174,7 +1175,7 @@ export default function FinanceiroPage() {
           <p className="text-xs text-muted-foreground">Cobranças e despesas com vencimento nos próximos 14 dias</p>
 
           {vencimentosCharges.length === 0 && vencimentosExp.length === 0 && (
-            <div className="bg-[#1a1a1a] border border-[#2a2a2a] rounded-xl flex items-center justify-center h-40 text-sm text-muted-foreground">
+            <div className="bg-surface border border-line rounded-xl flex items-center justify-center h-40 text-sm text-muted-foreground shadow-card">
               <div className="flex flex-col items-center gap-2">
                 <Clock size={24} className="opacity-30" />
                 Nenhum vencimento nos próximos 14 dias
@@ -1183,12 +1184,12 @@ export default function FinanceiroPage() {
           )}
 
           {vencimentosCharges.length > 0 && (
-            <div className="bg-[#1a1a1a] border border-[#2a2a2a] rounded-xl overflow-hidden">
-              <div className="px-5 py-3 border-b border-[#2a2a2a] flex items-center gap-2">
-                <ArrowUpCircle size={13} className="text-[#22c55e]" />
-                <span className="text-xs font-medium text-[#22c55e]">Receitas a receber</span>
+            <div className="bg-surface border border-line rounded-xl overflow-hidden shadow-card">
+              <div className="px-5 py-3 border-b border-line flex items-center gap-2">
+                <ArrowUpCircle size={13} className="text-success" />
+                <span className="text-xs font-medium text-success">Receitas a receber</span>
               </div>
-              <div className="divide-y divide-[#2a2a2a]">
+              <div className="divide-y divide-line">
                 {vencimentosCharges.map(c => (
                   <div key={c.id} className="px-5 py-3 flex items-center justify-between">
                     <div>
@@ -1206,19 +1207,19 @@ export default function FinanceiroPage() {
           )}
 
           {vencimentosExp.length > 0 && (
-            <div className="bg-[#1a1a1a] border border-[#2a2a2a] rounded-xl overflow-hidden">
-              <div className="px-5 py-3 border-b border-[#2a2a2a] flex items-center gap-2">
-                <ArrowDownCircle size={13} className="text-[#ef4444]" />
-                <span className="text-xs font-medium text-[#ef4444]">Despesas a pagar</span>
+            <div className="bg-surface border border-line rounded-xl overflow-hidden shadow-card">
+              <div className="px-5 py-3 border-b border-line flex items-center gap-2">
+                <ArrowDownCircle size={13} className="text-danger" />
+                <span className="text-xs font-medium text-danger">Despesas a pagar</span>
               </div>
-              <div className="divide-y divide-[#2a2a2a]">
+              <div className="divide-y divide-line">
                 {vencimentosExp.map(e => {
                   const catInfo = EXPENSE_CATEGORIES[e.category] ?? EXPENSE_CATEGORIES.outro
                   return (
                     <div key={e.id} className="px-5 py-3 flex items-center justify-between">
                       <div>
                         <p className="text-sm font-medium">{e.description}</p>
-                        <span className="text-[10px] px-1.5 py-0.5 rounded-full" style={{ background: catInfo.color + '20', color: catInfo.color }}>{catInfo.label}</span>
+                        <span className="text-[10px] px-1.5 py-0.5 rounded-full" style={{ background: alpha(catInfo.color, '20'), color: catInfo.color }}>{catInfo.label}</span>
                       </div>
                       <div className="text-right">
                         <p className="text-sm font-medium">{formatBRL(effAmount(e))}</p>

@@ -5,6 +5,7 @@ import { type InfluencerRow, TRACKING_GROUPS, isOverdue, responsibleOf, firstNam
 import { type Activation, stageOf, isStageLate } from '@/lib/influencers/activations'
 import { ContactLine } from './ContactLine'
 import { awaitsApproval, isContentLate } from '@/lib/influencers/deals'
+import { alpha } from '@/lib/utils'
 
 export interface MemberLite { id: string; name: string; initials?: string; color?: string; avatar_url?: string | null }
 
@@ -49,7 +50,7 @@ export function InfluencerMyView({ rows, activations, people, person, me, onPers
           const member = people.find(m => m.name === p)
           return (
             <button key={p} onClick={() => onPerson(p)}
-              className={`flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-sm whitespace-nowrap transition-colors shrink-0 ${on ? 'bg-[#efefef]/15 text-[#efefef] font-medium' : 'text-muted-foreground hover:text-foreground hover:bg-[#1a1a1a]'}`}>
+              className={`flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-sm whitespace-nowrap transition-colors shrink-0 ${on ? 'bg-ink/15 text-ink font-medium' : 'text-muted-foreground hover:text-foreground hover:bg-surface'}`}>
               {member && (member.avatar_url
                 // eslint-disable-next-line @next/next/no-img-element
                 ? <img src={member.avatar_url} alt="" className="w-4 h-4 rounded-full object-cover" />
@@ -66,14 +67,14 @@ export function InfluencerMyView({ rows, activations, people, person, me, onPers
           const late = isStageLate(a, today)
           return (
             <button key={a.id} onClick={() => onOpenActivation(a)}
-              className={`w-full text-left flex items-center gap-3 bg-[#111111] border rounded-lg px-3 py-2.5 transition-colors ${late ? 'border-[#ef4444]/40 hover:border-[#ef4444]/70' : 'border-[#2a2a2a] hover:border-[#3a3a3a]'}`}>
-              <span className="text-[11px] font-bold w-5 h-5 rounded-full flex items-center justify-center shrink-0" style={{ background: st.color + '25', color: st.color }}>{a.stage}</span>
+              className={`w-full text-left flex items-center gap-3 bg-canvas border rounded-lg px-3 py-2.5 transition-colors ${late ? 'border-danger/40 hover:border-danger/70' : 'border-line hover:border-line-strong'}`}>
+              <span className="text-[11px] font-bold w-5 h-5 rounded-full flex items-center justify-center shrink-0" style={{ background: alpha(st.color, '25'), color: st.color }}>{a.stage}</span>
               <div className="min-w-0 flex-1">
                 <p className="text-sm font-medium truncate">{a.clients?.name ?? 'Sem cliente'} · {st.label}</p>
                 <p className="text-[11px] text-muted-foreground truncate">{[isAll ? a.stage_owner : null, a.objective].filter(Boolean).join(' · ') || st.todo[0]}</p>
               </div>
               {a.stage_due && (
-                <span className={`text-[10px] shrink-0 flex items-center gap-1 ${late ? 'text-[#ef4444]' : 'text-muted-foreground'}`}>
+                <span className={`text-[10px] shrink-0 flex items-center gap-1 ${late ? 'text-danger' : 'text-muted-foreground'}`}>
                   {late && <AlertCircle size={10} />}{late ? 'vencido' : `prazo ${brDate(a.stage_due)}`}
                 </span>
               )}
@@ -99,11 +100,11 @@ export function InfluencerMyView({ rows, activations, people, person, me, onPers
             {TRACKING_GROUPS.map(g => {
               const list = rows.filter(r => g.statuses.includes(r.status))
               return (
-                <div key={g.key} className="rounded-xl p-2.5 space-y-1.5" style={{ background: g.color + '12', border: `1px solid ${g.color}30` }}>
+                <div key={g.key} className="rounded-xl p-2.5 space-y-1.5" style={{ background: alpha(g.color, '12'), border: `1px solid ${alpha(g.color, '30')}` }}>
                   <div className="flex items-center gap-2 px-1 pb-1">
                     <span className="w-2 h-2 rounded-full" style={{ backgroundColor: g.color }} />
                     <span className="text-xs font-semibold">{g.label}</span>
-                    <span className="text-[10px] text-muted-foreground bg-[#111] px-1.5 py-0.5 rounded-full">{list.length}</span>
+                    <span className="text-[10px] text-muted-foreground bg-canvas px-1.5 py-0.5 rounded-full">{list.length}</span>
                   </div>
                   <div className="space-y-1.5 max-h-[420px] overflow-y-auto">
                     {list.map(r => <ContactLine key={r.id} row={r} today={today} onOpen={onOpen} />)}
@@ -124,10 +125,10 @@ function Section({ title, count, empty, children }: { title: string; count: numb
     <div>
       <div className="flex items-center gap-2 mb-2">
         <p className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">{title}</p>
-        <span className="text-[10px] bg-[#1a1a1a] border border-[#2a2a2a] px-1.5 py-0.5 rounded-full text-muted-foreground">{count}</span>
+        <span className="text-[10px] bg-surface border border-line px-1.5 py-0.5 rounded-full text-muted-foreground">{count}</span>
       </div>
       {count === 0 && empty
-        ? <p className="text-sm text-muted-foreground bg-[#111111] border border-[#2a2a2a] rounded-lg px-3 py-4 text-center">{empty}</p>
+        ? <p className="text-sm text-muted-foreground bg-canvas border border-line rounded-lg px-3 py-4 text-center">{empty}</p>
         : <div className="space-y-1.5">{children}</div>}
     </div>
   )

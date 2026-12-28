@@ -5,6 +5,7 @@ import { usePathname, useRouter } from 'next/navigation'
 import { useState, useEffect } from 'react'
 import { createClient } from '@/lib/supabase/client'
 import { NotificationsToggle } from '@/components/domain/NotificationsToggle'
+import { ThemeToggle } from '@/components/layout/ThemeToggle'
 import { getRole, DISABLED_NAV, type Role } from '@/lib/roles'
 import {
   LayoutDashboard, Kanban, Newspaper, Users,
@@ -47,7 +48,7 @@ const ALL_MORE_NAV = [
   { href: '/caixa',        label: 'Reserva',         icon: Wallet,       roles: ['admin'] },
   { href: '/relatorios',   label: 'Relatórios',     icon: FileBarChart, roles: ['admin'] },
   { href: '/metas',        label: 'Metas',          icon: Target,       roles: ['admin', 'mariana'] },
-  { href: '/configuracoes',label: 'Config.',        icon: Settings,     roles: ['admin'] },
+  { href: '/configuracoes',label: 'Ajustes',        icon: Settings,     roles: ['admin'] },
   { href: '/fdmc/financeiro', label: 'FDMC Financeiro', icon: DollarSign,    roles: ['gustavo', 'gabriel'] },
   { href: '/fdmc/tarefas',    label: 'FDMC Tarefas',    icon: CheckSquare,   roles: ['gustavo', 'gabriel'] },
   { href: '/fdmc/reunioes',   label: 'FDMC Reuniões',   icon: CalendarClock, roles: ['gustavo', 'gabriel'] },
@@ -77,6 +78,7 @@ export function MobileNav() {
   }, [])
 
   // fechar gaveta ao navegar
+  // eslint-disable-next-line react-hooks/set-state-in-effect
   useEffect(() => { setOpen(false) }, [pathname])
 
   // fechar com Escape
@@ -102,103 +104,98 @@ export function MobileNav() {
 
   return (
     <>
-      {/* Gaveta "Mais" */}
+      {/* Gaveta "Mais" (estilo folha do iPhone) */}
       {open && (
         <div className="fixed inset-0 z-[60] md:hidden" onClick={() => setOpen(false)}>
-          {/* overlay */}
-          <div className="absolute inset-0 bg-black/60 backdrop-blur-sm" />
+          <div className="absolute inset-0 bg-black/40 backdrop-blur-[2px] animate-in fade-in duration-200" />
 
-          {/* sheet */}
           <div
-            className="absolute bottom-0 left-0 right-0 bg-[#0d0d0d] border-t border-[#1f1f1f] rounded-t-2xl pb-safe"
+            className="absolute bottom-0 left-0 right-0 bg-surface rounded-t-[28px] shadow-float max-h-[88dvh] overflow-y-auto animate-in slide-in-from-bottom duration-300"
+            style={{ paddingBottom: 'calc(env(safe-area-inset-bottom) + 12px)' }}
             onClick={e => e.stopPropagation()}
           >
-            {/* handle */}
-            <div className="flex justify-center pt-3 pb-1">
-              <div className="w-10 h-1 bg-[#333] rounded-full" />
+            <div className="flex justify-center pt-2.5 pb-1">
+              <div className="w-9 h-[5px] bg-line-strong rounded-full" />
             </div>
 
-            {/* header */}
-            <div className="flex items-center justify-between px-5 py-3">
-              <span className="text-xs font-semibold text-muted-foreground uppercase tracking-wider">Menu</span>
+            <div className="flex items-center justify-between px-5 pt-2 pb-3">
+              <span className="text-[17px] font-semibold text-ink">Menu</span>
               <button
                 onClick={() => setOpen(false)}
-                className="w-7 h-7 flex items-center justify-center rounded-full bg-[#1a1a1a] text-muted-foreground hover:text-foreground transition-colors"
+                aria-label="Fechar"
+                className="w-8 h-8 flex items-center justify-center rounded-full bg-surface-2 text-muted-foreground hover:text-ink"
               >
-                <X size={14} />
+                <X size={16} strokeWidth={2.2} />
               </button>
             </div>
 
-            {/* nav grid */}
-            <div className="grid grid-cols-4 gap-1 px-3 pb-2">
+            {/* ícones como na tela inicial do iPhone */}
+            <div className="grid grid-cols-4 gap-y-4 gap-x-2 px-4 pb-4">
               {MORE_NAV.map(({ href, label, icon: Icon }) => {
                 const active = pathname === href || pathname.startsWith(href + '/')
                 return (
-                  <Link
-                    key={href}
-                    href={href}
-                    className={`flex flex-col items-center gap-1.5 py-4 rounded-xl transition-colors ${
-                      active
-                        ? 'bg-[#efefef]/15 text-[#efefef]'
-                        : 'text-[#666] hover:text-foreground hover:bg-[#1a1a1a]'
-                    }`}
-                  >
-                    <Icon size={22} strokeWidth={active ? 2 : 1.5} />
-                    <span className="text-[10px] font-medium">{label}</span>
+                  <Link key={href} href={href} className="flex flex-col items-center gap-1.5">
+                    <span className={`w-14 h-14 rounded-2xl flex items-center justify-center ${
+                      active ? 'bg-ink text-on-ink' : 'bg-surface-2 text-ink'
+                    }`}>
+                      <Icon size={24} strokeWidth={1.8} />
+                    </span>
+                    <span className={`text-[11px] leading-tight text-center ${active ? 'text-ink font-semibold' : 'text-fg-3'}`}>{label}</span>
                   </Link>
                 )
               })}
             </div>
 
-            {/* avisos de reunião */}
-            <div className="px-4 py-2">
+            {/* ajustes rápidos */}
+            <div className="mx-4 rounded-2xl bg-surface-2/60 p-3 space-y-2">
+              <p className="text-[12px] font-medium text-muted-foreground px-1">Aparência</p>
+              <ThemeToggle />
               <NotificationsToggle />
             </div>
 
-            {/* sair */}
-            <div className="px-4 py-3 border-t border-[#1a1a1a]">
+            <div className="px-4 pt-3">
               <button
                 onClick={handleSignOut}
-                className="w-full flex items-center justify-center gap-2 py-3 rounded-xl text-sm text-muted-foreground hover:text-[#ef4444] hover:bg-[#ef4444]/5 transition-colors"
+                className="w-full flex items-center justify-center gap-2 h-12 rounded-2xl text-[15px] font-medium text-danger bg-danger/10 hover:bg-danger/15"
               >
-                <LogOut size={15} strokeWidth={1.5} />
+                <LogOut size={17} strokeWidth={1.8} />
                 Sair
               </button>
             </div>
-
-            {/* safe area spacer */}
-            <div className="h-6" />
           </div>
         </div>
       )}
 
-      {/* Barra inferior */}
-      <nav className="fixed bottom-0 left-0 right-0 z-50 transform-gpu bg-[#0d0d0d]/95 backdrop-blur-md border-t border-[#1f1f1f] flex md:hidden" style={{ paddingBottom: 'env(safe-area-inset-bottom)' }}>
+      {/* Barra de abas (vidro fosco, como no iPhone) */}
+      <nav
+        className="fixed bottom-0 left-0 right-0 z-50 transform-gpu glass border-t border-line flex md:hidden"
+        style={{ paddingBottom: 'env(safe-area-inset-bottom)' }}
+      >
         {PINNED.map(({ href, label, icon: Icon }) => {
           const active = pathname === href || (href !== '/dashboard' && pathname.startsWith(href))
           return (
             <Link
               key={href}
               href={href}
-              className={`flex-1 flex flex-col items-center gap-1 py-3 transition-colors ${
-                active ? 'text-[#efefef]' : 'text-[#555] hover:text-[#888]'
+              aria-current={active ? 'page' : undefined}
+              className={`flex-1 flex flex-col items-center justify-center gap-[3px] pt-2 pb-1.5 min-h-[52px] ${
+                active ? 'text-ink' : 'text-muted-foreground'
               }`}
             >
-              <Icon size={22} strokeWidth={active ? 2 : 1.5} />
-              <span className="text-[10px] font-medium">{label}</span>
+              <Icon size={24} strokeWidth={active ? 2.2 : 1.6} />
+              <span className={`text-[10px] ${active ? 'font-semibold' : 'font-medium'}`}>{label}</span>
             </Link>
           )
         })}
 
-        {/* botão Mais */}
         <button
           onClick={() => setOpen(true)}
-          className={`flex-1 flex flex-col items-center gap-1 py-3 transition-colors ${
-            open || isMoreActive ? 'text-[#efefef]' : 'text-[#555] hover:text-[#888]'
+          className={`flex-1 flex flex-col items-center justify-center gap-[3px] pt-2 pb-1.5 min-h-[52px] ${
+            open || isMoreActive ? 'text-ink' : 'text-muted-foreground'
           }`}
         >
-          <MoreHorizontal size={22} strokeWidth={open || isMoreActive ? 2 : 1.5} />
-          <span className="text-[10px] font-medium">Mais</span>
+          <MoreHorizontal size={24} strokeWidth={open || isMoreActive ? 2.2 : 1.6} />
+          <span className={`text-[10px] ${open || isMoreActive ? 'font-semibold' : 'font-medium'}`}>Mais</span>
         </button>
       </nav>
     </>

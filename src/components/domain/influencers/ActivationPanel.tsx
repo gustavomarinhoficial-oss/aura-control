@@ -10,8 +10,9 @@ import { MessageBox } from './MessageBox'
 import { DealFields } from './DealFields'
 import { isDeal, resultsSummary, summaryText } from '@/lib/influencers/deals'
 import type { MemberLite } from './InfluencerMyView'
+import { alpha } from '@/lib/utils'
 
-const input = 'w-full bg-[#1a1a1a] border border-[#2a2a2a] rounded-lg px-3 py-2 text-sm focus:outline-none focus:border-[#efefef] placeholder:text-muted-foreground text-foreground'
+const input = 'w-full bg-surface border border-line rounded-lg px-3 py-2 text-sm focus:outline-none focus:border-ink placeholder:text-muted-foreground text-foreground'
 
 export function ActivationPanel({ activation, contacts, clients, members, templates, today, canFinance, onChanged, onContactsChanged, onOpenContact, onDeleted, onClose }: {
   activation: Activation
@@ -153,9 +154,9 @@ export function ActivationPanel({ activation, contacts, clients, members, templa
   return (
     <div className="fixed inset-0 z-[45] flex" onClick={onClose}>
       <div className="flex-1 hidden md:block bg-black/40" />
-      <div className="w-full md:w-[600px] h-full bg-[#111111] border-l border-[#2a2a2a] overflow-y-auto" onClick={e => e.stopPropagation()}>
+      <div className="w-full md:w-[600px] h-full bg-canvas border-l border-line overflow-y-auto" onClick={e => e.stopPropagation()}>
         {/* topo */}
-        <div className="sticky top-0 z-10 bg-[#111111] border-b border-[#2a2a2a] px-5 pt-[max(1rem,env(safe-area-inset-top))] pb-3">
+        <div className="sticky top-0 z-10 bg-canvas border-b border-line px-5 pt-[max(1rem,env(safe-area-inset-top))] pb-3">
           <div className="flex items-start justify-between gap-3">
             <div className="min-w-0">
               <p className="text-[10px] uppercase tracking-wider text-muted-foreground">Ativação com influenciador</p>
@@ -167,21 +168,21 @@ export function ActivationPanel({ activation, contacts, clients, members, templa
           {/* etapas */}
           <div className="flex items-center gap-1 mt-3">
             {STAGES.map(s => (
-              <div key={s.n} title={`${s.n}. ${s.label}`} className="flex-1 h-1.5 rounded-full" style={{ backgroundColor: s.n < a.stage ? s.color + '80' : s.n === a.stage ? s.color : '#2a2a2a' }} />
+              <div key={s.n} title={`${s.n}. ${s.label}`} className="flex-1 h-1.5 rounded-full" style={{ backgroundColor: s.n < a.stage ? alpha(s.color, '80') : s.n === a.stage ? s.color : 'var(--line)' }} />
             ))}
           </div>
         </div>
 
         <div className="px-5 py-4 space-y-5">
           {/* etapa atual */}
-          <div className="rounded-xl p-4 space-y-3" style={{ background: st.color + '12', border: `1px solid ${st.color}40` }}>
+          <div className="rounded-xl p-4 space-y-3" style={{ background: alpha(st.color, '12'), border: `1px solid ${alpha(st.color, '40')}` }}>
             <div className="flex items-start justify-between gap-2">
               <div>
                 <p className="text-[10px] uppercase tracking-wider font-semibold" style={{ color: st.color }}>Etapa {st.n} de 7 · {st.area}</p>
                 <p className="text-sm font-semibold">{st.label}</p>
               </div>
               {a.stage_due && (
-                <span className={`text-[11px] px-2 py-0.5 rounded-full shrink-0 flex items-center gap-1 ${late ? 'bg-[#ef4444]/15 text-[#ef4444]' : 'bg-[#1a1a1a] text-muted-foreground'}`}>
+                <span className={`text-[11px] px-2 py-0.5 rounded-full shrink-0 flex items-center gap-1 ${late ? 'bg-danger/15 text-danger' : 'bg-surface text-muted-foreground'}`}>
                   {late && <AlertCircle size={11} />} prazo {brDate(a.stage_due)}
                 </span>
               )}
@@ -189,7 +190,7 @@ export function ActivationPanel({ activation, contacts, clients, members, templa
             <div className="flex items-center gap-2 flex-wrap">
               <span className="text-xs text-muted-foreground">Responsável:</span>
               <select value={a.stage_owner ?? st.owner} onChange={e => patch({ stage_owner: e.target.value })}
-                className="bg-[#1a1a1a] border border-[#2a2a2a] rounded-lg px-2 py-1 text-xs text-foreground focus:outline-none">
+                className="bg-surface border border-line rounded-lg px-2 py-1 text-xs text-foreground focus:outline-none">
                 {owners.map(o => <option key={o} value={o}>{o}</option>)}
               </select>
               {st.support && <span className="text-[11px] text-muted-foreground">apoio: {st.support}</span>}
@@ -201,28 +202,28 @@ export function ActivationPanel({ activation, contacts, clients, members, templa
             {a.status === 'andamento' && (
               <div className="flex flex-wrap gap-2 pt-1">
                 {a.stage > 1 && (
-                  <button onClick={() => goTo(a.stage - 1)} disabled={busy} className="flex items-center gap-1 text-xs border border-[#2a2a2a] px-3 py-2 rounded-lg text-muted-foreground hover:text-foreground disabled:opacity-50">
+                  <button onClick={() => goTo(a.stage - 1)} disabled={busy} className="flex items-center gap-1 text-xs border border-line px-3 py-2 rounded-lg text-muted-foreground hover:text-foreground disabled:opacity-50">
                     <ChevronLeft size={13} /> Voltar etapa
                   </button>
                 )}
                 {a.stage === 3 && (
-                  <button onClick={() => goTo(2, true)} disabled={busy} className="text-xs border border-[#f59e0b]/40 text-[#f59e0b] px-3 py-2 rounded-lg hover:bg-[#f59e0b]/10 disabled:opacity-50">
+                  <button onClick={() => goTo(2, true)} disabled={busy} className="text-xs border border-warning/40 text-warning px-3 py-2 rounded-lg hover:bg-warning/10 disabled:opacity-50">
                     Cliente não aprovou: voltar à busca
                   </button>
                 )}
                 {a.stage < 7 ? (
-                  <button onClick={() => goTo(a.stage + 1)} disabled={busy} className="flex items-center gap-1 text-xs bg-[#efefef] text-[#111111] px-3 py-2 rounded-lg hover:bg-[#d9d9d9] disabled:opacity-50 ml-auto">
+                  <button onClick={() => goTo(a.stage + 1)} disabled={busy} className="flex items-center gap-1 text-xs bg-ink text-on-ink px-3 py-2 rounded-lg hover:bg-ink-hover disabled:opacity-50 ml-auto">
                     {busy ? 'Salvando...' : <>Avançar para {stageOf(a.stage + 1).short} ({stageOf(a.stage + 1).owner}) <ChevronRight size={13} /></>}
                   </button>
                 ) : (
-                  <button onClick={() => patch({ status: 'concluida' })} disabled={busy} className="flex items-center gap-1 text-xs bg-[#22c55e] text-[#111111] px-3 py-2 rounded-lg disabled:opacity-50 ml-auto">
+                  <button onClick={() => patch({ status: 'concluida' })} disabled={busy} className="flex items-center gap-1 text-xs bg-success text-on-ink px-3 py-2 rounded-lg disabled:opacity-50 ml-auto">
                     <Check size={13} /> Concluir ativação
                   </button>
                 )}
               </div>
             )}
             {a.status !== 'andamento' && (
-              <button onClick={() => patch({ status: 'andamento' })} className="text-xs border border-[#2a2a2a] px-3 py-2 rounded-lg text-muted-foreground hover:text-foreground">Reabrir ativação</button>
+              <button onClick={() => patch({ status: 'andamento' })} className="text-xs border border-line px-3 py-2 rounded-lg text-muted-foreground hover:text-foreground">Reabrir ativação</button>
             )}
           </div>
 
@@ -238,27 +239,27 @@ export function ActivationPanel({ activation, contacts, clients, members, templa
             </div>
           )}
 
-          {err && <p className="text-xs text-[#ef4444] bg-[#ef4444]/10 border border-[#ef4444]/30 rounded-lg px-3 py-2">{err}</p>}
+          {err && <p className="text-xs text-danger bg-danger/10 border border-danger/30 rounded-lg px-3 py-2">{err}</p>}
 
           {/* controle de verba */}
           {a.stage >= 3 && (budget.budget != null || budget.approved > 0 || budget.closed > 0) && (
             <div className="grid grid-cols-3 gap-2">
-              <div className="bg-[#1a1a1a] border border-[#2a2a2a] rounded-lg p-2.5">
+              <div className="bg-surface border border-line rounded-lg p-2.5">
                 <p className="text-[10px] text-muted-foreground uppercase tracking-wider">Verba</p>
                 <p className="text-sm font-semibold">{budget.budget != null ? formatBRL(budget.budget) : a.budget_open ? 'sem verba' : '—'}</p>
               </div>
-              <div className={`bg-[#1a1a1a] border rounded-lg p-2.5 ${budget.approvedOver ? 'border-[#ef4444]/50' : 'border-[#2a2a2a]'}`}>
+              <div className={`bg-surface border rounded-lg p-2.5 ${budget.approvedOver ? 'border-danger/50' : 'border-line'}`}>
                 <p className="text-[10px] text-muted-foreground uppercase tracking-wider">Aprovados ({budget.approved})</p>
-                <p className={`text-sm font-semibold ${budget.approvedOver ? 'text-[#ef4444]' : ''}`}>{formatBRL(budget.approvedTotal)}</p>
+                <p className={`text-sm font-semibold ${budget.approvedOver ? 'text-danger' : ''}`}>{formatBRL(budget.approvedTotal)}</p>
               </div>
-              <div className={`bg-[#1a1a1a] border rounded-lg p-2.5 ${budget.closedOver ? 'border-[#ef4444]/50' : 'border-[#2a2a2a]'}`}>
+              <div className={`bg-surface border rounded-lg p-2.5 ${budget.closedOver ? 'border-danger/50' : 'border-line'}`}>
                 <p className="text-[10px] text-muted-foreground uppercase tracking-wider">Fechado ({budget.closed})</p>
-                <p className={`text-sm font-semibold ${budget.closedOver ? 'text-[#ef4444]' : ''}`}>{formatBRL(budget.closedTotal)}</p>
+                <p className={`text-sm font-semibold ${budget.closedOver ? 'text-danger' : ''}`}>{formatBRL(budget.closedTotal)}</p>
               </div>
             </div>
           )}
           {budget.closedOver && (
-            <div className="flex items-start gap-2 bg-[#ef4444]/10 border border-[#ef4444]/40 text-[#ef4444] rounded-lg px-3 py-2.5">
+            <div className="flex items-start gap-2 bg-danger/10 border border-danger/40 text-danger rounded-lg px-3 py-2.5">
               <AlertCircle size={15} className="shrink-0 mt-0.5" />
               <div>
                 <p className="text-sm font-semibold">Voltar ao cliente antes de responder</p>
@@ -269,14 +270,14 @@ export function ActivationPanel({ activation, contacts, clients, members, templa
 
           {/* resumo da ativação (etapa 7) */}
           {a.stage >= 7 && deals.length > 0 && (
-            <div className="bg-[#22c55e]/[0.06] border border-[#22c55e]/30 rounded-xl p-3 space-y-2">
+            <div className="bg-success/[0.06] border border-success/30 rounded-xl p-3 space-y-2">
               <div className="flex items-center justify-between gap-2">
-                <p className="text-xs font-semibold flex items-center gap-1.5"><BarChart3 size={13} className="text-[#22c55e]" /> Resumo da ativação</p>
+                <p className="text-xs font-semibold flex items-center gap-1.5"><BarChart3 size={13} className="text-success" /> Resumo da ativação</p>
                 <button onClick={async () => {
                   const text = summaryText(a.clients?.name ?? null, a.objective, deals)
                   try { await navigator.clipboard.writeText(text) } catch { window.prompt('Copie o resumo:', text) }
                   setSummaryCopied(true); setTimeout(() => setSummaryCopied(false), 1800)
-                }} className="flex items-center gap-1 text-[11px] border border-[#2a2a2a] px-2.5 py-1 rounded-lg text-muted-foreground hover:text-foreground">
+                }} className="flex items-center gap-1 text-[11px] border border-line px-2.5 py-1 rounded-lg text-muted-foreground hover:text-foreground">
                   <Copy size={11} /> {summaryCopied ? 'Copiado' : 'Copiar para o relatório'}
                 </button>
               </div>
@@ -287,7 +288,7 @@ export function ActivationPanel({ activation, contacts, clients, members, templa
                   ['Visualizações', results.views.toLocaleString('pt-BR')],
                   ['Custo por mil visualizações', results.cpm != null ? formatBRL(results.cpm) : '—'],
                 ].map(([t, v]) => (
-                  <div key={t} className="bg-[#111111] border border-[#2a2a2a] rounded-lg p-2">
+                  <div key={t} className="bg-canvas border border-line rounded-lg p-2">
                     <p className="text-[9px] text-muted-foreground uppercase tracking-wider leading-tight">{t}</p>
                     <p className="text-sm font-semibold">{v}</p>
                   </div>
@@ -307,12 +308,12 @@ export function ActivationPanel({ activation, contacts, clients, members, templa
                 {a.sent_to_client_at && <p className="text-[11px] text-muted-foreground">cliente respondeu {answered} de {finalists.length}</p>}
               </div>
               {finalists.map(f => (
-                <div key={f.id} className={`bg-[#1a1a1a] border rounded-lg p-2.5 space-y-2 ${f.client_decision === 'aprovado' ? 'border-[#22c55e]/40' : f.client_decision === 'recusado' ? 'border-[#ef4444]/30' : 'border-[#2a2a2a]'}`}>
+                <div key={f.id} className={`bg-surface border rounded-lg p-2.5 space-y-2 ${f.client_decision === 'aprovado' ? 'border-success/40' : f.client_decision === 'recusado' ? 'border-danger/30' : 'border-line'}`}>
                   <div className="flex items-center justify-between gap-2">
                     <button onClick={() => onOpenContact(f)} className="text-xs font-medium truncate text-left">{f.name}{igHandle(f) && igHandle(f) !== f.name ? <span className="text-muted-foreground font-normal"> · {igHandle(f)}</span> : null}</button>
                     <span className="text-xs shrink-0">
                       {f.value ? formatBRL(f.value) : 'sem valor'}
-                      {f.client_decision && <span className={`ml-2 font-medium ${f.client_decision === 'aprovado' ? 'text-[#22c55e]' : 'text-[#ef4444]'}`}>{f.client_decision === 'aprovado' ? 'Aprovado' : 'Recusado'}</span>}
+                      {f.client_decision && <span className={`ml-2 font-medium ${f.client_decision === 'aprovado' ? 'text-success' : 'text-danger'}`}>{f.client_decision === 'aprovado' ? 'Aprovado' : 'Recusado'}</span>}
                     </span>
                   </div>
                   {f.client_comment && <p className="text-[11px] flex gap-1.5"><MessageCircle size={11} className="shrink-0 mt-0.5 text-muted-foreground" /><span>&quot;{f.client_comment}&quot;</span></p>}
@@ -329,15 +330,15 @@ export function ActivationPanel({ activation, contacts, clients, members, templa
               {a.status === 'andamento' && (
                 <div className="flex flex-wrap gap-2">
                   <button onClick={() => sendToClient()} disabled={sending}
-                    className="flex items-center gap-1.5 text-xs bg-[#efefef] text-[#111111] px-3 py-2 rounded-lg hover:bg-[#d9d9d9] disabled:opacity-50">
+                    className="flex items-center gap-1.5 text-xs bg-ink text-on-ink px-3 py-2 rounded-lg hover:bg-ink-hover disabled:opacity-50">
                     <Send size={12} /> {sending ? 'Enviando...' : a.sent_to_client_at ? 'Atualizar finalistas no link' : 'Enviar finalistas ao cliente'}
                   </button>
                   {a.sent_to_client_at && (
                     <>
-                      <button onClick={copyLink} className="flex items-center gap-1.5 text-xs border border-[#2a2a2a] px-3 py-2 rounded-lg text-muted-foreground hover:text-foreground">
+                      <button onClick={copyLink} className="flex items-center gap-1.5 text-xs border border-line px-3 py-2 rounded-lg text-muted-foreground hover:text-foreground">
                         <Link2 size={12} /> {linkCopied ? 'Link copiado' : 'Copiar link do cliente'}
                       </button>
-                      <button onClick={() => { if (confirm('Tirar os finalistas do link do cliente?')) sendToClient(true) }} className="text-xs text-muted-foreground hover:text-[#ef4444] px-2">Tirar do link</button>
+                      <button onClick={() => { if (confirm('Tirar os finalistas do link do cliente?')) sendToClient(true) }} className="text-xs text-muted-foreground hover:text-danger px-2">Tirar do link</button>
                     </>
                   )}
                 </div>
@@ -352,7 +353,7 @@ export function ActivationPanel({ activation, contacts, clients, members, templa
               <div className="flex items-center justify-between mb-2">
                 <p className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">Candidatos ({candidates.length})</p>
                 {finalists.length > 0 && (
-                  <p className={`text-[11px] ${a.budget && finalistsTotal > a.budget ? 'text-[#ef4444]' : 'text-muted-foreground'}`}>
+                  <p className={`text-[11px] ${a.budget && finalistsTotal > a.budget ? 'text-danger' : 'text-muted-foreground'}`}>
                     {finalists.length} finalista{finalists.length > 1 ? 's' : ''}: {formatBRL(finalistsTotal)}{a.budget ? ` de ${formatBRL(a.budget)}` : ''}
                   </p>
                 )}
@@ -361,15 +362,15 @@ export function ActivationPanel({ activation, contacts, clients, members, templa
                 {candidates.map(c => {
                   const s = statusInfo(c.status)
                   return (
-                    <div key={c.id} className="flex items-center gap-2 bg-[#1a1a1a] border border-[#2a2a2a] rounded-lg px-2.5 py-2">
+                    <div key={c.id} className="flex items-center gap-2 bg-surface border border-line rounded-lg px-2.5 py-2">
                       <button onClick={() => toggleFinalist(c)} title={c.finalist ? 'Tirar dos finalistas' : 'Marcar como finalista'}
-                        className={c.finalist ? 'text-[#f59e0b]' : 'text-[#444] hover:text-[#888]'}>
+                        className={c.finalist ? 'text-warning' : 'text-fg-4 hover:text-muted-foreground'}>
                         <Star size={14} fill={c.finalist ? '#f59e0b' : 'none'} />
                       </button>
                       <button onClick={() => onOpenContact(c)} className="flex-1 min-w-0 text-left">
                         <p className="text-xs font-medium truncate">{c.name}{igHandle(c) && igHandle(c) !== c.name ? <span className="text-muted-foreground font-normal"> · {igHandle(c)}</span> : null}</p>
                         <p className="text-[10px] truncate"><span style={{ color: s?.color }}>{s?.label}</span>{c.followers ? <span className="text-muted-foreground"> · {formatFollowers(c.followers)} seg.</span> : null}
-                          {c.client_decision && <span className={c.client_decision === 'aprovado' ? 'text-[#22c55e]' : 'text-[#ef4444]'}> · cliente {c.client_decision === 'aprovado' ? 'aprovou' : 'recusou'}</span>}
+                          {c.client_decision && <span className={c.client_decision === 'aprovado' ? 'text-success' : 'text-danger'}> · cliente {c.client_decision === 'aprovado' ? 'aprovou' : 'recusou'}</span>}
                         </p>
                       </button>
                       <span className="text-xs font-semibold shrink-0">{c.value ? formatBRL(c.value) : <span className="text-muted-foreground font-normal">sem valor</span>}</span>
@@ -385,7 +386,7 @@ export function ActivationPanel({ activation, contacts, clients, members, templa
                   <input placeholder="Seguidores" inputMode="numeric" value={cand.followers} onChange={e => setCand(p => ({ ...p, followers: e.target.value.replace(/\D/g, '') }))} className={`${input} !py-1.5 !text-xs`} />
                   <MoneyInput placeholder="Valor" value={cand.value} onValueChange={v => setCand(p => ({ ...p, value: v }))} className={`${input} !py-1.5 !text-xs`} />
                   <button onClick={addCandidate} disabled={addingCand || (!cand.instagram.trim() && !cand.name.trim())}
-                    className="col-span-2 sm:col-span-1 flex items-center justify-center gap-1 text-xs bg-[#efefef] text-[#111111] px-3 py-1.5 rounded-lg disabled:opacity-40">
+                    className="col-span-2 sm:col-span-1 flex items-center justify-center gap-1 text-xs bg-ink text-on-ink px-3 py-1.5 rounded-lg disabled:opacity-40">
                     <Plus size={12} /> {addingCand ? '...' : 'Adicionar'}
                   </button>
                 </div>
@@ -448,11 +449,11 @@ export function ActivationPanel({ activation, contacts, clients, members, templa
               <label className="text-xs text-muted-foreground block mb-1">Observações</label>
               <textarea rows={3} value={form.notes} onChange={e => setForm(f => ({ ...f, notes: e.target.value }))} className={`${input} resize-none`} />
             </div>
-            <button onClick={saveInfo} disabled={savingInfo} className="w-full text-sm bg-[#efefef] text-[#111111] py-2 rounded-lg hover:bg-[#d9d9d9] disabled:opacity-50">{savingInfo ? 'Salvando...' : 'Salvar dados'}</button>
+            <button onClick={saveInfo} disabled={savingInfo} className="w-full text-sm bg-ink text-on-ink py-2 rounded-lg hover:bg-ink-hover disabled:opacity-50">{savingInfo ? 'Salvando...' : 'Salvar dados'}</button>
           </div>
 
           {/* regras */}
-          <div className="bg-[#0d0d0d] border border-[#2a2a2a] rounded-lg p-3">
+          <div className="bg-chrome border border-line rounded-lg p-3">
             <p className="text-[11px] font-semibold flex items-center gap-1.5 mb-1.5"><ShieldCheck size={12} /> Regras da ativação · dono do processo: {PROCESS_OWNER}</p>
             <ul className="space-y-1">
               {RULES.map(r => <li key={r} className="text-[11px] text-muted-foreground flex gap-2"><span>•</span><span>{r}</span></li>)}
@@ -475,9 +476,9 @@ export function ActivationPanel({ activation, contacts, clients, members, templa
           )}
 
           <div className="flex gap-2 pb-[max(1rem,env(safe-area-inset-bottom))]">
-            <button onClick={remove} className="flex items-center gap-1.5 text-xs border border-[#ef4444]/30 text-[#ef4444]/70 hover:text-[#ef4444] px-3 py-2 rounded-lg"><Trash2 size={12} /> Apagar</button>
+            <button onClick={remove} className="flex items-center gap-1.5 text-xs border border-danger/30 text-danger/70 hover:text-danger px-3 py-2 rounded-lg"><Trash2 size={12} /> Apagar</button>
             {a.status === 'andamento' && (
-              <button onClick={() => { if (confirm('Cancelar esta ativação?')) patch({ status: 'cancelada' }) }} className="text-xs border border-[#2a2a2a] text-muted-foreground hover:text-foreground px-3 py-2 rounded-lg">Cancelar ativação</button>
+              <button onClick={() => { if (confirm('Cancelar esta ativação?')) patch({ status: 'cancelada' }) }} className="text-xs border border-line text-muted-foreground hover:text-foreground px-3 py-2 rounded-lg">Cancelar ativação</button>
             )}
           </div>
         </div>

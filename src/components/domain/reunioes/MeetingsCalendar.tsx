@@ -3,6 +3,7 @@
 import { useMemo, useState } from 'react'
 import { ChevronLeft, ChevronRight, Video, Users, Link2, Plus, MapPin } from 'lucide-react'
 import type { Meeting } from '@/lib/supabase/types'
+import { alpha } from '@/lib/utils'
 
 interface Client { id: string; name: string }
 
@@ -41,7 +42,7 @@ function Chip({ m, color, label, compact = false, onSelect }: { m: Meeting; colo
       title={[m.title, m.start_time ? `${m.start_time.slice(0, 5)}${m.end_time ? `–${m.end_time.slice(0, 5)}` : ''}` : null, label, m.location].filter(Boolean).join(' · ')}
       className={`w-full h-full overflow-hidden flex flex-col justify-start items-stretch text-left rounded-md px-1.5 py-1 text-[11px] leading-tight transition-opacity hover:opacity-80 ${cancelled ? 'opacity-40 line-through' : done ? 'opacity-70' : ''}`}
       style={{
-        backgroundColor: color + '26',
+        backgroundColor: alpha(color, '26'),
         borderLeft: `3px ${m.type === 'captacao' ? 'dashed' : 'solid'} ${color}`,
         color: '#f2f2f2',
       }}
@@ -135,7 +136,7 @@ export function MeetingsCalendar({ meetings, clients, onSelect, onCreateAt }: {
   const weekMeetings = weekDays.flatMap(d => byDay.get(dateStr(d)) ?? []).filter(m => m.status !== 'cancelada')
   const busiest = weekDays.map(d => ({ d, n: (byDay.get(dateStr(d)) ?? []).filter(m => m.status !== 'cancelada').length })).sort((a, b) => b.n - a.n)[0]
 
-  function busyColor(n: number) { return n === 0 ? '#2a2a2a' : n <= 2 ? '#22c55e' : n <= 4 ? '#f59e0b' : '#ef4444' }
+  function busyColor(n: number) { return n === 0 ? 'var(--line)' : n <= 2 ? '#22c55e' : n <= 4 ? '#f59e0b' : '#ef4444' }
   function busyLabel(n: number) { return n === 0 ? 'Livre' : n <= 2 ? `${n} compromisso${n > 1 ? 's' : ''}` : n <= 4 ? `${n} · cheio` : `${n} · lotado` }
 
   // ── semana: grade por horário (desktop) ──
@@ -148,10 +149,10 @@ export function MeetingsCalendar({ meetings, clients, onSelect, onCreateAt }: {
     const untimed = (d: Date) => (byDay.get(dateStr(d)) ?? []).filter(m => !m.start_time)
 
     return (
-      <div className="hidden md:block overflow-hidden rounded-xl border border-[#2a2a2a] bg-[#141414]">
+      <div className="hidden md:block overflow-hidden rounded-xl border border-line bg-surface shadow-card">
         <div className="grid" style={{ gridTemplateColumns: '48px repeat(7, minmax(0, 1fr))' }}>
           {/* cabeçalho dos dias */}
-          <div className="border-b border-[#2a2a2a]" />
+          <div className="border-b border-line" />
           {weekDays.map((d, i) => {
             const ds = dateStr(d)
             const n = (byDay.get(ds) ?? []).filter(m => m.status !== 'cancelada').length
@@ -161,14 +162,14 @@ export function MeetingsCalendar({ meetings, clients, onSelect, onCreateAt }: {
                 key={ds}
                 type="button"
                 onClick={() => onCreateAt(ds, null)}
-                className={`border-b border-l border-[#2a2a2a] px-2 py-2 text-left hover:bg-[#1c1c1c] transition-colors ${isToday ? 'bg-[#1c1c1c]' : ''}`}
+                className={`border-b border-l border-line px-2 py-2 text-left hover:bg-surface transition-colors ${isToday ? 'bg-surface' : ''}`}
                 title="Criar compromisso neste dia"
               >
                 <div className="flex items-baseline gap-1.5">
                   <span className="text-[11px] uppercase tracking-wider text-muted-foreground">{WEEKDAYS[i]}</span>
-                  <span className={`text-lg font-semibold leading-none ${isToday ? 'text-[#111] bg-[#efefef] rounded-full w-7 h-7 inline-flex items-center justify-center text-sm' : ''}`}>{d.getDate()}</span>
+                  <span className={`text-lg font-semibold leading-none ${isToday ? 'text-on-ink bg-ink rounded-full w-7 h-7 inline-flex items-center justify-center text-sm' : ''}`}>{d.getDate()}</span>
                 </div>
-                <div className="mt-1.5 h-1 rounded-full bg-[#2a2a2a] overflow-hidden">
+                <div className="mt-1.5 h-1 rounded-full bg-surface-3 overflow-hidden">
                   <div className="h-full rounded-full" style={{ width: `${Math.min(100, (n / 5) * 100)}%`, backgroundColor: busyColor(n) }} />
                 </div>
                 <p className="mt-1 text-[10px]" style={{ color: n === 0 ? '#6b7280' : busyColor(n) }}>{busyLabel(n)}</p>
@@ -179,9 +180,9 @@ export function MeetingsCalendar({ meetings, clients, onSelect, onCreateAt }: {
           {/* sem horário */}
           {weekDays.some(d => untimed(d).length > 0) && (
             <>
-              <div className="border-b border-[#2a2a2a] text-[10px] text-muted-foreground px-1 pt-2">s/ hora</div>
+              <div className="border-b border-line text-[10px] text-muted-foreground px-1 pt-2">s/ hora</div>
               {weekDays.map(d => (
-                <div key={dateStr(d)} className="border-b border-l border-[#2a2a2a] p-1 space-y-1 min-h-[28px]">
+                <div key={dateStr(d)} className="border-b border-l border-line p-1 space-y-1 min-h-[28px]">
                   {untimed(d).map(m => chip(m, true))}
                 </div>
               ))}
@@ -219,13 +220,13 @@ export function MeetingsCalendar({ meetings, clients, onSelect, onCreateAt }: {
             if (group.length) flush()
 
             return (
-              <div key={ds} className="relative border-l border-[#2a2a2a]" style={{ height: hours.length * HOUR_PX }}>
+              <div key={ds} className="relative border-l border-line" style={{ height: hours.length * HOUR_PX }}>
                 {hours.map(h => (
                   <button
                     key={h}
                     type="button"
                     onClick={() => onCreateAt(ds, `${pad(h)}:00`)}
-                    className="block w-full border-t border-[#222] hover:bg-[#1a1a1a] transition-colors"
+                    className="block w-full border-t border-line hover:bg-surface transition-colors"
                     style={{ height: HOUR_PX }}
                     aria-label={`Criar às ${pad(h)}:00`}
                   />
@@ -233,7 +234,7 @@ export function MeetingsCalendar({ meetings, clients, onSelect, onCreateAt }: {
                 {ds === todayStr && (() => {
                   const now = new Date()
                   const top = ((now.getHours() + now.getMinutes() / 60) - startH) * HOUR_PX
-                  return top >= 0 && top <= hours.length * HOUR_PX ? <div className="absolute left-0 right-0 h-px bg-[#ef4444] pointer-events-none" style={{ top }}><span className="absolute -left-1 -top-[3px] w-[7px] h-[7px] rounded-full bg-[#ef4444]" /></div> : null
+                  return top >= 0 && top <= hours.length * HOUR_PX ? <div className="absolute left-0 right-0 h-px bg-danger pointer-events-none" style={{ top }}><span className="absolute -left-1 -top-[3px] w-[7px] h-[7px] rounded-full bg-danger" /></div> : null
                 })()}
                 {placed.map(p => (
                   <div
@@ -255,7 +256,7 @@ export function MeetingsCalendar({ meetings, clients, onSelect, onCreateAt }: {
   // ── celular: faixa da semana (dias para tocar) ──
   function renderWeekStrip() {
     return (
-      <div className="md:hidden grid grid-cols-7 gap-1 rounded-xl border border-[#2a2a2a] bg-[#141414] p-1.5">
+      <div className="md:hidden grid grid-cols-7 gap-1 rounded-xl border border-line bg-surface p-1.5 shadow-card">
         {weekDays.map((d, i) => {
           const ds = dateStr(d)
           const list = (byDay.get(ds) ?? []).filter(m => m.status !== 'cancelada')
@@ -263,11 +264,11 @@ export function MeetingsCalendar({ meetings, clients, onSelect, onCreateAt }: {
           const isToday = ds === todayStr
           return (
             <button key={ds} type="button" onClick={() => setSelected(ds)}
-              className={`flex flex-col items-center gap-1 rounded-lg py-2 transition-colors touch-manipulation ${sel ? 'bg-[#efefef] text-[#111]' : 'active:bg-[#222]'}`}>
-              <span className={`text-[10px] uppercase ${sel ? 'text-[#111]/70' : 'text-muted-foreground'}`}>{WEEKDAYS[i]}</span>
-              <span className={`text-base font-semibold leading-none ${!sel && isToday ? 'text-[#efefef] underline underline-offset-4' : ''}`}>{d.getDate()}</span>
+              className={`flex flex-col items-center gap-1 rounded-lg py-2 transition-colors touch-manipulation ${sel ? 'bg-ink text-on-ink' : 'active:bg-surface-2'}`}>
+              <span className={`text-[10px] uppercase ${sel ? 'text-on-ink/70' : 'text-muted-foreground'}`}>{WEEKDAYS[i]}</span>
+              <span className={`text-base font-semibold leading-none ${!sel && isToday ? 'text-ink underline underline-offset-4' : ''}`}>{d.getDate()}</span>
               <span className="flex gap-0.5 h-1.5">
-                {list.slice(0, 3).map(m => <span key={m.id} className="w-1.5 h-1.5 rounded-full" style={{ backgroundColor: sel ? '#111' : colorOf(m) }} />)}
+                {list.slice(0, 3).map(m => <span key={m.id} className="w-1.5 h-1.5 rounded-full" style={{ backgroundColor: sel ? 'var(--on-ink)' : colorOf(m) }} />)}
               </span>
             </button>
           )
@@ -282,18 +283,18 @@ export function MeetingsCalendar({ meetings, clients, onSelect, onCreateAt }: {
     const list = byDay.get(selected) ?? []
     const wd = WEEKDAYS[(d.getDay() + 6) % 7]
     return (
-      <div className="md:hidden rounded-xl border border-[#2a2a2a] bg-[#141414] overflow-hidden">
-        <div className="flex items-center justify-between px-3.5 py-2.5 border-b border-[#2a2a2a]">
+      <div className="md:hidden rounded-xl border border-line bg-surface overflow-hidden shadow-card">
+        <div className="flex items-center justify-between px-3.5 py-2.5 border-b border-line">
           <p className="text-sm font-medium">
             {wd}, {d.getDate()} de {MONTHS[d.getMonth()].toLowerCase()}
-            {selected === todayStr && <span className="ml-2 text-[10px] text-[#111] bg-[#efefef] rounded-full px-1.5 py-0.5 align-middle">hoje</span>}
+            {selected === todayStr && <span className="ml-2 text-[10px] text-on-ink bg-ink rounded-full px-1.5 py-0.5 align-middle">hoje</span>}
           </p>
           <button type="button" onClick={() => onCreateAt(selected, null)} className="flex items-center gap-1 text-xs text-muted-foreground active:text-foreground px-2 py-1 -mr-2">
             <Plus size={13} /> Marcar
           </button>
         </div>
         {list.length === 0 ? (
-          <button type="button" onClick={() => onCreateAt(selected, null)} className="w-full px-4 py-6 text-xs text-muted-foreground text-center active:bg-[#1a1a1a]">
+          <button type="button" onClick={() => onCreateAt(selected, null)} className="w-full px-4 py-6 text-xs text-muted-foreground text-center active:bg-surface">
             Nada marcado neste dia. Toque para agendar.
           </button>
         ) : list.map(m => {
@@ -301,7 +302,7 @@ export function MeetingsCalendar({ meetings, clients, onSelect, onCreateAt }: {
           const Icon = m.type === 'captacao' ? Video : Users
           const cancelled = m.status === 'cancelada'
           return (
-            <div key={m.id} className={`flex items-stretch gap-3 px-3.5 py-3 border-b border-[#1f1f1f] last:border-b-0 ${cancelled ? 'opacity-40' : m.status === 'realizada' ? 'opacity-70' : ''}`}>
+            <div key={m.id} className={`flex items-stretch gap-3 px-3.5 py-3 border-b border-line last:border-b-0 ${cancelled ? 'opacity-40' : m.status === 'realizada' ? 'opacity-70' : ''}`}>
               <div className="w-11 shrink-0 text-right">
                 <p className="text-sm font-semibold leading-tight">{m.start_time ? m.start_time.slice(0, 5) : '—'}</p>
                 {m.end_time && <p className="text-[10px] text-muted-foreground">{m.end_time.slice(0, 5)}</p>}
@@ -319,7 +320,7 @@ export function MeetingsCalendar({ meetings, clients, onSelect, onCreateAt }: {
               </button>
               {m.meeting_link && !cancelled && (
                 <a href={m.meeting_link} target="_blank" rel="noopener noreferrer"
-                  className="self-center shrink-0 flex items-center gap-1 text-[11px] font-medium text-[#60a5fa] bg-[#60a5fa]/10 px-2.5 py-1.5 rounded-full">
+                  className="self-center shrink-0 flex items-center gap-1 text-[11px] font-medium text-info bg-info/10 px-2.5 py-1.5 rounded-full">
                   <Video size={11} /> Entrar
                 </a>
               )}
@@ -336,8 +337,8 @@ export function MeetingsCalendar({ meetings, clients, onSelect, onCreateAt }: {
     const gridStart = startOfWeek(first)
     const cells = Array.from({ length: 42 }, (_, i) => addDays(gridStart, i))
     return (
-      <div className="rounded-xl border border-[#2a2a2a] bg-[#141414] overflow-hidden">
-        <div className="grid grid-cols-7 border-b border-[#2a2a2a]">
+      <div className="rounded-xl border border-line bg-surface overflow-hidden shadow-card">
+        <div className="grid grid-cols-7 border-b border-line">
           {WEEKDAYS.map(w => <div key={w} className="px-2 py-1.5 text-[10px] uppercase tracking-wider text-muted-foreground">{w}</div>)}
         </div>
         <div className="grid grid-cols-7">
@@ -351,10 +352,10 @@ export function MeetingsCalendar({ meetings, clients, onSelect, onCreateAt }: {
               <div
                 key={ds}
                 onClick={() => { setCursor(d); setSelected(ds); setView('semana') }}
-                className={`min-h-[64px] md:min-h-[96px] border-b border-l border-[#222] p-1 cursor-pointer hover:bg-[#1a1a1a] transition-colors ${inMonth ? '' : 'opacity-40'}`}
+                className={`min-h-[64px] md:min-h-[96px] border-b border-l border-line p-1 cursor-pointer hover:bg-surface transition-colors ${inMonth ? '' : 'opacity-40'}`}
               >
                 <div className="flex items-center justify-between mb-1">
-                  <span className={`text-[11px] ${isToday ? 'bg-[#efefef] text-[#111] rounded-full w-5 h-5 inline-flex items-center justify-center font-semibold' : 'text-muted-foreground'}`}>{d.getDate()}</span>
+                  <span className={`text-[11px] ${isToday ? 'bg-ink text-on-ink rounded-full w-5 h-5 inline-flex items-center justify-center font-semibold' : 'text-muted-foreground'}`}>{d.getDate()}</span>
                   {n > 0 && <span className="w-1.5 h-1.5 rounded-full" style={{ backgroundColor: busyColor(n) }} />}
                 </div>
                 {/* celular: bolinhas coloridas; desktop: faixas com o título */}
@@ -377,18 +378,18 @@ export function MeetingsCalendar({ meetings, clients, onSelect, onCreateAt }: {
     <div className="space-y-3">
       <div className="flex items-center justify-between gap-2">
         <div className="flex items-center gap-2 min-w-0">
-          <div className="flex items-center bg-[#1a1a1a] border border-[#2a2a2a] rounded-lg">
-            <button type="button" onClick={() => go(-1)} className="p-2 hover:bg-[#222] rounded-l-lg" aria-label="Anterior"><ChevronLeft size={14} /></button>
-            <button type="button" onClick={() => { const d = new Date(); d.setHours(12, 0, 0, 0); setCursor(d); setSelected(todayStr) }} className="px-3 text-xs hover:bg-[#222] h-[34px] md:h-[30px]">Hoje</button>
-            <button type="button" onClick={() => go(1)} className="p-2 hover:bg-[#222] rounded-r-lg" aria-label="Próximo"><ChevronRight size={14} /></button>
+          <div className="flex items-center bg-surface border border-line rounded-lg">
+            <button type="button" onClick={() => go(-1)} className="p-2 hover:bg-surface-2 rounded-l-lg" aria-label="Anterior"><ChevronLeft size={14} /></button>
+            <button type="button" onClick={() => { const d = new Date(); d.setHours(12, 0, 0, 0); setCursor(d); setSelected(todayStr) }} className="px-3 text-xs hover:bg-surface-2 h-[34px] md:h-[30px]">Hoje</button>
+            <button type="button" onClick={() => go(1)} className="p-2 hover:bg-surface-2 rounded-r-lg" aria-label="Próximo"><ChevronRight size={14} /></button>
           </div>
           <h2 className="text-sm font-semibold hidden md:block">{title}</h2>
           <h2 className="text-sm font-semibold md:hidden whitespace-nowrap">{MONTHS[(view === 'semana' ? new Date(selected + 'T12:00:00') : cursor).getMonth()].slice(0, 3)} {(view === 'semana' ? new Date(selected + 'T12:00:00') : cursor).getFullYear()}</h2>
         </div>
-        <div className="flex gap-1 bg-[#1a1a1a] border border-[#2a2a2a] rounded-lg p-1">
+        <div className="flex gap-1 bg-surface border border-line rounded-lg p-1">
           {(['semana', 'mes'] as const).map(v => (
             <button key={v} type="button" onClick={() => setView(v)}
-              className={`text-xs font-medium px-3 py-1 rounded-md transition-colors ${view === v ? 'bg-[#2a2a2a] text-foreground' : 'text-muted-foreground hover:text-foreground'}`}>
+              className={`text-xs font-medium px-3 py-1 rounded-md transition-colors ${view === v ? 'bg-surface-3 text-foreground' : 'text-muted-foreground hover:text-foreground'}`}>
               {v === 'semana' ? 'Semana' : 'Mês'}
             </button>
           ))}

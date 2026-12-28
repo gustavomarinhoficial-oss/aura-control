@@ -16,19 +16,19 @@ export function MessageBox({ title, text }: { title: string; text: string }) {
     setCopied(true); setTimeout(() => setCopied(false), 1800)
   }
   return (
-    <div className="bg-[#0d0d0d] border border-[#2a2a2a] rounded-lg">
-      <div className="flex items-center justify-between gap-2 px-3 py-2 border-b border-[#2a2a2a]">
+    <div className="bg-chrome border border-line rounded-lg">
+      <div className="flex items-center justify-between gap-2 px-3 py-2 border-b border-line">
         <p className="text-[11px] font-medium text-muted-foreground truncate">{title}</p>
-        <button onClick={copy} className={`flex items-center gap-1 text-[11px] px-2.5 py-1 rounded-md transition-colors shrink-0 ${copied ? 'bg-[#22c55e]/15 text-[#22c55e]' : 'bg-[#efefef] text-[#111111] hover:bg-[#d9d9d9]'}`}>
+        <button onClick={copy} className={`flex items-center gap-1 text-[11px] px-2.5 py-1 rounded-md transition-colors shrink-0 ${copied ? 'bg-success/15 text-success' : 'bg-ink text-on-ink hover:bg-ink-hover'}`}>
           {copied ? <><Check size={11} /> Copiado</> : <><Copy size={11} /> Copiar</>}
         </button>
       </div>
       <p className="px-3 py-2.5 text-[12px] leading-relaxed whitespace-pre-wrap">
         {parts.map((p, i) => p.missing
-          ? <mark key={i} className="bg-[#f59e0b]/20 text-[#fbbf24] rounded px-0.5">{p.text}</mark>
+          ? <mark key={i} className="bg-warning/20 text-warning rounded px-0.5">{p.text}</mark>
           : <span key={i}>{p.text}</span>)}
       </p>
-      {missing > 0 && <p className="px-3 pb-2 text-[10px] text-[#fbbf24]">{missing} campo{missing > 1 ? 's' : ''} em amarelo para preencher antes de enviar.</p>}
+      {missing > 0 && <p className="px-3 pb-2 text-[10px] text-warning">{missing} campo{missing > 1 ? 's' : ''} em amarelo para preencher antes de enviar.</p>}
     </div>
   )
 }

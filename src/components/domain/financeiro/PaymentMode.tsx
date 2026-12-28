@@ -49,7 +49,7 @@ export function PaymentMode({ value, onChange, amount, firstDate, inputCls, allo
   const months = Number(value.recurrenceMonths)
 
   return (
-    <div className="rounded-lg border border-[#2a2a2a] p-3 space-y-3">
+    <div className="rounded-lg border border-line p-3 space-y-3">
       <div>
         <p className="text-xs text-muted-foreground mb-1.5">Como é pago?</p>
         <div className={`grid gap-1.5 ${allowInstallments ? 'grid-cols-3' : 'grid-cols-2'}`}>
@@ -58,7 +58,7 @@ export function PaymentMode({ value, onChange, amount, firstDate, inputCls, allo
               key={m.key}
               type="button"
               onClick={() => set({ mode: m.key })}
-              className={`text-xs font-medium py-2 rounded-lg border transition-colors ${value.mode === m.key ? 'bg-[#efefef] text-[#111111] border-[#efefef]' : 'border-[#2a2a2a] text-muted-foreground hover:text-foreground'}`}
+              className={`text-xs font-medium py-2 rounded-lg border transition-colors ${value.mode === m.key ? 'bg-ink text-on-ink border-ink' : 'border-line text-muted-foreground hover:text-foreground'}`}
             >
               {m.label}
             </button>

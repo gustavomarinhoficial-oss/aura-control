@@ -4,6 +4,7 @@ import { useCallback, useEffect, useRef, useState } from 'react'
 import { Plus, Trash2, Users, Building2, Pencil, Camera, X, Check, Crop } from 'lucide-react'
 import type { Member } from '@/lib/supabase/types'
 import { PhotoCropper } from '@/components/domain/PhotoCropper'
+import { alpha } from '@/lib/utils'
 
 const COLORS = ['#efefef', '#2563eb', '#16a34a', '#ea580c', '#db2777', '#0891b2', '#65a30d', '#9333ea']
 
@@ -16,11 +17,11 @@ interface CompanyRow { id: string; name: string; status: string; logo_url: strin
 function Avatar({ url, initials, color, size = 40 }: { url?: string | null; initials: string; color: string; size?: number }) {
   if (url) {
     // eslint-disable-next-line @next/next/no-img-element
-    return <img src={url} alt="" style={{ width: size, height: size }} className="rounded-full object-cover shrink-0 border border-[#2a2a2a]" />
+    return <img src={url} alt="" style={{ width: size, height: size }} className="rounded-full object-cover shrink-0 border border-line" />
   }
   return (
     <div
-      style={{ width: size, height: size, backgroundColor: color + '22', borderColor: color + '55', color, fontSize: size * 0.34 }}
+      style={{ width: size, height: size, backgroundColor: alpha(color, '22'), borderColor: alpha(color, '55'), color, fontSize: size * 0.34 }}
       className="rounded-full border flex items-center justify-center font-semibold shrink-0"
     >
       {initials}
@@ -103,29 +104,29 @@ function MembersSection() {
   }
 
   return (
-    <section className="bg-[#1a1a1a] border border-[#2a2a2a] rounded-xl p-5">
+    <section className="bg-surface border border-line rounded-xl p-5 shadow-card">
       <div className="flex items-center gap-2 mb-1">
-        <Users size={14} className="text-[#efefef]" />
+        <Users size={14} className="text-ink" />
         <h2 className="text-sm font-medium">Equipe do Hub</h2>
       </div>
       <p className="text-[11px] text-muted-foreground mb-5">Foto, nome e cor aparecem nas tarefas e nas reuniões.</p>
 
       {loading ? (
-        <div className="flex items-center justify-center h-20"><div className="w-4 h-4 border-2 border-[#efefef] border-t-transparent rounded-full animate-spin" /></div>
+        <div className="flex items-center justify-center h-20"><div className="w-4 h-4 border-2 border-ink border-t-transparent rounded-full animate-spin" /></div>
       ) : (
         <div className="mb-5">
           {members.length === 0 && <p className="text-xs text-muted-foreground">Nenhuma pessoa cadastrada.</p>}
           {members.map(m => {
             const isEditing = editing === m.id
             return (
-              <div key={m.id} className="py-3 border-b border-[#2a2a2a] last:border-0">
+              <div key={m.id} className="py-3 border-b border-line last:border-0">
                 <div className="flex items-center gap-3">
                   <Avatar url={m.avatar_url} initials={m.initials} color={m.color} />
                   <span className="text-sm flex-1 truncate">{m.name}</span>
-                  <button onClick={() => (isEditing ? setEditing(null) : startEdit(m))} className="text-muted-foreground hover:text-[#efefef] transition-colors" title="Editar">
+                  <button onClick={() => (isEditing ? setEditing(null) : startEdit(m))} className="text-muted-foreground hover:text-ink transition-colors" title="Editar">
                     {isEditing ? <X size={13} /> : <Pencil size={13} />}
                   </button>
-                  <button onClick={() => remove(m.id)} className="text-muted-foreground hover:text-[#ef4444] transition-colors" title="Remover">
+                  <button onClick={() => remove(m.id)} className="text-muted-foreground hover:text-danger transition-colors" title="Remover">
                     <Trash2 size={13} />
                   </button>
                 </div>
@@ -136,27 +137,27 @@ function MembersSection() {
                       onChange={e => setDraftName(e.target.value)}
                       onKeyDown={e => { if (e.key === 'Enter') saveEdit(m) }}
                       placeholder="Nome"
-                      className="w-full bg-[#111111] border border-[#2a2a2a] rounded-lg px-3 py-2 text-sm focus:outline-none focus:border-[#efefef]"
+                      className="w-full bg-canvas border border-line rounded-lg px-3 py-2 text-sm focus:outline-none focus:border-ink"
                     />
                     <div className="flex gap-2 flex-wrap">
                       {COLORS.map(c => (
                         <button key={c} type="button" onClick={() => setDraftColor(c)} style={{ backgroundColor: c }}
-                          className={`w-5 h-5 rounded-full transition-all ${draftColor === c ? 'ring-2 ring-offset-2 ring-offset-[#1a1a1a] ring-white/50' : ''}`} />
+                          className={`w-5 h-5 rounded-full transition-all ${draftColor === c ? 'ring-2 ring-offset-2 ring-offset-surface ring-white/50' : ''}`} />
                       ))}
                     </div>
                     <div className="flex items-center gap-2 flex-wrap">
-                      <PhotoButton kind="avatar" onUploaded={url => patch(m.id, { avatar_url: url })} className="flex items-center gap-1.5 text-xs border border-[#2a2a2a] hover:border-[#efefef] rounded-lg px-3 py-1.5 transition-colors">
+                      <PhotoButton kind="avatar" onUploaded={url => patch(m.id, { avatar_url: url })} className="flex items-center gap-1.5 text-xs border border-line hover:border-ink rounded-lg px-3 py-1.5 transition-colors">
                         <Camera size={12} /> {m.avatar_url ? 'Trocar foto' : 'Colocar foto'}
                       </PhotoButton>
                       {m.avatar_url && (
-                        <PhotoButton kind="avatar" current={m.avatar_url} onUploaded={url => patch(m.id, { avatar_url: url })} className="flex items-center gap-1.5 text-xs border border-[#2a2a2a] hover:border-[#efefef] rounded-lg px-3 py-1.5 transition-colors">
+                        <PhotoButton kind="avatar" current={m.avatar_url} onUploaded={url => patch(m.id, { avatar_url: url })} className="flex items-center gap-1.5 text-xs border border-line hover:border-ink rounded-lg px-3 py-1.5 transition-colors">
                           <Crop size={12} /> Ajustar
                         </PhotoButton>
                       )}
                       {m.avatar_url && (
-                        <button onClick={() => patch(m.id, { avatar_url: null })} className="text-xs text-muted-foreground hover:text-[#ef4444] px-2 py-1.5">Tirar foto</button>
+                        <button onClick={() => patch(m.id, { avatar_url: null })} className="text-xs text-muted-foreground hover:text-danger px-2 py-1.5">Tirar foto</button>
                       )}
-                      <button onClick={() => saveEdit(m)} className="ml-auto flex items-center gap-1.5 bg-[#efefef] text-[#111] text-xs font-medium rounded-lg px-3 py-1.5">
+                      <button onClick={() => saveEdit(m)} className="ml-auto flex items-center gap-1.5 bg-ink text-on-ink text-xs font-medium rounded-lg px-3 py-1.5">
                         <Check size={12} /> Salvar
                       </button>
                     </div>
@@ -165,11 +166,11 @@ function MembersSection() {
               </div>
             )
           })}
-          {error && <p className="text-xs text-[#ef4444] mt-2">{error}</p>}
+          {error && <p className="text-xs text-danger mt-2">{error}</p>}
         </div>
       )}
 
-      <div className="space-y-3 pt-3 border-t border-[#2a2a2a]">
+      <div className="space-y-3 pt-3 border-t border-line">
         <p className="text-xs text-muted-foreground">Adicionar pessoa</p>
         <div className="flex gap-2">
           <input
@@ -177,16 +178,16 @@ function MembersSection() {
             onChange={e => setNewName(e.target.value)}
             onKeyDown={e => { if (e.key === 'Enter') add() }}
             placeholder="Nome completo"
-            className="flex-1 bg-[#111111] border border-[#2a2a2a] rounded-lg px-3 py-2 text-sm placeholder:text-muted-foreground focus:outline-none focus:border-[#efefef]"
+            className="flex-1 bg-canvas border border-line rounded-lg px-3 py-2 text-sm placeholder:text-muted-foreground focus:outline-none focus:border-ink"
           />
-          <button onClick={add} disabled={adding || !newName.trim()} className="bg-[#efefef] hover:bg-[#d9d9d9] text-[#111111] px-3 py-2 rounded-lg disabled:opacity-50">
+          <button onClick={add} disabled={adding || !newName.trim()} className="bg-ink hover:bg-ink-hover text-on-ink px-3 py-2 rounded-lg disabled:opacity-50">
             <Plus size={14} />
           </button>
         </div>
         <div className="flex gap-2 flex-wrap">
           {COLORS.map(c => (
             <button key={c} type="button" onClick={() => setNewColor(c)} style={{ backgroundColor: c }}
-              className={`w-5 h-5 rounded-full transition-all ${newColor === c ? 'ring-2 ring-offset-2 ring-offset-[#1a1a1a] ring-white/50' : ''}`} />
+              className={`w-5 h-5 rounded-full transition-all ${newColor === c ? 'ring-2 ring-offset-2 ring-offset-surface ring-white/50' : ''}`} />
           ))}
         </div>
       </div>
@@ -215,39 +216,39 @@ function CompaniesSection() {
   }
 
   return (
-    <section className="bg-[#1a1a1a] border border-[#2a2a2a] rounded-xl p-5">
+    <section className="bg-surface border border-line rounded-xl p-5 shadow-card">
       <div className="flex items-center gap-2 mb-1">
-        <Building2 size={14} className="text-[#efefef]" />
+        <Building2 size={14} className="text-ink" />
         <h2 className="text-sm font-medium">Empresas</h2>
       </div>
       <p className="text-[11px] text-muted-foreground mb-5">O logo aparece na lista de clientes.</p>
 
       {loading ? (
-        <div className="flex items-center justify-center h-20"><div className="w-4 h-4 border-2 border-[#efefef] border-t-transparent rounded-full animate-spin" /></div>
+        <div className="flex items-center justify-center h-20"><div className="w-4 h-4 border-2 border-ink border-t-transparent rounded-full animate-spin" /></div>
       ) : (
         <div>
           {companies.length === 0 && <p className="text-xs text-muted-foreground">Nenhuma empresa cadastrada.</p>}
           {companies.map(c => (
-            <div key={c.id} className="flex items-center gap-3 py-3 border-b border-[#2a2a2a] last:border-0">
-              <div className="w-10 h-10 rounded-lg bg-[#111111] border border-[#2a2a2a] flex items-center justify-center overflow-hidden shrink-0">
+            <div key={c.id} className="flex items-center gap-3 py-3 border-b border-line last:border-0">
+              <div className="w-10 h-10 rounded-lg bg-canvas border border-line flex items-center justify-center overflow-hidden shrink-0">
                 {c.logo_url
                   // eslint-disable-next-line @next/next/no-img-element
                   ? <img src={c.logo_url} alt="" className="w-full h-full object-contain" />
-                  : <span className="text-sm font-bold text-[#efefef]">{c.name[0]?.toUpperCase()}</span>}
+                  : <span className="text-sm font-bold text-ink">{c.name[0]?.toUpperCase()}</span>}
               </div>
               <div className="flex-1 min-w-0">
                 <p className="text-sm truncate">{c.name}</p>
                 {c.status !== 'ativo' && <p className="text-[10px] text-muted-foreground capitalize">{c.status}</p>}
               </div>
-              <PhotoButton kind="logo" onUploaded={url => setLogo(c.id, url)} className="flex items-center gap-1.5 text-xs border border-[#2a2a2a] hover:border-[#efefef] rounded-lg px-3 py-1.5 transition-colors">
+              <PhotoButton kind="logo" onUploaded={url => setLogo(c.id, url)} className="flex items-center gap-1.5 text-xs border border-line hover:border-ink rounded-lg px-3 py-1.5 transition-colors">
                 <Camera size={12} /> {c.logo_url ? 'Trocar' : 'Colocar logo'}
               </PhotoButton>
               {c.logo_url && (
-                <button onClick={() => setLogo(c.id, null)} className="text-muted-foreground hover:text-[#ef4444] transition-colors" title="Tirar logo"><X size={13} /></button>
+                <button onClick={() => setLogo(c.id, null)} className="text-muted-foreground hover:text-danger transition-colors" title="Tirar logo"><X size={13} /></button>
               )}
             </div>
           ))}
-          {error && <p className="text-xs text-[#ef4444] mt-2">{error}</p>}
+          {error && <p className="text-xs text-danger mt-2">{error}</p>}
         </div>
       )}
     </section>

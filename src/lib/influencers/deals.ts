@@ -2,7 +2,7 @@
 import { type InfluencerRow, CLOSED_STATUSES, igHandle, addDays } from './contacts'
 
 export const CONTRACT_STATUSES = [
-  { key: 'pendente', label: 'Contrato a enviar', color: '#9ca3af' },
+  { key: 'pendente', label: 'Contrato a enviar', color: 'var(--fg-3)' },
   { key: 'enviado',  label: 'Contrato enviado',  color: '#f59e0b' },
   { key: 'assinado', label: 'Contrato assinado', color: '#22c55e' },
 ] as const

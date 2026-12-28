@@ -9,6 +9,7 @@ import { getRole, ROLE_NAME } from '@/lib/roles'
 import { FUNNELS, funnelOf, type Funnel } from '@/lib/pipeline/funnels'
 import { OutboundGuide, hasOutboundGuide } from '@/components/domain/pipeline/OutboundGuide'
 import { currentStep, dueLabel, localToday } from '@/lib/pipeline/outboundPlaybook'
+import { alpha } from '@/lib/utils'
 
 // ── Confetti ────────────────────────────────────────────────────────────────
 function Confetti({ name, value }: { name: string; value: number | null }) {
@@ -21,7 +22,7 @@ function Confetti({ name, value }: { name: string; value: number | null }) {
     canvas.width  = window.innerWidth
     canvas.height = window.innerHeight
 
-    const COLORS = ['#efefef','#22c55e','#f59e0b','#60a5fa','#f472b6','#34d399','#fbbf24','#f87171']
+    const COLORS = ['var(--ink)','#22c55e','#f59e0b','#60a5fa','#f472b6','#34d399','#fbbf24','#f87171']
     const particles = Array.from({ length: 180 }, () => ({
       x: Math.random() * canvas.width,
       y: -20 - Math.random() * canvas.height * 0.4,
@@ -64,10 +65,10 @@ function Confetti({ name, value }: { name: string; value: number | null }) {
       <canvas ref={canvasRef} className="absolute inset-0 w-full h-full" />
       <div className="relative text-center animate-bounce">
         <div className="text-5xl mb-3">🎉</div>
-        <div className="bg-[#111] border border-[#22c55e]/40 rounded-2xl px-8 py-5 shadow-2xl">
-          <p className="text-[#22c55e] font-bold text-lg">{name}</p>
+        <div className="bg-canvas border border-success/40 rounded-2xl px-8 py-5 shadow-2xl">
+          <p className="text-success font-bold text-lg">{name}</p>
           <p className="text-sm text-muted-foreground mt-1">Lead fechado!</p>
-          {value && <p className="text-xl font-bold text-[#22c55e] mt-2">{formatBRL(value)}</p>}
+          {value && <p className="text-xl font-bold text-success mt-2">{formatBRL(value)}</p>}
           <p className="text-xs text-muted-foreground mt-2">Cliente criado automaticamente ✓</p>
         </div>
       </div>
@@ -158,7 +159,7 @@ export default function PipelinePage() {
   }
 
   const current = funnelOf(funnel)
-  const STAGES = current.stages.map(st => ({ ...st, bg: st.color + '15' }))
+  const STAGES = current.stages.map(st => ({ ...st, bg: alpha(st.color, '15') }))
   const END_STAGES = ['fechado', 'perdido']
   const openCount = STAGES.filter(st => !END_STAGES.includes(st.key)).length
   const half = Math.ceil(openCount / 2)
@@ -379,14 +380,14 @@ export default function PipelinePage() {
       {/* Header */}
       <div className="flex items-center justify-between mb-5 shrink-0">
         <div>
-          <h1 className="text-xl font-semibold tracking-tight">Pipeline de Leads</h1>
+          <h1 className="text-[22px] sm:text-[26px] md:text-[30px] leading-tight font-bold tracking-tight">Pipeline de Leads</h1>
           <p className="text-sm text-muted-foreground mt-0.5">
             {funnelLeads.filter(l => l.stage !== 'perdido').length} leads · potencial {formatBRL(grandTotal)}
           </p>
         </div>
         <button
           onClick={() => { setAddingStage(STAGES[0].key); setNewForm({ ...EMPTY_FORM }) }}
-          className="flex items-center gap-2 px-4 py-2 bg-[#efefef] hover:bg-[#d9d9d9] text-[#111111] text-sm rounded-lg transition-colors"
+          className="flex items-center gap-2 px-4 py-2 bg-ink hover:bg-ink-hover text-on-ink text-sm rounded-lg transition-colors"
         >
           <Plus size={14} /> Novo lead
         </button>
@@ -394,12 +395,12 @@ export default function PipelinePage() {
 
       {/* Os 3 funis */}
       <div className="flex items-center gap-3 mb-4 flex-wrap shrink-0">
-        <div className="flex gap-1 bg-[#1a1a1a] border border-[#2a2a2a] rounded-lg p-1">
+        <div className="flex gap-1 bg-surface border border-line rounded-lg p-1">
           {FUNNELS.map(f => {
             const n = leads.filter(l => leadFunnel(l) === f.key && l.stage !== 'perdido' && l.stage !== 'fechado').length
             return (
               <button key={f.key} onClick={() => setFunnel(f.key)}
-                className={`px-3 py-1.5 text-xs font-medium rounded-md transition-colors whitespace-nowrap ${funnel === f.key ? 'bg-[#2a2a2a] text-foreground' : 'text-muted-foreground hover:text-foreground'}`}>
+                className={`px-3 py-1.5 text-xs font-medium rounded-md transition-colors whitespace-nowrap ${funnel === f.key ? 'bg-surface-3 text-foreground' : 'text-muted-foreground hover:text-foreground'}`}>
                 {f.label} <span className="text-[10px] text-muted-foreground ml-0.5">{n}</span>
               </button>
             )
@@ -410,7 +411,7 @@ export default function PipelinePage() {
 
       {loading ? (
         <div className="flex items-center justify-center flex-1">
-          <div className="w-5 h-5 border-2 border-[#efefef] border-t-transparent rounded-full animate-spin" />
+          <div className="w-5 h-5 border-2 border-ink border-t-transparent rounded-full animate-spin" />
         </div>
       ) : (
         // Tudo cabe na tela, sem rolar pro lado: as etapas em andamento dividem a largura (linha de cima)
@@ -431,8 +432,8 @@ export default function PipelinePage() {
                 style={{
                   ...(end && { gridColumn: s.key === 'fechado' ? `1 / span ${half}` : `${half + 1} / -1` }),
                   background: s.bg,
-                  border: `1px solid ${overStage === s.key ? s.color + '88' : s.color + '22'}`,
-                  boxShadow: overStage === s.key ? `0 0 0 2px ${s.color}33` : 'none',
+                  border: `1px solid ${overStage === s.key ? alpha(s.color, '88') : alpha(s.color, '22')}`,
+                  boxShadow: overStage === s.key ? `0 0 0 2px ${alpha(s.color, '33')}` : 'none',
                 }}
               >
                 {/* Cabeçalho */}
@@ -441,7 +442,7 @@ export default function PipelinePage() {
                     <div className="flex items-center gap-2 min-w-0">
                       <div className="w-2 h-2 rounded-full shrink-0" style={{ backgroundColor: s.color }} />
                       <span className="text-xs font-semibold leading-tight">{s.label}</span>
-                      <span className="text-[10px] text-muted-foreground bg-[#111] px-1.5 py-0.5 rounded-full">{cards.length}</span>
+                      <span className="text-[10px] text-muted-foreground bg-canvas px-1.5 py-0.5 rounded-full">{cards.length}</span>
                     </div>
                     <button onClick={() => { setAddingStage(s.key); setNewForm({ ...EMPTY_FORM }) }}
                       className="text-muted-foreground hover:text-foreground transition-colors">
@@ -453,25 +454,25 @@ export default function PipelinePage() {
 
                 {/* Form rápido de adição */}
                 {isAdding && (
-                  <div className="mx-2 mb-2 bg-[#1a1a1a] border border-[#2a2a2a] rounded-lg p-3 space-y-2">
+                  <div className="mx-2 mb-2 bg-surface border border-line rounded-lg p-3 space-y-2">
                     <input autoFocus placeholder="Nome da empresa *"
                       value={newForm.company_name} onChange={e => setNewForm(f => ({ ...f, company_name: e.target.value }))}
                       onKeyDown={e => { if (e.key === 'Enter') addLead(s.key); if (e.key === 'Escape') setAddingStage(null) }}
-                      className="w-full bg-[#111] border border-[#2a2a2a] rounded-lg px-2.5 py-1.5 text-xs focus:outline-none focus:border-[#efefef] placeholder:text-muted-foreground" />
+                      className="w-full bg-canvas border border-line rounded-lg px-2.5 py-1.5 text-xs focus:outline-none focus:border-ink placeholder:text-muted-foreground" />
                     <input placeholder="Nome do contato"
                       value={newForm.contact_name} onChange={e => setNewForm(f => ({ ...f, contact_name: e.target.value }))}
-                      className="w-full bg-[#111] border border-[#2a2a2a] rounded-lg px-2.5 py-1.5 text-xs focus:outline-none focus:border-[#efefef] placeholder:text-muted-foreground" />
+                      className="w-full bg-canvas border border-line rounded-lg px-2.5 py-1.5 text-xs focus:outline-none focus:border-ink placeholder:text-muted-foreground" />
                     <input placeholder="WhatsApp"
                       value={newForm.contact_phone} onChange={e => setNewForm(f => ({ ...f, contact_phone: e.target.value }))}
-                      className="w-full bg-[#111] border border-[#2a2a2a] rounded-lg px-2.5 py-1.5 text-xs focus:outline-none focus:border-[#efefef] placeholder:text-muted-foreground" />
+                      className="w-full bg-canvas border border-line rounded-lg px-2.5 py-1.5 text-xs focus:outline-none focus:border-ink placeholder:text-muted-foreground" />
                     <MoneyInput placeholder="Valor esperado"
                       value={newForm.estimated_value} onValueChange={v => setNewForm(f => ({ ...f, estimated_value: v }))}
-                      className="w-full bg-[#111] border border-[#2a2a2a] rounded-lg px-2.5 py-1.5 text-xs focus:outline-none focus:border-[#efefef] placeholder:text-muted-foreground" />
+                      className="w-full bg-canvas border border-line rounded-lg px-2.5 py-1.5 text-xs focus:outline-none focus:border-ink placeholder:text-muted-foreground" />
                     <div className="flex gap-1.5">
                       <button onClick={() => setAddingStage(null)}
-                        className="flex-1 text-[10px] border border-[#2a2a2a] py-1.5 rounded-lg hover:bg-[#222] transition-colors">Cancelar</button>
+                        className="flex-1 text-[10px] border border-line py-1.5 rounded-lg hover:bg-surface-2 transition-colors">Cancelar</button>
                       <button onClick={() => addLead(s.key)} disabled={addSaving || !newForm.company_name.trim()}
-                        className="flex-1 text-[10px] bg-[#efefef] hover:bg-[#d9d9d9] text-[#111111] py-1.5 rounded-lg transition-colors disabled:opacity-40">
+                        className="flex-1 text-[10px] bg-ink hover:bg-ink-hover text-on-ink py-1.5 rounded-lg transition-colors disabled:opacity-40">
                         {addSaving ? '...' : 'Adicionar'}
                       </button>
                     </div>
@@ -488,7 +489,7 @@ export default function PipelinePage() {
                       onPointerCancel={endDrag}
                       onClick={() => { if (!isDraggingRef.current) openEdit(lead) }}
                       style={{ touchAction: 'none', opacity: activeDrag?.id === lead.id ? 0.35 : 1 }}
-                      className="bg-[#111111] border border-[#2a2a2a] hover:border-[#3a3a3a] rounded-lg p-3 cursor-grab active:cursor-grabbing transition-all group select-none">
+                      className="bg-canvas border border-line hover:border-line-strong rounded-lg p-3 cursor-grab active:cursor-grabbing transition-all group select-none">
                       <div className="flex items-start justify-between gap-1 mb-1">
                         <p className="text-xs font-semibold leading-snug line-clamp-2">{lead.company_name}</p>
                         <Pencil size={10} className="shrink-0 text-muted-foreground opacity-0 group-hover:opacity-100 transition-opacity mt-0.5" />
@@ -499,7 +500,7 @@ export default function PipelinePage() {
                           <p className="text-[11px] font-semibold" style={{ color: s.color }}>{formatBRL(lead.estimated_value)}</p>
                         )}
                         {lead.origem && (
-                          <span className="text-[9px] bg-[#1a1a1a] border border-[#2a2a2a] px-1.5 py-0.5 rounded-full text-muted-foreground">{lead.origem}</span>
+                          <span className="text-[9px] bg-surface border border-line px-1.5 py-0.5 rounded-full text-muted-foreground">{lead.origem}</span>
                         )}
                       </div>
                       {lead.responsavel && (
@@ -510,7 +511,7 @@ export default function PipelinePage() {
                         const cs = currentStep(lead.stage, lead.cadence_step, lead.cadence_started_at)
                         if (!cs) return null
                         return (
-                          <p className={`mt-1.5 text-[10px] font-medium leading-snug rounded-md px-1.5 py-1 ${cs.done ? 'bg-[#22c55e]/10 text-[#22c55e]' : cs.late ? 'bg-[#ef4444]/15 text-[#ef4444]' : 'bg-[#efefef]/5 text-[#d4d4d4]'}`}>
+                          <p className={`mt-1.5 text-[10px] font-medium leading-snug rounded-md px-1.5 py-1 ${cs.done ? 'bg-success/10 text-success' : cs.late ? 'bg-danger/15 text-danger' : 'bg-ink/5 text-fg-2'}`}>
                             {cs.done ? '✓ Passos concluídos' : `▸ ${cs.step.title}${cs.due ? ` · ${cs.late ? 'atrasado' : dueLabel(cs.due)}` : ''}`}
                           </p>
                         )
@@ -549,11 +550,11 @@ export default function PipelinePage() {
             pointerEvents: 'none',
             transform: 'rotate(2deg)',
           }}
-          className="bg-[#111111] border border-[#efefef] rounded-lg p-3 shadow-2xl opacity-90"
+          className="bg-canvas border border-ink rounded-lg p-3 shadow-2xl opacity-90"
         >
           <p className="text-xs font-semibold truncate">{activeDrag.company_name}</p>
           {activeDrag.estimated_value && (
-            <p className="text-[10px] text-[#efefef] mt-0.5">{formatBRL(activeDrag.estimated_value)}</p>
+            <p className="text-[10px] text-ink mt-0.5">{formatBRL(activeDrag.estimated_value)}</p>
           )}
           {activeDrag.contact_name && (
             <p className="text-[10px] text-muted-foreground mt-0.5 truncate">{activeDrag.contact_name}</p>
@@ -565,11 +566,11 @@ export default function PipelinePage() {
       {selected && (
         <div className="fixed inset-0 z-50 flex" onClick={() => setSelected(null)}>
           <div className="flex-1 hidden md:block" />
-          <div className="w-full md:w-[420px] h-full bg-[#111111] border-l border-[#2a2a2a] overflow-y-auto flex flex-col"
+          <div className="w-full md:w-[420px] h-full bg-canvas border-l border-line overflow-y-auto flex flex-col"
             onClick={e => e.stopPropagation()}>
 
             {/* Header */}
-            <div className="flex items-center justify-between px-5 py-4 border-b border-[#2a2a2a] shrink-0">
+            <div className="flex items-center justify-between px-5 py-4 border-b border-line shrink-0">
               <div className="flex items-center gap-2 min-w-0">
                 {stage && <div className="w-2 h-2 rounded-full shrink-0" style={{ backgroundColor: stage.color }} />}
                 <span className="text-sm font-medium truncate">{selected.company_name}</span>
@@ -590,8 +591,8 @@ export default function PipelinePage() {
                       onClick={() => { moveLead(selected.id, st.key); setSelected(prev => prev ? { ...prev, stage: st.key } : prev) }}
                       className="text-[10px] px-2.5 py-1 rounded-full border transition-all"
                       style={selected.stage === st.key
-                        ? { backgroundColor: st.color + '30', borderColor: st.color, color: st.color }
-                        : { borderColor: '#2a2a2a', color: '#666' }}>
+                        ? { backgroundColor: alpha(st.color, '30'), borderColor: st.color, color: st.color }
+                        : { borderColor: 'var(--line)', color: 'var(--muted-foreground)' }}>
                       {st.label}
                     </button>
                   ))}
@@ -603,7 +604,7 @@ export default function PipelinePage() {
                 <div className="flex flex-wrap gap-1.5">
                   {FUNNELS.map(f => (
                     <button key={f.key} onClick={() => leadFunnel(selected) !== f.key && changeFunnel(selected, f.key)}
-                      className={`text-[10px] px-2.5 py-1 rounded-full border transition-all ${leadFunnel(selected) === f.key ? 'border-[#efefef] text-foreground bg-[#efefef]/10' : 'border-[#2a2a2a] text-[#666] hover:text-foreground'}`}>
+                      className={`text-[10px] px-2.5 py-1 rounded-full border transition-all ${leadFunnel(selected) === f.key ? 'border-ink text-foreground bg-ink/10' : 'border-line text-muted-foreground hover:text-foreground'}`}>
                       {f.label}
                     </button>
                   ))}
@@ -611,7 +612,7 @@ export default function PipelinePage() {
               </div>
 
               {leadFunnel(selected) === 'outbound' && hasOutboundGuide(selected.stage) && (
-                <div className="border border-[#efefef]/15 rounded-xl p-3 bg-[#efefef]/[0.03]">
+                <div className="border border-ink/15 rounded-xl p-3 bg-ink/[0.03]">
                   <p className="text-xs font-semibold mb-2">O que fazer agora</p>
                   <OutboundGuide key={selected.stage} stage={selected.stage} contactName={selected.contact_name} phone={selected.contact_phone} myName={myName}
                     step={selected.cadence_step} startedAt={selected.cadence_started_at} onStep={n => setStep(selected.id, n)} />
@@ -619,7 +620,7 @@ export default function PipelinePage() {
               )}
 
               {selected.stage === 'fechado' && (
-                <div className="flex items-center gap-2 py-2.5 px-3 rounded-lg bg-[#22c55e]/10 border border-[#22c55e]/30 text-[#22c55e] text-sm">
+                <div className="flex items-center gap-2 py-2.5 px-3 rounded-lg bg-success/10 border border-success/30 text-success text-sm">
                   <Check size={14} /> Lead fechado — cliente criado automaticamente
                 </div>
               )}
@@ -629,45 +630,45 @@ export default function PipelinePage() {
                 <div>
                   <label className="text-xs text-muted-foreground flex items-center gap-1.5 mb-1.5"><FileText size={10} /> Empresa</label>
                   <input value={editForm.company_name} onChange={e => setEditForm(f => ({ ...f, company_name: e.target.value }))}
-                    className="w-full bg-[#1a1a1a] border border-[#2a2a2a] rounded-lg px-3 py-2 text-sm focus:outline-none focus:border-[#efefef]" />
+                    className="w-full bg-surface border border-line rounded-lg px-3 py-2 text-sm focus:outline-none focus:border-ink" />
                 </div>
 
                 <div>
                   <label className="text-xs text-muted-foreground flex items-center gap-1.5 mb-1.5"><User size={10} /> Nome do contato</label>
                   <input placeholder="Nome" value={editForm.contact_name} onChange={e => setEditForm(f => ({ ...f, contact_name: e.target.value }))}
-                    className="w-full bg-[#1a1a1a] border border-[#2a2a2a] rounded-lg px-3 py-2 text-sm focus:outline-none focus:border-[#efefef] placeholder:text-muted-foreground" />
+                    className="w-full bg-surface border border-line rounded-lg px-3 py-2 text-sm focus:outline-none focus:border-ink placeholder:text-muted-foreground" />
                 </div>
 
                 <div className="grid grid-cols-2 gap-2">
                   <div>
                     <label className="text-xs text-muted-foreground flex items-center gap-1.5 mb-1.5"><Phone size={10} /> WhatsApp</label>
                     <input placeholder="(11) 99999-9999" value={editForm.contact_phone} onChange={e => setEditForm(f => ({ ...f, contact_phone: e.target.value }))}
-                      className="w-full bg-[#1a1a1a] border border-[#2a2a2a] rounded-lg px-3 py-2 text-sm focus:outline-none focus:border-[#efefef] placeholder:text-muted-foreground" />
+                      className="w-full bg-surface border border-line rounded-lg px-3 py-2 text-sm focus:outline-none focus:border-ink placeholder:text-muted-foreground" />
                   </div>
                   <div>
                     <label className="text-xs text-muted-foreground flex items-center gap-1.5 mb-1.5"><DollarSign size={10} /> Valor esperado</label>
                     <MoneyInput placeholder="0,00" value={editForm.estimated_value} onValueChange={v => setEditForm(f => ({ ...f, estimated_value: v }))}
-                      className="w-full bg-[#1a1a1a] border border-[#2a2a2a] rounded-lg px-3 py-2 text-sm focus:outline-none focus:border-[#efefef] placeholder:text-muted-foreground" />
+                      className="w-full bg-surface border border-line rounded-lg px-3 py-2 text-sm focus:outline-none focus:border-ink placeholder:text-muted-foreground" />
                   </div>
                 </div>
 
                 <div>
                   <label className="text-xs text-muted-foreground flex items-center gap-1.5 mb-1.5"><Mail size={10} /> Email</label>
                   <input type="email" placeholder="contato@empresa.com" value={editForm.contact_email} onChange={e => setEditForm(f => ({ ...f, contact_email: e.target.value }))}
-                    className="w-full bg-[#1a1a1a] border border-[#2a2a2a] rounded-lg px-3 py-2 text-sm focus:outline-none focus:border-[#efefef] placeholder:text-muted-foreground" />
+                    className="w-full bg-surface border border-line rounded-lg px-3 py-2 text-sm focus:outline-none focus:border-ink placeholder:text-muted-foreground" />
                 </div>
 
                 <div>
                   <label className="text-xs text-muted-foreground flex items-center gap-1.5 mb-1.5"><AtSign size={10} /> Instagram</label>
                   <input placeholder="@empresa" value={editForm.instagram} onChange={e => setEditForm(f => ({ ...f, instagram: e.target.value }))}
-                    className="w-full bg-[#1a1a1a] border border-[#2a2a2a] rounded-lg px-3 py-2 text-sm focus:outline-none focus:border-[#efefef] placeholder:text-muted-foreground" />
+                    className="w-full bg-surface border border-line rounded-lg px-3 py-2 text-sm focus:outline-none focus:border-ink placeholder:text-muted-foreground" />
                 </div>
 
                 <div className="grid grid-cols-2 gap-2">
                   <div>
                     <label className="text-xs text-muted-foreground flex items-center gap-1.5 mb-1.5"><MapPin size={10} /> Origem</label>
                     <select value={editForm.origem} onChange={e => setEditForm(f => ({ ...f, origem: e.target.value }))}
-                      className="w-full bg-[#1a1a1a] border border-[#2a2a2a] rounded-lg px-3 py-2 text-sm focus:outline-none focus:border-[#efefef] text-foreground">
+                      className="w-full bg-surface border border-line rounded-lg px-3 py-2 text-sm focus:outline-none focus:border-ink text-foreground">
                       <option value="">Selecionar</option>
                       {ORIGEM_OPTIONS.map(o => <option key={o} value={o}>{o}</option>)}
                     </select>
@@ -675,32 +676,32 @@ export default function PipelinePage() {
                   <div>
                     <label className="text-xs text-muted-foreground flex items-center gap-1.5 mb-1.5"><User size={10} /> Responsável</label>
                     <input placeholder="Ex: Gustavo" value={editForm.responsavel} onChange={e => setEditForm(f => ({ ...f, responsavel: e.target.value }))}
-                      className="w-full bg-[#1a1a1a] border border-[#2a2a2a] rounded-lg px-3 py-2 text-sm focus:outline-none focus:border-[#efefef] placeholder:text-muted-foreground" />
+                      className="w-full bg-surface border border-line rounded-lg px-3 py-2 text-sm focus:outline-none focus:border-ink placeholder:text-muted-foreground" />
                   </div>
                 </div>
 
                 <div>
                   <label className="text-xs text-muted-foreground flex items-center gap-1.5 mb-1.5"><Calendar size={10} /> Último contato</label>
                   <input type="date" value={editForm.last_contact_at} onChange={e => setEditForm(f => ({ ...f, last_contact_at: e.target.value }))}
-                    className="w-full bg-[#1a1a1a] border border-[#2a2a2a] rounded-lg px-3 py-2 text-sm focus:outline-none focus:border-[#efefef]" />
+                    className="w-full bg-surface border border-line rounded-lg px-3 py-2 text-sm focus:outline-none focus:border-ink" />
                 </div>
 
                 <div>
                   <label className="text-xs text-muted-foreground flex items-center gap-1.5 mb-1.5"><FileText size={10} /> Observações</label>
                   <textarea rows={4} placeholder="Notas, próximos passos, contexto..." value={editForm.notes} onChange={e => setEditForm(f => ({ ...f, notes: e.target.value }))}
-                    className="w-full bg-[#1a1a1a] border border-[#2a2a2a] rounded-lg px-3 py-2 text-sm focus:outline-none focus:border-[#efefef] placeholder:text-muted-foreground resize-none" />
+                    className="w-full bg-surface border border-line rounded-lg px-3 py-2 text-sm focus:outline-none focus:border-ink placeholder:text-muted-foreground resize-none" />
                 </div>
               </div>
             </div>
 
             {/* Footer */}
-            <div className="px-5 py-4 border-t border-[#2a2a2a] flex items-center gap-2 shrink-0">
+            <div className="px-5 py-4 border-t border-line flex items-center gap-2 shrink-0">
               <button onClick={deleteLead} disabled={deleting}
-                className="flex items-center gap-1.5 text-xs border border-[#ef4444]/30 text-[#ef4444]/70 hover:text-[#ef4444] hover:bg-[#ef4444]/10 px-3 py-2 rounded-lg transition-colors disabled:opacity-40">
+                className="flex items-center gap-1.5 text-xs border border-danger/30 text-danger/70 hover:text-danger hover:bg-danger/10 px-3 py-2 rounded-lg transition-colors disabled:opacity-40">
                 <Trash2 size={12} /> {deleting ? 'Apagando...' : 'Apagar'}
               </button>
               <button onClick={saveEdit} disabled={saving || !editForm.company_name.trim()}
-                className="flex-1 flex items-center justify-center gap-1.5 text-sm bg-[#efefef] hover:bg-[#d9d9d9] text-[#111111] py-2 rounded-lg transition-colors disabled:opacity-50">
+                className="flex-1 flex items-center justify-center gap-1.5 text-sm bg-ink hover:bg-ink-hover text-on-ink py-2 rounded-lg transition-colors disabled:opacity-50">
                 <Check size={13} /> {saving ? 'Salvando...' : 'Salvar'}
               </button>
             </div>
@@ -711,7 +712,7 @@ export default function PipelinePage() {
       {/* Moveu no Outbound: o que fazer agora */}
       {guide && (
         <div className="fixed inset-0 z-[60] bg-black/60 flex items-center justify-center p-4" onClick={() => setGuide(null)}>
-          <div className="bg-[#111111] border border-[#2a2a2a] rounded-xl w-full max-w-lg max-h-[85vh] overflow-y-auto p-5 space-y-3" onClick={e => e.stopPropagation()}>
+          <div className="bg-canvas border border-line rounded-xl w-full max-w-lg max-h-[85vh] overflow-y-auto p-5 space-y-3" onClick={e => e.stopPropagation()}>
             <div className="flex items-start justify-between gap-3">
               <div>
                 <p className="text-[11px] text-muted-foreground">{guide.lead.company_name} foi para</p>
@@ -725,7 +726,7 @@ export default function PipelinePage() {
               return <OutboundGuide stage={guide.stage} contactName={gl.contact_name} phone={gl.contact_phone} myName={myName}
                 step={gl.cadence_step} startedAt={gl.cadence_started_at} onStep={n => setStep(gl.id, n)} />
             })()}
-            <button onClick={() => setGuide(null)} className="w-full text-sm bg-[#efefef] hover:bg-[#d9d9d9] text-[#111111] py-2 rounded-lg transition-colors">Entendi</button>
+            <button onClick={() => setGuide(null)} className="w-full text-sm bg-ink hover:bg-ink-hover text-on-ink py-2 rounded-lg transition-colors">Entendi</button>
           </div>
         </div>
       )}

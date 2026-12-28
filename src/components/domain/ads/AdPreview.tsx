@@ -55,10 +55,10 @@ export function AdPreview({ creative, clientName, logoUrl }: { creative: Creativ
   const dest = destinationLabel(creative.destination_type, creative.destination)
 
   return (
-    <div className="bg-black text-white rounded-xl overflow-hidden border border-[#262626]">
+    <div className="bg-black text-white rounded-xl overflow-hidden border border-line">
       {/* perfil */}
       <div className="flex items-center gap-2.5 px-3 py-2.5">
-        <div className="w-8 h-8 rounded-full p-[1.5px] bg-gradient-to-tr from-[#f59e0b] via-[#ef4444] to-[#a855f7] shrink-0">
+        <div className="w-8 h-8 rounded-full p-[1.5px] bg-gradient-to-tr from-warning via-danger to-[#a855f7] shrink-0">
           <div className={`w-full h-full rounded-full ${logoUrl ? 'bg-white' : 'bg-black'} flex items-center justify-center overflow-hidden text-[11px] font-bold`}>
             {logoUrl
               // eslint-disable-next-line @next/next/no-img-element
@@ -68,9 +68,9 @@ export function AdPreview({ creative, clientName, logoUrl }: { creative: Creativ
         </div>
         <div className="min-w-0 flex-1 leading-tight">
           <p className="text-[13px] font-semibold truncate">{clientName}</p>
-          <p className="text-[11px] text-[#a8a8a8]">Patrocinado</p>
+          <p className="text-[11px] text-fg-3">Patrocinado</p>
         </div>
-        <MoreHorizontal size={16} className="text-[#a8a8a8]" />
+        <MoreHorizontal size={16} className="text-fg-3" />
       </div>
 
       {/* texto principal */}
@@ -79,16 +79,16 @@ export function AdPreview({ creative, clientName, logoUrl }: { creative: Creativ
           {longText && !expanded ? (
             <>
               {text.slice(0, 125).split('\n').slice(0, 3).join('\n')}…{' '}
-              <button onClick={() => setExpanded(true)} className="text-[#a8a8a8]">mais</button>
+              <button onClick={() => setExpanded(true)} className="text-fg-3">mais</button>
             </>
           ) : text}
         </div>
       )}
 
       {/* mídia */}
-      <div className={`relative bg-[#111] ${vertical ? 'aspect-[9/16]' : 'aspect-[4/5]'}`}>
+      <div className={`relative bg-canvas ${vertical ? 'aspect-[9/16]' : 'aspect-[4/5]'}`}>
         {!current ? (
-          <div className="absolute inset-0 flex items-center justify-center text-xs text-[#6b6b6b]">Sem mídia</div>
+          <div className="absolute inset-0 flex items-center justify-center text-xs text-muted-foreground">Sem mídia</div>
         ) : isVideoUrl(current) ? (
           <ScrollVideo key={current} src={current} poster={creative.cover_url ?? undefined} />
         ) : (
@@ -109,19 +109,19 @@ export function AdPreview({ creative, clientName, logoUrl }: { creative: Creativ
       </div>
 
       {/* título + botão */}
-      <div className="flex items-center justify-between gap-3 px-3 py-2.5 bg-[#121212] border-t border-[#262626]">
+      <div className="flex items-center justify-between gap-3 px-3 py-2.5 bg-canvas border-t border-line">
         <div className="min-w-0">
           {creative.headline && <p className="text-[13px] font-semibold truncate">{creative.headline}</p>}
-          {dest && <p className="text-[11px] text-[#a8a8a8] truncate">{dest}</p>}
+          {dest && <p className="text-[11px] text-fg-3 truncate">{dest}</p>}
         </div>
         <span className="shrink-0 text-[12px] font-semibold bg-[#0095f6] text-white px-3 py-1.5 rounded-lg">{CTAS[creative.cta] ?? creative.cta}</span>
       </div>
       {media.length > 1 && (
         <div className="flex justify-center gap-1 py-2 bg-black">
-          {media.map((_, i) => <span key={i} className={`w-1.5 h-1.5 rounded-full ${i === index ? 'bg-[#0095f6]' : 'bg-[#3a3a3a]'}`} />)}
+          {media.map((_, i) => <span key={i} className={`w-1.5 h-1.5 rounded-full ${i === index ? 'bg-[#0095f6]' : 'bg-surface-3'}`} />)}
         </div>
       )}
-      <p className="px-3 py-1.5 text-[10px] text-[#6b6b6b] bg-black border-t border-[#1a1a1a]">{PLACEMENTS[creative.placement] ?? creative.placement}</p>
+      <p className="px-3 py-1.5 text-[10px] text-muted-foreground bg-black border-t border-line">{PLACEMENTS[creative.placement] ?? creative.placement}</p>
     </div>
   )
 }

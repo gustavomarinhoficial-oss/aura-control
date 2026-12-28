@@ -14,7 +14,8 @@ export const metadata: Metadata = {
   manifest: '/manifest.webmanifest',
   appleWebApp: {
     capable: true,
-    statusBarStyle: 'black-translucent',
+    // 'default': a barra de status do iPhone acompanha o tema (claro/escuro)
+    statusBarStyle: 'default',
     title: 'OWL Hub',
   },
 }
@@ -24,7 +25,10 @@ export const viewport: Viewport = {
   initialScale: 1,
   maximumScale: 1,
   userScalable: false,
-  themeColor: '#111111',
+  themeColor: [
+    { media: '(prefers-color-scheme: light)', color: '#f5f5f7' },
+    { media: '(prefers-color-scheme: dark)', color: '#000000' },
+  ],
   viewportFit: 'cover',
   // Faz o teclado do celular encolher a área visível em vez de sobrepor —
   // sem isso, painéis "fixed" de tela cheia (editar post, etc.) ficam com
@@ -32,10 +36,14 @@ export const viewport: Viewport = {
   interactiveWidget: 'resizes-content',
 }
 
+// Aplica o tema escolhido no botão (Claro/Escuro) antes da página aparecer, para não piscar
+const THEME_SCRIPT = `try{var t=localStorage.getItem('owl-theme');if(t==='light'||t==='dark')document.documentElement.dataset.theme=t}catch(e){}`
+
 export default function RootLayout({ children }: LayoutProps<'/'>) {
   return (
-    <html lang="pt-BR" className={`h-full ${inter.variable}`}>
+    <html lang="pt-BR" className={`h-full ${inter.variable}`} suppressHydrationWarning>
       <head>
+        <script dangerouslySetInnerHTML={{ __html: THEME_SCRIPT }} />
         <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
       </head>
       <body className="min-h-full flex flex-col bg-background text-foreground antialiased">

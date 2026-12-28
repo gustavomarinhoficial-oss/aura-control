@@ -17,9 +17,9 @@ type ClientWithServices = Client & { services: Service[] }
 
 const statusLabel: Record<string, string> = { ativo: 'Ativo', pausado: 'Pausado', encerrado: 'Antigo' }
 const statusColor: Record<string, string> = {
-  ativo: 'text-[#22c55e] bg-[#22c55e]/10',
-  pausado: 'text-[#f59e0b] bg-[#f59e0b]/10',
-  encerrado: 'text-muted-foreground bg-[#2a2a2a]',
+  ativo: 'text-success bg-success/10',
+  pausado: 'text-warning bg-warning/10',
+  encerrado: 'text-muted-foreground bg-surface-3',
 }
 
 export default function ClientesPage() {
@@ -67,13 +67,13 @@ export default function ClientesPage() {
     <div className="space-y-6">
       <div className="flex items-center justify-between">
         <div>
-          <h1 className="text-xl font-semibold tracking-tight">Clientes</h1>
+          <h1 className="text-[22px] sm:text-[26px] md:text-[30px] leading-tight font-bold tracking-tight">Clientes</h1>
           <p className="text-sm text-muted-foreground mt-1">{clients.filter(c => c.status === 'ativo').length} ativos</p>
         </div>
         {!hideFinance && (
           <button
             onClick={() => setShowNew(true)}
-            className="flex items-center gap-2 bg-[#efefef] hover:bg-[#d9d9d9] text-[#111111] text-sm font-medium px-4 py-2 rounded-lg transition-colors"
+            className="flex items-center gap-2 bg-ink hover:bg-ink-hover text-on-ink text-sm font-medium px-4 py-2 rounded-lg transition-colors"
           >
             <Plus size={14} />
             Novo cliente
@@ -88,16 +88,16 @@ export default function ClientesPage() {
             value={search}
             onChange={e => setSearch(e.target.value)}
             placeholder="Buscar cliente..."
-            className="w-full bg-[#1a1a1a] border border-[#2a2a2a] rounded-lg pl-8 pr-4 py-2 text-sm text-foreground placeholder:text-muted-foreground focus:outline-none focus:border-[#efefef] transition-colors"
+            className="w-full bg-surface border border-line rounded-lg pl-8 pr-4 py-2 text-sm text-foreground placeholder:text-muted-foreground focus:outline-none focus:border-ink transition-colors"
           />
         </div>
-        <div className="flex gap-1 bg-[#1a1a1a] border border-[#2a2a2a] rounded-lg p-1">
+        <div className="flex gap-1 bg-surface border border-line rounded-lg p-1">
           {([['atuais', 'Atuais'], ['ativo', 'Ativos'], ['pausado', 'Pausados'], ['encerrado', `Antigos (${clients.filter(c => c.status === 'encerrado').length})`]] as const).map(([s, label]) => (
             <button
               key={s}
               onClick={() => setFilterStatus(s)}
               className={`px-3 py-1.5 text-xs font-medium rounded-md transition-colors whitespace-nowrap ${
-                filterStatus === s ? 'bg-[#2a2a2a] text-foreground' : 'text-muted-foreground hover:text-foreground'
+                filterStatus === s ? 'bg-surface-3 text-foreground' : 'text-muted-foreground hover:text-foreground'
               }`}
             >
               {label}
@@ -107,13 +107,13 @@ export default function ClientesPage() {
       </div>
 
       {contractsToRenew.length > 0 && (
-        <div className="bg-[#1a1a1a] border border-[#ef4444]/30 rounded-xl p-4">
-          <p className="text-xs font-semibold text-[#ef4444] uppercase tracking-wider mb-3">
+        <div className="bg-surface border border-danger/30 rounded-xl p-4 shadow-card">
+          <p className="text-xs font-semibold text-danger uppercase tracking-wider mb-3">
             {contractsToRenew.length} contrato{contractsToRenew.length !== 1 ? 's' : ''} para renovar
           </p>
           <div className="space-y-2">
             {contractsToRenew.map(({ c, info }) => (
-              <Link key={c.id} href={`/clientes/${c.id}`} className="flex items-center justify-between gap-3 hover:bg-[#222222] rounded-lg px-2 py-1.5 -mx-2 transition-colors">
+              <Link key={c.id} href={`/clientes/${c.id}`} className="flex items-center justify-between gap-3 hover:bg-surface-2 rounded-lg px-2 py-1.5 -mx-2 transition-colors">
                 <span className="text-sm font-medium truncate">{c.name}</span>
                 <span style={{ color: CONTRACT_COLOR[info.level] }} className="text-xs font-medium text-right">{contractLabel(info)}</span>
               </Link>
@@ -126,17 +126,17 @@ export default function ClientesPage() {
       <div className="md:hidden space-y-2">
         {loading ? (
           <div className="flex items-center justify-center h-40">
-            <div className="w-5 h-5 border-2 border-[#efefef] border-t-transparent rounded-full animate-spin" />
+            <div className="w-5 h-5 border-2 border-ink border-t-transparent rounded-full animate-spin" />
           </div>
         ) : filtered.length === 0 ? (
-          <div className="flex items-center justify-center h-40 text-sm text-muted-foreground bg-[#1a1a1a] border border-[#2a2a2a] rounded-xl">
+          <div className="flex items-center justify-center h-40 text-sm text-muted-foreground bg-surface border border-line rounded-xl shadow-card">
             {search || filterStatus !== 'atuais' ? 'Nenhum cliente encontrado' : 'Nenhum cliente cadastrado ainda'}
           </div>
         ) : filtered.map(c => (
           <Link
             key={c.id}
             href={`/clientes/${c.id}`}
-            className="block bg-[#1a1a1a] border border-[#2a2a2a] rounded-xl px-4 py-4 flex items-center gap-3 hover:border-[#3a3a3a] active:bg-[#222] transition-colors"
+            className="block bg-surface border border-line rounded-xl px-4 py-4 flex items-center gap-3 hover:border-line-strong active:bg-surface-2 transition-colors shadow-card"
           >
             {/* avatar */}
             <ClientAvatar name={c.name} logoUrl={c.logo_url} size={40} />
@@ -162,10 +162,10 @@ export default function ClientesPage() {
       </div>
 
       {/* ── Desktop: tabela ── */}
-      <div className="hidden md:block bg-[#1a1a1a] border border-[#2a2a2a] rounded-xl overflow-hidden">
+      <div className="hidden md:block bg-surface border border-line rounded-xl overflow-hidden shadow-card">
         {loading ? (
           <div className="flex items-center justify-center h-40">
-            <div className="w-5 h-5 border-2 border-[#efefef] border-t-transparent rounded-full animate-spin" />
+            <div className="w-5 h-5 border-2 border-ink border-t-transparent rounded-full animate-spin" />
           </div>
         ) : filtered.length === 0 ? (
           <div className="flex items-center justify-center h-40 text-sm text-muted-foreground">
@@ -174,7 +174,7 @@ export default function ClientesPage() {
         ) : (
           <table className="w-full">
             <thead>
-              <tr className="border-b border-[#2a2a2a]">
+              <tr className="border-b border-line">
                 {(hideFinance ? ['Nome', 'Status', 'Desde', ''] : ['Nome', 'Status', 'Serviços', 'MRR', 'Desde', '']).map(h => (
                   <th key={h} className="text-left text-xs text-muted-foreground font-medium px-5 py-3">{h}</th>
                 ))}
@@ -185,7 +185,7 @@ export default function ClientesPage() {
                 <tr
                   key={c.id}
                   onClick={() => router.push(`/clientes/${c.id}`)}
-                  className="border-b border-[#2a2a2a] last:border-0 hover:bg-[#222222] cursor-pointer transition-colors"
+                  className="border-b border-line last:border-0 hover:bg-surface-2 cursor-pointer transition-colors"
                 >
                   <td className="px-5 py-4 text-sm font-medium">
                     <div className="flex items-center gap-3">

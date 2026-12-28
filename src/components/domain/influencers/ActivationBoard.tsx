@@ -5,6 +5,7 @@ import { type Activation, STAGES, isStageLate, budgetStatus } from '@/lib/influe
 import { formatBRL } from '@/lib/utils/format'
 import { brDate, type InfluencerRow } from '@/lib/influencers/contacts'
 import { isContentLate } from '@/lib/influencers/deals'
+import { alpha } from '@/lib/utils'
 
 // Quadro das ativações em andamento: uma coluna por etapa do processo
 export function ActivationBoard({ activations, contacts, today, onOpen }: { activations: Activation[]; contacts: InfluencerRow[]; today: string; onOpen: (a: Activation) => void }) {
@@ -15,12 +16,12 @@ export function ActivationBoard({ activations, contacts, today, onOpen }: { acti
         {STAGES.map(st => {
           const cards = open.filter(a => a.stage === st.n)
           return (
-            <div key={st.n} className="rounded-xl p-2 space-y-1.5 min-h-[120px]" style={{ background: st.color + '10', border: `1px solid ${st.color}30` }}>
+            <div key={st.n} className="rounded-xl p-2 space-y-1.5 min-h-[120px]" style={{ background: alpha(st.color, '10'), border: `1px solid ${alpha(st.color, '30')}` }}>
               <div className="px-1 pt-0.5 pb-1">
                 <div className="flex items-center gap-1.5">
                   <span className="text-[10px] font-bold" style={{ color: st.color }}>{st.n}</span>
                   <span className="text-[11px] font-semibold leading-tight">{st.short}</span>
-                  <span className="text-[10px] text-muted-foreground bg-[#111] px-1.5 rounded-full ml-auto">{cards.length}</span>
+                  <span className="text-[10px] text-muted-foreground bg-canvas px-1.5 rounded-full ml-auto">{cards.length}</span>
                 </div>
                 <p className="text-[10px] text-muted-foreground">{st.owner}{st.alt ? ` ou ${st.alt}` : ''}</p>
               </div>
@@ -33,15 +34,15 @@ export function ActivationBoard({ activations, contacts, today, onOpen }: { acti
                 const lateContent = cands.filter(c => isContentLate(c, today)).length
                 return (
                   <button key={a.id} onClick={() => onOpen(a)}
-                    className={`w-full text-left bg-[#111111] border rounded-lg p-2.5 hover:border-[#3a3a3a] transition-colors ${late || over || lateContent ? 'border-[#ef4444]/50' : 'border-[#2a2a2a]'}`}>
+                    className={`w-full text-left bg-canvas border rounded-lg p-2.5 hover:border-line-strong transition-colors ${late || over || lateContent ? 'border-danger/50' : 'border-line'}`}>
                     <p className="text-xs font-semibold truncate">{a.clients?.name ?? 'Sem cliente'}</p>
                     {a.objective && <p className="text-[10px] text-muted-foreground line-clamp-2 mt-0.5">{a.objective}</p>}
                     <p className="text-[10px] text-muted-foreground mt-1">👤 {a.stage_owner ?? st.owner}{a.budget ? ` · ${formatBRL(a.budget)}` : a.budget_open ? ' · sem verba' : ''}</p>
-                    {over && <p className="text-[10px] mt-0.5 text-[#ef4444] flex items-center gap-1"><AlertCircle size={10} /> verba estourada</p>}
-                    {waitingClient && <p className="text-[10px] mt-0.5 text-[#f59e0b]">esperando o cliente</p>}
-                    {lateContent > 0 && <p className="text-[10px] mt-0.5 text-[#ef4444] flex items-center gap-1"><AlertCircle size={10} /> conteúdo atrasado{lateContent > 1 ? ` (${lateContent})` : ''}</p>}
+                    {over && <p className="text-[10px] mt-0.5 text-danger flex items-center gap-1"><AlertCircle size={10} /> verba estourada</p>}
+                    {waitingClient && <p className="text-[10px] mt-0.5 text-warning">esperando o cliente</p>}
+                    {lateContent > 0 && <p className="text-[10px] mt-0.5 text-danger flex items-center gap-1"><AlertCircle size={10} /> conteúdo atrasado{lateContent > 1 ? ` (${lateContent})` : ''}</p>}
                     {a.stage_due && (
-                      <p className={`text-[10px] mt-0.5 flex items-center gap-1 ${late ? 'text-[#ef4444]' : 'text-muted-foreground'}`}>
+                      <p className={`text-[10px] mt-0.5 flex items-center gap-1 ${late ? 'text-danger' : 'text-muted-foreground'}`}>
                         {late && <AlertCircle size={10} />}{late ? `prazo vencido (${brDate(a.stage_due)})` : `prazo ${brDate(a.stage_due)}`}
                       </p>
                     )}

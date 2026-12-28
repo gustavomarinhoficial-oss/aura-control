@@ -178,34 +178,34 @@ export default function TrafegoPage() {
       <TokenWarning />
       <div className="flex items-start justify-between flex-wrap gap-3">
         <div>
-          <h1 className="text-xl font-semibold tracking-tight">Tráfego pago</h1>
+          <h1 className="text-[22px] sm:text-[26px] md:text-[30px] leading-tight font-bold tracking-tight">Tráfego pago</h1>
           <p className="text-sm text-muted-foreground mt-1">Números das campanhas e a página que o cliente vê</p>
         </div>
         <div className="flex items-center gap-2 flex-wrap">
           <select
             value={clientId}
             onChange={e => selectClient(e.target.value)}
-            className="bg-[#1a1a1a] border border-[#2a2a2a] rounded-lg px-3 py-2 text-sm focus:outline-none focus:border-[#efefef] transition-colors max-w-[220px]"
+            className="bg-surface border border-line rounded-lg px-3 py-2 text-sm focus:outline-none focus:border-ink transition-colors max-w-[220px]"
           >
             {clients.map(c => <option key={c.id} value={c.id}>{c.name}</option>)}
           </select>
-          <div className="flex items-center gap-1 bg-[#1a1a1a] border border-[#2a2a2a] rounded-lg">
+          <div className="flex items-center gap-1 bg-surface border border-line rounded-lg">
             <button
               onClick={() => goPeriod(1)}
               disabled={periodIdx < 0 || periodIdx >= bundle.periods.length - 1}
               title="Período anterior"
-              className="p-2 hover:bg-[#222222] rounded-l-lg transition-colors disabled:opacity-30"
+              className="p-2 hover:bg-surface-2 rounded-l-lg transition-colors disabled:opacity-30"
             ><ChevronLeft size={14} /></button>
             <button
               onClick={() => bundle.canCustom && setPickerOpen(o => !o)}
               disabled={!bundle.canCustom}
               title={bundle.canCustom ? 'Clique pra escolher qualquer período no calendário' : 'Cadastre a conta de anúncios da Meta pra escolher qualquer período'}
               className={`text-xs px-3 min-w-[190px] text-center flex items-center justify-center gap-1.5 py-2 transition-colors ${
-                bundle.canCustom ? 'hover:bg-[#222222] cursor-pointer' : 'cursor-default'
-              } ${customData ? 'text-[#efefef] font-medium' : ''}`}
+                bundle.canCustom ? 'hover:bg-surface-2 cursor-pointer' : 'cursor-default'
+              } ${customData ? 'text-ink font-medium' : ''}`}
             >
               {bundle.canCustom && <CalendarRange size={12} className="shrink-0" />}
-              {!customData && status === 'running' && <span className="h-1.5 w-1.5 rounded-full bg-[#fbbf24]" title="Em andamento" />}
+              {!customData && status === 'running' && <span className="h-1.5 w-1.5 rounded-full bg-warning" title="Em andamento" />}
               {customData?.report
                 ? periodLabel(customData.report.period_start, customData.report.period_end)
                 : bundle.report ? periodLabel(bundle.report.period_start, bundle.report.period_end) : 'Sem períodos'}
@@ -214,7 +214,7 @@ export default function TrafegoPage() {
               onClick={() => goPeriod(-1)}
               disabled={periodIdx <= 0}
               title="Próximo período"
-              className="p-2 hover:bg-[#222222] rounded-r-lg transition-colors disabled:opacity-30"
+              className="p-2 hover:bg-surface-2 rounded-r-lg transition-colors disabled:opacity-30"
             ><ChevronRight size={14} /></button>
           </div>
         </div>
@@ -231,12 +231,12 @@ export default function TrafegoPage() {
       )}
 
       {customData && (
-        <div className="flex items-center gap-3 flex-wrap rounded-xl border border-[#2a2a2a] bg-[#1a1a1a] px-4 py-2.5 text-xs">
-          <CalendarRange size={13} className="text-[#fbbf24] shrink-0" />
+        <div className="flex items-center gap-3 flex-wrap rounded-xl border border-line bg-surface px-4 py-2.5 text-xs shadow-card">
+          <CalendarRange size={13} className="text-warning shrink-0" />
           <span className="text-muted-foreground">
             Você está vendo um período escolhido no calendário (números direto da Meta, não salvos).
           </span>
-          <button onClick={exitCustom} className="font-medium text-[#efefef] hover:underline">
+          <button onClick={exitCustom} className="font-medium text-ink hover:underline">
             Voltar aos períodos salvos
           </button>
         </div>
@@ -247,7 +247,7 @@ export default function TrafegoPage() {
           {bundle.report && !customData && (
             <button
               onClick={() => setEditing(true)}
-              className="flex items-center gap-2 bg-[#efefef] hover:bg-[#d9d9d9] text-[#111111] text-sm font-medium px-4 py-2 rounded-lg transition-colors"
+              className="flex items-center gap-2 bg-ink hover:bg-ink-hover text-on-ink text-sm font-medium px-4 py-2 rounded-lg transition-colors"
             >
               <Pencil size={14} /> Editar este período
             </button>
@@ -256,8 +256,8 @@ export default function TrafegoPage() {
             onClick={() => setCreating(true)}
             className={`flex items-center gap-2 text-sm font-medium px-4 py-2 rounded-lg transition-colors ${
               bundle.report
-                ? 'border border-[#2a2a2a] hover:bg-[#1a1a1a] text-muted-foreground hover:text-foreground'
-                : 'bg-[#efefef] hover:bg-[#d9d9d9] text-[#111111]'
+                ? 'border border-line hover:bg-surface text-muted-foreground hover:text-foreground'
+                : 'bg-ink hover:bg-ink-hover text-on-ink'
             }`}
           >
             <Plus size={14} /> Novo período
@@ -267,8 +267,8 @@ export default function TrafegoPage() {
             title={sharing ? 'O cliente consegue abrir o relatório — clique pra desativar' : 'O cliente não consegue abrir o relatório — clique pra liberar'}
             className={`flex items-center gap-2 border text-sm px-4 py-2 rounded-lg transition-colors font-medium ${
               sharing
-                ? 'border-[#22c55e]/30 bg-[#22c55e]/10 text-[#22c55e] hover:bg-[#22c55e]/20'
-                : 'border-[#2a2a2a] text-muted-foreground hover:bg-[#1a1a1a] hover:text-foreground'
+                ? 'border-success/30 bg-success/10 text-success hover:bg-success/20'
+                : 'border-line text-muted-foreground hover:bg-surface hover:text-foreground'
             }`}
           >
             {sharing ? <Eye size={14} /> : <EyeOff size={14} />}
@@ -278,16 +278,16 @@ export default function TrafegoPage() {
             <>
               <button
                 onClick={copyLink}
-                className="flex items-center gap-2 border border-[#2a2a2a] hover:bg-[#1a1a1a] text-sm px-4 py-2 rounded-lg transition-colors text-muted-foreground hover:text-foreground"
+                className="flex items-center gap-2 border border-line hover:bg-surface text-sm px-4 py-2 rounded-lg transition-colors text-muted-foreground hover:text-foreground"
               >
-                {copied ? <Check size={14} className="text-[#22c55e]" /> : <Copy size={14} />}
+                {copied ? <Check size={14} className="text-success" /> : <Copy size={14} />}
                 {copied ? 'Link copiado' : 'Copiar link'}
               </button>
               <a
                 href={publicUrl}
                 target="_blank"
                 rel="noreferrer"
-                className="flex items-center gap-2 border border-[#2a2a2a] hover:bg-[#1a1a1a] text-sm px-4 py-2 rounded-lg transition-colors text-muted-foreground hover:text-foreground"
+                className="flex items-center gap-2 border border-line hover:bg-surface text-sm px-4 py-2 rounded-lg transition-colors text-muted-foreground hover:text-foreground"
               >
                 <ExternalLink size={14} /> Abrir
               </a>
@@ -297,17 +297,17 @@ export default function TrafegoPage() {
       )}
 
       {client && (
-        <div className="flex items-center gap-2 flex-wrap bg-[#1a1a1a] border border-[#2a2a2a] rounded-xl px-4 py-3">
+        <div className="flex items-center gap-2 flex-wrap bg-surface border border-line rounded-xl px-4 py-3 shadow-card">
           <span className="text-xs text-muted-foreground">Conta de anúncios da Meta</span>
           <input
             value={accountDraft ?? client.meta_ad_account_id ?? ''}
             onChange={e => setAccountDraft(e.target.value)}
             placeholder="ID da conta (só números)"
             inputMode="numeric"
-            className="bg-[#111111] border border-[#2a2a2a] rounded-lg px-3 py-1.5 text-sm w-52 focus:outline-none focus:border-[#efefef] transition-colors placeholder:text-muted-foreground/50"
+            className="bg-canvas border border-line rounded-lg px-3 py-1.5 text-sm w-52 focus:outline-none focus:border-ink transition-colors placeholder:text-muted-foreground/50"
           />
           {accountDraft !== null && (
-            <button onClick={saveAccount} className="bg-[#efefef] hover:bg-[#d9d9d9] text-[#111111] text-xs font-medium px-3 py-1.5 rounded-lg transition-colors">
+            <button onClick={saveAccount} className="bg-ink hover:bg-ink-hover text-on-ink text-xs font-medium px-3 py-1.5 rounded-lg transition-colors">
               Salvar
             </button>
           )}
@@ -316,22 +316,22 @@ export default function TrafegoPage() {
               onClick={syncNow}
               disabled={syncing || !bundle.report}
               title={bundle.report ? 'Puxa da Meta os números desse período' : 'Crie um período primeiro'}
-              className="flex items-center gap-1.5 border border-[#2a2a2a] hover:bg-[#222222] text-xs font-medium px-3 py-1.5 rounded-lg transition-colors disabled:opacity-50"
+              className="flex items-center gap-1.5 border border-line hover:bg-surface-2 text-xs font-medium px-3 py-1.5 rounded-lg transition-colors disabled:opacity-50"
             >
               <RefreshCw size={12} className={syncing ? 'animate-spin' : ''} />
               {syncing ? 'Sincronizando...' : 'Sincronizar com a Meta'}
             </button>
           )}
-          {syncMsg && <span className={`text-xs ${syncMsg.ok ? 'text-[#22c55e]' : 'text-[#ef4444]'}`}>{syncMsg.text}</span>}
+          {syncMsg && <span className={`text-xs ${syncMsg.ok ? 'text-success' : 'text-danger'}`}>{syncMsg.text}</span>}
         </div>
       )}
 
       {loading ? (
         <div className="flex items-center justify-center h-40">
-          <div className="w-5 h-5 border-2 border-[#efefef] border-t-transparent rounded-full animate-spin" />
+          <div className="w-5 h-5 border-2 border-ink border-t-transparent rounded-full animate-spin" />
         </div>
       ) : !client ? (
-        <div className="flex flex-col items-center justify-center h-48 gap-3 text-center bg-[#1a1a1a] border border-[#2a2a2a] rounded-xl">
+        <div className="flex flex-col items-center justify-center h-48 gap-3 text-center bg-surface border border-line rounded-xl shadow-card">
           <BarChart3 size={28} className="text-muted-foreground" strokeWidth={1} />
           <p className="text-sm font-medium">Nenhum cliente ativo</p>
         </div>
@@ -341,7 +341,7 @@ export default function TrafegoPage() {
             <Share2 size={12} />
             <span>É assim que {client.name} vê o relatório{sharing ? '' : ' (quando você liberar o compartilhamento)'}.</span>
           </div>
-          <div className="rounded-2xl bg-[#0d0d0d] border border-[#1f1f1f] p-4 sm:p-6">
+          <div className="rounded-2xl bg-chrome border border-line p-4 sm:p-6">
             {customData ? (
               <TrafficDashboard
                 key={`${clientId}-custom-${customData.report?.period_start}-${customData.report?.period_end}`}
@@ -388,7 +388,7 @@ const toForm = (c: TrafficCampaign): CampaignForm => ({
   start_date: c.start_date ?? '', end_date: c.end_date ?? '', note: c.note ?? '',
 })
 
-const inputCls = 'w-full bg-[#111111] border border-[#2a2a2a] rounded-lg px-3 py-2 text-sm focus:outline-none focus:border-[#efefef] transition-colors placeholder:text-muted-foreground/50'
+const inputCls = 'w-full bg-canvas border border-line rounded-lg px-3 py-2 text-sm focus:outline-none focus:border-ink transition-colors placeholder:text-muted-foreground/50'
 
 function ReportModal({ clientId, initial, defaults, onClose, onSaved }: {
   clientId: string
@@ -494,7 +494,7 @@ function ReportModal({ clientId, initial, defaults, onClose, onSaved }: {
 
   return (
     <div className="fixed inset-0 bg-black/60 z-50 flex items-center justify-center p-4" onClick={e => { if (e.target === e.currentTarget) onClose() }}>
-      <div className="bg-[#1a1a1a] border border-[#2a2a2a] rounded-xl w-full max-w-2xl max-h-[90vh] overflow-y-auto p-6 space-y-5">
+      <div className="bg-surface border border-line rounded-xl w-full max-w-2xl max-h-[90vh] overflow-y-auto p-6 space-y-5 shadow-card">
         <div className="flex items-center justify-between">
           <h2 className="text-sm font-semibold">{initial ? 'Editar período' : 'Novo período'}</h2>
           <button onClick={onClose} className="text-muted-foreground hover:text-foreground"><X size={16} /></button>
@@ -514,7 +514,7 @@ function ReportModal({ clientId, initial, defaults, onClose, onSaved }: {
         <div>
           <button
             onClick={() => setPasteOpen(o => !o)}
-            className="flex items-center gap-2 text-xs text-[#efefef] hover:underline"
+            className="flex items-center gap-2 text-xs text-ink hover:underline"
           >
             <ClipboardPaste size={13} /> Colar do Gerenciador de Anúncios (CSV ou tabela)
           </button>
@@ -527,7 +527,7 @@ function ReportModal({ clientId, initial, defaults, onClose, onSaved }: {
                 placeholder="Exporte o relatório de campanhas (colunas: Nome da campanha, Valor usado, Impressões, Alcance, Cliques no link, Resultados) e cole aqui."
                 className={`${inputCls} resize-none font-mono text-xs`}
               />
-              <button onClick={importPaste} className="bg-[#efefef] hover:bg-[#d9d9d9] text-[#111111] text-xs font-medium px-3 py-1.5 rounded-lg transition-colors">
+              <button onClick={importPaste} className="bg-ink hover:bg-ink-hover text-on-ink text-xs font-medium px-3 py-1.5 rounded-lg transition-colors">
                 Importar
               </button>
             </div>
@@ -559,7 +559,7 @@ function ReportModal({ clientId, initial, defaults, onClose, onSaved }: {
             <label className="text-[10px] text-muted-foreground">Campanhas (opcional)</label>
             <button
               onClick={() => setCampaigns(cs => [...cs, { id: '', name: '', spend: '', impressions: '', reach: '', link_clicks: '', results: '', start_date: '', end_date: '', note: '' }])}
-              className="flex items-center gap-1 text-xs text-[#efefef]"
+              className="flex items-center gap-1 text-xs text-ink"
             >
               <Plus size={12} /> Adicionar
             </button>
@@ -567,10 +567,10 @@ function ReportModal({ clientId, initial, defaults, onClose, onSaved }: {
           {campaigns.length === 0 && <p className="text-xs text-muted-foreground/60">Sem detalhamento por campanha — o cliente vê só os totais do mês.</p>}
           <div className="space-y-2">
             {campaigns.map((c, i) => (
-              <div key={i} className="bg-[#111111] border border-[#2a2a2a] rounded-lg p-3 space-y-2">
+              <div key={i} className="bg-canvas border border-line rounded-lg p-3 space-y-2">
                 <div className="flex items-center gap-2">
                   <input value={c.name} onChange={e => setCampaign(i, { name: e.target.value })} placeholder="Nome da campanha" className={`${inputCls} flex-1`} />
-                  <button onClick={() => setCampaigns(cs => cs.filter((_, j) => j !== i))} className="text-muted-foreground hover:text-[#ef4444] transition-colors p-1">
+                  <button onClick={() => setCampaigns(cs => cs.filter((_, j) => j !== i))} className="text-muted-foreground hover:text-danger transition-colors p-1">
                     <Trash2 size={13} />
                   </button>
                 </div>
@@ -621,16 +621,16 @@ function ReportModal({ clientId, initial, defaults, onClose, onSaved }: {
           />
         </div>
 
-        {error && <p className="text-xs text-[#ef4444]">{error}</p>}
+        {error && <p className="text-xs text-danger">{error}</p>}
 
         <div className="flex gap-3">
           {initial && (
-            <button onClick={remove} disabled={saving} className="border border-[#ef4444]/30 text-[#ef4444]/80 hover:bg-[#ef4444]/10 text-sm px-4 py-2.5 rounded-lg transition-colors disabled:opacity-50">
+            <button onClick={remove} disabled={saving} className="border border-danger/30 text-danger/80 hover:bg-danger/10 text-sm px-4 py-2.5 rounded-lg transition-colors disabled:opacity-50">
               Apagar mês
             </button>
           )}
-          <button onClick={onClose} className="flex-1 border border-[#2a2a2a] text-sm py-2.5 rounded-lg hover:bg-[#222222] transition-colors">Cancelar</button>
-          <button onClick={save} disabled={saving} className="flex-1 bg-[#efefef] hover:bg-[#d9d9d9] text-[#111111] text-sm py-2.5 rounded-lg transition-colors disabled:opacity-50">
+          <button onClick={onClose} className="flex-1 border border-line text-sm py-2.5 rounded-lg hover:bg-surface-2 transition-colors">Cancelar</button>
+          <button onClick={save} disabled={saving} className="flex-1 bg-ink hover:bg-ink-hover text-on-ink text-sm py-2.5 rounded-lg transition-colors disabled:opacity-50">
             {saving ? 'Salvando...' : 'Salvar'}
           </button>
         </div>

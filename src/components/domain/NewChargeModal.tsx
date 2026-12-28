@@ -62,8 +62,8 @@ export function NewChargeModal({ onClose, onCreated, defaultMonth, initial, defa
 
   return (
     <div className="fixed inset-0 bg-black/60 flex items-center justify-center z-50 p-4">
-      <div className="bg-[#1a1a1a] border border-[#2a2a2a] rounded-xl w-full max-w-md max-h-[88dvh] overflow-y-auto overscroll-contain">
-        <div className="flex items-center justify-between px-6 py-4 border-b border-[#2a2a2a]">
+      <div className="bg-surface border border-line rounded-xl w-full max-w-md max-h-[88dvh] overflow-y-auto overscroll-contain shadow-card">
+        <div className="flex items-center justify-between px-6 py-4 border-b border-line">
           <h2 className="text-sm font-semibold">{initial ? 'Editar cobrança' : 'Nova cobrança'}</h2>
           <button onClick={onClose} className="text-muted-foreground hover:text-foreground transition-colors"><X size={16} /></button>
         </div>
@@ -73,7 +73,7 @@ export function NewChargeModal({ onClose, onCreated, defaultMonth, initial, defa
           {initial ? (
             <div>
               <label className="block text-xs text-muted-foreground mb-1.5">Cliente</label>
-              <p className="text-sm text-foreground bg-[#111111] border border-[#2a2a2a] rounded-lg px-3 py-2.5">{initial.clients?.name ?? 'Sem cliente'}</p>
+              <p className="text-sm text-foreground bg-canvas border border-line rounded-lg px-3 py-2.5">{initial.clients?.name ?? 'Sem cliente'}</p>
             </div>
           ) : (
             <div>
@@ -81,7 +81,7 @@ export function NewChargeModal({ onClose, onCreated, defaultMonth, initial, defa
               <select
                 value={form.client_id}
                 onChange={e => set('client_id', e.target.value)}
-                className="w-full bg-[#111111] border border-[#2a2a2a] rounded-lg px-3 py-2.5 text-sm text-foreground focus:outline-none focus:border-[#efefef] transition-colors"
+                className="w-full bg-canvas border border-line rounded-lg px-3 py-2.5 text-sm text-foreground focus:outline-none focus:border-ink transition-colors"
               >
                 <option value="">{clientOptional ? 'Sem cliente (não cadastrado)' : 'Selecionar cliente...'}</option>
                 {clients.map(c => <option key={c.id} value={c.id}>{c.name}</option>)}
@@ -91,11 +91,11 @@ export function NewChargeModal({ onClose, onCreated, defaultMonth, initial, defa
           <Field label="Descrição *" value={form.description} onChange={v => set('description', v)} placeholder={form.business_unit === 'creators' ? 'Ex: Comissão @creator × Marca — campanha de Natal' : form.business_unit === 'films' ? 'Ex: Cobertura do evento X — 14/12' : 'Ex: Gestão de tráfego — Agosto'} />
           <div>
             <label className="block text-xs text-muted-foreground mb-1.5">Valor (R$) *</label>
-            <MoneyInput value={form.amount} onValueChange={v => set('amount', v)} className="w-full bg-[#111111] border border-[#2a2a2a] rounded-lg px-3 py-2.5 text-sm text-foreground focus:outline-none focus:border-[#efefef] transition-colors" />
+            <MoneyInput value={form.amount} onValueChange={v => set('amount', v)} className="w-full bg-canvas border border-line rounded-lg px-3 py-2.5 text-sm text-foreground focus:outline-none focus:border-ink transition-colors" />
           </div>
           <Field label="Vencimento *" value={form.due_date} onChange={v => set('due_date', v)} type="date" />
           {form.due_date && weekendToMonday(form.due_date) !== form.due_date && (
-            <p className="text-[11px] text-[#f59e0b] -mt-2">Cai no fim de semana: vai para segunda, {weekendToMonday(form.due_date).split('-').reverse().join('/')}.</p>
+            <p className="text-[11px] text-warning -mt-2">Cai no fim de semana: vai para segunda, {weekendToMonday(form.due_date).split('-').reverse().join('/')}.</p>
           )}
           {initial && (
             <p className="text-[10px] text-muted-foreground -mt-2">
@@ -106,8 +106,8 @@ export function NewChargeModal({ onClose, onCreated, defaultMonth, initial, defa
           )}
           {error && <p className="text-xs text-destructive">{error}</p>}
           <div className="flex gap-3 pt-2">
-            <button type="button" onClick={onClose} className="flex-1 border border-[#2a2a2a] text-sm font-medium py-2.5 rounded-lg hover:bg-[#222222] transition-colors">Cancelar</button>
-            <button type="submit" disabled={saving} className="flex-1 bg-[#efefef] hover:bg-[#d9d9d9] text-[#111111] text-sm font-medium py-2.5 rounded-lg transition-colors disabled:opacity-50">
+            <button type="button" onClick={onClose} className="flex-1 border border-line text-sm font-medium py-2.5 rounded-lg hover:bg-surface-2 transition-colors">Cancelar</button>
+            <button type="submit" disabled={saving} className="flex-1 bg-ink hover:bg-ink-hover text-on-ink text-sm font-medium py-2.5 rounded-lg transition-colors disabled:opacity-50">
               {saving ? 'Salvando...' : initial ? 'Salvar' : 'Criar cobrança'}
             </button>
           </div>
@@ -128,7 +128,7 @@ function Field({ label, value, onChange, placeholder, type = 'text' }: {
         value={value}
         onChange={e => onChange(e.target.value)}
         placeholder={placeholder}
-        className="w-full bg-[#111111] border border-[#2a2a2a] rounded-lg px-3 py-2.5 text-sm text-foreground placeholder:text-muted-foreground focus:outline-none focus:border-[#efefef] transition-colors"
+        className="w-full bg-canvas border border-line rounded-lg px-3 py-2.5 text-sm text-foreground placeholder:text-muted-foreground focus:outline-none focus:border-ink transition-colors"
       />
     </div>
   )

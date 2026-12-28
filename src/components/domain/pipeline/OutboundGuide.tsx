@@ -3,11 +3,12 @@
 import { useState } from 'react'
 import { Check, ChevronDown, ChevronRight, Copy, MessageCircle, Phone, ListChecks, Lightbulb, Undo2, CircleCheck, AlertCircle } from 'lucide-react'
 import { OUTBOUND_PLAYBOOK, fillScript, addBusinessDays, dueLabel, currentStep, localToday, type PlaybookStep } from '@/lib/pipeline/outboundPlaybook'
+import { alpha } from '@/lib/utils'
 
 const CHANNEL = {
   whatsapp: { icon: MessageCircle, label: 'WhatsApp', color: '#22c55e' },
   ligacao:  { icon: Phone,         label: 'Ligação',  color: '#60a5fa' },
-  acao:     { icon: ListChecks,    label: 'Fazer',    color: '#efefef' },
+  acao:     { icon: ListChecks,    label: 'Fazer',    color: 'var(--ink)' },
 } as const
 
 function waLink(phone: string | null, text: string): string | null {
@@ -25,11 +26,11 @@ function ScriptActions({ text, phone, whatsapp }: { text: string; phone: string 
   }
   return (
     <div className="flex gap-2 flex-wrap">
-      <button onClick={copy} className="flex items-center gap-1.5 text-[11px] border border-[#2a2a2a] hover:border-[#efefef] rounded-lg px-2.5 py-1.5 transition-colors">
+      <button onClick={copy} className="flex items-center gap-1.5 text-[11px] border border-line hover:border-ink rounded-lg px-2.5 py-1.5 transition-colors">
         {copied ? <><Check size={11} /> Copiado</> : <><Copy size={11} /> Copiar</>}
       </button>
       {wa && (
-        <a href={wa} target="_blank" rel="noopener noreferrer" className="flex items-center gap-1.5 text-[11px] bg-[#22c55e]/15 text-[#22c55e] border border-[#22c55e]/30 hover:bg-[#22c55e]/25 rounded-lg px-2.5 py-1.5 transition-colors">
+        <a href={wa} target="_blank" rel="noopener noreferrer" className="flex items-center gap-1.5 text-[11px] bg-success/15 text-success border border-success/30 hover:bg-success/25 rounded-lg px-2.5 py-1.5 transition-colors">
           <MessageCircle size={11} /> Abrir no WhatsApp
         </a>
       )}
@@ -38,7 +39,7 @@ function ScriptActions({ text, phone, whatsapp }: { text: string; phone: string 
 }
 
 const ScriptBox = ({ text }: { text: string }) => (
-  <p className="text-xs leading-relaxed whitespace-pre-line text-[#d4d4d4] bg-[#0d0d0d] border border-[#222] rounded-lg p-3 max-h-72 overflow-y-auto">{text}</p>
+  <p className="text-xs leading-relaxed whitespace-pre-line text-fg-2 bg-chrome border border-line rounded-lg p-3 max-h-72 overflow-y-auto">{text}</p>
 )
 
 // Linha recolhível (usada na cadência completa e nos scripts de apoio)
@@ -49,9 +50,9 @@ function StepRow({ step, label, state, contactName, phone, myName }: {
   const ch = CHANNEL[step.channel]
   const text = step.text ? fillScript(step.text, contactName, myName) : ''
   return (
-    <div className={`border rounded-lg ${state === 'current' ? 'border-[#efefef]/40 bg-[#1a1a1a]' : 'border-[#2a2a2a] bg-[#151515]'} ${state === 'done' ? 'opacity-50' : ''}`}>
+    <div className={`border rounded-lg ${state === 'current' ? 'border-ink/40 bg-surface' : 'border-line bg-surface'} ${state === 'done' ? 'opacity-50' : ''}`}>
       <button onClick={() => setOpen(v => !v)} className="w-full flex items-center gap-2.5 px-3 py-2 text-left">
-        {state === 'done' ? <CircleCheck size={13} className="text-[#22c55e] shrink-0" /> : <ch.icon size={13} style={{ color: ch.color }} className="shrink-0" />}
+        {state === 'done' ? <CircleCheck size={13} className="text-success shrink-0" /> : <ch.icon size={13} style={{ color: ch.color }} className="shrink-0" />}
         <div className="flex-1 min-w-0">
           <p className="text-[10px] text-muted-foreground">{label}</p>
           <p className={`text-xs font-medium ${state === 'done' ? 'line-through' : ''}`}>{step.title}</p>
@@ -60,7 +61,7 @@ function StepRow({ step, label, state, contactName, phone, myName }: {
       </button>
       {open && step.text && (
         <div className="px-3 pb-3 space-y-2">
-          {step.goal && <p className="text-[11px] text-[#f59e0b]">{step.goal}</p>}
+          {step.goal && <p className="text-[11px] text-warning">{step.goal}</p>}
           <ScriptBox text={text} />
           <ScriptActions text={text} phone={phone} whatsapp={step.channel === 'whatsapp'} />
         </div>
@@ -92,9 +93,9 @@ export function OutboundGuide({ stage, contactName, phone, myName, step, started
       <p className="text-xs leading-relaxed text-muted-foreground">{pb.summary}</p>
 
       {cur.done ? (
-        <div className="border border-[#22c55e]/30 bg-[#22c55e]/10 rounded-lg p-3 space-y-2">
-          <p className="text-xs font-medium text-[#22c55e] flex items-center gap-1.5"><CircleCheck size={13} /> Todos os passos concluídos</p>
-          <p className="text-xs text-[#d4d4d4]">{pb.doneHint}</p>
+        <div className="border border-success/30 bg-success/10 rounded-lg p-3 space-y-2">
+          <p className="text-xs font-medium text-success flex items-center gap-1.5"><CircleCheck size={13} /> Todos os passos concluídos</p>
+          <p className="text-xs text-fg-2">{pb.doneHint}</p>
           {cur.total > 0 && (
             <button onClick={() => onStep(cur.total - 1)} className="flex items-center gap-1 text-[11px] text-muted-foreground hover:text-foreground"><Undo2 size={11} /> Voltar um passo</button>
           )}
@@ -104,10 +105,10 @@ export function OutboundGuide({ stage, contactName, phone, myName, step, started
         const ch = CHANNEL[s.channel]
         const text = s.text ? fillScript(s.text, contactName, myName) : ''
         return (
-          <div className={`border rounded-xl p-3 space-y-2.5 ${cur.late ? 'border-[#ef4444]/50 bg-[#ef4444]/5' : 'border-[#efefef]/25 bg-[#1a1a1a]'}`}>
+          <div className={`border rounded-xl p-3 space-y-2.5 ${cur.late ? 'border-danger/50 bg-danger/5' : 'border-ink/25 bg-surface'}`}>
             <div className="flex items-start justify-between gap-2">
               <div className="flex items-center gap-2 min-w-0">
-                <span className="flex items-center justify-center w-7 h-7 rounded-lg shrink-0" style={{ background: ch.color + '1f' }}>
+                <span className="flex items-center justify-center w-7 h-7 rounded-lg shrink-0" style={{ background: alpha(ch.color, '1f') }}>
                   <ch.icon size={14} style={{ color: ch.color }} />
                 </span>
                 <div className="min-w-0">
@@ -116,14 +117,14 @@ export function OutboundGuide({ stage, contactName, phone, myName, step, started
                 </div>
               </div>
               {cur.due ? (
-                <span className={`shrink-0 flex items-center gap-1 text-[11px] font-medium px-2 py-0.5 rounded-full ${cur.late ? 'bg-[#ef4444]/15 text-[#ef4444]' : 'bg-[#efefef]/10 text-[#efefef]'}`}>
+                <span className={`shrink-0 flex items-center gap-1 text-[11px] font-medium px-2 py-0.5 rounded-full ${cur.late ? 'bg-danger/15 text-danger' : 'bg-ink/10 text-ink'}`}>
                   {cur.late && <AlertCircle size={10} />} {cur.late ? `Atrasado · era ${dueLabel(cur.due)}` : `Prazo: ${dueLabel(cur.due)}`}
                 </span>
               ) : s.when ? (
-                <span className="shrink-0 text-[11px] text-muted-foreground bg-[#efefef]/5 px-2 py-0.5 rounded-full">{s.when}</span>
+                <span className="shrink-0 text-[11px] text-muted-foreground bg-ink/5 px-2 py-0.5 rounded-full">{s.when}</span>
               ) : null}
             </div>
-            {s.goal && <p className="text-[11px] text-[#f59e0b]">{s.goal}</p>}
+            {s.goal && <p className="text-[11px] text-warning">{s.goal}</p>}
             {text && <ScriptBox text={text} />}
             <div className="flex items-center justify-between gap-2 flex-wrap">
               {text ? <ScriptActions text={text} phone={phone} whatsapp={s.channel === 'whatsapp'} /> : <span />}
@@ -131,7 +132,7 @@ export function OutboundGuide({ stage, contactName, phone, myName, step, started
                 {cur.idx > 0 && (
                   <button onClick={() => onStep(cur.idx - 1)} title="Voltar um passo" className="text-muted-foreground hover:text-foreground p-1.5"><Undo2 size={13} /></button>
                 )}
-                <button onClick={() => onStep(cur.idx + 1)} className="flex items-center gap-1.5 text-[11px] font-medium bg-[#efefef] hover:bg-[#d9d9d9] text-[#111111] rounded-lg px-3 py-1.5 transition-colors">
+                <button onClick={() => onStep(cur.idx + 1)} className="flex items-center gap-1.5 text-[11px] font-medium bg-ink hover:bg-ink-hover text-on-ink rounded-lg px-3 py-1.5 transition-colors">
                   <Check size={12} /> Concluir{cur.idx + 1 < cur.total ? ' e ir pro próximo' : ''}
                 </button>
               </div>
@@ -142,7 +143,7 @@ export function OutboundGuide({ stage, contactName, phone, myName, step, started
 
       {pb.tips && (
         <div>
-          <button onClick={() => setShowTips(v => !v)} className="flex items-center gap-1.5 text-[11px] text-[#f59e0b] hover:underline">
+          <button onClick={() => setShowTips(v => !v)} className="flex items-center gap-1.5 text-[11px] text-warning hover:underline">
             <Lightbulb size={11} /> {showTips ? 'Esconder' : 'Ver'} as regras da ligação
           </button>
           {showTips && (

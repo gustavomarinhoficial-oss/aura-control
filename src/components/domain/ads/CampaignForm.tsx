@@ -5,7 +5,7 @@ import { X, Loader2 } from 'lucide-react'
 import { MoneyInput } from '@/components/ui/MoneyInput'
 import { OBJECTIVES, CAMPAIGN_STATUS, BUDGET_TYPES, campaignName, type AdCampaign } from '@/lib/ads/constants'
 
-export const inputCls = 'w-full bg-[#111111] border border-[#2a2a2a] rounded-lg px-3 py-2 text-sm focus:outline-none focus:border-[#efefef] transition-colors placeholder:text-muted-foreground/50'
+export const inputCls = 'w-full bg-canvas border border-line rounded-lg px-3 py-2 text-sm focus:outline-none focus:border-ink transition-colors placeholder:text-muted-foreground/50'
 
 // Criar ou editar uma campanha de tráfego
 export function CampaignForm({ clients, initial, defaultClientId, onClose, onSaved }: {
@@ -52,7 +52,7 @@ export function CampaignForm({ clients, initial, defaultClientId, onClose, onSav
 
   return (
     <div className="fixed inset-0 bg-black/60 z-50 flex items-center justify-center p-4" onClick={e => { if (e.target === e.currentTarget) onClose() }}>
-      <div className="bg-[#1a1a1a] border border-[#2a2a2a] rounded-xl w-full max-w-lg max-h-[90vh] overflow-y-auto p-6 space-y-4">
+      <div className="bg-surface border border-line rounded-xl w-full max-w-lg max-h-[90vh] overflow-y-auto p-6 space-y-4 shadow-card">
         <div className="flex items-center justify-between">
           <h2 className="text-sm font-semibold">{initial ? 'Editar campanha' : 'Nova campanha de tráfego'}</h2>
           <button onClick={onClose} className="text-muted-foreground hover:text-foreground"><X size={15} /></button>
@@ -107,10 +107,10 @@ export function CampaignForm({ clients, initial, defaultClientId, onClose, onSav
         </Field>
         {form.status === 'rascunho' && <p className="text-[11px] text-muted-foreground">Em rascunho o cliente ainda não vê a campanha. Mude para &quot;Aguardando aprovação&quot; quando os criativos estiverem prontos.</p>}
 
-        {error && <p className="text-xs text-[#ef4444]">{error}</p>}
+        {error && <p className="text-xs text-danger">{error}</p>}
         <div className="flex justify-end gap-2 pt-1">
           <button onClick={onClose} className="text-sm px-4 py-2 text-muted-foreground hover:text-foreground">Cancelar</button>
-          <button onClick={save} disabled={saving} className="text-sm font-medium px-4 py-2 rounded-lg bg-[#efefef] text-[#111] disabled:opacity-50 flex items-center gap-2">
+          <button onClick={save} disabled={saving} className="text-sm font-medium px-4 py-2 rounded-lg bg-ink text-on-ink disabled:opacity-50 flex items-center gap-2">
             {saving && <Loader2 size={13} className="animate-spin" />}Salvar
           </button>
         </div>

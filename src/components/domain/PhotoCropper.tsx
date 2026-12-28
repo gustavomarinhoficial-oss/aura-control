@@ -111,14 +111,14 @@ export function PhotoCropper({ source, kind, onDone, onCancel }: {
 
   return (
     <div className="fixed inset-0 z-[90] bg-black/70 flex items-center justify-center p-4" onClick={e => { if (e.target === e.currentTarget && !saving) onCancel() }}>
-      <div className="bg-[#1a1a1a] border border-[#2a2a2a] rounded-xl p-5 w-full max-w-sm space-y-4">
+      <div className="bg-surface border border-line rounded-xl p-5 w-full max-w-sm space-y-4 shadow-card">
         <div className="flex items-center justify-between">
           <h2 className="text-sm font-semibold">{kind === 'avatar' ? 'Ajustar foto' : 'Ajustar logo'}</h2>
           <button onClick={onCancel} disabled={saving} className="text-muted-foreground hover:text-foreground"><X size={15} /></button>
         </div>
 
         <div
-          className="relative mx-auto overflow-hidden rounded-lg bg-[#0d0d0d] touch-none select-none cursor-grab active:cursor-grabbing"
+          className="relative mx-auto overflow-hidden rounded-lg bg-chrome touch-none select-none cursor-grab active:cursor-grabbing"
           style={{ width: VIEW, height: VIEW }}
           onPointerDown={onPointerDown}
           onPointerMove={onPointerMove}
@@ -139,23 +139,23 @@ export function PhotoCropper({ source, kind, onDone, onCancel }: {
         </div>
 
         <div className="flex items-center gap-3">
-          <button onClick={() => zoomTo(zoom / 1.2)} disabled={!img} className="w-8 h-8 rounded-lg border border-[#2a2a2a] hover:border-[#efefef] flex items-center justify-center" aria-label="Diminuir">
+          <button onClick={() => zoomTo(zoom / 1.2)} disabled={!img} className="w-8 h-8 rounded-lg border border-line hover:border-ink flex items-center justify-center" aria-label="Diminuir">
             <Minus size={13} />
           </button>
           <input type="range" min={minZoom} max={5} step={0.01} value={zoom} disabled={!img}
-            onChange={e => zoomTo(Number(e.target.value))} className="flex-1 accent-[#efefef]" aria-label="Zoom" />
-          <button onClick={() => zoomTo(zoom * 1.2)} disabled={!img} className="w-8 h-8 rounded-lg border border-[#2a2a2a] hover:border-[#efefef] flex items-center justify-center" aria-label="Aumentar">
+            onChange={e => zoomTo(Number(e.target.value))} className="flex-1 accent-ink" aria-label="Zoom" />
+          <button onClick={() => zoomTo(zoom * 1.2)} disabled={!img} className="w-8 h-8 rounded-lg border border-line hover:border-ink flex items-center justify-center" aria-label="Aumentar">
             <Plus size={13} />
           </button>
         </div>
         <p className="text-[11px] text-muted-foreground text-center">Arraste a foto pra posicionar. Use o zoom (ou a pinça no celular) pra aproximar.</p>
 
-        {error && <p className="text-xs text-[#ef4444]">{error}</p>}
+        {error && <p className="text-xs text-danger">{error}</p>}
 
         <div className="flex gap-3">
-          <button onClick={onCancel} disabled={saving} className="flex-1 border border-[#2a2a2a] text-sm py-2.5 rounded-lg hover:bg-[#222222] transition-colors">Cancelar</button>
+          <button onClick={onCancel} disabled={saving} className="flex-1 border border-line text-sm py-2.5 rounded-lg hover:bg-surface-2 transition-colors">Cancelar</button>
           <button onClick={save} disabled={!img || saving}
-            className="flex-1 bg-[#efefef] hover:bg-[#d9d9d9] text-[#111111] text-sm py-2.5 rounded-lg transition-colors disabled:opacity-60 font-medium flex items-center justify-center gap-2">
+            className="flex-1 bg-ink hover:bg-ink-hover text-on-ink text-sm py-2.5 rounded-lg transition-colors disabled:opacity-60 font-medium flex items-center justify-center gap-2">
             {saving && <Loader2 size={13} className="animate-spin" />}{saving ? 'Salvando...' : 'Salvar'}
           </button>
         </div>

@@ -77,17 +77,17 @@ export default function PublicTrafficPage() {
 
   if (loading) {
     return (
-      <div className="min-h-screen flex items-center justify-center bg-[#0d0d0d]">
-        <Loader2 size={22} className="animate-spin text-[#efefef]" />
+      <div className="min-h-screen flex items-center justify-center bg-chrome">
+        <Loader2 size={22} className="animate-spin text-ink" />
       </div>
     )
   }
 
   if (error || !data) {
     return (
-      <div className="min-h-screen flex flex-col items-center justify-center bg-[#0d0d0d] text-center px-6">
+      <div className="min-h-screen flex flex-col items-center justify-center bg-chrome text-center px-6">
         <p className="text-lg font-semibold text-white">{error === 'disabled' ? 'Relatório indisponível' : 'Link inválido'}</p>
-        <p className="text-sm text-[#7a7a7a] mt-1">
+        <p className="text-sm text-muted-foreground mt-1">
           {error === 'disabled'
             ? 'O relatório de tráfego ainda não foi liberado. Fale com a equipe da OWL.'
             : 'Esse link não existe ou não é mais válido.'}
@@ -104,25 +104,25 @@ export default function PublicTrafficPage() {
     : null
 
   return (
-    <div className="min-h-screen bg-[#0d0d0d] text-white">
+    <div className="min-h-screen bg-chrome text-white">
       <div className="max-w-4xl mx-auto px-4 pt-[calc(1.5rem+env(safe-area-inset-top))] pb-[calc(2rem+env(safe-area-inset-bottom))]">
-        <p className="text-[10px] tracking-[0.25em] text-[#efefef] uppercase font-semibold">Relatório de tráfego pago</p>
+        <p className="text-[10px] tracking-[0.25em] text-ink uppercase font-semibold">Relatório de tráfego pago</p>
         <h1 className="text-2xl sm:text-3xl font-bold tracking-tight mt-0.5">{data.client.name}</h1>
-        {report && <p className="text-sm text-[#9ca3af] mt-1">Período: {periodLabel(report.period_start, report.period_end)}</p>}
+        {report && <p className="text-sm text-fg-3 mt-1">Período: {periodLabel(report.period_start, report.period_end)}</p>}
 
         {(data.periods.length > 0 || canCustom) && (
           <div className="mt-4">
-            <p className="text-[10px] uppercase tracking-wider text-[#5a5a5a] mb-1.5">Período</p>
+            <p className="text-[10px] uppercase tracking-wider text-fg-4 mb-1.5">Período</p>
             <div className="flex gap-1.5 overflow-x-auto pb-1" style={{ scrollbarWidth: 'none' }}>
               {canCustom && (
                 <button
                   onClick={() => setPickerOpen(o => !o)}
                   className={`shrink-0 flex items-center gap-1.5 text-xs font-medium px-3 py-1.5 rounded-full border transition-colors ${
                     isCustom
-                      ? 'bg-[#efefef] text-[#111111] border-[#efefef]'
+                      ? 'bg-ink text-on-ink border-ink'
                       : pickerOpen
-                        ? 'text-white border-[#efefef]'
-                        : 'text-white border-[#3a3a3a] hover:border-[#efefef]'
+                        ? 'text-white border-ink'
+                        : 'text-white border-line-strong hover:border-ink'
                   }`}
                 >
                   <CalendarRange size={13} />
@@ -138,11 +138,11 @@ export default function PublicTrafficPage() {
                     onClick={() => selectPeriod(p.start)}
                     className={`shrink-0 flex items-center gap-1.5 text-xs font-medium px-3 py-1.5 rounded-full border transition-colors ${
                       active
-                        ? 'bg-[#efefef] text-[#111111] border-[#efefef]'
-                        : 'text-[#9ca3af] border-[#2a2a2a] hover:text-white'
+                        ? 'bg-ink text-on-ink border-ink'
+                        : 'text-fg-3 border-line hover:text-white'
                     }`}
                   >
-                    {running && <span className="h-1.5 w-1.5 rounded-full bg-[#fbbf24]" />}
+                    {running && <span className="h-1.5 w-1.5 rounded-full bg-warning" />}
                     {periodChip(p.start, p.end)}
                   </button>
                 )
@@ -171,7 +171,7 @@ export default function PublicTrafficPage() {
           />
         </div>
 
-        <p className="mt-8 text-center text-[11px] text-[#5a5a5a]">
+        <p className="mt-8 text-center text-[11px] text-fg-4">
           Dados do Gerenciador de Anúncios da Meta{updated ? ` · atualizado em ${updated}` : ''} · OWL Creative Club
         </p>
       </div>

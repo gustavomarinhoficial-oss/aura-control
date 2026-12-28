@@ -16,6 +16,7 @@ import { ActivationPanel } from '@/components/domain/influencers/ActivationPanel
 import { NewActivationModal } from '@/components/domain/influencers/NewActivationModal'
 import { TemplatesModal } from '@/components/domain/influencers/TemplatesModal'
 import { type Activation, type Template, DEFAULT_TEMPLATES, stageOf } from '@/lib/influencers/activations'
+import { alpha } from '@/lib/utils'
 
 interface Client { id: string; name: string }
 
@@ -286,8 +287,8 @@ export default function InfluenciadoresPage() {
         className="flex flex-col rounded-xl min-h-[60px] w-full transition-all"
         style={{
           background: s.bg,
-          border: `1px solid ${overStatus === s.key ? s.color + '88' : s.color + '22'}`,
-          boxShadow: overStatus === s.key ? `0 0 0 2px ${s.color}33` : 'none',
+          border: `1px solid ${overStatus === s.key ? alpha(s.color, '88') : alpha(s.color, '22')}`,
+          boxShadow: overStatus === s.key ? `0 0 0 2px ${alpha(s.color, '33')}` : 'none',
         }}
       >
         {/* Cabeçalho */}
@@ -296,7 +297,7 @@ export default function InfluenciadoresPage() {
             <div className="flex items-center gap-2">
               <div className="w-2 h-2 rounded-full shrink-0" style={{ backgroundColor: s.color }} />
               <span className="text-xs font-semibold">{s.label}</span>
-              <span className="text-[10px] text-muted-foreground bg-[#111] px-1.5 py-0.5 rounded-full">{cards.length}</span>
+              <span className="text-[10px] text-muted-foreground bg-canvas px-1.5 py-0.5 rounded-full">{cards.length}</span>
             </div>
             <button onClick={() => { setAddingStatus(s.key); setNewForm({ ...EMPTY_FORM, client_id: activeClient !== 'todas' ? activeClient : '' }) }}
               className="text-muted-foreground hover:text-foreground transition-colors">
@@ -308,30 +309,30 @@ export default function InfluenciadoresPage() {
 
         {/* Form rápido de adição */}
         {isAdding && (
-          <div className="mx-2 mb-2 bg-[#1a1a1a] border border-[#2a2a2a] rounded-lg p-3 space-y-2">
+          <div className="mx-2 mb-2 bg-surface border border-line rounded-lg p-3 space-y-2">
             <input autoFocus placeholder="Nome do influenciador *"
               value={newForm.name} onChange={e => setNewForm(f => ({ ...f, name: e.target.value }))}
               onKeyDown={e => { if (e.key === 'Enter') addInfluencer(s.key); if (e.key === 'Escape') setAddingStatus(null) }}
-              className="w-full bg-[#111] border border-[#2a2a2a] rounded-lg px-2.5 py-1.5 text-xs focus:outline-none focus:border-[#efefef] placeholder:text-muted-foreground" />
+              className="w-full bg-canvas border border-line rounded-lg px-2.5 py-1.5 text-xs focus:outline-none focus:border-ink placeholder:text-muted-foreground" />
             <input placeholder="@ do Instagram"
               value={newForm.instagram} onChange={e => setNewForm(f => ({ ...f, instagram: e.target.value }))}
-              className="w-full bg-[#111] border border-[#2a2a2a] rounded-lg px-2.5 py-1.5 text-xs focus:outline-none focus:border-[#efefef] placeholder:text-muted-foreground" />
+              className="w-full bg-canvas border border-line rounded-lg px-2.5 py-1.5 text-xs focus:outline-none focus:border-ink placeholder:text-muted-foreground" />
             <input placeholder="Nicho (ex: restaurantes)"
               value={newForm.niche} onChange={e => setNewForm(f => ({ ...f, niche: e.target.value }))}
-              className="w-full bg-[#111] border border-[#2a2a2a] rounded-lg px-2.5 py-1.5 text-xs focus:outline-none focus:border-[#efefef] placeholder:text-muted-foreground" />
+              className="w-full bg-canvas border border-line rounded-lg px-2.5 py-1.5 text-xs focus:outline-none focus:border-ink placeholder:text-muted-foreground" />
             <select value={newForm.client_id} onChange={e => setNewForm(f => ({ ...f, client_id: e.target.value }))}
-              className="w-full bg-[#111] border border-[#2a2a2a] rounded-lg px-2.5 py-1.5 text-xs focus:outline-none focus:border-[#efefef] text-foreground">
+              className="w-full bg-canvas border border-line rounded-lg px-2.5 py-1.5 text-xs focus:outline-none focus:border-ink text-foreground">
               <option value="">Sem cliente vinculado</option>
               {clients.map(c => <option key={c.id} value={c.id}>{c.name}</option>)}
             </select>
             <MoneyInput placeholder="Valor negociado"
               value={newForm.value} onValueChange={v => setNewForm(f => ({ ...f, value: v }))}
-              className="w-full bg-[#111] border border-[#2a2a2a] rounded-lg px-2.5 py-1.5 text-xs focus:outline-none focus:border-[#efefef] placeholder:text-muted-foreground" />
+              className="w-full bg-canvas border border-line rounded-lg px-2.5 py-1.5 text-xs focus:outline-none focus:border-ink placeholder:text-muted-foreground" />
             <div className="flex gap-1.5">
               <button onClick={() => setAddingStatus(null)}
-                className="flex-1 text-[10px] border border-[#2a2a2a] py-1.5 rounded-lg hover:bg-[#222] transition-colors">Cancelar</button>
+                className="flex-1 text-[10px] border border-line py-1.5 rounded-lg hover:bg-surface-2 transition-colors">Cancelar</button>
               <button onClick={() => addInfluencer(s.key)} disabled={addSaving || !newForm.name.trim()}
-                className="flex-1 text-[10px] bg-[#efefef] hover:bg-[#d9d9d9] text-[#111111] py-1.5 rounded-lg transition-colors disabled:opacity-40">
+                className="flex-1 text-[10px] bg-ink hover:bg-ink-hover text-on-ink py-1.5 rounded-lg transition-colors disabled:opacity-40">
                 {addSaving ? '...' : 'Adicionar'}
               </button>
             </div>
@@ -348,14 +349,14 @@ export default function InfluenciadoresPage() {
               onPointerCancel={endDrag}
               onClick={() => { if (!isDraggingRef.current) openEdit(row) }}
               style={{ touchAction: 'none', opacity: activeDrag?.id === row.id ? 0.35 : 1 }}
-              className="bg-[#111111] border border-[#2a2a2a] hover:border-[#3a3a3a] rounded-lg p-3 cursor-grab active:cursor-grabbing transition-all group select-none">
+              className="bg-canvas border border-line hover:border-line-strong rounded-lg p-3 cursor-grab active:cursor-grabbing transition-all group select-none">
               <div className="flex items-start justify-between gap-1 mb-1">
                 <p className="text-xs font-semibold leading-snug line-clamp-2">{row.name}</p>
                 <div className="flex items-center gap-1.5 shrink-0 opacity-100 md:opacity-0 md:group-hover:opacity-100 transition-opacity">
                   <button
                     onClick={e => duplicateInfluencer(row, e)}
                     title="Duplicar (ex: pra outra empresa)"
-                    className="text-muted-foreground hover:text-[#efefef] transition-colors"
+                    className="text-muted-foreground hover:text-ink transition-colors"
                   >
                     <Copy size={10} />
                   </button>
@@ -367,7 +368,7 @@ export default function InfluenciadoresPage() {
               )}
               {row.clients?.name && <p className="text-[10px] text-muted-foreground truncate mb-1">Pra {row.clients.name}</p>}
               {row.status === 'a_contatar' && row.response_due && (
-                <p className={`text-[9px] mb-1 ${isOverdue(row, today) ? 'text-[#ef4444]' : row.response_due <= addDays(today, 1) ? 'text-[#f59e0b]' : 'text-muted-foreground'}`}>
+                <p className={`text-[9px] mb-1 ${isOverdue(row, today) ? 'text-danger' : row.response_due <= addDays(today, 1) ? 'text-warning' : 'text-muted-foreground'}`}>
                   {isOverdue(row, today) ? '⏰ prazo de resposta vencido' : `⏳ responde até ${brDate(row.response_due)}`}
                 </p>
               )}
@@ -376,7 +377,7 @@ export default function InfluenciadoresPage() {
                   <p className="text-[11px] font-semibold" style={{ color: s.color }}>{formatBRL(row.value)}</p>
                 )}
                 {row.niche && (
-                  <span className="text-[9px] bg-[#1a1a1a] border border-[#2a2a2a] px-1.5 py-0.5 rounded-full text-muted-foreground">{row.niche}</span>
+                  <span className="text-[9px] bg-surface border border-line px-1.5 py-0.5 rounded-full text-muted-foreground">{row.niche}</span>
                 )}
               </div>
               {row.responsible && (
@@ -400,7 +401,7 @@ export default function InfluenciadoresPage() {
       {/* Header */}
       <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between mb-4 shrink-0">
         <div>
-          <h1 className="text-xl font-semibold tracking-tight">Influenciadores</h1>
+          <h1 className="text-[22px] sm:text-[26px] md:text-[30px] leading-tight font-bold tracking-tight">Influenciadores</h1>
           <p className="text-sm text-muted-foreground mt-0.5">
             {filteredInfluencers.length} no radar · fechado {formatBRL(fechadoTotal)}
           </p>
@@ -409,14 +410,14 @@ export default function InfluenciadoresPage() {
           <select
             value={activeClient}
             onChange={e => setActiveClient(e.target.value)}
-            className="bg-[#1a1a1a] border border-[#2a2a2a] rounded-lg px-3 py-2 text-sm text-foreground focus:outline-none focus:border-[#efefef] transition-colors"
+            className="bg-surface border border-line rounded-lg px-3 py-2 text-sm text-foreground focus:outline-none focus:border-ink transition-colors"
           >
             <option value="todas">Todas as empresas</option>
             {clients.map(c => <option key={c.id} value={c.id}>{c.name}</option>)}
           </select>
           <button
             onClick={() => { setView('contatos'); setAddingStatus('a_contatar'); setNewForm({ ...EMPTY_FORM, client_id: activeClient !== 'todas' ? activeClient : '' }) }}
-            className="flex items-center gap-2 px-4 py-2 bg-[#efefef] hover:bg-[#d9d9d9] text-[#111111] text-sm rounded-lg transition-colors"
+            className="flex items-center gap-2 px-4 py-2 bg-ink hover:bg-ink-hover text-on-ink text-sm rounded-lg transition-colors"
           >
             <Plus size={14} /> <span className="hidden sm:inline">Novo influenciador</span><span className="sm:hidden">Novo</span>
           </button>
@@ -424,10 +425,10 @@ export default function InfluenciadoresPage() {
       </div>
 
       {/* Telas: visão geral, minha visão e contatos */}
-      <div className="flex gap-1 bg-[#1a1a1a] border border-[#2a2a2a] rounded-lg p-1 w-fit max-w-full overflow-x-auto mb-4 shrink-0" style={{ scrollbarWidth: 'none' }}>
+      <div className="flex gap-1 bg-surface border border-line rounded-lg p-1 w-fit max-w-full overflow-x-auto mb-4 shrink-0" style={{ scrollbarWidth: 'none' }}>
         {VIEWS.map(v => (
           <button key={v.key} onClick={() => setView(v.key)}
-            className={`flex items-center gap-1.5 px-3 py-1.5 rounded-md text-sm whitespace-nowrap transition-colors ${view === v.key ? 'bg-[#efefef] text-[#111111] font-medium' : 'text-muted-foreground hover:text-foreground'}`}>
+            className={`flex items-center gap-1.5 px-3 py-1.5 rounded-md text-sm whitespace-nowrap transition-colors ${view === v.key ? 'bg-ink text-on-ink font-medium' : 'text-muted-foreground hover:text-foreground'}`}>
             <v.icon size={13} /> {v.label}
           </button>
         ))}
@@ -435,7 +436,7 @@ export default function InfluenciadoresPage() {
 
       {loading ? (
         <div className="flex items-center justify-center flex-1">
-          <div className="w-5 h-5 border-2 border-[#efefef] border-t-transparent rounded-full animate-spin" />
+          <div className="w-5 h-5 border-2 border-ink border-t-transparent rounded-full animate-spin" />
         </div>
       ) : view === 'geral' ? (
         <InfluencerOverview rows={filteredInfluencers} activations={filteredActivations} today={today} onOpen={openEdit}
@@ -465,11 +466,11 @@ export default function InfluenciadoresPage() {
             pointerEvents: 'none',
             transform: 'rotate(2deg)',
           }}
-          className="bg-[#111111] border border-[#efefef] rounded-lg p-3 shadow-2xl opacity-90"
+          className="bg-canvas border border-ink rounded-lg p-3 shadow-2xl opacity-90"
         >
           <p className="text-xs font-semibold truncate">{activeDrag.name}</p>
           {activeDrag.value && (
-            <p className="text-[10px] text-[#efefef] mt-0.5">{formatBRL(activeDrag.value)}</p>
+            <p className="text-[10px] text-ink mt-0.5">{formatBRL(activeDrag.value)}</p>
           )}
         </div>
       )}
@@ -493,11 +494,11 @@ export default function InfluenciadoresPage() {
       {selected && (
         <div className="fixed inset-0 z-50 flex" onClick={() => setSelected(null)}>
           <div className="flex-1 hidden md:block" />
-          <div className="w-full md:w-[420px] h-full bg-[#111111] border-l border-[#2a2a2a] overflow-y-auto flex flex-col"
+          <div className="w-full md:w-[420px] h-full bg-canvas border-l border-line overflow-y-auto flex flex-col"
             onClick={e => e.stopPropagation()}>
 
             {/* Header */}
-            <div className="flex items-center justify-between px-5 py-4 border-b border-[#2a2a2a] shrink-0">
+            <div className="flex items-center justify-between px-5 py-4 border-b border-line shrink-0">
               <div className="flex items-center gap-2 min-w-0">
                 {statusInfo && <div className="w-2 h-2 rounded-full shrink-0" style={{ backgroundColor: statusInfo.color }} />}
                 <span className="text-sm font-medium truncate">{selected.name}</span>
@@ -518,8 +519,8 @@ export default function InfluenciadoresPage() {
                       onClick={() => { moveInfluencer(selected.id, st.key); setSelected(prev => prev ? { ...prev, status: st.key } : prev) }}
                       className="text-[10px] px-2.5 py-1 rounded-full border transition-all"
                       style={selected.status === st.key
-                        ? { backgroundColor: st.color + '30', borderColor: st.color, color: st.color }
-                        : { borderColor: '#2a2a2a', color: '#666' }}>
+                        ? { backgroundColor: alpha(st.color, '30'), borderColor: st.color, color: st.color }
+                        : { borderColor: 'var(--line)', color: 'var(--muted-foreground)' }}>
                       {st.label}
                     </button>
                   ))}
@@ -527,7 +528,7 @@ export default function InfluenciadoresPage() {
               </div>
 
               {selected.status === 'fechado' && (
-                <div className="flex items-center gap-2 py-2.5 px-3 rounded-lg bg-[#22c55e]/10 border border-[#22c55e]/30 text-[#22c55e] text-sm">
+                <div className="flex items-center gap-2 py-2.5 px-3 rounded-lg bg-success/10 border border-success/30 text-success text-sm">
                   <Check size={14} /> Parceria fechada
                 </div>
               )}
@@ -537,19 +538,19 @@ export default function InfluenciadoresPage() {
                 <div>
                   <label className="text-xs text-muted-foreground flex items-center gap-1.5 mb-1.5"><User size={10} /> Nome</label>
                   <input value={editForm.name} onChange={e => setEditForm(f => ({ ...f, name: e.target.value }))}
-                    className="w-full bg-[#1a1a1a] border border-[#2a2a2a] rounded-lg px-3 py-2 text-sm focus:outline-none focus:border-[#efefef]" />
+                    className="w-full bg-surface border border-line rounded-lg px-3 py-2 text-sm focus:outline-none focus:border-ink" />
                 </div>
 
                 <div className="grid grid-cols-2 gap-2">
                   <div>
                     <label className="text-xs text-muted-foreground flex items-center gap-1.5 mb-1.5"><Tag size={10} /> Nicho</label>
                     <input placeholder="Restaurantes" value={editForm.niche} onChange={e => setEditForm(f => ({ ...f, niche: e.target.value }))}
-                      className="w-full bg-[#1a1a1a] border border-[#2a2a2a] rounded-lg px-3 py-2 text-sm focus:outline-none focus:border-[#efefef] placeholder:text-muted-foreground" />
+                      className="w-full bg-surface border border-line rounded-lg px-3 py-2 text-sm focus:outline-none focus:border-ink placeholder:text-muted-foreground" />
                   </div>
                   <div>
                     <label className="text-xs text-muted-foreground flex items-center gap-1.5 mb-1.5"><AtSign size={10} /> Instagram</label>
                     <input placeholder="@influenciador" value={editForm.instagram} onChange={e => setEditForm(f => ({ ...f, instagram: e.target.value }))}
-                      className="w-full bg-[#1a1a1a] border border-[#2a2a2a] rounded-lg px-3 py-2 text-sm focus:outline-none focus:border-[#efefef] placeholder:text-muted-foreground" />
+                      className="w-full bg-surface border border-line rounded-lg px-3 py-2 text-sm focus:outline-none focus:border-ink placeholder:text-muted-foreground" />
                   </div>
                 </div>
 
@@ -557,26 +558,26 @@ export default function InfluenciadoresPage() {
                   <div>
                     <label className="text-xs text-muted-foreground flex items-center gap-1.5 mb-1.5"><Phone size={10} /> WhatsApp</label>
                     <input placeholder="(11) 99999-9999" value={editForm.phone} onChange={e => setEditForm(f => ({ ...f, phone: e.target.value }))}
-                      className="w-full bg-[#1a1a1a] border border-[#2a2a2a] rounded-lg px-3 py-2 text-sm focus:outline-none focus:border-[#efefef] placeholder:text-muted-foreground" />
+                      className="w-full bg-surface border border-line rounded-lg px-3 py-2 text-sm focus:outline-none focus:border-ink placeholder:text-muted-foreground" />
                   </div>
                   <div>
                     <label className="text-xs text-muted-foreground flex items-center gap-1.5 mb-1.5"><DollarSign size={10} /> Valor negociado</label>
                     <MoneyInput placeholder="0,00" value={editForm.value} onValueChange={v => setEditForm(f => ({ ...f, value: v }))}
-                      className="w-full bg-[#1a1a1a] border border-[#2a2a2a] rounded-lg px-3 py-2 text-sm focus:outline-none focus:border-[#efefef] placeholder:text-muted-foreground" />
+                      className="w-full bg-surface border border-line rounded-lg px-3 py-2 text-sm focus:outline-none focus:border-ink placeholder:text-muted-foreground" />
                   </div>
                 </div>
 
                 <div>
                   <label className="text-xs text-muted-foreground flex items-center gap-1.5 mb-1.5"><Mail size={10} /> Email</label>
                   <input type="email" placeholder="contato@influenciador.com" value={editForm.email} onChange={e => setEditForm(f => ({ ...f, email: e.target.value }))}
-                    className="w-full bg-[#1a1a1a] border border-[#2a2a2a] rounded-lg px-3 py-2 text-sm focus:outline-none focus:border-[#efefef] placeholder:text-muted-foreground" />
+                    className="w-full bg-surface border border-line rounded-lg px-3 py-2 text-sm focus:outline-none focus:border-ink placeholder:text-muted-foreground" />
                 </div>
 
                 <div className="grid grid-cols-2 gap-2">
                   <div>
                     <label className="text-xs text-muted-foreground flex items-center gap-1.5 mb-1.5"><Building2 size={10} /> Cliente</label>
                     <select value={editForm.client_id} onChange={e => setEditForm(f => ({ ...f, client_id: e.target.value }))}
-                      className="w-full bg-[#1a1a1a] border border-[#2a2a2a] rounded-lg px-3 py-2 text-sm focus:outline-none focus:border-[#efefef] text-foreground">
+                      className="w-full bg-surface border border-line rounded-lg px-3 py-2 text-sm focus:outline-none focus:border-ink text-foreground">
                       <option value="">Sem cliente vinculado</option>
                       {clients.map(c => <option key={c.id} value={c.id}>{c.name}</option>)}
                     </select>
@@ -584,7 +585,7 @@ export default function InfluenciadoresPage() {
                   <div>
                     <label className="text-xs text-muted-foreground flex items-center gap-1.5 mb-1.5"><User size={10} /> Responsável</label>
                     <select value={editForm.responsible} onChange={e => setEditForm(f => ({ ...f, responsible: e.target.value }))}
-                      className="w-full bg-[#1a1a1a] border border-[#2a2a2a] rounded-lg px-3 py-2 text-sm focus:outline-none focus:border-[#efefef] text-foreground">
+                      className="w-full bg-surface border border-line rounded-lg px-3 py-2 text-sm focus:outline-none focus:border-ink text-foreground">
                       <option value="">{DEFAULT_RESPONSIBLE} (padrão)</option>
                       {members.map(m => <option key={m.id} value={m.name}>{m.name}</option>)}
                       {editForm.responsible && !members.some(m => m.name === editForm.responsible) && <option value={editForm.responsible}>{editForm.responsible}</option>}
@@ -599,14 +600,14 @@ export default function InfluenciadoresPage() {
                     const act = activations.find(a => a.id === v)
                     setEditForm(f => ({ ...f, activation_id: v, client_id: act?.client_id ?? f.client_id }))
                   }}
-                    className="w-full bg-[#1a1a1a] border border-[#2a2a2a] rounded-lg px-3 py-2 text-sm focus:outline-none focus:border-[#efefef] text-foreground">
+                    className="w-full bg-surface border border-line rounded-lg px-3 py-2 text-sm focus:outline-none focus:border-ink text-foreground">
                     <option value="">Sem ativação (contato solto)</option>
                     {activations.filter(a => a.status === 'andamento' || a.id === editForm.activation_id).filter(a => !editForm.client_id || a.client_id === editForm.client_id || a.id === editForm.activation_id).map(a => (
                       <option key={a.id} value={a.id}>{a.clients?.name ?? 'Sem cliente'} · etapa {a.stage} ({stageOf(a.stage).short}){a.objective ? ` · ${a.objective.slice(0, 30)}` : ''}</option>
                     ))}
                   </select>
                   {selected.activation_id && (
-                    <button onClick={() => { setOpenActId(selected.activation_id!); setSelected(null) }} className="text-[11px] text-[#60a5fa] hover:underline mt-1">Abrir a ativação</button>
+                    <button onClick={() => { setOpenActId(selected.activation_id!); setSelected(null) }} className="text-[11px] text-info hover:underline mt-1">Abrir a ativação</button>
                   )}
                 </div>
 
@@ -614,12 +615,12 @@ export default function InfluenciadoresPage() {
                   <div>
                     <label className="text-xs text-muted-foreground flex items-center gap-1.5 mb-1.5"><Users size={10} /> Seguidores</label>
                     <input type="number" inputMode="numeric" min={0} placeholder="25000" value={editForm.followers} onChange={e => setEditForm(f => ({ ...f, followers: e.target.value }))}
-                      className="w-full bg-[#1a1a1a] border border-[#2a2a2a] rounded-lg px-3 py-2 text-sm focus:outline-none focus:border-[#efefef] placeholder:text-muted-foreground" />
+                      className="w-full bg-surface border border-line rounded-lg px-3 py-2 text-sm focus:outline-none focus:border-ink placeholder:text-muted-foreground" />
                   </div>
                   <div>
                     <label className="text-xs text-muted-foreground flex items-center gap-1.5 mb-1.5"><TrendingUp size={10} /> Engajamento (%)</label>
                     <input type="number" inputMode="decimal" step="0.1" min={0} placeholder="3,5" value={editForm.engagement} onChange={e => setEditForm(f => ({ ...f, engagement: e.target.value }))}
-                      className="w-full bg-[#1a1a1a] border border-[#2a2a2a] rounded-lg px-3 py-2 text-sm focus:outline-none focus:border-[#efefef] placeholder:text-muted-foreground" />
+                      className="w-full bg-surface border border-line rounded-lg px-3 py-2 text-sm focus:outline-none focus:border-ink placeholder:text-muted-foreground" />
                   </div>
                 </div>
 
@@ -628,12 +629,12 @@ export default function InfluenciadoresPage() {
                     <label className="text-xs text-muted-foreground flex items-center gap-1.5 mb-1.5"><CalendarDays size={10} /> Data do pedido</label>
                     <input type="date" value={editForm.requested_at}
                       onChange={e => { const v = e.target.value; setEditForm(f => ({ ...f, requested_at: v, response_due: v ? addDays(v, RESPONSE_DAYS) : f.response_due })) }}
-                      className="w-full bg-[#1a1a1a] border border-[#2a2a2a] rounded-lg px-3 py-2 text-sm focus:outline-none focus:border-[#efefef] text-foreground" />
+                      className="w-full bg-surface border border-line rounded-lg px-3 py-2 text-sm focus:outline-none focus:border-ink text-foreground" />
                   </div>
                   <div>
                     <label className="text-xs text-muted-foreground flex items-center gap-1.5 mb-1.5"><CalendarDays size={10} /> Prazo de resposta</label>
                     <input type="date" value={editForm.response_due} onChange={e => setEditForm(f => ({ ...f, response_due: e.target.value }))}
-                      className={`w-full bg-[#1a1a1a] border rounded-lg px-3 py-2 text-sm focus:outline-none focus:border-[#efefef] text-foreground ${selected.status === 'a_contatar' && editForm.response_due && editForm.response_due < today ? 'border-[#ef4444]/50' : 'border-[#2a2a2a]'}`} />
+                      className={`w-full bg-surface border rounded-lg px-3 py-2 text-sm focus:outline-none focus:border-ink text-foreground ${selected.status === 'a_contatar' && editForm.response_due && editForm.response_due < today ? 'border-danger/50' : 'border-line'}`} />
                   </div>
                 </div>
                 <p className="text-[10px] text-muted-foreground -mt-1">Prazo padrão: 72h depois do pedido. Passou sem resposta, vira &quot;Sem resposta&quot; sozinho e a Mariana é avisada.</p>
@@ -642,21 +643,21 @@ export default function InfluenciadoresPage() {
                   <label className="text-xs text-muted-foreground flex items-center gap-1.5 mb-1.5"><Paperclip size={10} /> Mídia kit</label>
                   <div className="flex gap-2">
                     <input placeholder="Link do mídia kit" value={editForm.media_kit_url} onChange={e => setEditForm(f => ({ ...f, media_kit_url: e.target.value }))}
-                      className="flex-1 min-w-0 bg-[#1a1a1a] border border-[#2a2a2a] rounded-lg px-3 py-2 text-sm focus:outline-none focus:border-[#efefef] placeholder:text-muted-foreground" />
-                    <label className={`shrink-0 flex items-center gap-1 text-xs border border-[#2a2a2a] rounded-lg px-2.5 cursor-pointer hover:bg-[#1a1a1a] ${kitUploading ? 'opacity-50 pointer-events-none' : ''}`}>
+                      className="flex-1 min-w-0 bg-surface border border-line rounded-lg px-3 py-2 text-sm focus:outline-none focus:border-ink placeholder:text-muted-foreground" />
+                    <label className={`shrink-0 flex items-center gap-1 text-xs border border-line rounded-lg px-2.5 cursor-pointer hover:bg-surface ${kitUploading ? 'opacity-50 pointer-events-none' : ''}`}>
                       {kitUploading ? 'Enviando...' : 'Arquivo'}
                       <input type="file" className="hidden" accept=".pdf,image/*" onChange={e => { const f = e.target.files?.[0]; if (f) uploadKit(f); e.target.value = '' }} />
                     </label>
                   </div>
                   {editForm.media_kit_url && (
-                    <a href={editForm.media_kit_url} target="_blank" rel="noreferrer" className="text-[11px] text-[#60a5fa] hover:underline mt-1 inline-block">Abrir mídia kit</a>
+                    <a href={editForm.media_kit_url} target="_blank" rel="noreferrer" className="text-[11px] text-info hover:underline mt-1 inline-block">Abrir mídia kit</a>
                   )}
                 </div>
 
                 <div>
                   <label className="text-xs text-muted-foreground flex items-center gap-1.5 mb-1.5"><FileText size={10} /> Observações</label>
                   <textarea rows={4} placeholder="Notas, próximos passos, contexto..." value={editForm.notes} onChange={e => setEditForm(f => ({ ...f, notes: e.target.value }))}
-                    className="w-full bg-[#1a1a1a] border border-[#2a2a2a] rounded-lg px-3 py-2 text-sm focus:outline-none focus:border-[#efefef] placeholder:text-muted-foreground resize-none" />
+                    className="w-full bg-surface border border-line rounded-lg px-3 py-2 text-sm focus:outline-none focus:border-ink placeholder:text-muted-foreground resize-none" />
                 </div>
               </div>
 
@@ -670,7 +671,7 @@ export default function InfluenciadoresPage() {
                     {history.map(h => {
                       const st = statusOf(h.status)
                       return (
-                        <button key={h.id} onClick={() => openEdit(h)} className="w-full text-left flex items-center justify-between gap-2 bg-[#1a1a1a] border border-[#2a2a2a] hover:border-[#3a3a3a] rounded-lg px-3 py-2">
+                        <button key={h.id} onClick={() => openEdit(h)} className="w-full text-left flex items-center justify-between gap-2 bg-surface border border-line hover:border-line-strong rounded-lg px-3 py-2">
                           <div className="min-w-0">
                             <p className="text-xs truncate">{h.clients?.name ?? 'Sem cliente'}</p>
                             <p className="text-[10px] truncate" style={{ color: st?.color }}>{st?.label} · {brDate((h.requested_at ?? h.created_at).slice(0, 10))}/{(h.requested_at ?? h.created_at).slice(2, 4)}</p>
@@ -683,22 +684,22 @@ export default function InfluenciadoresPage() {
                 )}
               </div>
 
-              {saveErr && <p className="text-xs text-[#ef4444] bg-[#ef4444]/10 border border-[#ef4444]/30 rounded-lg px-3 py-2">{saveErr}</p>}
+              {saveErr && <p className="text-xs text-danger bg-danger/10 border border-danger/30 rounded-lg px-3 py-2">{saveErr}</p>}
             </div>
 
             {/* Footer */}
-            <div className="px-5 py-4 border-t border-[#2a2a2a] flex items-center gap-2 shrink-0">
+            <div className="px-5 py-4 border-t border-line flex items-center gap-2 shrink-0">
               <button onClick={deleteInfluencer} disabled={deleting}
-                className="flex items-center gap-1.5 text-xs border border-[#ef4444]/30 text-[#ef4444]/70 hover:text-[#ef4444] hover:bg-[#ef4444]/10 px-3 py-2 rounded-lg transition-colors disabled:opacity-40">
+                className="flex items-center gap-1.5 text-xs border border-danger/30 text-danger/70 hover:text-danger hover:bg-danger/10 px-3 py-2 rounded-lg transition-colors disabled:opacity-40">
                 <Trash2 size={12} /> {deleting ? 'Apagando...' : 'Apagar'}
               </button>
               <button onClick={() => duplicateInfluencer(selected)}
                 title="Duplicar (ex: pra outra empresa)"
-                className="flex items-center gap-1.5 text-xs border border-[#2a2a2a] text-muted-foreground hover:text-foreground hover:bg-[#1a1a1a] px-3 py-2 rounded-lg transition-colors">
+                className="flex items-center gap-1.5 text-xs border border-line text-muted-foreground hover:text-foreground hover:bg-surface px-3 py-2 rounded-lg transition-colors">
                 <Copy size={12} /> Duplicar
               </button>
               <button onClick={saveEdit} disabled={saving || !editForm.name.trim()}
-                className="flex-1 flex items-center justify-center gap-1.5 text-sm bg-[#efefef] hover:bg-[#d9d9d9] text-[#111111] py-2 rounded-lg transition-colors disabled:opacity-50">
+                className="flex-1 flex items-center justify-center gap-1.5 text-sm bg-ink hover:bg-ink-hover text-on-ink py-2 rounded-lg transition-colors disabled:opacity-50">
                 <Check size={13} /> {saving ? 'Salvando...' : 'Salvar'}
               </button>
             </div>

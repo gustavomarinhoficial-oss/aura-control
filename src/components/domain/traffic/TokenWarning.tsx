@@ -21,7 +21,7 @@ export function TokenWarning() {
   if (!expired && !soon) return null
 
   return (
-    <div className="flex items-start gap-3 rounded-xl border border-[#ef4444]/40 bg-[#ef4444]/10 px-4 py-3 text-sm text-[#fca5a5]">
+    <div className="flex items-start gap-3 rounded-xl border border-danger/40 bg-danger/10 px-4 py-3 text-sm text-danger">
       <AlertTriangle size={16} className="shrink-0 mt-0.5" />
       <p>
         {expired

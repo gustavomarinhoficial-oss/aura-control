@@ -40,8 +40,8 @@ function ToolBadge({ tool }: { tool: OmarUIMessage['toolEvents'][number] }) {
   return (
     <div className="flex items-center gap-1.5 text-[11px] text-muted-foreground">
       {tool.status === 'running'
-        ? <Loader2 size={11} className="animate-spin text-[#efefef]" />
-        : <Check size={11} className="text-[#22c55e]" />}
+        ? <Loader2 size={11} className="animate-spin text-ink" />
+        : <Check size={11} className="text-success" />}
       <Icon size={11} />
       <span>{tool.label}{tool.status === 'done' ? ' — feito' : '...'}</span>
     </div>
@@ -50,9 +50,9 @@ function ToolBadge({ tool }: { tool: OmarUIMessage['toolEvents'][number] }) {
 
 function TaskCardView({ task }: { task: OmarUIMessage['taskCards'][number] }) {
   return (
-    <div className="mt-2 bg-[#141414] border border-[#2a2a2a] rounded-lg p-3 flex items-center gap-3">
-      <div className="w-8 h-8 rounded-full bg-[#22c55e]/10 flex items-center justify-center shrink-0">
-        <ClipboardCheck size={15} className="text-[#22c55e]" />
+    <div className="mt-2 bg-surface border border-line rounded-lg p-3 flex items-center gap-3">
+      <div className="w-8 h-8 rounded-full bg-success/10 flex items-center justify-center shrink-0">
+        <ClipboardCheck size={15} className="text-success" />
       </div>
       <div className="flex-1 min-w-0">
         <p className="text-sm font-medium truncate">{task.title}</p>
@@ -64,7 +64,7 @@ function TaskCardView({ task }: { task: OmarUIMessage['taskCards'][number] }) {
       </div>
       <Link
         href={`/tarefas?task=${task.id}`}
-        className="flex items-center gap-1 text-xs font-medium text-[#efefef] hover:text-[#111111] bg-[#efefef]/10 hover:bg-[#efefef] px-2.5 py-1.5 rounded-lg transition-colors shrink-0"
+        className="flex items-center gap-1 text-xs font-medium text-ink hover:text-on-ink bg-ink/10 hover:bg-ink px-2.5 py-1.5 rounded-lg transition-colors shrink-0"
       >
         Ver tarefa
         <ArrowRight size={12} />
@@ -75,9 +75,9 @@ function TaskCardView({ task }: { task: OmarUIMessage['taskCards'][number] }) {
 
 function MeetingCardView({ meeting }: { meeting: OmarUIMessage['meetingCards'][number] }) {
   return (
-    <div className="mt-2 bg-[#141414] border border-[#2a2a2a] rounded-lg p-3 flex items-center gap-3">
-      <div className="w-8 h-8 rounded-full bg-[#f59e0b]/10 flex items-center justify-center shrink-0">
-        <CalendarClock size={15} className="text-[#f59e0b]" />
+    <div className="mt-2 bg-surface border border-line rounded-lg p-3 flex items-center gap-3">
+      <div className="w-8 h-8 rounded-full bg-warning/10 flex items-center justify-center shrink-0">
+        <CalendarClock size={15} className="text-warning" />
       </div>
       <div className="flex-1 min-w-0">
         <p className="text-sm font-medium truncate">{meeting.title}</p>
@@ -89,7 +89,7 @@ function MeetingCardView({ meeting }: { meeting: OmarUIMessage['meetingCards'][n
       </div>
       <Link
         href={`/reunioes?meeting=${meeting.id}`}
-        className="flex items-center gap-1 text-xs font-medium text-[#efefef] hover:text-[#111111] bg-[#efefef]/10 hover:bg-[#efefef] px-2.5 py-1.5 rounded-lg transition-colors shrink-0"
+        className="flex items-center gap-1 text-xs font-medium text-ink hover:text-on-ink bg-ink/10 hover:bg-ink px-2.5 py-1.5 rounded-lg transition-colors shrink-0"
       >
         Ver reunião
         <ArrowRight size={12} />
@@ -103,10 +103,10 @@ function MessageBubble({ msg }: { msg: OmarUIMessage }) {
   return (
     <div className={`flex ${isUser ? 'justify-end' : 'justify-start'}`}>
       <div className={`max-w-[85%] rounded-xl px-3 py-2 text-sm ${
-        isUser ? 'bg-[#efefef] text-[#111111]' : 'bg-[#1a1a1a] text-foreground'
+        isUser ? 'bg-ink text-on-ink' : 'bg-surface text-foreground'
       }`}>
         {!isUser && msg.toolEvents.length > 0 && (
-          <div className="flex flex-col gap-1 mb-2 pb-2 border-b border-[#2a2a2a]">
+          <div className="flex flex-col gap-1 mb-2 pb-2 border-b border-line">
             {msg.toolEvents.map((t, i) => <ToolBadge key={i} tool={t} />)}
           </div>
         )}
@@ -147,7 +147,7 @@ export function OmarPanel({ open, onOpenChange }: { open: boolean; onOpenChange:
   return (
     <Sheet open={open} onOpenChange={onOpenChange}>
       <SheetContent side="right" className="w-full sm:max-w-md flex flex-col p-0">
-        <SheetHeader className="border-b border-[#1f1f1f]">
+        <SheetHeader className="border-b border-line">
           <div className="flex items-center justify-between">
             <div>
               <SheetTitle>Omar</SheetTitle>
@@ -156,14 +156,14 @@ export function OmarPanel({ open, onOpenChange }: { open: boolean; onOpenChange:
             <div className="flex gap-1">
               <button
                 onClick={() => setShowHistory(v => !v)}
-                className="w-7 h-7 flex items-center justify-center rounded-lg text-muted-foreground hover:text-foreground hover:bg-[#1a1a1a] transition-colors"
+                className="w-7 h-7 flex items-center justify-center rounded-lg text-muted-foreground hover:text-foreground hover:bg-surface transition-colors"
                 title="Histórico"
               >
                 <History size={15} />
               </button>
               <button
                 onClick={() => { newConversation(); setShowHistory(false) }}
-                className="w-7 h-7 flex items-center justify-center rounded-lg text-muted-foreground hover:text-foreground hover:bg-[#1a1a1a] transition-colors"
+                className="w-7 h-7 flex items-center justify-center rounded-lg text-muted-foreground hover:text-foreground hover:bg-surface transition-colors"
                 title="Nova conversa"
               >
                 <Plus size={15} />
@@ -180,7 +180,7 @@ export function OmarPanel({ open, onOpenChange }: { open: boolean; onOpenChange:
                 key={c.id}
                 onClick={() => { loadConversation(c.id); setShowHistory(false) }}
                 className={`w-full text-left px-3 py-2 rounded-lg text-sm truncate transition-colors ${
-                  c.id === conversationId ? 'bg-[#efefef]/10 text-[#efefef]' : 'text-foreground hover:bg-[#1a1a1a]'
+                  c.id === conversationId ? 'bg-ink/10 text-ink' : 'text-foreground hover:bg-surface'
                 }`}
               >
                 {c.title || 'Conversa sem título'}
@@ -205,15 +205,15 @@ export function OmarPanel({ open, onOpenChange }: { open: boolean; onOpenChange:
             </div>
 
             {speech.error && (
-              <p className="px-3 pb-1 text-[11px] text-[#ef4444]">{speech.error}</p>
+              <p className="px-3 pb-1 text-[11px] text-danger">{speech.error}</p>
             )}
-            <div className="border-t border-[#1f1f1f] p-3 flex gap-2" style={{ paddingBottom: 'calc(0.75rem + env(safe-area-inset-bottom))' }}>
+            <div className="border-t border-line p-3 flex gap-2" style={{ paddingBottom: 'calc(0.75rem + env(safe-area-inset-bottom))' }}>
               <input
                 value={speech.recording && speech.interim ? speech.interim : input}
                 onChange={e => setInput(e.target.value)}
                 onKeyDown={e => { if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); handleSend() } }}
                 placeholder={speech.recording ? 'Ouvindo...' : 'Pergunte alguma coisa ao Omar...'}
-                className="flex-1 bg-[#1a1a1a] border border-[#2a2a2a] rounded-lg px-3 py-2 text-sm outline-none focus:border-[#efefef] transition-colors"
+                className="flex-1 bg-surface border border-line rounded-lg px-3 py-2 text-sm outline-none focus:border-ink transition-colors"
                 disabled={sending || speech.recording}
               />
               {speech.supported && (
@@ -223,7 +223,7 @@ export function OmarPanel({ open, onOpenChange }: { open: boolean; onOpenChange:
                   disabled={sending}
                   title={speech.recording ? 'Parar gravação' : 'Ditar por voz'}
                   className={`w-9 h-9 flex items-center justify-center rounded-lg transition-colors shrink-0 disabled:opacity-40 ${
-                    speech.recording ? 'bg-[#ef4444] text-white animate-pulse' : 'bg-[#1a1a1a] border border-[#2a2a2a] text-muted-foreground hover:text-foreground'
+                    speech.recording ? 'bg-danger text-white animate-pulse' : 'bg-surface border border-line text-muted-foreground hover:text-foreground'
                   }`}
                 >
                   {speech.recording ? <MicOff size={15} /> : <Mic size={15} />}
@@ -232,7 +232,7 @@ export function OmarPanel({ open, onOpenChange }: { open: boolean; onOpenChange:
               <button
                 onClick={handleSend}
                 disabled={sending || !input.trim()}
-                className="w-9 h-9 flex items-center justify-center rounded-lg bg-[#efefef] text-[#111111] disabled:opacity-40 transition-opacity shrink-0"
+                className="w-9 h-9 flex items-center justify-center rounded-lg bg-ink text-on-ink disabled:opacity-40 transition-opacity shrink-0"
               >
                 <Send size={15} />
               </button>

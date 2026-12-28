@@ -7,6 +7,7 @@ import { createClient } from '@/lib/supabase/client'
 import { getRole, ROLE_NAME, JULIA_NAV, MARIANA_NAV, DISABLED_NAV, canAccessFdmc, type Role } from '@/lib/roles'
 import { OwlMark } from '@/components/ui/OwlMark'
 import { NotificationsToggle } from '@/components/domain/NotificationsToggle'
+import { ThemeToggle } from '@/components/layout/ThemeToggle'
 import { LayoutDashboard, Users, DollarSign, Target, LogOut, CheckSquare, Settings, CalendarClock, Kanban, Layers, Newspaper, Brain, Download, FileBarChart, Handshake, Wallet, Megaphone, Clapperboard } from 'lucide-react'
 
 const ALL_NAV = [
@@ -25,7 +26,7 @@ const ALL_NAV = [
   { href: '/relatorios',     label: 'Relatórios',     icon: FileBarChart },
   { href: '/metas',          label: 'Metas',          icon: Target },
   { href: '/reunioes',       label: 'Reuniões',       icon: CalendarClock },
-  { href: '/configuracoes', label: 'Config.',         icon: Settings },
+  { href: '/configuracoes', label: 'Configurações',         icon: Settings },
 ].filter(n => !DISABLED_NAV.includes(n.href))
 
 const FDMC_NAV = [
@@ -35,8 +36,15 @@ const FDMC_NAV = [
   { href: '/fdmc/ia',         label: 'Central IA',  icon: Brain },
 ]
 
+// Seções da barra lateral (só aparecem os itens que a pessoa pode ver)
+const SECTIONS = [
+  { title: 'Dia a dia', hrefs: ['/dashboard', '/conteudo', '/tarefas', '/reunioes', '/clientes'] },
+  { title: 'Crescimento', hrefs: ['/trafego', '/criativos', '/influenciadores', '/pipeline', '/metas'] },
+  { title: 'Gestão', hrefs: ['/financeiro', '/caixa', '/relatorios', '/projetos', '/ia', '/configuracoes'] },
+]
+
 const ROLE_COLOR: Record<Role, string> = {
-  gustavo: '#efefef',
+  gustavo: 'var(--ink)',
   gabriel: '#34d399',
   thomas:  '#60a5fa',
   admin:   '#f59e0b',
@@ -98,105 +106,102 @@ export function Sidebar() {
 
   const accentColor = ROLE_COLOR[role]
 
-  return (
-    <aside className="fixed left-0 top-0 h-full w-[200px] bg-[#0d0d0d] border-r border-[#1f1f1f] hidden md:flex flex-col z-40">
-      {/* Logo */}
-      <div className="px-6 py-6">
-        <div className="flex items-center gap-2">
-          <OwlMark size={26} />
-          <div>
-            <span className="text-sm font-black tracking-tight text-foreground leading-none">OWL Hub</span>
-            <p className="text-[8px] tracking-[0.25em] text-muted-foreground uppercase mt-0.5">creative club</p>
-          </div>
-        </div>
+  const sections = SECTIONS
+    .map(sec => ({ ...sec, items: nav.filter(n => sec.hrefs.includes(n.href)) }))
+    .filter(sec => sec.items.length > 0)
 
-        {/* Saudação */}
-        {userName && (
-          <div className="mt-4 flex items-center gap-2">
-            {avatarUrl ? (
-              // eslint-disable-next-line @next/next/no-img-element
-              <img src={avatarUrl} alt="" className="w-6 h-6 rounded-full object-cover shrink-0" />
-            ) : (
-              <div
-                className="w-6 h-6 rounded-full flex items-center justify-center text-[10px] font-bold text-white shrink-0"
-                style={{ background: accentColor }}
-              >
-                {userName[0]?.toUpperCase()}
-              </div>
-            )}
-            <div className="min-w-0">
-              <p className="text-[11px] font-medium text-foreground truncate">{userName}</p>
-              <p className="text-[9px] text-muted-foreground">
-                {role === 'julia' ? 'Social Media' : role === 'mariana' ? 'Assistente Executiva' : role === 'admin' ? 'Admin' : 'Sócio'}
-              </p>
+  function NavLink({ href, label, icon: Icon, exact }: { href: string; label: string; icon: typeof LayoutDashboard; exact?: boolean }) {
+    const active = exact
+      ? pathname === href || pathname.startsWith(href + '/')
+      : pathname === href || (href !== '/dashboard' && pathname.startsWith(href))
+    return (
+      <Link
+        href={href}
+        aria-current={active ? 'page' : undefined}
+        className={`group flex items-center gap-2.5 h-9 px-2.5 rounded-lg text-[13px] font-medium ${
+          active ? 'bg-surface-2 text-ink' : 'text-fg-3 hover:text-ink hover:bg-surface-2/60'
+        }`}
+      >
+        <Icon size={17} strokeWidth={active ? 2.1 : 1.7} className={active ? 'text-ink' : 'text-muted-foreground group-hover:text-ink'} />
+        <span className="truncate">{label}</span>
+      </Link>
+    )
+  }
+
+  const roleLabel = role === 'julia' ? 'Social Media' : role === 'mariana' ? 'Assistente Executiva' : role === 'admin' ? 'Admin' : 'Sócio'
+
+  return (
+    <aside className="fixed left-0 top-0 h-full w-[232px] glass border-r border-line hidden md:flex flex-col z-40">
+      {/* Marca */}
+      <div className="px-5 pt-6 pb-4 flex items-center gap-2.5">
+        <OwlMark size={28} />
+        <div className="leading-none">
+          <span className="text-[15px] font-semibold tracking-tight text-ink">OWL Hub</span>
+          <p className="text-[10px] text-muted-foreground mt-1">Creative Club</p>
+        </div>
+      </div>
+
+      {/* Navegação por seções */}
+      <nav className="flex-1 px-3 pb-3 overflow-y-auto no-scrollbar">
+        {sections.map(sec => (
+          <div key={sec.title} className="mb-4">
+            <p className="px-2.5 mb-1 text-[11px] font-semibold text-muted-foreground">{sec.title}</p>
+            <div className="flex flex-col gap-0.5">
+              {sec.items.map(item => <NavLink key={item.href} {...item} />)}
+            </div>
+          </div>
+        ))}
+
+        {canAccessFdmc(role) && (
+          <div className="mb-4">
+            <p className="px-2.5 mb-1 text-[11px] font-semibold text-muted-foreground">FDMC Hub</p>
+            <div className="flex flex-col gap-0.5">
+              {FDMC_NAV.map(item => <NavLink key={item.href} {...item} exact />)}
             </div>
           </div>
         )}
-      </div>
-
-      {/* Nav */}
-      <nav className="flex-1 px-3 overflow-y-auto">
-        {nav.map(({ href, label, icon: Icon }) => {
-          const active = pathname === href || (href !== '/dashboard' && pathname.startsWith(href))
-          return (
-            <Link
-              key={href}
-              href={href}
-              className={`flex items-center gap-3 px-3 py-2.5 rounded-lg text-sm font-medium mb-1 transition-colors ${
-                active
-                  ? 'bg-[#efefef]/10 text-[#efefef]'
-                  : 'text-muted-foreground hover:text-foreground hover:bg-[#1a1a1a]'
-              }`}
-            >
-              <Icon size={16} strokeWidth={active ? 2 : 1.5} />
-              {label}
-            </Link>
-          )
-        })}
-
-        {canAccessFdmc(role) && (
-          <>
-            <p className="px-3 mt-4 mb-1.5 text-[9px] font-semibold tracking-[0.2em] text-muted-foreground/50 uppercase">FDMC Hub</p>
-            {FDMC_NAV.map(({ href, label, icon: Icon }) => {
-              const active = pathname === href || pathname.startsWith(href + '/')
-              return (
-                <Link
-                  key={href}
-                  href={href}
-                  className={`flex items-center gap-3 px-3 py-2.5 rounded-lg text-sm font-medium mb-1 transition-colors ${
-                    active
-                      ? 'bg-[#efefef]/10 text-[#efefef]'
-                      : 'text-muted-foreground hover:text-foreground hover:bg-[#1a1a1a]'
-                  }`}
-                >
-                  <Icon size={16} strokeWidth={active ? 2 : 1.5} />
-                  {label}
-                </Link>
-              )
-            })}
-          </>
-        )}
       </nav>
 
-      {/* Footer */}
-      <div className="px-3 py-4 border-t border-[#1f1f1f] flex flex-col gap-1">
+      {/* Rodapé: perfil, tema e ações */}
+      <div className="px-3 pt-3 pb-4 border-t border-line flex flex-col gap-1">
         {installPrompt && (
           <button
             onClick={handleInstall}
-            className="flex items-center gap-3 px-3 py-2.5 w-full rounded-lg text-sm text-[#efefef] hover:bg-[#efefef]/10 transition-colors"
+            className="flex items-center gap-2.5 h-9 px-2.5 w-full rounded-lg text-[13px] font-medium text-ink hover:bg-surface-2"
           >
-            <Download size={16} strokeWidth={1.5} />
+            <Download size={17} strokeWidth={1.7} />
             Instalar app
           </button>
         )}
         <NotificationsToggle />
-        <button
-          onClick={handleSignOut}
-          className="flex items-center gap-3 px-3 py-2.5 w-full rounded-lg text-sm text-muted-foreground hover:text-foreground hover:bg-[#1a1a1a] transition-colors"
-        >
-          <LogOut size={16} strokeWidth={1.5} />
-          Sair
-        </button>
+        <div className="px-0.5 py-1.5"><ThemeToggle compact /></div>
+        {userName && (
+          <div className="flex items-center gap-2.5 px-2 py-2 rounded-xl">
+            {avatarUrl ? (
+              // eslint-disable-next-line @next/next/no-img-element
+              <img src={avatarUrl} alt="" className="w-8 h-8 rounded-full object-cover shrink-0" />
+            ) : (
+              <div
+                className="w-8 h-8 rounded-full flex items-center justify-center text-xs font-semibold shrink-0"
+                style={{ background: accentColor, color: role === 'gustavo' ? 'var(--on-ink)' : '#fff' }}
+              >
+                {userName[0]?.toUpperCase()}
+              </div>
+            )}
+            <div className="min-w-0 flex-1">
+              <p className="text-[13px] font-medium text-ink truncate">{userName}</p>
+              <p className="text-[11px] text-muted-foreground truncate">{roleLabel}</p>
+            </div>
+            <button
+              onClick={handleSignOut}
+              title="Sair"
+              aria-label="Sair"
+              className="w-8 h-8 flex items-center justify-center rounded-lg text-muted-foreground hover:text-danger hover:bg-danger/10"
+            >
+              <LogOut size={16} strokeWidth={1.7} />
+            </button>
+          </div>
+        )}
       </div>
     </aside>
   )

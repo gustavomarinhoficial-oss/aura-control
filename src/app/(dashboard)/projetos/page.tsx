@@ -35,16 +35,16 @@ const PARTNERS = ['Gustavo', 'Gabriel', 'Thomas', 'Julia', 'Mariana']
 
 // ── constantes ────────────────────────────────────────────────────────────────
 const COLUMNS: { key: string; label: string; color: string; dot: string }[] = [
-  { key: 'afazer',    label: 'A fazer',        color: 'border-[#3a3a3a]',       dot: 'bg-[#6b7280]' },
-  { key: 'andamento', label: 'Em andamento',   color: 'border-[#efefef]/40',    dot: 'bg-[#efefef]' },
-  { key: 'aprovacao', label: 'Em aprovação',   color: 'border-[#f59e0b]/40',    dot: 'bg-[#f59e0b]' },
-  { key: 'concluido', label: 'Concluído',      color: 'border-[#22c55e]/40',    dot: 'bg-[#22c55e]' },
-  { key: 'arquivo',   label: 'Arquivo',        color: 'border-[#2a2a2a]',       dot: 'bg-[#3a3a3a]' },
+  { key: 'afazer',    label: 'A fazer',        color: 'border-line-strong',       dot: 'bg-[#6b7280]' },
+  { key: 'andamento', label: 'Em andamento',   color: 'border-ink/40',    dot: 'bg-ink' },
+  { key: 'aprovacao', label: 'Em aprovação',   color: 'border-warning/40',    dot: 'bg-warning' },
+  { key: 'concluido', label: 'Concluído',      color: 'border-success/40',    dot: 'bg-success' },
+  { key: 'arquivo',   label: 'Arquivo',        color: 'border-line',       dot: 'bg-surface-3' },
 ]
 
 // gera uma cor de accent consistente por nome do cliente
 function clientColor(name: string): string {
-  const colors = ['#efefef','#2563eb','#059669','#d97706','#dc2626','#db2777','#0891b2','#65a30d']
+  const colors = ['var(--ink)','#2563eb','#059669','#d97706','#dc2626','#db2777','#0891b2','#65a30d']
   let hash = 0
   for (const c of name) hash = (hash * 31 + c.charCodeAt(0)) & 0xffffffff
   return colors[Math.abs(hash) % colors.length]
@@ -78,7 +78,7 @@ function ProjectCard({
       onDragStart={onDragStart}
       onDragEnd={onDragEnd}
       onClick={onSelect}
-      className={`bg-[#1a1a1a] border border-[#2a2a2a] rounded-xl p-4 cursor-pointer hover:border-[#3a3a3a] transition-all group select-none ${isDragging ? 'opacity-40 scale-95' : ''}`}
+      className={`bg-surface border border-line rounded-xl p-4 cursor-pointer hover:border-line-strong transition-all group select-none ${isDragging ? 'opacity-40 scale-95' : ''}`}
     >
       {/* accent + client */}
       <div className="flex items-center gap-2 mb-3">
@@ -86,7 +86,7 @@ function ProjectCard({
         {project.clients ? (
           <span className="text-[10px] text-muted-foreground truncate">{project.clients.name}</span>
         ) : project.leads ? (
-          <span className="text-[10px] text-[#f59e0b] truncate">(Lead) {project.leads.company_name}</span>
+          <span className="text-[10px] text-warning truncate">(Lead) {project.leads.company_name}</span>
         ) : (
           <span className="text-[10px] text-muted-foreground/40 italic">Sem cliente</span>
         )}
@@ -103,7 +103,7 @@ function ProjectCard({
             <span className="text-[10px] text-muted-foreground">{done}/{total} tarefas</span>
             <span className="text-[10px] text-muted-foreground">{pct}%</span>
           </div>
-          <div className="h-1 bg-[#2a2a2a] rounded-full overflow-hidden">
+          <div className="h-1 bg-surface-3 rounded-full overflow-hidden">
             <div className="h-full rounded-full transition-all" style={{ width: `${pct}%`, background: pct === 100 ? '#22c55e' : accent }} />
           </div>
         </div>
@@ -113,16 +113,16 @@ function ProjectCard({
       <div className="flex items-center gap-2 flex-wrap">
         {project.deadline && (
           <span className={`flex items-center gap-1 text-[10px] px-1.5 py-0.5 rounded-full ${
-            isOverdue ? 'text-[#ef4444] bg-[#ef4444]/10' :
-            daysLeft !== null && daysLeft <= 3 ? 'text-[#f59e0b] bg-[#f59e0b]/10' :
-            'text-muted-foreground bg-[#2a2a2a]'
+            isOverdue ? 'text-danger bg-danger/10' :
+            daysLeft !== null && daysLeft <= 3 ? 'text-warning bg-warning/10' :
+            'text-muted-foreground bg-surface-3'
           }`}>
             <Calendar size={9} />
             {isOverdue ? 'Atrasado' : daysLeft === 0 ? 'Hoje' : formatDate(project.deadline)}
           </span>
         )}
         {project.responsaveis.slice(0, 3).map((r, i) => (
-          <span key={i} className="text-[10px] bg-[#2a2a2a] text-muted-foreground px-1.5 py-0.5 rounded-full truncate max-w-[80px]">
+          <span key={i} className="text-[10px] bg-surface-3 text-muted-foreground px-1.5 py-0.5 rounded-full truncate max-w-[80px]">
             {r}
           </span>
         ))}
@@ -231,20 +231,20 @@ function DetailPanel({
       <div className="flex-1 bg-black/50" onClick={onClose} />
 
       {/* panel */}
-      <div className="w-full max-w-md bg-[#111111] border-l border-[#2a2a2a] h-full overflow-y-auto flex flex-col">
+      <div className="w-full max-w-md bg-canvas border-l border-line h-full overflow-y-auto flex flex-col">
         {/* header */}
-        <div className="flex items-center justify-between px-6 py-5 border-b border-[#2a2a2a] shrink-0">
+        <div className="flex items-center justify-between px-6 py-5 border-b border-line shrink-0">
           <div className="flex items-center gap-2">
-            {saving && <div className="w-3 h-3 border border-[#efefef] border-t-transparent rounded-full animate-spin" />}
+            {saving && <div className="w-3 h-3 border border-ink border-t-transparent rounded-full animate-spin" />}
             <span className="text-xs text-muted-foreground">{saving ? 'Salvando...' : 'Auto-salvo'}</span>
           </div>
           <div className="flex items-center gap-2">
             {project.clients && (
-              <Link href={`/clientes/${project.clients.id}`} className="text-muted-foreground hover:text-[#efefef] transition-colors p-1.5 rounded-lg hover:bg-[#1a1a1a]">
+              <Link href={`/clientes/${project.clients.id}`} className="text-muted-foreground hover:text-ink transition-colors p-1.5 rounded-lg hover:bg-surface">
                 <ExternalLink size={14} />
               </Link>
             )}
-            <button onClick={onClose} className="text-muted-foreground hover:text-foreground p-1.5 rounded-lg hover:bg-[#1a1a1a] transition-colors">
+            <button onClick={onClose} className="text-muted-foreground hover:text-foreground p-1.5 rounded-lg hover:bg-surface transition-colors">
               <X size={16} />
             </button>
           </div>
@@ -258,7 +258,7 @@ function DetailPanel({
             value={form.title}
             onChange={e => setForm(f => ({ ...f, title: e.target.value }))}
             onBlur={() => save()}
-            className="w-full text-lg font-semibold bg-transparent border-b border-[#2a2a2a] pb-2 focus:outline-none focus:border-[#efefef] transition-colors"
+            className="w-full text-lg font-semibold bg-transparent border-b border-line pb-2 focus:outline-none focus:border-ink transition-colors"
           />
 
           {/* meta fields */}
@@ -268,7 +268,7 @@ function DetailPanel({
               <select
                 value={form.owner ?? ''}
                 onChange={e => { setForm(f => ({ ...f, owner: e.target.value || null })); save({ owner: e.target.value || null }) }}
-                className="w-full bg-[#1a1a1a] border border-[#2a2a2a] rounded-lg px-2 py-2 text-sm focus:outline-none focus:border-[#efefef] transition-colors"
+                className="w-full bg-surface border border-line rounded-lg px-2 py-2 text-sm focus:outline-none focus:border-ink transition-colors"
               >
                 <option value="">Sem dono</option>
                 {PARTNERS.map(p => <option key={p} value={p}>{p}</option>)}
@@ -279,7 +279,7 @@ function DetailPanel({
               <select
                 value={form.status}
                 onChange={e => { setForm(f => ({ ...f, status: e.target.value })); save({ status: e.target.value }) }}
-                className="w-full bg-[#1a1a1a] border border-[#2a2a2a] rounded-lg px-2 py-2 text-sm focus:outline-none focus:border-[#efefef] transition-colors"
+                className="w-full bg-surface border border-line rounded-lg px-2 py-2 text-sm focus:outline-none focus:border-ink transition-colors"
               >
                 {COLUMNS.map(c => <option key={c.key} value={c.key}>{c.label}</option>)}
               </select>
@@ -293,7 +293,7 @@ function DetailPanel({
                   setForm(f => ({ ...f, client_id, lead_id }))
                   save({ client_id, lead_id })
                 }}
-                className="w-full bg-[#1a1a1a] border border-[#2a2a2a] rounded-lg px-2 py-2 text-sm focus:outline-none focus:border-[#efefef] transition-colors"
+                className="w-full bg-surface border border-line rounded-lg px-2 py-2 text-sm focus:outline-none focus:border-ink transition-colors"
               >
                 <option value="">Sem cliente</option>
                 {clients.map(c => <option key={c.id} value={c.id}>{c.name}</option>)}
@@ -311,7 +311,7 @@ function DetailPanel({
                 value={form.deadline ?? ''}
                 onChange={e => setForm(f => ({ ...f, deadline: e.target.value || null }))}
                 onBlur={() => save()}
-                className="w-full bg-[#1a1a1a] border border-[#2a2a2a] rounded-lg px-3 py-2 text-sm focus:outline-none focus:border-[#efefef] transition-colors"
+                className="w-full bg-surface border border-line rounded-lg px-3 py-2 text-sm focus:outline-none focus:border-ink transition-colors"
               />
             </div>
           </div>
@@ -325,7 +325,7 @@ function DetailPanel({
               onBlur={() => save()}
               rows={3}
               placeholder="Detalhes do projeto, escopo, entregas..."
-              className="w-full bg-[#1a1a1a] border border-[#2a2a2a] rounded-lg px-3 py-2 text-sm focus:outline-none focus:border-[#efefef] transition-colors resize-none placeholder:text-muted-foreground/40"
+              className="w-full bg-surface border border-line rounded-lg px-3 py-2 text-sm focus:outline-none focus:border-ink transition-colors resize-none placeholder:text-muted-foreground/40"
             />
           </div>
 
@@ -336,10 +336,10 @@ function DetailPanel({
             </label>
             <div className="flex flex-wrap gap-2 mb-2">
               {form.responsaveis.map((r, i) => (
-                <span key={i} className="flex items-center gap-1.5 text-xs bg-[#1a1a1a] border border-[#2a2a2a] px-2.5 py-1 rounded-full">
+                <span key={i} className="flex items-center gap-1.5 text-xs bg-surface border border-line px-2.5 py-1 rounded-full">
                   <User2 size={10} className="text-muted-foreground" />
                   {r}
-                  <button onClick={() => removeResponsavel(i)} className="text-muted-foreground/50 hover:text-[#ef4444] transition-colors ml-0.5">
+                  <button onClick={() => removeResponsavel(i)} className="text-muted-foreground/50 hover:text-danger transition-colors ml-0.5">
                     <X size={10} />
                   </button>
                 </span>
@@ -351,9 +351,9 @@ function DetailPanel({
                 onChange={e => setNewResp(e.target.value)}
                 onKeyDown={e => e.key === 'Enter' && addResponsavel()}
                 placeholder="Nome do responsável"
-                className="flex-1 bg-[#1a1a1a] border border-[#2a2a2a] rounded-lg px-3 py-1.5 text-sm focus:outline-none focus:border-[#efefef] transition-colors placeholder:text-muted-foreground/40"
+                className="flex-1 bg-surface border border-line rounded-lg px-3 py-1.5 text-sm focus:outline-none focus:border-ink transition-colors placeholder:text-muted-foreground/40"
               />
-              <button onClick={addResponsavel} className="bg-[#efefef]/10 hover:bg-[#efefef]/20 text-[#efefef] px-3 py-1.5 rounded-lg text-sm transition-colors">
+              <button onClick={addResponsavel} className="bg-ink/10 hover:bg-ink/20 text-ink px-3 py-1.5 rounded-lg text-sm transition-colors">
                 <Plus size={14} />
               </button>
             </div>
@@ -370,15 +370,15 @@ function DetailPanel({
               )}
             </div>
             {total > 0 && (
-              <div className="h-1 bg-[#2a2a2a] rounded-full mb-3 overflow-hidden">
-                <div className="h-full bg-[#22c55e] rounded-full transition-all" style={{ width: `${Math.round((done/total)*100)}%` }} />
+              <div className="h-1 bg-surface-3 rounded-full mb-3 overflow-hidden">
+                <div className="h-full bg-success rounded-full transition-all" style={{ width: `${Math.round((done/total)*100)}%` }} />
               </div>
             )}
             <div className="space-y-1 mb-2">
               {form.checklist.map(task => (
                 <div key={task.id} className="flex items-center gap-2 group/task py-1">
-                  <button onClick={() => toggleTask(task.id)} className="shrink-0 text-muted-foreground hover:text-[#22c55e] transition-colors">
-                    {task.done ? <CheckSquare size={15} className="text-[#22c55e]" /> : <Square size={15} />}
+                  <button onClick={() => toggleTask(task.id)} className="shrink-0 text-muted-foreground hover:text-success transition-colors">
+                    {task.done ? <CheckSquare size={15} className="text-success" /> : <Square size={15} />}
                   </button>
                   <span className={`flex-1 text-sm ${task.done ? 'line-through text-muted-foreground' : ''}`}>{task.title}</span>
                   <input
@@ -386,11 +386,11 @@ function DetailPanel({
                     value={task.date ?? ''}
                     onChange={e => setTaskDate(task.id, e.target.value)}
                     title="Data prevista dessa etapa"
-                    className={`shrink-0 bg-transparent border-0 rounded px-1 py-0.5 text-[11px] focus:outline-none focus:bg-[#1a1a1a] transition-colors ${
+                    className={`shrink-0 bg-transparent border-0 rounded px-1 py-0.5 text-[11px] focus:outline-none focus:bg-surface transition-colors ${
                       task.date ? 'text-muted-foreground' : 'text-muted-foreground/30'
                     }`}
                   />
-                  <button onClick={() => removeTask(task.id)} className="opacity-0 group-hover/task:opacity-100 text-muted-foreground/50 hover:text-[#ef4444] transition-all shrink-0">
+                  <button onClick={() => removeTask(task.id)} className="opacity-0 group-hover/task:opacity-100 text-muted-foreground/50 hover:text-danger transition-all shrink-0">
                     <X size={12} />
                   </button>
                 </div>
@@ -402,9 +402,9 @@ function DetailPanel({
                 onChange={e => setNewTask(e.target.value)}
                 onKeyDown={e => e.key === 'Enter' && addTask()}
                 placeholder="Nova tarefa do checklist"
-                className="flex-1 bg-[#1a1a1a] border border-[#2a2a2a] rounded-lg px-3 py-1.5 text-sm focus:outline-none focus:border-[#efefef] transition-colors placeholder:text-muted-foreground/40"
+                className="flex-1 bg-surface border border-line rounded-lg px-3 py-1.5 text-sm focus:outline-none focus:border-ink transition-colors placeholder:text-muted-foreground/40"
               />
-              <button onClick={addTask} className="bg-[#efefef]/10 hover:bg-[#efefef]/20 text-[#efefef] px-3 py-1.5 rounded-lg text-sm transition-colors">
+              <button onClick={addTask} className="bg-ink/10 hover:bg-ink/20 text-ink px-3 py-1.5 rounded-lg text-sm transition-colors">
                 <Plus size={14} />
               </button>
             </div>
@@ -413,11 +413,11 @@ function DetailPanel({
         </div>
 
         {/* footer */}
-        <div className="px-6 py-4 border-t border-[#2a2a2a] shrink-0">
+        <div className="px-6 py-4 border-t border-line shrink-0">
           <button
             onClick={del}
             disabled={deleting}
-            className="flex items-center gap-2 text-xs text-muted-foreground/50 hover:text-[#ef4444] transition-colors"
+            className="flex items-center gap-2 text-xs text-muted-foreground/50 hover:text-danger transition-colors"
           >
             <Trash2 size={13} />
             {deleting ? 'Apagando...' : 'Apagar projeto'}
@@ -480,10 +480,10 @@ function ScheduleShareModal({ client, onClose, onToggled }: {
 
   return (
     <div className="fixed inset-0 bg-black/60 z-50 flex items-center justify-center p-4" onClick={e => { if (e.target === e.currentTarget) onClose() }}>
-      <div className="bg-[#1a1a1a] border border-[#2a2a2a] rounded-xl w-full max-w-md p-6 space-y-4">
+      <div className="bg-surface border border-line rounded-xl w-full max-w-md p-6 space-y-4 shadow-card">
         <div className="flex items-center justify-between">
           <div className="flex items-center gap-2">
-            <Share2 size={15} className="text-[#efefef]" />
+            <Share2 size={15} className="text-ink" />
             <h2 className="text-sm font-semibold">Compartilhar cronograma — {client.name}</h2>
           </div>
           <button onClick={onClose} className="text-muted-foreground hover:text-foreground"><X size={15} /></button>
@@ -491,7 +491,7 @@ function ScheduleShareModal({ client, onClose, onToggled }: {
         <p className="text-xs text-muted-foreground">
           Link público, sem login. Mostra os projetos e o checklist de <strong>{client.name}</strong> — dá pra acompanhar o andamento em tempo real.
         </p>
-        <label className="flex items-center justify-between gap-3 bg-[#111111] border border-[#2a2a2a] rounded-lg px-3 py-2.5 cursor-pointer">
+        <label className="flex items-center justify-between gap-3 bg-canvas border border-line rounded-lg px-3 py-2.5 cursor-pointer">
           <span className="text-xs">
             <span className="text-foreground font-medium">Compartilhar com o cliente</span>
             <span className="block text-muted-foreground mt-0.5">Sem isso, o link abre mas a aba de cronograma fica escondida pro cliente.</span>
@@ -501,20 +501,20 @@ function ScheduleShareModal({ client, onClose, onToggled }: {
             checked={sharing}
             disabled={saving}
             onChange={toggleSharing}
-            className="w-4 h-4 accent-[#efefef] shrink-0"
+            className="w-4 h-4 accent-ink shrink-0"
           />
         </label>
         {loading ? (
-          <div className="h-10 bg-[#111111] rounded-lg animate-pulse" />
+          <div className="h-10 bg-canvas rounded-lg animate-pulse" />
         ) : (
-          <div className="bg-[#111111] border border-[#2a2a2a] rounded-lg px-3 py-2.5 text-xs text-foreground break-all">{url}</div>
+          <div className="bg-canvas border border-line rounded-lg px-3 py-2.5 text-xs text-foreground break-all">{url}</div>
         )}
         <div className="flex gap-2">
           <button
             onClick={copyLink}
             disabled={loading}
             className={`flex-1 flex items-center justify-center gap-2 text-sm py-2.5 rounded-lg border transition-all disabled:opacity-50 ${
-              copied ? 'border-[#22c55e]/40 text-[#22c55e] bg-[#22c55e]/5' : 'border-[#2a2a2a] hover:bg-[#222222]'
+              copied ? 'border-success/40 text-success bg-success/5' : 'border-line hover:bg-surface-2'
             }`}
           >
             {copied ? <><Check size={13} /> Copiado!</> : <><Copy size={13} /> Copiar link</>}
@@ -523,7 +523,7 @@ function ScheduleShareModal({ client, onClose, onToggled }: {
             onClick={regenerate}
             disabled={loading || regenerating}
             title="Gerar novo link (invalida o atual)"
-            className="flex items-center justify-center gap-2 text-sm px-3 py-2.5 rounded-lg border border-[#2a2a2a] text-muted-foreground hover:text-foreground hover:bg-[#222222] transition-colors disabled:opacity-50"
+            className="flex items-center justify-center gap-2 text-sm px-3 py-2.5 rounded-lg border border-line text-muted-foreground hover:text-foreground hover:bg-surface-2 transition-colors disabled:opacity-50"
           >
             <RefreshCw size={13} className={regenerating ? 'animate-spin' : ''} />
           </button>
@@ -560,7 +560,7 @@ function NewProjectModal({ clients, leads, onClose, onCreated }: {
 
   return (
     <div className="fixed inset-0 bg-black/60 z-50 flex items-center justify-center p-4" onClick={e => { if (e.target === e.currentTarget) onClose() }}>
-      <div className="bg-[#1a1a1a] border border-[#2a2a2a] rounded-xl w-full max-w-md p-6 space-y-4">
+      <div className="bg-surface border border-line rounded-xl w-full max-w-md p-6 space-y-4 shadow-card">
         <div className="flex items-center justify-between">
           <h2 className="text-sm font-semibold">Novo projeto</h2>
           <button onClick={onClose} className="text-muted-foreground hover:text-foreground"><X size={15} /></button>
@@ -575,7 +575,7 @@ function NewProjectModal({ clients, leads, onClose, onCreated }: {
               onChange={e => setForm(f => ({ ...f, title: e.target.value }))}
               onKeyDown={e => e.key === 'Enter' && create()}
               placeholder="Ex: Identidade Visual, Gestão de Tráfego..."
-              className="w-full bg-[#111111] border border-[#2a2a2a] rounded-lg px-3 py-2 text-sm focus:outline-none focus:border-[#efefef] transition-colors"
+              className="w-full bg-canvas border border-line rounded-lg px-3 py-2 text-sm focus:outline-none focus:border-ink transition-colors"
             />
           </div>
           <div className="grid grid-cols-2 gap-3">
@@ -584,7 +584,7 @@ function NewProjectModal({ clients, leads, onClose, onCreated }: {
               <select
                 value={form.owner}
                 onChange={e => setForm(f => ({ ...f, owner: e.target.value }))}
-                className="w-full bg-[#111111] border border-[#2a2a2a] rounded-lg px-2 py-2 text-sm focus:outline-none focus:border-[#efefef] transition-colors"
+                className="w-full bg-canvas border border-line rounded-lg px-2 py-2 text-sm focus:outline-none focus:border-ink transition-colors"
               >
                 <option value="">Sem dono</option>
                 {PARTNERS.map(p => <option key={p} value={p}>{p}</option>)}
@@ -595,7 +595,7 @@ function NewProjectModal({ clients, leads, onClose, onCreated }: {
               <select
                 value={form.status}
                 onChange={e => setForm(f => ({ ...f, status: e.target.value }))}
-                className="w-full bg-[#111111] border border-[#2a2a2a] rounded-lg px-2 py-2 text-sm focus:outline-none focus:border-[#efefef] transition-colors"
+                className="w-full bg-canvas border border-line rounded-lg px-2 py-2 text-sm focus:outline-none focus:border-ink transition-colors"
               >
                 {COLUMNS.map(c => <option key={c.key} value={c.key}>{c.label}</option>)}
               </select>
@@ -605,7 +605,7 @@ function NewProjectModal({ clients, leads, onClose, onCreated }: {
               <select
                 value={form.client_id}
                 onChange={e => setForm(f => ({ ...f, client_id: e.target.value }))}
-                className="w-full bg-[#111111] border border-[#2a2a2a] rounded-lg px-2 py-2 text-sm focus:outline-none focus:border-[#efefef] transition-colors"
+                className="w-full bg-canvas border border-line rounded-lg px-2 py-2 text-sm focus:outline-none focus:border-ink transition-colors"
               >
                 <option value="">Sem cliente</option>
                 {clients.map(c => <option key={c.id} value={c.id}>{c.name}</option>)}
@@ -623,17 +623,17 @@ function NewProjectModal({ clients, leads, onClose, onCreated }: {
               type="date"
               value={form.deadline}
               onChange={e => setForm(f => ({ ...f, deadline: e.target.value }))}
-              className="w-full bg-[#111111] border border-[#2a2a2a] rounded-lg px-3 py-2 text-sm focus:outline-none focus:border-[#efefef] transition-colors"
+              className="w-full bg-canvas border border-line rounded-lg px-3 py-2 text-sm focus:outline-none focus:border-ink transition-colors"
             />
           </div>
         </div>
 
-        {error && <p className="text-xs text-[#ef4444] flex items-center gap-1"><AlertCircle size={12} />{error}</p>}
+        {error && <p className="text-xs text-danger flex items-center gap-1"><AlertCircle size={12} />{error}</p>}
 
         <div className="flex gap-3 pt-1">
-          <button onClick={onClose} className="flex-1 border border-[#2a2a2a] text-sm py-2.5 rounded-lg hover:bg-[#222222] transition-colors">Cancelar</button>
+          <button onClick={onClose} className="flex-1 border border-line text-sm py-2.5 rounded-lg hover:bg-surface-2 transition-colors">Cancelar</button>
           <button onClick={create} disabled={saving}
-            className="flex-1 bg-[#efefef] hover:bg-[#d9d9d9] text-[#111111] text-sm py-2.5 rounded-lg transition-colors disabled:opacity-60 font-medium">
+            className="flex-1 bg-ink hover:bg-ink-hover text-on-ink text-sm py-2.5 rounded-lg transition-colors disabled:opacity-60 font-medium">
             {saving ? 'Criando...' : 'Criar projeto'}
           </button>
         </div>
@@ -756,7 +756,7 @@ export default function ProjetosPage() {
           <div className="flex items-center gap-2">
             <div className={`w-2 h-2 rounded-full ${col.dot}`} />
             <span className="text-sm font-medium">{col.label}</span>
-            <span className="text-xs text-muted-foreground bg-[#1a1a1a] px-1.5 py-0.5 rounded-full">
+            <span className="text-xs text-muted-foreground bg-surface px-1.5 py-0.5 rounded-full">
               {colProjects.length}
             </span>
           </div>
@@ -766,7 +766,7 @@ export default function ProjetosPage() {
         </div>
         {/* drop zone */}
         <div className={`rounded-xl border-2 border-dashed transition-all p-2 space-y-2 min-h-[80px] md:min-h-[160px] ${
-          isDragTarget ? 'border-[#efefef]/60 bg-[#efefef]/5' : 'border-transparent'
+          isDragTarget ? 'border-ink/60 bg-ink/5' : 'border-transparent'
         }`}>
           {colProjects.length === 0 && !isDragTarget && (
             <div className="flex items-center justify-center h-10 md:h-20 text-xs text-muted-foreground/30">Vazio</div>
@@ -807,17 +807,17 @@ export default function ProjetosPage() {
     <div className="flex flex-col md:h-full -mx-4 -my-6 md:-mx-8 md:-my-8 md:overflow-hidden">
 
       {/* header */}
-      <div className="border-b border-[#2a2a2a] bg-[#0d0d0d] shrink-0">
+      <div className="border-b border-line bg-chrome shrink-0">
         <div className="flex items-center justify-between px-4 md:px-6 pt-5 pb-4 gap-3 flex-wrap">
           <div>
-            <h1 className="text-xl font-semibold tracking-tight">Cronograma</h1>
+            <h1 className="text-[22px] sm:text-[26px] md:text-[30px] leading-tight font-bold tracking-tight">Cronograma</h1>
             <p className="text-xs text-muted-foreground mt-0.5">{total} ativos · {done} concluídos{overdue > 0 ? ` · ${overdue} atrasados` : ''}</p>
           </div>
           <div className="flex items-center gap-2">
             <select
               value={activeClient}
               onChange={e => setActiveClient(e.target.value)}
-              className="bg-[#1a1a1a] border border-[#2a2a2a] rounded-lg px-3 py-2 text-sm text-foreground focus:outline-none focus:border-[#efefef] transition-colors"
+              className="bg-surface border border-line rounded-lg px-3 py-2 text-sm text-foreground focus:outline-none focus:border-ink transition-colors"
             >
               <option value="todas">Todas as empresas</option>
               {clients.map(c => <option key={c.id} value={c.id}>{c.name}</option>)}
@@ -827,8 +827,8 @@ export default function ProjetosPage() {
                 onClick={() => setShowShare(true)}
                 className={`flex items-center gap-2 text-sm font-medium px-3 py-2 rounded-lg border transition-colors ${
                   activeClientObj.project_sharing_enabled
-                    ? 'border-[#22c55e]/40 text-[#22c55e] bg-[#22c55e]/5 hover:bg-[#22c55e]/10'
-                    : 'border-[#2a2a2a] text-muted-foreground hover:text-foreground hover:bg-[#1a1a1a]'
+                    ? 'border-success/40 text-success bg-success/5 hover:bg-success/10'
+                    : 'border-line text-muted-foreground hover:text-foreground hover:bg-surface'
                 }`}
                 title={activeClientObj.project_sharing_enabled ? 'Cronograma compartilhado com o cliente' : 'Compartilhar cronograma com o cliente'}
               >
@@ -837,7 +837,7 @@ export default function ProjetosPage() {
               </button>
             )}
             <button onClick={() => setShowNew(true)}
-              className="flex items-center gap-2 bg-[#efefef] hover:bg-[#d9d9d9] text-[#111111] text-sm font-medium px-4 py-2 rounded-lg transition-colors">
+              className="flex items-center gap-2 bg-ink hover:bg-ink-hover text-on-ink text-sm font-medium px-4 py-2 rounded-lg transition-colors">
               <Plus size={14} /> Novo projeto
             </button>
           </div>
@@ -850,14 +850,14 @@ export default function ProjetosPage() {
               onClick={() => setActiveOwner(key)}
               className={`px-5 py-2.5 text-sm font-medium border-b-2 transition-colors ${
                 activeOwner === key
-                  ? 'border-[#efefef] text-foreground'
+                  ? 'border-ink text-foreground'
                   : 'border-transparent text-muted-foreground hover:text-foreground'
               }`}
             >
               {label}
               {key !== 'todos' && (
                 <span className={`ml-2 text-[10px] px-1.5 py-0.5 rounded-full ${
-                  activeOwner === key ? 'bg-[#efefef]/20 text-[#efefef]' : 'bg-[#1a1a1a] text-muted-foreground'
+                  activeOwner === key ? 'bg-ink/20 text-ink' : 'bg-surface text-muted-foreground'
                 }`}>
                   {projects.filter(p => p.owner === key && p.status !== 'arquivo').length}
                 </span>
@@ -870,7 +870,7 @@ export default function ProjetosPage() {
       {/* kanban board */}
       {loading ? (
         <div className="flex-1 flex items-center justify-center">
-          <div className="w-6 h-6 border-2 border-[#efefef] border-t-transparent rounded-full animate-spin" />
+          <div className="w-6 h-6 border-2 border-ink border-t-transparent rounded-full animate-spin" />
         </div>
       ) : (
         <div className="flex-1 overflow-y-auto px-4 py-4 md:p-6 space-y-3 md:space-y-4">
@@ -896,7 +896,7 @@ export default function ProjetosPage() {
             pointerEvents: 'none',
             transform: 'rotate(2deg)',
           }}
-          className="bg-[#1a1a1a] border border-[#efefef] rounded-xl p-4 shadow-2xl opacity-90"
+          className="bg-surface border border-ink rounded-xl p-4 shadow-2xl opacity-90"
         >
           <p className="text-sm font-medium truncate">{activeDrag.title}</p>
           {activeDrag.clients && (

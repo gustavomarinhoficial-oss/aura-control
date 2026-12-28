@@ -129,16 +129,16 @@ export default function ConfiguracoesPage() {
   return (
     <div className="space-y-8 max-w-lg">
       <div>
-        <h1 className="text-xl font-semibold tracking-tight">Configurações</h1>
+        <h1 className="text-[22px] sm:text-[26px] md:text-[30px] leading-tight font-bold tracking-tight">Configurações</h1>
         <p className="text-sm text-muted-foreground mt-1">Equipe, empresas e preferências</p>
       </div>
 
-      <div className="flex items-center bg-[#1a1a1a] border border-[#2a2a2a] rounded-xl p-1 gap-1 w-fit">
+      <div className="flex items-center bg-surface border border-line rounded-xl p-1 gap-1 w-fit shadow-card">
         {([['equipe', 'Equipe e empresas'], ['geral', 'Geral']] as const).map(([key, label]) => (
           <button
             key={key}
             onClick={() => setTab(key)}
-            className={`text-xs font-medium px-3 py-1.5 rounded-lg transition-colors ${tab === key ? 'bg-[#efefef] text-[#111111]' : 'text-muted-foreground hover:text-foreground'}`}
+            className={`text-xs font-medium px-3 py-1.5 rounded-lg transition-colors ${tab === key ? 'bg-ink text-on-ink' : 'text-muted-foreground hover:text-foreground'}`}
           >
             {label}
           </button>
@@ -150,9 +150,9 @@ export default function ConfiguracoesPage() {
       {tab === 'geral' && <>
 
       {/* PIX e Agência */}
-      <section className="bg-[#1a1a1a] border border-[#2a2a2a] rounded-xl p-5">
+      <section className="bg-surface border border-line rounded-xl p-5 shadow-card">
         <div className="flex items-center gap-2 mb-5">
-          <Key size={14} className="text-[#efefef]" />
+          <Key size={14} className="text-ink" />
           <h2 className="text-sm font-medium">Dados para cobrança via WhatsApp</h2>
         </div>
         <div className="space-y-4">
@@ -163,7 +163,7 @@ export default function ConfiguracoesPage() {
               value={agencyName}
               onChange={e => setAgencyName(e.target.value)}
               placeholder="OWL Creative Club"
-              className="w-full bg-[#111111] border border-[#2a2a2a] rounded-lg px-3 py-2 text-sm text-foreground placeholder:text-muted-foreground focus:outline-none focus:border-[#efefef] transition-colors"
+              className="w-full bg-canvas border border-line rounded-lg px-3 py-2 text-sm text-foreground placeholder:text-muted-foreground focus:outline-none focus:border-ink transition-colors"
             />
           </div>
           <div>
@@ -173,7 +173,7 @@ export default function ConfiguracoesPage() {
               value={pixKey}
               onChange={e => setPixKey(e.target.value)}
               placeholder="CPF, CNPJ, e-mail, telefone ou chave aleatória"
-              className="w-full bg-[#111111] border border-[#2a2a2a] rounded-lg px-3 py-2 text-sm text-foreground placeholder:text-muted-foreground focus:outline-none focus:border-[#efefef] transition-colors"
+              className="w-full bg-canvas border border-line rounded-lg px-3 py-2 text-sm text-foreground placeholder:text-muted-foreground focus:outline-none focus:border-ink transition-colors"
             />
             <p className="text-[10px] text-muted-foreground mt-1">Usada no texto de cobrança gerado automaticamente para os clientes.</p>
           </div>
@@ -181,8 +181,8 @@ export default function ConfiguracoesPage() {
             onClick={savePixSettings}
             className={`flex items-center gap-2 text-sm px-4 py-2 rounded-lg transition-all ${
               pixSaved
-                ? 'bg-[#22c55e]/10 text-[#22c55e] border border-[#22c55e]/20'
-                : 'bg-[#efefef] hover:bg-[#d9d9d9] text-[#111111]'
+                ? 'bg-success/10 text-success border border-success/20'
+                : 'bg-ink hover:bg-ink-hover text-on-ink'
             }`}
           >
             {pixSaved ? <><Check size={13} /> Salvo!</> : 'Salvar'}
@@ -191,9 +191,9 @@ export default function ConfiguracoesPage() {
       </section>
 
       {/* Dados iniciais */}
-      <section className="bg-[#1a1a1a] border border-[#ef4444]/20 rounded-xl p-5">
+      <section className="bg-surface border border-danger/20 rounded-xl p-5 shadow-card">
         <div className="flex items-center gap-2 mb-4">
-          <AlertTriangle size={14} className="text-[#ef4444]" />
+          <AlertTriangle size={14} className="text-danger" />
           <h2 className="text-sm font-medium">Limpeza de dados</h2>
         </div>
         <p className="text-xs text-muted-foreground mb-4">
@@ -203,13 +203,13 @@ export default function ConfiguracoesPage() {
           <button
             onClick={clearOverdueCharges}
             disabled={clearing}
-            className="flex items-center gap-2 text-sm px-4 py-2 rounded-lg border border-[#ef4444]/30 text-[#ef4444]/80 hover:text-[#ef4444] hover:bg-[#ef4444]/5 transition-colors disabled:opacity-50"
+            className="flex items-center gap-2 text-sm px-4 py-2 rounded-lg border border-danger/30 text-danger/80 hover:text-danger hover:bg-danger/5 transition-colors disabled:opacity-50"
           >
             <Trash2 size={13} />
             {clearing ? 'Apagando...' : 'Apagar cobranças retroativas'}
           </button>
           {cleared !== null && (
-            <span className="text-xs text-[#22c55e] flex items-center gap-1">
+            <span className="text-xs text-success flex items-center gap-1">
               <Check size={12} /> {cleared} cobranças apagadas
             </span>
           )}
@@ -218,10 +218,10 @@ export default function ConfiguracoesPage() {
 
       {/* Alertas */}
       {alertSettings && (
-        <section className="bg-[#1a1a1a] border border-[#2a2a2a] rounded-xl p-5 space-y-5">
+        <section className="bg-surface border border-line rounded-xl p-5 space-y-5 shadow-card">
           <div className="flex items-center justify-between">
             <div className="flex items-center gap-2">
-              <Bell size={14} className="text-[#efefef]" />
+              <Bell size={14} className="text-ink" />
               <h2 className="text-sm font-medium">Alertas e notificações</h2>
             </div>
             <div className="flex items-center gap-2">
@@ -230,10 +230,10 @@ export default function ConfiguracoesPage() {
                   {testMsg}
                 </span>
               )}
-              <button onClick={testAlert} disabled={testing} className="flex items-center gap-1.5 text-xs border border-[#2a2a2a] px-2.5 py-1.5 rounded-lg hover:bg-[#222] transition-colors disabled:opacity-50">
+              <button onClick={testAlert} disabled={testing} className="flex items-center gap-1.5 text-xs border border-line px-2.5 py-1.5 rounded-lg hover:bg-surface-2 transition-colors disabled:opacity-50">
                 <Send size={11} /> {testing ? 'Enviando...' : 'Testar'}
               </button>
-              <button onClick={saveAlerts} disabled={alertSaving} className="flex items-center gap-1.5 text-xs bg-[#efefef] hover:bg-[#d9d9d9] text-[#111111] px-2.5 py-1.5 rounded-lg transition-colors disabled:opacity-50">
+              <button onClick={saveAlerts} disabled={alertSaving} className="flex items-center gap-1.5 text-xs bg-ink hover:bg-ink-hover text-on-ink px-2.5 py-1.5 rounded-lg transition-colors disabled:opacity-50">
                 {alertSaved ? <Check size={11} /> : <Save size={11} />}
                 {alertSaving ? 'Salvando...' : alertSaved ? 'Salvo!' : 'Salvar'}
               </button>
@@ -247,7 +247,7 @@ export default function ConfiguracoesPage() {
           )}
 
           {/* Horários fixos */}
-          <div className="bg-[#111] border border-[#2a2a2a] rounded-lg px-4 py-3 space-y-1.5">
+          <div className="bg-canvas border border-line rounded-lg px-4 py-3 space-y-1.5">
             <p className="text-xs text-muted-foreground mb-2">Alertas automáticos diários (horário de Brasília)</p>
             <div className="flex items-center gap-2">
               <span className="text-base">☀️</span>
@@ -262,21 +262,21 @@ export default function ConfiguracoesPage() {
           </div>
 
           {/* Email */}
-          <div className="border-t border-[#2a2a2a] pt-4 space-y-3">
+          <div className="border-t border-line pt-4 space-y-3">
             <div className="flex items-center justify-between">
               <div className="flex items-center gap-2">
-                <Mail size={13} className="text-[#efefef]" />
+                <Mail size={13} className="text-ink" />
                 <span className="text-sm font-medium">Email</span>
               </div>
               <button onClick={() => updateAlert('email_enabled', !alertSettings.email_enabled)}
-                className={`relative inline-flex h-5 w-9 items-center rounded-full transition-colors ${alertSettings.email_enabled ? 'bg-[#efefef]' : 'bg-[#2a2a2a]'}`}>
+                className={`relative inline-flex h-5 w-9 items-center rounded-full transition-colors ${alertSettings.email_enabled ? 'bg-ink' : 'bg-surface-3'}`}>
                 <span className={`inline-block h-3.5 w-3.5 transform rounded-full bg-white transition-transform ${alertSettings.email_enabled ? 'translate-x-4' : 'translate-x-0.5'}`} />
               </button>
             </div>
             {alertSettings.email_enabled && (
               <div className="space-y-2 pl-5">
                 {alertSettings.email_addresses.map(email => (
-                  <div key={email} className="flex items-center justify-between bg-[#111] border border-[#2a2a2a] rounded-lg px-3 py-2">
+                  <div key={email} className="flex items-center justify-between bg-canvas border border-line rounded-lg px-3 py-2">
                     <span className="text-sm">{email}</span>
                     <button onClick={() => updateAlert('email_addresses', alertSettings.email_addresses.filter(e => e !== email))} className="text-muted-foreground hover:text-red-400 transition-colors"><Trash2 size={12} /></button>
                   </div>
@@ -284,36 +284,36 @@ export default function ConfiguracoesPage() {
                 <div className="flex gap-2">
                   <input type="email" placeholder="email@exemplo.com" value={newEmail} onChange={e => setNewEmail(e.target.value)}
                     onKeyDown={e => e.key === 'Enter' && addEmail()}
-                    className="flex-1 bg-[#111] border border-[#2a2a2a] rounded-lg px-3 py-2 text-sm focus:outline-none focus:border-[#efefef] placeholder:text-muted-foreground" />
-                  <button onClick={addEmail} className="px-3 py-2 bg-[#efefef]/20 text-[#efefef] border border-[#efefef]/30 rounded-lg hover:bg-[#efefef]/30 transition-colors"><Plus size={13} /></button>
+                    className="flex-1 bg-canvas border border-line rounded-lg px-3 py-2 text-sm focus:outline-none focus:border-ink placeholder:text-muted-foreground" />
+                  <button onClick={addEmail} className="px-3 py-2 bg-ink/20 text-ink border border-ink/30 rounded-lg hover:bg-ink/30 transition-colors"><Plus size={13} /></button>
                 </div>
-                <p className="text-[10px] text-muted-foreground">Requer <code className="bg-[#1a1a1a] px-1 rounded">RESEND_API_KEY</code> no .env.local e no Vercel. Crie sua conta grátis em <strong>resend.com</strong></p>
+                <p className="text-[10px] text-muted-foreground">Requer <code className="bg-surface px-1 rounded">RESEND_API_KEY</code> no .env.local e no Vercel. Crie sua conta grátis em <strong>resend.com</strong></p>
               </div>
             )}
           </div>
 
           {/* WhatsApp */}
-          <div className="border-t border-[#2a2a2a] pt-4 space-y-3">
+          <div className="border-t border-line pt-4 space-y-3">
             <div className="flex items-center justify-between">
               <div className="flex items-center gap-2">
-                <MessageCircle size={13} className="text-[#efefef]" />
+                <MessageCircle size={13} className="text-ink" />
                 <span className="text-sm font-medium">WhatsApp</span>
-                <span className="text-[10px] bg-[#efefef]/20 text-[#efefef] px-1.5 py-0.5 rounded-full">via Whapi.cloud · grátis</span>
+                <span className="text-[10px] bg-ink/20 text-ink px-1.5 py-0.5 rounded-full">via Whapi.cloud · grátis</span>
               </div>
               <button onClick={() => updateAlert('whatsapp_enabled', !alertSettings.whatsapp_enabled)}
-                className={`relative inline-flex h-5 w-9 items-center rounded-full transition-colors ${alertSettings.whatsapp_enabled ? 'bg-[#efefef]' : 'bg-[#2a2a2a]'}`}>
+                className={`relative inline-flex h-5 w-9 items-center rounded-full transition-colors ${alertSettings.whatsapp_enabled ? 'bg-ink' : 'bg-surface-3'}`}>
                 <span className={`inline-block h-3.5 w-3.5 transform rounded-full bg-white transition-transform ${alertSettings.whatsapp_enabled ? 'translate-x-4' : 'translate-x-0.5'}`} />
               </button>
             </div>
             {alertSettings.whatsapp_enabled && (
               <div className="space-y-3 pl-5">
                 {/* Instrução Whapi */}
-                <div className="bg-[#111] border border-[#efefef]/20 rounded-lg px-3 py-3 space-y-1">
-                  <p className="text-xs font-medium text-[#efefef]">Como funciona:</p>
-                  <p className="text-xs text-muted-foreground">Mensagens enviadas pelo WhatsApp conectado à sua conta Whapi.cloud. Requer <code className="bg-[#1a1a1a] px-1 rounded">WHAPI_TOKEN</code> configurado no Vercel.</p>
+                <div className="bg-canvas border border-ink/20 rounded-lg px-3 py-3 space-y-1">
+                  <p className="text-xs font-medium text-ink">Como funciona:</p>
+                  <p className="text-xs text-muted-foreground">Mensagens enviadas pelo WhatsApp conectado à sua conta Whapi.cloud. Requer <code className="bg-surface px-1 rounded">WHAPI_TOKEN</code> configurado no Vercel.</p>
                 </div>
                 {alertSettings.whatsapp_numbers.map((n, i) => (
-                  <div key={i} className="flex items-center justify-between bg-[#111] border border-[#2a2a2a] rounded-lg px-3 py-2">
+                  <div key={i} className="flex items-center justify-between bg-canvas border border-line rounded-lg px-3 py-2">
                     <div>
                       <p className="text-sm">{n.name}</p>
                       <p className="text-xs text-muted-foreground">+{n.phone}</p>
@@ -322,20 +322,20 @@ export default function ConfiguracoesPage() {
                   </div>
                 ))}
                 {!showWaForm ? (
-                  <button onClick={() => setShowWaForm(true)} className="flex items-center gap-1.5 text-xs text-[#efefef] border border-[#efefef]/30 px-3 py-1.5 rounded-lg hover:bg-[#efefef]/10 transition-colors">
+                  <button onClick={() => setShowWaForm(true)} className="flex items-center gap-1.5 text-xs text-ink border border-ink/30 px-3 py-1.5 rounded-lg hover:bg-ink/10 transition-colors">
                     <Plus size={11} /> Adicionar número
                   </button>
                 ) : (
-                  <div className="space-y-2 bg-[#111] border border-[#2a2a2a] rounded-lg p-3">
+                  <div className="space-y-2 bg-canvas border border-line rounded-lg p-3">
                     <input placeholder="Nome (ex: Gustavo)" value={newWaName} onChange={e => setNewWaName(e.target.value)}
-                      className="w-full bg-[#1a1a1a] border border-[#2a2a2a] rounded-lg px-3 py-2 text-sm focus:outline-none focus:border-[#efefef] placeholder:text-muted-foreground" />
+                      className="w-full bg-surface border border-line rounded-lg px-3 py-2 text-sm focus:outline-none focus:border-ink placeholder:text-muted-foreground" />
                     <input placeholder="Número com DDD (ex: 11999999999)" value={newWaPhone} onChange={e => setNewWaPhone(e.target.value)}
-                      className="w-full bg-[#1a1a1a] border border-[#2a2a2a] rounded-lg px-3 py-2 text-sm focus:outline-none focus:border-[#efefef] placeholder:text-muted-foreground" />
+                      className="w-full bg-surface border border-line rounded-lg px-3 py-2 text-sm focus:outline-none focus:border-ink placeholder:text-muted-foreground" />
                     <div className="flex gap-2">
                       <button onClick={() => { setShowWaForm(false); setNewWaName(''); setNewWaPhone(''); setNewWaKey('') }}
-                        className="flex-1 text-xs border border-[#2a2a2a] px-3 py-1.5 rounded-lg hover:bg-[#1a1a1a] transition-colors">Cancelar</button>
+                        className="flex-1 text-xs border border-line px-3 py-1.5 rounded-lg hover:bg-surface transition-colors">Cancelar</button>
                       <button onClick={addWhatsapp} disabled={!newWaName || !newWaPhone}
-                        className="flex-1 text-xs bg-[#efefef] hover:bg-[#d9d9d9] text-[#111111] px-3 py-1.5 rounded-lg transition-colors disabled:opacity-40">Adicionar</button>
+                        className="flex-1 text-xs bg-ink hover:bg-ink-hover text-on-ink px-3 py-1.5 rounded-lg transition-colors disabled:opacity-40">Adicionar</button>
                     </div>
                   </div>
                 )}
@@ -344,7 +344,7 @@ export default function ConfiguracoesPage() {
           </div>
 
           {alertSettings.last_sent_at && (
-            <p className="text-xs text-muted-foreground border-t border-[#2a2a2a] pt-3">
+            <p className="text-xs text-muted-foreground border-t border-line pt-3">
               Último alerta enviado: {new Date(alertSettings.last_sent_at).toLocaleString('pt-BR', { timeZone: 'America/Sao_Paulo' })}
             </p>
           )}
