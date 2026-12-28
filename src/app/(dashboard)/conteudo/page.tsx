@@ -1526,9 +1526,9 @@ function ContentCalendar({ posts, month, year, onPostClick, onPostMoved, clientC
 
   return (
     <div className="grid grid-cols-1 xl:grid-cols-[minmax(0,1fr)_400px] gap-5 items-start">
-      <div className="bg-surface shadow-card rounded-[22px] overflow-hidden p-2 md:p-3 min-w-0">
+      <div className="bg-surface shadow-card rounded-[22px] overflow-hidden p-2 min-w-0">
         <div className="grid grid-cols-7 border-b border-line">
-          {DAY_NAMES.map(d => <div key={d} className="text-center text-[11.5px] text-muted-foreground py-3 font-semibold tracking-wide">{d.toUpperCase()}</div>)}
+          {DAY_NAMES.map(d => <div key={d} className="text-center text-[11px] text-muted-foreground py-2 font-semibold tracking-wide">{d.toUpperCase()}</div>)}
         </div>
         <div className="grid grid-cols-7">
           {cells.map((day, i) => {
@@ -1547,13 +1547,13 @@ function ContentCalendar({ posts, month, year, onPostClick, onPostMoved, clientC
                 ref={el => { if (day) { if (el) dayRefs.current.set(day, el); else dayRefs.current.delete(day) } }}
                 onClick={() => day && setPicked({ key: monthKeyStr, day })}
                 onDoubleClick={() => day && onNew?.(`${year}-${String(month + 1).padStart(2, '0')}-${String(day).padStart(2, '0')}`)}
-                className={`min-h-[104px] p-1.5 transition-colors ${i % 7 ? 'border-l border-line' : ''} ${i < cells.length - 7 ? 'border-b border-line' : ''} ${
+                className={`min-h-[78px] p-1 transition-colors ${i % 7 ? 'border-l border-line' : ''} ${i < cells.length - 7 ? 'border-b border-line' : ''} ${
                   !day ? '' : overDay === day ? 'bg-ink/10' : sel ? 'ring-2 ring-ink ring-inset rounded-[14px] cursor-pointer' : 'hover:bg-surface-2/40 cursor-pointer'
                 }`}>
                 {day && (
                   <>
-                    <div className={`text-[13px] font-semibold mb-1.5 px-1 ${isToday(day) ? 'inline-flex w-6 h-6 items-center justify-center rounded-full bg-ink text-on-ink px-0' : 'text-ink'}`}>{day}</div>
-                    <div className="space-y-1">
+                    <div className={`text-[12px] font-semibold mb-1 px-1 ${isToday(day) ? 'inline-flex w-5 h-5 items-center justify-center rounded-full bg-ink text-on-ink px-0' : 'text-ink'}`}>{day}</div>
+                    <div className="space-y-0.5">
                       {groups.slice(0, 3).map(g => {
                         const single = g.posts.length === 1 ? g.posts[0] : null
                         return (
@@ -1565,7 +1565,7 @@ function ContentCalendar({ posts, month, year, onPostClick, onPostMoved, clientC
                             onDragStart={e => e.preventDefault()}
                             title={g.posts.map(p => displayTitle(p.title, p.content_type)).join(' · ')}
                             style={{ opacity: single && activeDrag?.id === single.id ? 0.35 : 1 }}
-                            className={`w-full flex items-center gap-1.5 h-[26px] px-2 rounded-[9px] bg-surface-2 hover:bg-surface-3 text-[11.5px] font-medium select-none ${single ? 'cursor-grab active:cursor-grabbing' : ''}`}>
+                            className={`w-full flex items-center gap-1.5 h-[19px] px-1.5 rounded-[7px] bg-surface-2 hover:bg-surface-3 text-[10.5px] font-medium select-none ${single ? 'cursor-grab active:cursor-grabbing' : ''}`}>
                             <span className="w-2 h-2 rounded-full shrink-0" style={{ background: g.color }} />
                             <span className="truncate">{g.name}</span>
                             {single ? <span className="ml-auto shrink-0"><PlatformIcon platform={single.platform} size={12} /></span> : <span className="ml-auto text-muted-foreground shrink-0">· {g.posts.length}</span>}
