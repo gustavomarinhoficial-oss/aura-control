@@ -1,6 +1,6 @@
 ﻿'use client'
 
-import { PageHeader, btnPrimary, btnIcon } from '@/components/ui/kit'
+import { PageHeader, btnPrimary } from '@/components/ui/kit'
 
 import { useEffect, useState, useCallback, useRef, useSyncExternalStore } from 'react'
 import { useRouter } from 'next/navigation'
@@ -2275,24 +2275,26 @@ export default function ConteudoPage() {
             subtitle={isAllClients ? 'Planeje, produza e acompanhe todo o conteúdo da agência em um só lugar.' : activeClientObj?.name ?? ''}
             actions={<>
               {!isAllClients && activeClientObj && (
-                <>
-                  <button onClick={() => router.push(`/clientes/${activeClientObj.id}/hub`)} className={btnIcon} title="Hub da marca" aria-label="Hub da marca">
-                    <Sparkles size={16} strokeWidth={1.8} />
+                <div className="flex items-center h-9 rounded-full bg-surface shadow-card p-0.5 mr-1">
+                  <button onClick={() => router.push(`/clientes/${activeClientObj.id}/hub`)} title="Hub da marca" aria-label="Hub da marca"
+                    className="h-8 px-3 rounded-full inline-flex items-center gap-1.5 text-[12.5px] font-medium text-fg-2 hover:text-ink hover:bg-surface-2">
+                    <Sparkles size={14} strokeWidth={1.8} /><span className="hidden lg:inline">Hub</span>
                   </button>
+                  <span className="w-px h-4 bg-line" />
                   <button
                     onClick={() => toggleApproval(activeClientObj)}
                     title={activeClientObj.content_approval_enabled ? 'Cliente pode aprovar/reprovar posts — clique pra desativar' : 'Cliente não pode aprovar/reprovar posts — clique pra ativar'}
-                    className={`inline-flex items-center gap-1.5 h-9 px-3.5 rounded-full text-[13px] font-medium ${
-                      activeClientObj.content_approval_enabled ? 'bg-success/12 text-success hover:bg-success/20' : 'bg-surface-3/60 text-fg-3 hover:bg-surface-3'
-                    }`}
+                    className={`h-8 px-3 rounded-full inline-flex items-center gap-1.5 text-[12.5px] font-medium hover:bg-surface-2 ${activeClientObj.content_approval_enabled ? 'text-success' : 'text-fg-3'}`}
                   >
-                    {activeClientObj.content_approval_enabled ? <ShieldCheck size={15} /> : <ShieldOff size={15} />}
+                    {activeClientObj.content_approval_enabled ? <ShieldCheck size={14} /> : <ShieldOff size={14} />}
                     <span className="hidden sm:inline">Aprovação {activeClientObj.content_approval_enabled ? 'ligada' : 'desligada'}</span>
                   </button>
-                  <button onClick={() => setShowShare(true)} className={btnIcon} title="Compartilhar link com o cliente" aria-label="Compartilhar">
-                    <Share2 size={16} strokeWidth={1.8} />
+                  <span className="w-px h-4 bg-line" />
+                  <button onClick={() => setShowShare(true)} title="Compartilhar link com o cliente" aria-label="Compartilhar"
+                    className="h-8 px-3 rounded-full inline-flex items-center gap-1.5 text-[12.5px] font-medium text-fg-2 hover:text-ink hover:bg-surface-2">
+                    <Share2 size={14} strokeWidth={1.8} /><span className="hidden lg:inline">Link</span>
                   </button>
-                </>
+                </div>
               )}
               <button onClick={() => setShowNew(true)} className={`${btnPrimary} flex-1 sm:flex-none ${viewMode !== 'lista' ? 'max-md:hidden' : ''}`}>
                 <Plus size={16} strokeWidth={2.4} />
