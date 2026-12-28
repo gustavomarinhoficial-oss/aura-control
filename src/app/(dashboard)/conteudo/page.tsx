@@ -8,7 +8,7 @@ import {
   Plus, X, ChevronLeft, ChevronRight, ChevronDown, List, CalendarDays,
   Trash2, BarChart2, TrendingUp, ImageIcon, Share2, Copy, Check, RefreshCw,
   Download, Play, ExternalLink, Link2, Sparkles, ShieldCheck, ShieldOff, Search,
-  Target,
+  Target, CheckCircle2, SlidersHorizontal, Clock, PenLine,
 } from 'lucide-react'
 import { formatDate } from '@/lib/utils/format'
 import { useRole } from '@/lib/hooks/useRole'
@@ -17,6 +17,7 @@ import { effectiveUnlockedMonth, nextMonthStr } from '@/lib/utils/contentUnlock'
 import {
   AreaChart, Area, XAxis, YAxis, Tooltip, ResponsiveContainer,
   BarChart, Bar, CartesianGrid,
+  LabelList,
 } from 'recharts'
 import { alpha } from '@/lib/utils'
 import { useLogoColors } from '@/lib/logoColor'
@@ -1749,10 +1750,10 @@ function MetricasView({ posts, month, year, clients, clientColor, onPostClick }:
     return { id, name: c?.name ?? 'Sem cliente', n: monthList.filter(p => (p.client_id ?? 'none') === id).length, quota: c?.monthly_content_quota ?? null, color: id !== 'none' ? clientColor(id) : '#8e8e93' }
   }).sort((a, b) => b.n - a.n)
   const statusGroups = [
-    { label: 'Aprovados', color: '#34c759', keys: ['aprovado', 'agendado', 'publicado'] },
-    { label: 'Em ajustes', color: '#3b82f6', keys: ['reprovado', 'ajustado'] },
-    { label: 'Em aprovação', color: '#f5c451', keys: ['aguardando_interna', 'aguardando_aprovacao'] },
-    { label: 'Rascunho', color: '#dbe2ea', keys: ['rascunho', 'em_criacao'] },
+    { label: 'Aprovados', icon: Check, color: '#34c759', keys: ['aprovado', 'agendado', 'publicado'] },
+    { label: 'Em ajustes', icon: SlidersHorizontal, color: '#3b82f6', keys: ['reprovado', 'ajustado'] },
+    { label: 'Em aprovação', icon: Clock, color: '#f5c451', keys: ['aguardando_interna', 'aguardando_aprovacao'] },
+    { label: 'Rascunho', icon: PenLine, color: '#dbe2ea', keys: ['rascunho', 'em_criacao'] },
   ].map(g => ({ ...g, n: monthList.filter(p => g.keys.includes(p.status)).length }))
   const approvedMonth = monthList.filter(p => ['aprovado', 'agendado', 'publicado'].includes(p.status))
   const isFirst = (p: ContentPost) => (p.adjust_count ?? 0) === 0
@@ -1768,22 +1769,24 @@ function MetricasView({ posts, month, year, clients, clientColor, onPostClick }:
   const tiles = [
     { label: 'Criados no mês', value: String(monthList.length), d: delta(monthList.length, prevCount), icon: CalendarDays },
     { label: 'Publicados', value: String(cur.total), d: delta(cur.total, prev.total), icon: Check },
-    { label: 'Esperando aprovação', value: String(waiting), d: null, icon: ShieldCheck },
-    { label: 'Engajamento', value: `${cur.rate.toFixed(1)}%`, d: prev.rate > 0 ? Math.round((cur.rate - prev.rate) * 10) / 10 : null, icon: TrendingUp, pts: true },
+    { label: 'Esperando aprovação', value: String(waiting), d: null, icon: ShieldCheck, deskOnly: true },
+    { label: 'Primeira aprovação', value: firstAll.total ? `${Math.round((firstAll.first / firstAll.total) * 100)}%` : '—', d: null, icon: CheckCircle2, note: firstAll.total ? `${firstAll.first} de ${firstAll.total}` : undefined },
   ]
   const card = 'bg-surface rounded-[20px] shadow-card min-w-0'
 
   return (
     <div className="space-y-3 md:space-y-4">
-      <div className="grid grid-cols-2 xl:grid-cols-4 gap-2.5 md:gap-4">
+      <div className="grid grid-cols-3 md:grid-cols-2 xl:grid-cols-4 gap-2 md:gap-4">
         {tiles.map(t => (
-          <div key={t.label} className={`${card} p-3.5 md:p-5`}>
-            <div className="flex items-center gap-2 text-fg-2"><t.icon size={16} strokeWidth={1.7} className="hidden md:block" /><p className="text-[12px] md:text-[13px] font-medium truncate">{t.label}</p></div>
-            <div className="flex items-end justify-between gap-2 mt-1.5 md:mt-2">
-              <p className="text-[21px] md:text-[26px] font-extrabold tracking-tight tabular-nums leading-none">{t.value}</p>
+          <div key={t.label} className={`${card} p-3 md:p-5 ${'deskOnly' in t ? 'hidden md:block' : ''}`}>
+            <t.icon size={18} strokeWidth={1.8} className="md:hidden mb-2 text-fg-2" />
+            <div className="flex items-center gap-2 text-fg-2"><t.icon size={16} strokeWidth={1.7} className="hidden md:block" /><p className="text-[11px] md:text-[13px] font-medium leading-tight md:truncate max-md:min-h-[28px]">{t.label}</p></div>
+            <div className="md:flex md:items-end md:justify-between gap-2 mt-1 md:mt-2">
+              <p className="text-[22px] md:text-[26px] font-extrabold tracking-tight tabular-nums leading-none">{t.value}</p>
               {t.d !== null && t.d !== 0 && (
-                <span className={`text-[11px] font-semibold px-2 py-0.5 rounded-full whitespace-nowrap ${t.d > 0 ? 'bg-success/15 text-success' : 'bg-danger/15 text-danger'}`}>{t.d > 0 ? '↑' : '↓'} {Math.abs(t.d)}{t.pts ? ' p.p.' : '%'}</span>
+                <span className={`inline-block mt-2 md:mt-0 text-[10.5px] md:text-[11px] font-semibold px-2 py-0.5 rounded-full whitespace-nowrap ${t.d > 0 ? 'bg-success/15 text-success' : 'bg-danger/15 text-danger'}`}>{t.d > 0 ? '↑' : '↓'} {Math.abs(t.d)}%<span className="md:hidden"> vs. {MONTH_NAMES[prevM].slice(0, 3).toLowerCase()}</span></span>
               )}
+              {'note' in t && t.note && <span className="inline-block mt-2 md:mt-0 text-[10.5px] md:text-[11px] font-semibold px-2 py-0.5 rounded-full whitespace-nowrap bg-surface-2 text-fg-2">{t.note}</span>}
             </div>
           </div>
         ))}
@@ -1791,15 +1794,15 @@ function MetricasView({ posts, month, year, clients, clientColor, onPostClick }:
 
       <div className="grid grid-cols-1 lg:grid-cols-5 gap-3 md:gap-4">
         <div className={`${card} p-4 md:p-6 lg:col-span-3`}>
-          <div className="flex items-center justify-between mb-3">
-            <h3 className="text-[15px] md:text-[17px] font-bold tracking-tight">Produção nos últimos 6 meses</h3>
-            <div className="flex items-center gap-3 text-[11.5px] text-fg-2">
+          <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1 mb-3">
+            <h3 className="text-[15px] md:text-[17px] font-bold tracking-tight">Produzidos nos últimos 6 meses</h3>
+            <div className="flex items-center gap-3 text-[11px] md:text-[11.5px] text-fg-2">
               <span className="flex items-center gap-1.5"><span className="w-2.5 h-2.5 rounded-full bg-ink" />Criados</span>
               <span className="flex items-center gap-1.5"><span className="w-2.5 h-2.5 rounded-full bg-success" />Publicados</span>
             </div>
           </div>
           <ResponsiveContainer width="100%" height={210}>
-            <AreaChart data={series} margin={{ top: 8, right: 6, left: -26, bottom: 0 }}>
+            <AreaChart data={series} margin={{ top: 22, right: 12, left: -26, bottom: 0 }}>
               <defs>
                 <linearGradient id="prodGrad" x1="0" y1="0" x2="0" y2="1">
                   <stop offset="0%" stopColor="var(--ink)" stopOpacity={0.28} />
@@ -1810,7 +1813,9 @@ function MetricasView({ posts, month, year, clients, clientColor, onPostClick }:
               <XAxis dataKey="name" tick={{ fontSize: 11, fill: 'var(--fg-3)' }} axisLine={false} tickLine={false} />
               <YAxis tick={{ fontSize: 11, fill: 'var(--fg-3)' }} axisLine={false} tickLine={false} allowDecimals={false} />
               <Tooltip contentStyle={{ background: 'var(--surface-2)', border: 'none', borderRadius: 12, fontSize: 12 }} itemStyle={{ color: 'var(--ink)' }} labelStyle={{ color: 'var(--fg-3)' }} />
-              <Area type="monotone" dataKey="criados" name="Criados" stroke="var(--ink)" strokeWidth={2} fill="url(#prodGrad)" />
+              <Area type="monotone" dataKey="criados" name="Criados" stroke="var(--ink)" strokeWidth={2} fill="url(#prodGrad)" dot={{ r: 3.5, fill: 'var(--surface)', stroke: 'var(--ink)', strokeWidth: 2 }}>
+                <LabelList dataKey="criados" position="top" offset={9} style={{ fontSize: 11, fontWeight: 600, fill: 'var(--fg-2)' }} />
+              </Area>
               <Area type="monotone" dataKey="publicados" name="Publicados" stroke="var(--success)" strokeWidth={2} fill="transparent" />
             </AreaChart>
           </ResponsiveContainer>
@@ -1819,14 +1824,34 @@ function MetricasView({ posts, month, year, clients, clientColor, onPostClick }:
         <div className={`${card} p-4 md:p-6 lg:col-span-2`}>
           <div className="flex items-center gap-2.5 mb-4">
             <Target size={18} strokeWidth={1.8} />
-            <h3 className="text-[15px] md:text-[17px] font-bold tracking-tight">Status em {MONTH_NAMES[month].toLowerCase()}</h3>
+            <div>
+              <h3 className="text-[15px] md:text-[17px] font-bold tracking-tight">Status em {MONTH_NAMES[month].toLowerCase()}</h3>
+              <p className="text-[12px] text-muted-foreground">Situação dos conteúdos do mês ({monthList.length} no total)</p>
+            </div>
           </div>
           {monthList.length === 0 ? <p className="text-[13px] text-muted-foreground py-8 text-center">Nada criado neste mês.</p> : (
             <>
-              <div className="flex h-3 rounded-full overflow-hidden bg-surface-3 mb-3">
+              <div className="md:hidden space-y-3.5">
+                {statusGroups.map(g => {
+                  const pct = Math.round((g.n / monthList.length) * 100)
+                  return (
+                    <div key={g.label} className="flex items-center gap-3">
+                      <span className="w-9 h-9 rounded-[11px] flex items-center justify-center shrink-0" style={{ background: g.color + '22', color: g.color }}><g.icon size={16} strokeWidth={2} /></span>
+                      <div className="flex-1 min-w-0">
+                        <div className="flex items-center justify-between text-[13px] mb-1.5">
+                          <span className="font-medium">{g.label}</span>
+                          <span className="tabular-nums"><b>{g.n}</b> <span className="text-fg-2">({pct}%)</span></span>
+                        </div>
+                        <div className="h-1.5 rounded-full bg-surface-3 overflow-hidden"><div className="h-full rounded-full" style={{ width: `${pct}%`, background: g.color }} /></div>
+                      </div>
+                    </div>
+                  )
+                })}
+              </div>
+              <div className="hidden md:flex h-3 rounded-full overflow-hidden bg-surface-3 mb-3">
                 {statusGroups.filter(g => g.n > 0).map(g => <div key={g.label} style={{ width: `${(g.n / monthList.length) * 100}%`, background: g.color }} />)}
               </div>
-              <div className="divide-y divide-line">
+              <div className="hidden md:block divide-y divide-line">
                 {statusGroups.map(g => (
                   <div key={g.label} className="flex items-center gap-3 py-2.5 text-[13px]">
                     <span className="w-3 h-3 rounded-full shrink-0" style={{ background: g.color }} />
@@ -2269,7 +2294,7 @@ export default function ConteudoPage() {
                   </button>
                 </>
               )}
-              <button onClick={() => setShowNew(true)} className={`${btnPrimary} flex-1 sm:flex-none ${viewMode === 'calendario' ? 'max-md:hidden' : ''}`}>
+              <button onClick={() => setShowNew(true)} className={`${btnPrimary} flex-1 sm:flex-none ${viewMode !== 'lista' ? 'max-md:hidden' : ''}`}>
                 <Plus size={16} strokeWidth={2.4} />
                 Novo post
               </button>
@@ -2331,13 +2356,13 @@ export default function ConteudoPage() {
 
             {(viewMode === 'calendario' || viewMode === 'metricas') && (
               <div className={`items-center gap-2 ${viewMode === 'calendario' ? 'hidden md:flex' : 'flex'}`}>
-                <div className="flex-1 md:flex-none flex items-center justify-between h-11 rounded-full bg-surface shadow-card px-1">
+                <div className="flex-1 md:flex-none flex items-center justify-between h-9 md:h-11 rounded-full bg-surface shadow-card px-1">
                   <button onClick={prevMonth} aria-label="Mês anterior" className="w-9 h-9 flex items-center justify-center text-fg-2 hover:text-ink rounded-full"><ChevronLeft size={17} /></button>
-                  <span className="text-[15px] font-bold text-center min-w-[150px]">{MONTH_NAMES[currentMonth.month]} {currentMonth.year}</span>
+                  <span className="text-[13px] md:text-[15px] font-bold text-center min-w-[150px]">{MONTH_NAMES[currentMonth.month]} {currentMonth.year}</span>
                   <button onClick={nextMonth} aria-label="Próximo mês" className="w-9 h-9 flex items-center justify-center text-fg-2 hover:text-ink rounded-full"><ChevronRight size={17} /></button>
                 </div>
                 <button onClick={() => { const n = new Date(); setCurrentMonth({ year: n.getFullYear(), month: n.getMonth() }) }}
-                  className="h-11 px-5 rounded-full bg-surface shadow-card text-[13.5px] font-semibold hover:bg-surface-2">Hoje</button>
+                  className="h-9 md:h-11 px-4 md:px-5 rounded-full bg-surface shadow-card text-[12.5px] md:text-[13.5px] font-semibold hover:bg-surface-2">Hoje</button>
               </div>
             )}
           </div>
