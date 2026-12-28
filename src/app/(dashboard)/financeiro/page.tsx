@@ -4,8 +4,8 @@ import { useEffect, useState, useCallback } from 'react'
 import { formatBRL, formatDate } from '@/lib/utils/format'
 import { getAgencyName } from '@/lib/utils/agencyName'
 import {
-  Plus, ChevronLeft, ChevronRight, Check, TrendingUp, MessageCircle,
-  Copy, X, Trash2, ArrowUpCircle, ArrowDownCircle, Wallet,
+  Plus, Check, MessageCircle,
+  Copy, X, Trash2, ArrowUpCircle, ArrowDownCircle,
   Clock, AlertCircle, Edit2, Tag
 } from 'lucide-react'
 import { CashFlowPanel } from '@/components/domain/financeiro/CashFlowPanel'
@@ -20,16 +20,14 @@ import { AssetsTab } from '@/components/domain/financeiro/AssetsTab'
 import { MonthClosing } from '@/components/domain/financeiro/MonthClosing'
 import { PaymentMode, EMPTY_PAYMENT, paymentPayload, type PaymentState } from '@/components/domain/financeiro/PaymentMode'
 import { UnitPicker, UnitBadge } from '@/components/domain/financeiro/UnitPicker'
-import { BUSINESS_UNITS, UNIT_KEYS, unitOf, type BusinessUnit } from '@/lib/finance/units'
-import {
-  XAxis, YAxis, Tooltip, ResponsiveContainer, BarChart, Bar, Legend,
-  AreaChart, Area, CartesianGrid
-} from 'recharts'
+import { BUSINESS_UNITS, unitOf, type BusinessUnit } from '@/lib/finance/units'
 import type { Charge } from '@/lib/supabase/types'
 import { paymentDelay, delayLabel, delayColor, paidDay, officialDue, diffDays } from '@/lib/chargeTiming'
 import { alpha } from '@/lib/utils'
 import { useHideValues } from '@/lib/useHideValues'
-import { Eye, EyeOff } from 'lucide-react'
+import { Layers, Briefcase, Users, Clapperboard } from 'lucide-react'
+import { FinanceOverview, PERIODS, type Movement } from '@/components/domain/financeiro/FinanceOverview'
+import { PageHeader } from '@/components/ui/kit'
 
 // ── tipos ──────────────────────────────────────────────────────────────────
 type ChargeService = { active: boolean; contract_end?: string | null } | null
@@ -509,7 +507,7 @@ export default function FinanceiroPage() {
   const [allCharges, setCharges] = useState<ChargeWithStatus[]>([])
   const [allExpensesRaw, setExpenses] = useState<Expense[]>([])
   // Em espera e anulados ficam fora de todos os totais (aparecem só na lista e no resumo "Em espera")
-  const allExpenses = allExpensesRaw.filter(counts)
+
   // Frente: "tudo" = a OWL inteira; ou só OWL Brands / Creators / Films, como se fosse uma empresa à parte
   const [unitFilter, setUnitFilter] = useState<'tudo' | BusinessUnit>('tudo')
   const charges = unitFilter === 'tudo' ? allCharges : allCharges.filter(c => unitOf(c) === unitFilter)
@@ -572,8 +570,22 @@ export default function FinanceiroPage() {
   // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [])
 
+  // Período dos gráficos (3, 6 ou 12 meses); busca o dobro para comparar com o período anterior
+  const [period, setPeriodState] = useState('6')
   useEffect(() => {
-    fetch('/api/financeiro/historico').then(r => r.json()).then(d => setHistorico(Array.isArray(d) ? d : [])).catch(() => {})
+    // eslint-disable-next-line react-hooks/set-state-in-effect
+    try { const v = localStorage.getItem('fin-period'); if (v && PERIODS.some(p => p.value === v)) setPeriodState(v) } catch {}
+  }, [])
+  function setPeriod(v: string) { setPeriodState(v); try { localStorage.setItem('fin-period', v) } catch {} }
+  useEffect(() => {
+    const unit = unitFilter === 'tudo' ? '' : `&unit=${unitFilter}`
+    fetch(`/api/financeiro/historico?months=${Math.min(24, Number(period) * 2)}${unit}`).then(r => r.json()).then(d => setHistorico(Array.isArray(d) ? d : [])).catch(() => {})
+  }, [period, unitFilter])
+
+  // Saldo da Reserva OWL (aparece no atalho)
+  const [reserve, setReserve] = useState<number | null>(null)
+  useEffect(() => {
+    fetch('/api/cash-movements').then(r => r.json()).then(d => { if (Array.isArray(d)) setReserve(d.reduce((s: number, m: { amount: number }) => s + Number(m.amount), 0)) }).catch(() => {})
   }, [])
 
   // ── cálculos de receita ──────────────────────────────────────────────────
@@ -606,18 +618,6 @@ export default function FinanceiroPage() {
   // Fechamento previsto do mês: tudo que é do mês (recebido + a receber + atrasado) menos todas as despesas e todo o pró-labore, pagos ou não
   const faturamentoPrevisto = receita + aReceber + inadimplente
   const sobraPrevista = faturamentoPrevisto - despesaTotal - proTotal
-
-  // ── por frente (sempre sobre a OWL inteira) ──────────────────────────────
-  const OUT_OF_OP = ['prolabore', 'aplicacao', 'reinvestimento']
-  const receitaTotal = allCharges.filter(c => c.paid_at && counts(c)).reduce((s, c) => s + effAmount(c), 0)
-  const porFrente = UNIT_KEYS.map(u => {
-    const ch = allCharges.filter(c => unitOf(c) === u).map(c => ({ ...c, status: resolveStatus(c) }))
-    const ex = allExpenses.filter(e => unitOf(e) === u && !OUT_OF_OP.includes(e.category))
-    const recebido = ch.filter(c => c.status === 'pago').reduce((s, c) => s + effAmount(c), 0)
-    const aReceberU = ch.filter(c => c.status === 'pendente' || c.status === 'atrasado').reduce((s, c) => s + effAmount(c), 0)
-    const gasto = ex.filter(e => e.paid_at).reduce((s, e) => s + effAmount(e), 0)
-    return { unit: u, recebido, aReceber: aReceberU, gasto, resultado: recebido - gasto, share: receitaTotal > 0 ? (recebido / receitaTotal) * 100 : 0 }
-  })
 
   // ── próximos vencimentos (14 dias) ───────────────────────────────────────
   const hoje = todayBRT()
@@ -667,6 +667,12 @@ export default function FinanceiroPage() {
     }, {})
   ).sort((a, b) => b[1] - a[1])
 
+  // ── principais movimentações do mês (o que já entrou e saiu) ────────────
+  const movements: Movement[] = [
+    ...withStatus.filter(c => c.paid_at && c.status === 'pago').map(c => ({ id: `c-${c.id}`, title: `${c.clients?.name ?? 'Receita'}${c.description ? ` · ${c.description}` : ''}`, sub: 'Receita', amount: effAmount(c), kind: 'in' as const, date: String(c.paid_at) })),
+    ...expenses.filter(e => e.paid_at).map(e => ({ id: `e-${e.id}`, title: e.description, sub: (EXPENSE_CATEGORIES[e.category] ?? EXPENSE_CATEGORIES.outro).label.replace(/ \(.*\)$/, ''), amount: effAmount(e), kind: 'out' as const, date: String(e.paid_at) })),
+  ].sort((a, b) => b.date.localeCompare(a.date)).slice(0, 5)
+
   // ── ações ────────────────────────────────────────────────────────────────
   async function markChargePaid(id: string, isPaid: boolean) {
     setPaying(id)
@@ -700,160 +706,53 @@ export default function FinanceiroPage() {
   return (
     <div className="space-y-6" data-private-rest="">
 
-      {/* Header */}
-      <div className="flex items-center justify-between flex-wrap gap-3">
-        <div>
-          <h1 className="text-[22px] md:text-[26px] leading-tight font-bold tracking-tight">Financeiro{unitFilter !== 'tudo' && <span style={{ color: BUSINESS_UNITS[unitFilter].color }}> · {BUSINESS_UNITS[unitFilter].label}</span>}</h1>
-          <p className="text-sm text-muted-foreground mt-1 capitalize">{monthName}</p>
-        </div>
-        <div className="flex items-center gap-2 flex-wrap w-full sm:w-auto">
-          <div className="flex items-center justify-between gap-1 bg-surface border border-line rounded-lg w-full sm:w-auto">
-            <button onClick={prevMonth} className="p-2.5 sm:p-2 hover:bg-surface-2 rounded-l-lg transition-colors"><ChevronLeft size={14} /></button>
-            <span className="text-xs px-3 capitalize min-w-[130px] text-center">{monthName}</span>
-            <button onClick={nextMonth} className="p-2.5 sm:p-2 hover:bg-surface-2 rounded-r-lg transition-colors"><ChevronRight size={14} /></button>
-          </div>
-          <button onClick={toggleHide} aria-label={hideValues ? 'Mostrar valores' : 'Ocultar valores'} title={hideValues ? 'Mostrar valores' : 'Ocultar valores'}
-            className="w-10 h-10 shrink-0 rounded-full bg-surface shadow-card flex items-center justify-center text-fg-2 hover:text-ink">
-            {hideValues ? <EyeOff size={16} /> : <Eye size={16} />}
-          </button>
-          <button onClick={() => setShowNewExpense(true)}
-            className="flex flex-1 sm:flex-none items-center justify-center gap-2 border border-line hover:bg-surface text-sm font-medium px-4 py-2 rounded-lg transition-colors whitespace-nowrap">
-            <Plus size={14} /> Nova despesa
-          </button>
-          <button onClick={() => setShowNewCharge(true)}
-            className="flex flex-1 sm:flex-none items-center justify-center gap-2 bg-ink hover:bg-ink-hover text-on-ink text-sm font-medium px-4 py-2 rounded-lg transition-colors whitespace-nowrap">
-            <Plus size={14} /> Nova receita
-          </button>
-        </div>
-      </div>
+      <PageHeader title="Financeiro" subtitle="Gestão financeira completa da OWL." />
 
       {/* Frentes de negócio */}
-      <div className="flex gap-1 bg-surface border border-line rounded-lg p-1 w-full sm:w-fit overflow-x-auto no-scrollbar">
-        {([['tudo', 'OWL inteira', 'var(--ink)'] as const, ...UNIT_KEYS.map(u => [u, BUSINESS_UNITS[u].label, BUSINESS_UNITS[u].color] as const)]).map(([k, lbl, color]) => (
-          <button key={k} onClick={() => setUnitFilter(k)}
-            style={unitFilter === k && k !== 'tudo' ? { background: alpha(color, '22'), color } : undefined}
-            className={`px-3 py-2 sm:py-1.5 text-xs font-medium rounded-md transition-colors whitespace-nowrap shrink-0 ${unitFilter === k ? (k === 'tudo' ? 'bg-surface-3 text-foreground' : '') : 'text-muted-foreground hover:text-foreground'}`}>
-            {lbl}
-          </button>
-        ))}
+      <div className="grid grid-cols-4 gap-1 bg-surface rounded-[18px] shadow-card p-1">
+        {([
+          ['tudo', 'OWL (Geral)', 'Geral', Layers],
+          ['brands', BUSINESS_UNITS.brands.label, BUSINESS_UNITS.brands.short, Briefcase],
+          ['creators', BUSINESS_UNITS.creators.label, BUSINESS_UNITS.creators.short, Users],
+          ['films', BUSINESS_UNITS.films.label, BUSINESS_UNITS.films.short, Clapperboard],
+        ] as const).map(([key, lbl, short, Icon]) => {
+          return (
+            <button key={key} onClick={() => setUnitFilter(key)}
+              className={`min-w-0 flex flex-col sm:flex-row items-center justify-center gap-1 sm:gap-2 rounded-[14px] px-1.5 sm:px-3 py-2 sm:py-2.5 transition-colors ${unitFilter === key ? 'bg-surface-3 text-ink shadow-sm' : 'text-muted-foreground hover:text-ink'}`}>
+              <Icon size={15} className="shrink-0" />
+              <span className="text-[11px] sm:text-[13px] font-semibold truncate max-w-full"><span className="sm:hidden">{short}</span><span className="hidden sm:inline">{lbl}</span></span>
+            </button>
+          )
+        })}
       </div>
 
-      {unitFilter === 'tudo' ? (
-        <div className="flex sm:grid sm:grid-cols-3 gap-2.5 sm:gap-3 overflow-x-auto no-scrollbar snap-x snap-mandatory scroll-px-4 -mx-4 px-4 sm:mx-0 sm:px-0">
-          {porFrente.map(f => {
-            const info = BUSINESS_UNITS[f.unit]
-            return (
-              <button key={f.unit} type="button" onClick={() => setUnitFilter(f.unit)}
-                className="text-left bg-surface rounded-2xl p-3.5 sm:p-4 transition-colors hover:bg-surface-2 min-w-[72%] sm:min-w-0 snap-start shrink-0 sm:shrink shadow-card"
-                style={{ borderColor: alpha(info.color, '30') }}>
-                <div className="flex items-center justify-between gap-2">
-                  <p className="text-xs font-semibold" style={{ color: info.color }}>{info.label}</p>
-                  <p className="text-[11px] text-muted-foreground">{f.share.toFixed(0)}% do faturamento</p>
-                </div>
-                <p className="text-lg font-semibold mt-2">{formatBRL(f.recebido)}</p>
-                <p className="text-[11px] text-muted-foreground mt-0.5">
-                  recebido{f.aReceber > 0 ? ` · ${formatBRL(f.aReceber)} a receber` : ''}
-                </p>
-                {f.gasto > 0 && (
-                  <p className="text-[11px] mt-1.5">
-                    <span className="text-muted-foreground">gastos {formatBRL(f.gasto)} · resultado </span>
-                    <span className={f.resultado >= 0 ? 'text-success' : 'text-danger'}>{formatBRL(f.resultado)}</span>
-                  </p>
-                )}
-              </button>
-            )
-          })}
-        </div>
-      ) : (
-        <p className="text-[11px] text-muted-foreground -mt-3">
-          Mostrando só a {BUSINESS_UNITS[unitFilter].label} ({BUSINESS_UNITS[unitFilter].hint}). Saldo, caixa e gráfico de 6 meses seguem a OWL inteira.
-        </p>
-      )}
+      <FinanceOverview
+        monthStr={monthStr} monthName={monthName} onPrevMonth={prevMonth} onNextMonth={nextMonth}
+        period={period} onPeriod={setPeriod} hist={historico}
+        kpi={{
+          sobra: sobraPrevista, sobraHoje: sobraAposPro, faturamento: receita, aReceber: aReceber + inadimplente,
+          despesa: despesaTotal, despesaPendente, lucro, margem: margemLucro, margemPro: margemAposPro,
+          pro: proTotal, proPendente, inad: inadimplente, inadCount: withStatus.filter(c => c.status === 'atrasado').length,
+        }}
+        categories={byCategory.map(([cat, value]) => ({ key: cat, value, label: (EXPENSE_CATEGORIES[cat] ?? EXPENSE_CATEGORIES.outro).label.replace(/ \(.*\)$/, ''), color: (EXPENSE_CATEGORIES[cat] ?? EXPENSE_CATEGORIES.outro).color }))}
+        movements={movements}
+        reserve={reserve}
+        hideValues={hideValues} onToggleHide={toggleHide}
+        onLaunch={kind => (kind === 'receita' ? setShowNewCharge(true) : setShowNewExpense(true))}
+        onGoTab={t => { setTab(t); setStatusFilter('todos'); document.getElementById('fin-tabs')?.scrollIntoView({ behavior: 'smooth', block: 'start' }) }}
+        onCashFlow={() => document.getElementById('fin-fluxo')?.scrollIntoView({ behavior: 'smooth', block: 'start' })}
+      />
 
-      {/* Sobra do mês (previsto) */}
-      <div className={`bg-surface border rounded-xl p-4 sm:p-5 ${sobraPrevista >= 0 ? 'border-success/25' : 'border-danger/30'}`}>
-        <div className="flex flex-col sm:flex-row sm:items-end sm:justify-between gap-2">
-          <div>
-            <p className="text-[11px] sm:text-xs text-muted-foreground font-medium">Sobra do mês (previsto)</p>
-            <p className={`text-2xl sm:text-3xl font-semibold mt-1 ${sobraPrevista >= 0 ? 'text-success' : 'text-danger'}`}>{formatBRL(sobraPrevista)}</p>
-          </div>
-          <p className="text-[11px] sm:text-xs text-muted-foreground leading-snug sm:text-right">
-            faturamento {formatBRL(faturamentoPrevisto)} − despesas {formatBRL(despesaTotal)} − pró-labore {formatBRL(proTotal)}
-            <span className="block">conta tudo do mês, recebido ou não · hoje, só com o que já entrou e saiu: {formatBRL(sobraAposPro)}</span>
-          </p>
-        </div>
-      </div>
-
-      {/* KPI cards */}
-      <div className="grid grid-cols-2 lg:grid-cols-4 gap-2.5 sm:gap-4">
+      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-2.5 md:gap-3">
         <AvailableCashCard workspace="owl" />
-        <div className="bg-surface rounded-2xl p-3.5 sm:p-5 shadow-card">
-          <div className="flex items-center gap-1.5 sm:gap-2 mb-2 sm:mb-3">
-            <ArrowUpCircle size={13} className="text-success" />
-            <p className="text-[11px] sm:text-xs text-muted-foreground truncate font-medium">Faturamento</p>
-          </div>
-          <p className="text-base sm:text-xl font-semibold text-success">{formatBRL(receita)}</p>
-          <p className="text-[11px] sm:text-[11px] text-muted-foreground mt-1 leading-snug">
-            {formatBRL(aReceber + inadimplente)} a receber
-            {inadimplente > 0 && <span className="block text-warning">inclui {formatBRL(inadimplente)} em atraso</span>}
-          </p>
-        </div>
-        <div className="bg-surface rounded-2xl p-3.5 sm:p-5 shadow-card">
-          <div className="flex items-center gap-1.5 sm:gap-2 mb-2 sm:mb-3">
-            <ArrowDownCircle size={13} className="text-danger" />
-            <p className="text-[11px] sm:text-xs text-muted-foreground truncate font-medium">Despesas</p>
-          </div>
-          <p className="text-base sm:text-xl font-semibold text-danger">{formatBRL(despesaTotal)}</p>
-          <p className="text-[11px] sm:text-[11px] text-muted-foreground mt-1 leading-snug">{formatBRL(despesaPendente)} pendente</p>
-        </div>
-        <div className={`bg-surface border rounded-xl p-3.5 sm:p-5 ${lucro >= 0 ? 'border-line' : 'border-danger/20'}`}>
-          <div className="flex items-center gap-1.5 sm:gap-2 mb-2 sm:mb-3">
-            <Wallet size={13} className="text-ink" />
-            <p className="text-[11px] sm:text-xs text-muted-foreground truncate font-medium">Lucro</p>
-          </div>
-          <p className={`text-base sm:text-xl font-semibold ${lucro >= 0 ? 'text-ink' : 'text-danger'}`}>{formatBRL(lucro)}</p>
-          <p className="text-[11px] sm:text-[11px] text-muted-foreground mt-1 leading-snug">receita − despesas (antes do pró-labore)</p>
-        </div>
-        <div className={`bg-surface border rounded-xl p-3.5 sm:p-5 ${margemLucro >= 0 ? 'border-line' : 'border-danger/20'}`}>
-          <div className="flex items-center gap-1.5 sm:gap-2 mb-2 sm:mb-3">
-            <TrendingUp size={13} className={margemLucro >= 0 ? 'text-ink' : 'text-danger'} />
-            <p className="text-[11px] sm:text-xs text-muted-foreground truncate font-medium">Margem de lucro</p>
-          </div>
-          <p className={`text-base sm:text-xl font-semibold ${margemLucro >= 0 ? 'text-ink' : 'text-danger'}`}>{margemLucro.toFixed(1)}%</p>
-          <p className="text-[11px] sm:text-[11px] text-muted-foreground mt-1 leading-snug">lucro ÷ faturamento (antes do pró-labore)</p>
-        </div>
-        <div className={`bg-surface border rounded-xl p-3.5 sm:p-5 ${margemAposPro >= 0 ? 'border-line' : 'border-danger/20'}`}>
-          <div className="flex items-center gap-1.5 sm:gap-2 mb-2 sm:mb-3">
-            <TrendingUp size={13} className={margemAposPro >= 0 ? 'text-ink' : 'text-danger'} />
-            <p className="text-[11px] sm:text-xs text-muted-foreground truncate font-medium">Margem após pró-labore</p>
-          </div>
-          <p className={`text-base sm:text-xl font-semibold ${margemAposPro >= 0 ? 'text-ink' : 'text-danger'}`}>{margemAposPro.toFixed(1)}%</p>
-          <p className="text-[11px] sm:text-[11px] text-muted-foreground mt-1 leading-snug">fica hoje (só o já recebido e pago): {formatBRL(sobraAposPro)}</p>
-        </div>
-        <div className={`bg-surface border rounded-xl p-3.5 sm:p-5 ${sobraAposPro >= 0 ? 'border-line' : 'border-danger/20'}`}>
-          <div className="flex items-center gap-1.5 sm:gap-2 mb-2 sm:mb-3">
-            <Wallet size={13} className="text-ink" />
-            <p className="text-[11px] sm:text-xs text-muted-foreground truncate font-medium">Pró-labore</p>
-          </div>
-          <p className="text-base sm:text-xl font-semibold text-ink">{formatBRL(proTotal)}</p>
-          <p className="text-[11px] sm:text-[11px] text-muted-foreground mt-1 leading-snug">{formatBRL(proPendente)} pendente · sobra {formatBRL(sobraAposPro)}</p>
-        </div>
-        <div className={`bg-surface border rounded-xl p-3.5 sm:p-5 ${inadimplente > 0 ? 'border-danger/20' : 'border-line'}`}>
-          <div className="flex items-center gap-1.5 sm:gap-2 mb-2 sm:mb-3">
-            <AlertCircle size={13} className={inadimplente > 0 ? 'text-danger' : 'text-muted-foreground'} />
-            <p className="text-[11px] sm:text-xs text-muted-foreground truncate font-medium">Inadimplente</p>
-          </div>
-          <p className={`text-base sm:text-xl font-semibold ${inadimplente > 0 ? 'text-danger' : 'text-muted-foreground'}`}>{formatBRL(inadimplente)}</p>
-          <p className="text-[11px] sm:text-[11px] text-muted-foreground mt-1 leading-snug">{withStatus.filter(c => c.status === 'atrasado').length} cobrança(s) em atraso</p>
-        </div>
       </div>
 
       <OnHoldSummary onHold={onHold} voided={voidedCount} onClick={() => { setStatusFilter(onHold.count > 0 ? 'em_espera' : 'anulado'); setTab(onHoldRows.some(r => 'client_id' in r) || voidedCount === 0 ? 'receitas' : 'despesas') }} />
 
-      <CashFlowPanel workspace="owl" month={monthStr} version={flowVersion} />
+      <div id="fin-fluxo" className="scroll-mt-4"><CashFlowPanel workspace="owl" month={monthStr} version={flowVersion} /></div>
 
       {/* Tabs */}
-      <div className="flex gap-1 bg-surface border border-line rounded-lg p-1 w-full sm:w-fit overflow-x-auto no-scrollbar">
+      <div id="fin-tabs" className="scroll-mt-4 flex gap-1 bg-surface border border-line rounded-lg p-1 w-full sm:w-fit overflow-x-auto no-scrollbar">
         {([['visao', 'Visão geral'], ['receitas', 'Receitas'], ['despesas', 'Despesas'], ['vencimentos', 'Vencimentos'], ['patrimonio', 'Patrimônio']] as const).map(([k, lbl]) => (
           <button key={k} onClick={() => setTab(k)}
             className={`px-4 py-2 sm:py-1.5 text-xs font-medium rounded-md transition-colors whitespace-nowrap shrink-0 ${tab === k ? 'bg-surface-3 text-foreground' : 'text-muted-foreground hover:text-foreground'}`}>
@@ -870,72 +769,6 @@ export default function FinanceiroPage() {
             revenue={{ real: receita, prev: withStatus.filter(c => !['encerrado', 'em_espera', 'anulado'].includes(c.status)).reduce((s, c) => s + effAmount(c), 0) }}
             items={expenses.filter(e => e.category !== 'aplicacao').map(e => ({ amount: effAmount(e), paid: !!e.paid_at, reinvest: e.category === 'reinvestimento' }))}
           />
-
-          {/* Gráfico comparativo 6 meses */}
-          <div className="bg-surface rounded-2xl p-5 shadow-card">
-            <div className="flex items-center gap-2 mb-5">
-              <TrendingUp size={14} className="text-ink" />
-              <h2 className="text-sm font-medium">Receita vs Despesas — últimos 6 meses</h2>
-            </div>
-            {historico.length === 0 ? (
-              <div className="flex items-center justify-center h-40 text-sm text-muted-foreground">Carregando...</div>
-            ) : (
-              <ResponsiveContainer width="100%" height={220}>
-                <BarChart data={historico} barSize={20} barGap={4}>
-                  <defs>
-                    <linearGradient id="gRev" x1="0" y1="0" x2="0" y2="1">
-                      <stop offset="0%" stopColor="#22c55e" stopOpacity={0.9} />
-                      <stop offset="100%" stopColor="#22c55e" stopOpacity={0.4} />
-                    </linearGradient>
-                    <linearGradient id="gExp" x1="0" y1="0" x2="0" y2="1">
-                      <stop offset="0%" stopColor="#ef4444" stopOpacity={0.9} />
-                      <stop offset="100%" stopColor="#ef4444" stopOpacity={0.4} />
-                    </linearGradient>
-                  </defs>
-                  <CartesianGrid vertical={false} stroke="var(--line)" />
-                  <XAxis dataKey="label" tick={{ fontSize: 11, fill: '#888' }} axisLine={false} tickLine={false} />
-                  <YAxis hide />
-                  <Tooltip
-                    contentStyle={{ background: 'var(--surface)', border: '1px solid var(--line)', borderRadius: 8, fontSize: 12 }}
-                    formatter={(v: unknown) => [formatBRL(Number(v)), '']}
-                  />
-                  <Legend iconType="circle" iconSize={8} wrapperStyle={{ fontSize: 11, paddingTop: 12 }}
-                    formatter={v => v === 'revenue' ? 'Receita' : v === 'reinvestimento' ? 'Reinvestimento' : 'Despesas'} />
-                  <Bar dataKey="revenue" fill="url(#gRev)" radius={[4, 4, 0, 0]} name="revenue" />
-                  <Bar dataKey="expenses" fill="url(#gExp)" radius={[4, 4, 0, 0]} name="expenses" />
-                  <Bar dataKey="reinvestimento" fill="#38bdf8" fillOpacity={0.7} radius={[4, 4, 0, 0]} name="reinvestimento" />
-                </BarChart>
-              </ResponsiveContainer>
-            )}
-          </div>
-
-          {/* Fluxo de caixa */}
-          {historico.length > 0 && (
-            <div className="bg-surface rounded-2xl p-5 shadow-card">
-              <div className="flex items-center gap-2 mb-5">
-                <Wallet size={14} className="text-ink" />
-                <h2 className="text-sm font-medium">Lucro líquido — últimos 6 meses</h2>
-              </div>
-              <ResponsiveContainer width="100%" height={160}>
-                <AreaChart data={historico}>
-                  <defs>
-                    <linearGradient id="gProfit" x1="0" y1="0" x2="0" y2="1">
-                      <stop offset="0%" stopColor="var(--ink)" stopOpacity={0.4} />
-                      <stop offset="100%" stopColor="var(--ink)" stopOpacity={0} />
-                    </linearGradient>
-                  </defs>
-                  <CartesianGrid vertical={false} stroke="var(--line)" />
-                  <XAxis dataKey="label" tick={{ fontSize: 11, fill: '#888' }} axisLine={false} tickLine={false} />
-                  <YAxis hide />
-                  <Tooltip
-                    contentStyle={{ background: 'var(--surface)', border: '1px solid var(--line)', borderRadius: 8, fontSize: 12 }}
-                    formatter={(v: unknown) => [formatBRL(Number(v)), 'Lucro']}
-                  />
-                  <Area type="monotone" dataKey="profit" stroke="var(--ink)" fill="url(#gProfit)" strokeWidth={2} dot={{ fill: 'var(--ink)', r: 3 }} />
-                </AreaChart>
-              </ResponsiveContainer>
-            </div>
-          )}
 
           {/* Comparativo por mês */}
           {historico.length > 0 && (
@@ -970,35 +803,6 @@ export default function FinanceiroPage() {
             </div>
           )}
 
-          {/* Despesas por categoria */}
-          {byCategory.length > 0 && (
-            <div className="bg-surface rounded-2xl p-5 space-y-4 shadow-card">
-              <div className="flex items-center gap-2">
-                <Tag size={13} className="text-muted-foreground" />
-                <h2 className="text-sm font-medium">Despesas por categoria — {monthName}</h2>
-              </div>
-              <div className="space-y-3">
-                {byCategory.map(([cat, val]) => {
-                  const info = EXPENSE_CATEGORIES[cat] ?? EXPENSE_CATEGORIES.outro
-                  const pct = despesaTotal > 0 ? Math.round((val / despesaTotal) * 100) : 0
-                  return (
-                    <div key={cat}>
-                      <div className="flex items-center justify-between mb-1">
-                        <span className="text-sm">{info.label}</span>
-                        <div className="flex items-center gap-3">
-                          <span className="text-xs text-muted-foreground">{pct}%</span>
-                          <span className="text-sm font-medium">{formatBRL(val)}</span>
-                        </div>
-                      </div>
-                      <div className="h-1.5 bg-surface-3 rounded-full overflow-hidden">
-                        <div className="h-full rounded-full transition-all" style={{ width: `${pct}%`, background: info.color }} />
-                      </div>
-                    </div>
-                  )
-                })}
-              </div>
-            </div>
-          )}
         </div>
       )}
 
