@@ -4,6 +4,7 @@ import { AD_TOOLS } from './adTools'
 import { TASK_TOOLS, TASK_WRITE_TOOLS } from './taskTools'
 import { LEAD_TOOLS } from './leadTools'
 import { INFLUENCER_TOOLS } from './influencerTools'
+import { MEETING_TOOLS, GOAL_TOOLS } from './hubTools'
 import { ToolError } from './errors'
 
 // Servidor MCP mínimo, transporte Streamable HTTP, sem sessão (cada POST é independente).
@@ -20,7 +21,7 @@ const err = (id: RpcRequest['id'], code: number, message: string): RpcResponse =
 
 // Cada token só enxerga as ferramentas dos seus escopos (conteúdo e/ou financeiro)
 function toolsFor(scopes: string[]): Tool[] {
-  return [...(scopes.includes('conteudo') ? [...TOOLS, ...AD_TOOLS, ...TASK_TOOLS, ...TASK_WRITE_TOOLS, ...LEAD_TOOLS, ...INFLUENCER_TOOLS] : []), ...(scopes.includes('financeiro') ? FINANCE_TOOLS : [])]
+  return [...(scopes.includes('conteudo') ? [...TOOLS, ...AD_TOOLS, ...TASK_TOOLS, ...TASK_WRITE_TOOLS, ...LEAD_TOOLS, ...INFLUENCER_TOOLS, ...MEETING_TOOLS] : []), ...(scopes.includes('financeiro') ? [...FINANCE_TOOLS, ...GOAL_TOOLS] : [])]
 }
 
 async function handleOne(msg: RpcRequest, scopes: string[]): Promise<RpcResponse | null> {
@@ -46,6 +47,8 @@ async function handleOne(msg: RpcRequest, scopes: string[]): Promise<RpcResponse
           scopes.includes('conteudo') ? 'Pipeline de Leads: depois de montar a lista de prospecção, use listar_leads pra checar o que já existe e criar_leads_outbound pra colocar os leads no funil Outbound, etapa Entrada de leads (empresa, contato, WhatsApp; valor esperado fica vazio). Leads repetidos são pulados. Não existe editar nem excluir lead pelo conector.' : '',
           scopes.includes('conteudo') ? 'Influenciadores (processo de ativação em 7 etapas: 1 Perfil, objetivo e verba · 2 Buscar e pedir orçamento · 3 Cliente aprova nomes e valores · 4 Negociar e fechar · 5 Data e briefing · 6 Aprovar o conteúdo · 7 Resultado): comece por inf_visao_geral (números e o que precisa de atenção hoje) ou inf_listar_ativacoes → inf_ver_ativacao. Abrir: inf_criar_ativacao (confirme cliente, objetivo e verba). Candidatos: inf_criar_contatos com ativacao_id (prazo de resposta de 72h automático). Andar o processo: inf_mudar_etapa (cria tarefa e avisa o responsável no celular; voltar etapa pede motivo). Cada influenciador: inf_atualizar_contato (status, valor, prazo, finalista, valor fechado, contrato, data e horário da postagem, briefing, link e status do conteúdo, link da postagem); o status acompanha sozinho e os avisos saem como na tela. Etapa 7: inf_registrar_resultados devolve o resumo (investido, alcance, custo por mil) e o texto para o relatório. Regras: o cliente aprova nome e valor de uma vez e só volta a ser consultado se passar da verba; mesmo pacote para todos no pedido de orçamento; nada vai ao ar sem aprovação do Conteúdo. Lançar pagamentos no Financeiro e excluir ficam só na tela.' : '',
           scopes.includes('financeiro') ? 'Financeiro (OWL e FDMC): fin_criar_despesa, fin_criar_receita, fin_listar, fin_marcar_pago, fin_editar, fin_alterar_status (em_espera / anulado / pendente, com motivo), fin_excluir e fin_resumo_mes (traz o total em espera à parte). Prefira anular a excluir quando quiser manter o histórico. Na OWL, todo lançamento é de uma frente: OWL Brands (empresas, o padrão), OWL Creators (comissão de agenciamento; a marca paga o creator direto, então lance só a comissão) ou OWL Films (coberturas de evento). Sempre confirme valor, data, empresa, frente e categoria com o Gustavo antes de lançar ou marcar como pago. Datas em AAAA-MM-DD (fuso de Brasília).' : '',
+          scopes.includes('conteudo') ? 'Agenda: listar_reunioes, criar_reuniao (tipo reuniao ou captacao; participantes pelo nome; vai pro Google Agenda e avisa no celular) e atualizar_reuniao (remarcar, realizada, cancelada). Clientes: criar_cliente cadastra um cliente novo, sem valores.' : '',
+          scopes.includes('financeiro') ? 'Metas: listar_metas, criar_meta (interna = só sócios; externa = equipe, nunca com dinheiro; métricas automáticas como mrr, novos_clientes, tarefas_concluidas, posts_publicados, ou manual) e atualizar_meta.' : '',
         ].filter(Boolean).join(' '),
       })
     }

@@ -15,6 +15,7 @@ import { counts, effAmount, parseActual } from '@/lib/finance/hold'
 import { StatusFilter, StatusChip, HoldReason, AmountColumns, HoldButtons, HoldDialog, type FinStatus, type StatusFilterValue } from '@/components/domain/financeiro/HoldControls'
 import { MoneyInput } from '@/components/ui/MoneyInput'
 import { EXPENSE_CATEGORIES } from '@/lib/finance/categories'
+import { BigModal, bigSubmitCls, bigInputCls } from '@/components/ui/BigModal'
 import { AssetsTab } from '@/components/domain/financeiro/AssetsTab'
 import { MonthClosing } from '@/components/domain/financeiro/MonthClosing'
 import { PaymentMode, EMPTY_PAYMENT, paymentPayload, type PaymentState } from '@/components/domain/financeiro/PaymentMode'
@@ -24,7 +25,7 @@ import type { Charge } from '@/lib/supabase/types'
 import { paymentDelay, delayLabel, delayColor, paidDay, officialDue, diffDays } from '@/lib/chargeTiming'
 import { alpha } from '@/lib/utils'
 import { useHideValues } from '@/lib/useHideValues'
-import { Eye, EyeOff, Layers, Briefcase, Users, Clapperboard, LayoutGrid, CalendarClock, Landmark } from 'lucide-react'
+import { Eye, EyeOff, Layers, Briefcase, Users, Clapperboard, LayoutGrid, CalendarClock, Landmark, ArrowUpRight } from 'lucide-react'
 import { FinanceOverview, PERIODS, type Movement } from '@/components/domain/financeiro/FinanceOverview'
 import { PageHeader } from '@/components/ui/kit'
 
@@ -312,37 +313,32 @@ function ExpenseModal({ initial, prefill, onClose, onSaved, defaultUnit }: {
   }
 
   return (
-    <div className="fixed inset-0 bg-black/40 z-50 flex items-center justify-center p-4 backdrop-blur-sm" onClick={e => { if (e.target === e.currentTarget) onClose() }}>
-      <div className="bg-surface rounded-2xl w-full max-w-md p-5 sm:p-6 space-y-4 max-h-[88dvh] overflow-y-auto overscroll-contain shadow-float">
-        <div className="flex items-center justify-between">
-          <h2 className="text-sm font-semibold">{initial ? 'Editar despesa' : prefill ? 'Repetir despesa' : 'Nova despesa'}</h2>
-          <button onClick={onClose} className="text-muted-foreground hover:text-foreground"><X size={15} /></button>
-        </div>
-
-        <div className="space-y-3">
+    <BigModal icon={ArrowUpRight} iconClass="text-danger" title={initial ? 'Editar despesa' : prefill ? 'Repetir despesa' : 'Nova despesa'} subtitle="Conta, salário, ferramenta, imposto ou qualquer saída." onClose={onClose}
+      footer={<button onClick={save} disabled={saving} className={bigSubmitCls}><Check size={18} strokeWidth={2.4} />{saving ? 'Salvando...' : initial ? 'Salvar' : 'Lançar despesa'}</button>}>
+        <div className="space-y-4">
           <UnitPicker value={unit} onChange={setUnit} />
           <div>
-            <label className="block text-xs text-muted-foreground mb-1">Descrição</label>
+            <label className="block text-[12.5px] font-medium text-fg-2 mb-1.5">Descrição</label>
             <input value={form.description} onChange={e => setForm(f => ({ ...f, description: e.target.value }))}
               placeholder="Ex: Pró-labore do sócio, Imposto DAS..."
-              className="w-full bg-canvas border border-line rounded-lg px-3 py-2 text-sm focus:outline-none focus:border-ink transition-colors" />
+              className={bigInputCls} />
           </div>
           <div className="grid grid-cols-2 gap-3">
             <div>
-              <label className="block text-xs text-muted-foreground mb-1">Valor (R$)</label>
+              <label className="block text-[12.5px] font-medium text-fg-2 mb-1.5">Valor (R$)</label>
               <MoneyInput value={form.amount} onValueChange={v => setForm(f => ({ ...f, amount: v }))}
-                className="w-full bg-canvas border border-line rounded-lg px-3 py-2 text-sm focus:outline-none focus:border-ink transition-colors" />
+                className={bigInputCls} />
             </div>
             <div>
-              <label className="block text-xs text-muted-foreground mb-1">Vencimento</label>
+              <label className="block text-[12.5px] font-medium text-fg-2 mb-1.5">Vencimento</label>
               <input type="date" value={form.due_date} onChange={e => { const v = e.target.value; setForm(f => ({ ...f, due_date: v })); if (!paidTouched) setPaidDate(v) }}
-                className="w-full bg-canvas border border-line rounded-lg px-3 py-2 text-sm focus:outline-none focus:border-ink transition-colors" />
+                className={bigInputCls} />
             </div>
           </div>
           <div>
-            <label className="block text-xs text-muted-foreground mb-1">Categoria</label>
+            <label className="block text-[12.5px] font-medium text-fg-2 mb-1.5">Categoria</label>
             <select value={form.category} onChange={e => setForm(f => ({ ...f, category: e.target.value }))}
-              className="w-full bg-canvas border border-line rounded-lg px-3 py-2 text-sm focus:outline-none focus:border-ink transition-colors">
+              className={bigInputCls}>
               {Object.entries(EXPENSE_CATEGORIES).map(([k, v]) => (
                 <option key={k} value={k}>{v.label}</option>
               ))}
@@ -356,18 +352,18 @@ function ExpenseModal({ initial, prefill, onClose, onSaved, defaultUnit }: {
               </label>
               {alreadyPaid && (
                 <div>
-                  <label className="block text-xs text-muted-foreground mb-1">Data do pagamento</label>
+                  <label className="block text-[12.5px] font-medium text-fg-2 mb-1.5">Data do pagamento</label>
                   <input type="date" value={paidDate} onChange={e => { setPaidDate(e.target.value); setPaidTouched(true) }}
-                    className="w-full bg-canvas border border-line rounded-lg px-3 py-2 text-sm focus:outline-none focus:border-ink transition-colors" />
+                    className={bigInputCls} />
                 </div>
               )}
             </div>
           )}
           <div>
-            <label className="block text-xs text-muted-foreground mb-1">Observações (opcional)</label>
+            <label className="block text-[12.5px] font-medium text-fg-2 mb-1.5">Observações (opcional)</label>
             <input value={form.notes} onChange={e => setForm(f => ({ ...f, notes: e.target.value }))}
               placeholder="Referência, número NF..."
-              className="w-full bg-canvas border border-line rounded-lg px-3 py-2 text-sm focus:outline-none focus:border-ink transition-colors" />
+              className={bigInputCls} />
           </div>
           {isRecurringEdit ? (
             <div className="space-y-2">
@@ -410,7 +406,7 @@ function ExpenseModal({ initial, prefill, onClose, onSaved, defaultUnit }: {
               onChange={setPayment}
               amount={form.amount}
               firstDate={form.due_date}
-              inputCls="w-full bg-canvas border border-line rounded-lg px-3 py-2 text-sm focus:outline-none focus:border-ink transition-colors"
+              inputCls={bigInputCls}
             />
           ) : (
             <div className="space-y-2">
@@ -421,10 +417,10 @@ function ExpenseModal({ initial, prefill, onClose, onSaved, defaultUnit }: {
               </label>
               {form.recurrent && (
                 <div className="pl-6">
-                  <label className="block text-xs text-muted-foreground mb-1">Repetir até quando? (opcional)</label>
+                  <label className="block text-[12.5px] font-medium text-fg-2 mb-1.5">Repetir até quando? (opcional)</label>
                   <input type="date" value={form.recurrence_end_date}
                     onChange={e => setForm(f => ({ ...f, recurrence_end_date: e.target.value }))}
-                    className="w-full bg-canvas border border-line rounded-lg px-3 py-2 text-sm focus:outline-none focus:border-ink transition-colors" />
+                    className={bigInputCls} />
                   <p className="text-[11px] text-muted-foreground mt-1">Ex: despesa por 6 meses — coloque a data do último mês. Deixe em branco pra repetir sem prazo.</p>
                 </div>
               )}
@@ -458,24 +454,15 @@ function ExpenseModal({ initial, prefill, onClose, onSaved, defaultUnit }: {
                 <div>
                   <label className="block text-[11px] text-muted-foreground mb-1">A partir de</label>
                   <input type="date" value={effectiveDate} onChange={e => setEffectiveDate(e.target.value)}
-                    className="w-full bg-canvas border border-line rounded-lg px-3 py-2 text-sm focus:outline-none focus:border-ink transition-colors" />
+                    className={bigInputCls} />
                 </div>
               )}
             </div>
           )}
         </div>
 
-        {error && <p className="text-xs text-danger flex items-center gap-1"><AlertCircle size={12} />{error}</p>}
-
-        <div className="flex gap-3 pt-1">
-          <button onClick={onClose} className="flex-1 border border-line text-sm py-2.5 rounded-lg hover:bg-surface-2 transition-colors">Cancelar</button>
-          <button onClick={save} disabled={saving}
-            className="flex-1 bg-ink hover:bg-ink-hover text-on-ink text-sm py-2.5 rounded-lg transition-colors disabled:opacity-60 font-medium">
-            {saving ? 'Salvando...' : initial ? 'Salvar' : 'Criar despesa'}
-          </button>
-        </div>
-      </div>
-    </div>
+        {error && <p className="text-xs text-danger flex items-center gap-1 mt-3"><AlertCircle size={12} />{error}</p>}
+    </BigModal>
   )
 }
 

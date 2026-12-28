@@ -1,7 +1,8 @@
 'use client'
 
 import { useEffect, useState } from 'react'
-import { X } from 'lucide-react'
+import { ArrowDownLeft, Check } from 'lucide-react'
+import { BigModal, bigSubmitCls, bigInputCls } from '@/components/ui/BigModal'
 import type { Client, Charge } from '@/lib/supabase/types'
 import { MoneyInput } from '@/components/ui/MoneyInput'
 import { UnitPicker } from '@/components/domain/financeiro/UnitPicker'
@@ -61,27 +62,23 @@ export function NewChargeModal({ onClose, onCreated, defaultMonth, initial, defa
   }
 
   return (
-    <div className="fixed inset-0 bg-black/40 flex items-center justify-center z-50 p-4 backdrop-blur-sm">
-      <div className="bg-surface rounded-2xl w-full max-w-md max-h-[88dvh] overflow-y-auto overscroll-contain shadow-float">
-        <div className="flex items-center justify-between px-6 py-4 border-b border-line">
-          <h2 className="text-sm font-semibold">{initial ? 'Editar cobrança' : 'Nova cobrança'}</h2>
-          <button onClick={onClose} className="text-muted-foreground hover:text-foreground transition-colors"><X size={16} /></button>
-        </div>
-        <form onSubmit={handleSubmit} className="p-6 space-y-4">
+    <BigModal icon={ArrowDownLeft} iconClass="text-success" title={initial ? 'Editar receita' : 'Nova receita'} subtitle="Cobrança de cliente, comissão ou cobertura de evento." onClose={onClose}
+      footer={<button type="submit" form="charge-form" disabled={saving} className={bigSubmitCls}><Check size={18} strokeWidth={2.4} />{saving ? 'Salvando...' : initial ? 'Salvar' : 'Lançar receita'}</button>}>
+        <form id="charge-form" onSubmit={handleSubmit} className="space-y-4">
           <UnitPicker value={form.business_unit} onChange={v => set('business_unit', v)} />
           {form.business_unit === 'creators' && <p className="text-[11px] text-muted-foreground -mt-2">Lance só a comissão da OWL (a marca paga o creator direto). Se a marca não for cliente, deixe sem cliente e escreva marca e creator na descrição.</p>}
           {initial ? (
             <div>
-              <label className="block text-xs text-muted-foreground mb-1.5">Cliente</label>
+              <label className="block text-[12.5px] font-medium text-fg-2 mb-1.5">Cliente</label>
               <p className="text-sm text-foreground bg-surface-2/70 rounded-xl px-3 py-2.5">{initial.clients?.name ?? 'Sem cliente'}</p>
             </div>
           ) : (
             <div>
-              <label className="block text-xs text-muted-foreground mb-1.5">Cliente {clientOptional ? '(opcional)' : '*'}</label>
+              <label className="block text-[12.5px] font-medium text-fg-2 mb-1.5">Cliente {clientOptional ? '(opcional)' : '*'}</label>
               <select
                 value={form.client_id}
                 onChange={e => set('client_id', e.target.value)}
-                className="w-full bg-canvas border border-line rounded-lg px-3 py-2.5 text-sm text-foreground focus:outline-none focus:border-ink transition-colors"
+                className={bigInputCls}
               >
                 <option value="">{clientOptional ? 'Sem cliente (não cadastrado)' : 'Selecionar cliente...'}</option>
                 {clients.map(c => <option key={c.id} value={c.id}>{c.name}</option>)}
@@ -90,8 +87,8 @@ export function NewChargeModal({ onClose, onCreated, defaultMonth, initial, defa
           )}
           <Field label="Descrição *" value={form.description} onChange={v => set('description', v)} placeholder={form.business_unit === 'creators' ? 'Ex: Comissão @creator × Marca — campanha de Natal' : form.business_unit === 'films' ? 'Ex: Cobertura do evento X — 14/12' : 'Ex: Gestão de tráfego — Agosto'} />
           <div>
-            <label className="block text-xs text-muted-foreground mb-1.5">Valor (R$) *</label>
-            <MoneyInput value={form.amount} onValueChange={v => set('amount', v)} className="border border-line w-full bg-canvas rounded-lg px-3 py-2.5 text-sm text-foreground focus:outline-none focus:border-ink transition-colors" />
+            <label className="block text-[12.5px] font-medium text-fg-2 mb-1.5">Valor (R$) *</label>
+            <MoneyInput value={form.amount} onValueChange={v => set('amount', v)} className={bigInputCls} />
           </div>
           <Field label="Vencimento *" value={form.due_date} onChange={v => set('due_date', v)} type="date" />
           {form.due_date && weekendToMonday(form.due_date) !== form.due_date && (
@@ -105,15 +102,8 @@ export function NewChargeModal({ onClose, onCreated, defaultMonth, initial, defa
             </p>
           )}
           {error && <p className="text-xs text-destructive">{error}</p>}
-          <div className="flex gap-3 pt-2">
-            <button type="button" onClick={onClose} className="flex-1 border border-line text-sm font-medium py-2.5 rounded-lg hover:bg-surface-2 transition-colors">Cancelar</button>
-            <button type="submit" disabled={saving} className="flex-1 bg-ink hover:bg-ink-hover text-on-ink text-sm font-medium py-2.5 rounded-lg transition-colors disabled:opacity-50">
-              {saving ? 'Salvando...' : initial ? 'Salvar' : 'Criar cobrança'}
-            </button>
-          </div>
         </form>
-      </div>
-    </div>
+    </BigModal>
   )
 }
 
@@ -122,13 +112,13 @@ function Field({ label, value, onChange, placeholder, type = 'text' }: {
 }) {
   return (
     <div>
-      <label className="block text-xs text-muted-foreground mb-1.5">{label}</label>
+      <label className="block text-[12.5px] font-medium text-fg-2 mb-1.5">{label}</label>
       <input
         type={type}
         value={value}
         onChange={e => onChange(e.target.value)}
         placeholder={placeholder}
-        className="w-full bg-canvas border border-line rounded-lg px-3 py-2.5 text-sm text-foreground placeholder:text-muted-foreground focus:outline-none focus:border-ink transition-colors"
+        className={bigInputCls}
       />
     </div>
   )

@@ -5,38 +5,39 @@ import { usePathname, useRouter } from 'next/navigation'
 import { useEffect, useState } from 'react'
 import { createClient } from '@/lib/supabase/client'
 import { getRole, effectiveRole, ROLE_NAME, JULIA_NAV, MARIANA_NAV, DISABLED_NAV, canAccessFdmc, type Role } from '@/lib/roles'
-import { OwlMark } from '@/components/ui/OwlMark'
+import { AgencyLogo } from '@/components/ui/AgencyLogo'
+import { IconHome, IconPeople, IconPhoto, IconCheck, IconMoney, IconMegaphone, IconSparkles, IconStar, IconFunnel, IconTarget, IconCalendar, IconGear, type NavIcon } from '@/components/ui/NavIcons'
 import { NotificationsToggle } from '@/components/domain/NotificationsToggle'
 import { ThemeToggle } from '@/components/layout/ThemeToggle'
 import { LayoutDashboard, Users, DollarSign, Target, LogOut, CheckSquare, Settings, CalendarClock, Kanban, Layers, Newspaper, Brain, Download, FileBarChart, Handshake, Megaphone, Clapperboard, ChevronsUpDown, Check } from 'lucide-react'
 
 const ALL_NAV = [
-  { href: '/dashboard',      label: 'Dashboard',      icon: LayoutDashboard },
-  { href: '/clientes',       label: 'Clientes',       icon: Users },
-  { href: '/conteudo',       label: 'Conteúdo',       icon: Newspaper },
-  { href: '/tarefas',        label: 'Tarefas',        icon: CheckSquare },
-  { href: '/financeiro',     label: 'Financeiro',     icon: DollarSign },
-  { href: '/trafego',       label: 'Tráfego',        icon: Megaphone },
-  { href: '/criativos',      label: 'Criativos',      icon: Clapperboard },
-  { href: '/influenciadores',label: 'Influenciadores',icon: Handshake },
-  { href: '/pipeline',       label: 'Pipeline',       icon: Kanban },
+  { href: '/dashboard',      label: 'Início',         icon: IconHome },
+  { href: '/clientes',       label: 'Clientes',       icon: IconPeople },
+  { href: '/conteudo',       label: 'Conteúdo',       icon: IconPhoto },
+  { href: '/tarefas',        label: 'Tarefas',        icon: IconCheck },
+  { href: '/financeiro',     label: 'Financeiro',     icon: IconMoney },
+  { href: '/trafego',       label: 'Tráfego',        icon: IconMegaphone },
+  { href: '/criativos',      label: 'Criativos',      icon: IconSparkles },
+  { href: '/influenciadores',label: 'Influenciadores',icon: IconStar },
+  { href: '/pipeline',       label: 'Pipeline',       icon: IconFunnel },
   { href: '/projetos',       label: 'Cronograma',     icon: Layers },
   { href: '/ia',             label: 'Central IA',     icon: Brain },
   { href: '/relatorios',     label: 'Relatórios',     icon: FileBarChart },
-  { href: '/metas',          label: 'Metas',          icon: Target },
-  { href: '/reunioes',       label: 'Reuniões',       icon: CalendarClock },
-  { href: '/configuracoes', label: 'Configurações',         icon: Settings },
+  { href: '/metas',          label: 'Metas',          icon: IconTarget },
+  { href: '/reunioes',       label: 'Reuniões',       icon: IconCalendar },
+  { href: '/configuracoes', label: 'Configurações',         icon: IconGear },
 ].filter(n => !DISABLED_NAV.includes(n.href))
 
 // Perfil Fogão do Meu Coração (só Gustavo e Gabriel)
 const FDMC_NAV = [
-  { href: '/fdmc/financeiro', label: 'Financeiro', icon: DollarSign },
-  { href: '/fdmc/tarefas',    label: 'Tarefas',     icon: CheckSquare },
-  { href: '/fdmc/reunioes',   label: 'Reuniões',    icon: CalendarClock },
+  { href: '/fdmc/financeiro', label: 'Financeiro', icon: IconMoney },
+  { href: '/fdmc/tarefas',    label: 'Tarefas',     icon: IconCheck },
+  { href: '/fdmc/reunioes',   label: 'Reuniões',    icon: IconCalendar },
 ]
 
 // Menu enxuto: uma lista só, na ordem de uso. Configurações fica embaixo, em destaque.
-const ORDER = ['/dashboard', '/clientes', '/conteudo', '/tarefas', '/reunioes', '/trafego', '/criativos', '/influenciadores', '/pipeline', '/metas', '/financeiro', '/relatorios', '/projetos', '/ia']
+const ORDER = ['/dashboard', '/tarefas', '/conteudo', '/reunioes', '/pipeline', '/influenciadores', '/financeiro', '/metas', '/clientes', '/trafego', '/criativos', '/relatorios', '/projetos', '/ia']
 
 function FdmcMark({ size = 30 }: { size?: number }) {
   // eslint-disable-next-line @next/next/no-img-element
@@ -113,7 +114,7 @@ export function Sidebar() {
   const fdmc = canAccessFdmc(role) && pathname.startsWith('/fdmc')
   const [switchOpen, setSwitchOpen] = useState(false)
 
-  function NavLink({ href, label, icon: Icon, exact }: { href: string; label: string; icon: typeof LayoutDashboard; exact?: boolean }) {
+  function NavLink({ href, label, icon: Icon, exact }: { href: string; label: string; icon: NavIcon | typeof LayoutDashboard; exact?: boolean }) {
     const active = exact
       ? pathname === href || pathname.startsWith(href + '/')
       : pathname === href || (href !== '/dashboard' && pathname.startsWith(href))
@@ -125,7 +126,7 @@ export function Sidebar() {
           active ? 'bg-ink text-on-ink font-semibold' : 'text-fg-3 hover:text-ink hover:bg-surface-2'
         }`}
       >
-        <Icon size={18} strokeWidth={active ? 2.1 : 1.7} className={active ? 'text-on-ink' : 'text-muted-foreground group-hover:text-ink'} />
+        <Icon size={19} active={active} className={active ? 'text-on-ink' : 'text-muted-foreground group-hover:text-ink'} />
         <span className="truncate">{label}</span>
       </Link>
     )
@@ -139,7 +140,7 @@ export function Sidebar() {
       <div className="px-3 pt-5 pb-4 relative">
         <button type="button" disabled={!canAccessFdmc(role)} onClick={() => setSwitchOpen(o => !o)}
           className={`w-full flex items-center gap-3 px-3 py-2 rounded-2xl text-left ${canAccessFdmc(role) ? 'hover:bg-surface-2' : 'cursor-default'}`}>
-          {fdmc ? <FdmcMark /> : <OwlMark size={30} />}
+          {fdmc ? <FdmcMark /> : <AgencyLogo size={30} />}
           <div className="leading-none min-w-0 flex-1">
             <span className="text-[20px] font-extrabold tracking-tight text-ink">{fdmc ? 'FDMC' : 'OWL'}</span>
             <p className="text-[11.5px] text-muted-foreground mt-1 truncate">{fdmc ? 'Fogão do Meu Coração' : 'Hub · Creative Club'}</p>
@@ -152,7 +153,7 @@ export function Sidebar() {
             <div className="absolute left-3 right-3 top-full -mt-2 z-50 rounded-2xl bg-surface-2 border border-line shadow-float p-1.5">
               <p className="px-2.5 pt-1 pb-1.5 text-[11px] font-medium text-fg-4">Trocar de perfil</p>
               {([
-                { key: 'owl', label: 'OWL Creative Club', sub: 'Agência', href: '/dashboard', mark: <OwlMark size={26} />, on: !fdmc },
+                { key: 'owl', label: 'OWL Creative Club', sub: 'Agência', href: '/dashboard', mark: <AgencyLogo size={26} />, on: !fdmc },
                 { key: 'fdmc', label: 'Fogão do Meu Coração', sub: 'FDMC', href: '/fdmc/financeiro', mark: <FdmcMark size={26} />, on: fdmc },
               ]).map(p => (
                 <button key={p.key} onClick={() => { setSwitchOpen(false); router.push(p.href) }}
@@ -184,7 +185,7 @@ export function Sidebar() {
         {canSettings && !fdmc && (
           <Link href="/configuracoes" aria-current={pathname.startsWith('/configuracoes') ? 'page' : undefined}
             className={`flex items-center gap-3 h-11 px-3 mb-1.5 rounded-xl text-[13.5px] font-semibold shadow-card ${pathname.startsWith('/configuracoes') ? 'bg-ink text-on-ink' : 'bg-surface text-ink hover:bg-surface-2'}`}>
-            <Settings size={18} strokeWidth={1.9} /> Configurações
+            <IconGear size={19} active /> Configurações
           </Link>
         )}
         {installPrompt && (

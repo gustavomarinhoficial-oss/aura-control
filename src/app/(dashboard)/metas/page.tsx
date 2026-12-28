@@ -1,12 +1,13 @@
 'use client'
 
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
+import { useCallback, useEffect, useRef, useState } from 'react'
 import {
   Plus, Lock, Users, Eye, Trophy, Target, Layers, Tag, RefreshCw, BarChart3, CheckCircle2, Image as ImageIcon, Heart,
-  DollarSign, CalendarDays, Check, AlertTriangle, X, Trash2, Pencil, TrendingUp, Info,
+  DollarSign, CalendarDays, ArrowLeft, Check, AlertTriangle, X, Trash2, Pencil, TrendingUp, Info,
 } from 'lucide-react'
 import { PillSelect } from '@/components/ui/PillSelect'
 import { btnPrimary } from '@/components/ui/kit'
+import { Trophy3D } from '@/components/ui/Trophy3D'
 import { useRole } from '@/lib/hooks/useRole'
 import { isFinanceRestricted } from '@/lib/roles'
 import { METRICS, metricOf, progressOf, type GoalScope, type MetricDef } from '@/lib/goals/metrics'
@@ -119,7 +120,7 @@ export default function MetasPage() {
 
   const now = new Date()
   const [period, setPeriod] = useState(monthKey(now))
-  const periods = useMemo(() => Array.from({ length: 14 }, (_, i) => monthKey(new Date(now.getFullYear(), now.getMonth() + 2 - i, 1))), [now.getFullYear(), now.getMonth()]) // eslint-disable-line react-hooks/exhaustive-deps
+  const periods = Array.from({ length: 14 }, (_, i) => monthKey(new Date(now.getFullYear(), now.getMonth() + 2 - i, 1)))
 
   const [goals, setGoals] = useState<Goal[]>([])
   const [metrics, setMetrics] = useState<Record<string, number>>({})
@@ -145,6 +146,7 @@ export default function MetasPage() {
     setMembers(Array.isArray(mem) ? mem : [])
     setLoading(false)
   }, [period])
+  // eslint-disable-next-line react-hooks/set-state-in-effect
   useEffect(() => { load() }, [load])
 
   const isCurrent = period === monthKey(now)
@@ -169,7 +171,6 @@ export default function MetasPage() {
     const hit = rows.find(r => r.done && !r.g.achieved_at && !celebrated.current.has(r.g.id))
     if (!hit) return
     celebrated.current.add(hit.g.id)
-    // eslint-disable-next-line react-hooks/set-state-in-effect
     setCelebrate(hit.g.title || hit.def.label)
     fetch(`/api/goals/${hit.g.id}`, { method: 'PATCH', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ achieved: true }) })
       .then(() => setGoals(gs => gs.map(x => x.id === hit.g.id ? { ...x, achieved_at: new Date().toISOString() } : x))).catch(() => {})
@@ -216,7 +217,7 @@ export default function MetasPage() {
       {scope === 'externa' ? (
         <div className="relative overflow-hidden bg-surface rounded-[22px] shadow-card p-4 md:p-6">
           <div className="absolute -right-6 -top-6 md:right-4 md:top-1/2 md:-translate-y-1/2 w-32 h-32 md:w-40 md:h-40 rounded-full bg-warning/10 blur-2xl pointer-events-none" />
-          <Trophy className="absolute right-4 top-4 md:right-10 md:top-1/2 md:-translate-y-1/2 text-warning/90 drop-shadow-[0_0_24px_rgba(245,158,11,0.5)] w-14 h-14 md:w-24 md:h-24" strokeWidth={1.4} />
+          <Trophy3D className="absolute right-3 top-3 md:right-8 md:top-1/2 md:-translate-y-1/2 w-16 h-[70px] md:w-[120px] md:h-[130px] drop-shadow-[0_8px_24px_rgba(245,158,11,0.35)]" />
           <div className="flex flex-col md:flex-row md:items-center gap-4 md:gap-0 relative">
             <div className="md:pr-8 md:border-r md:border-line md:w-[280px] shrink-0 pr-16">
               <p className="text-[12px] text-muted-foreground">Metas da equipe</p>
@@ -233,14 +234,14 @@ export default function MetasPage() {
           </div>
         </div>
       ) : (
-        <div className="bg-surface rounded-[22px] shadow-card p-4 md:p-5 grid grid-cols-2 md:grid-cols-4 gap-3 md:gap-0 md:items-center">
-          <div className="col-span-2 md:col-span-1 flex items-center gap-3 md:pr-6">
+        <div className="bg-surface rounded-[22px] shadow-card p-4 md:p-5 grid grid-cols-3 md:grid-cols-4 gap-3 md:gap-0 md:items-center">
+          <div className="col-span-3 md:col-span-1 flex items-center gap-3 md:pr-6">
             <span className="w-11 h-11 rounded-[14px] bg-surface-2 flex items-center justify-center shrink-0"><BarChart3 size={20} /></span>
             <div className="min-w-0"><p className="text-[15px] font-bold">Resumo das metas internas</p><p className="text-[11.5px] text-muted-foreground">Desempenho geral da OWL</p></div>
           </div>
           {([[`${onTrack}/${rows.length}`, 'Metas no caminho', Target], [`${avg}%`, 'Progresso médio', TrendingUp], [String(doneCount), 'Batidas no mês', Trophy]] as const).map(([v, l, Icon]) => (
-            <div key={l} className="md:px-6 md:border-l md:border-line flex items-center gap-3">
-              <Icon size={20} className="text-success shrink-0" />
+            <div key={l} className="md:px-6 md:border-l md:border-line flex flex-col md:flex-row md:items-center gap-1 md:gap-3">
+              <Icon size={20} className="text-success shrink-0 hidden md:block" />
               <div><p className="text-[22px] font-extrabold tracking-tight leading-tight">{v}</p><p className="text-[11.5px] text-muted-foreground">{l}</p></div>
             </div>
           ))}
@@ -262,7 +263,7 @@ export default function MetasPage() {
         <span className="inline-flex items-center gap-1.5 text-[11.5px] text-muted-foreground bg-surface-2 rounded-full px-3 py-1.5">
           {scope === 'interna' ? <><Lock size={12} /> Só os sócios veem as metas internas</> : <><Eye size={12} /> Visível para toda a equipe</>}
         </span>
-        {partner && <button onClick={() => setShowNew(true)} className={`${btnPrimary} ml-auto`}><Plus size={14} /> Adicionar meta</button>}
+        {partner && <button onClick={() => setShowNew(true)} className={`${btnPrimary} ml-auto h-10 px-5 text-[13.5px]`}><Plus size={16} strokeWidth={2.4} /> Nova meta</button>}
       </div>
 
       {error && <p className="text-[12.5px] text-danger bg-danger/10 rounded-[12px] px-3 py-2">{error}</p>}
@@ -273,7 +274,7 @@ export default function MetasPage() {
         <div className="bg-surface rounded-[20px] shadow-card p-10 text-center">
           <Target size={28} className="mx-auto text-fg-3 mb-2" />
           <p className="text-[14px] font-semibold">Nenhuma meta {scope === 'interna' ? 'interna' : 'da equipe'} em {monthLabel(period)}</p>
-          {partner && <button onClick={() => setShowNew(true)} className={`${btnPrimary} mt-4`}><Plus size={14} /> Adicionar meta</button>}
+          {partner && <button onClick={() => setShowNew(true)} className={`${btnPrimary} mt-4 h-10 px-5 text-[13.5px]`}><Plus size={16} strokeWidth={2.4} /> Nova meta</button>}
         </div>
       ) : (
         <div className="grid sm:grid-cols-2 xl:grid-cols-3 gap-3 md:gap-4">
@@ -347,7 +348,7 @@ function NewGoal({ scope, period, members, onClose, onCreated }: { scope: GoalSc
   const [resp, setResp] = useState<string[]>([])
   const [saving, setSaving] = useState(false)
   const [error, setError] = useState('')
-  const input = 'w-full bg-surface-2 rounded-[12px] px-3.5 py-2.5 text-[13px] focus:outline-none focus:ring-1 focus:ring-ink/30 placeholder:text-muted-foreground'
+  const input = 'w-full bg-surface rounded-full shadow-card h-11 px-4 text-[13px] focus:outline-none focus:ring-1 focus:ring-ink/30 placeholder:text-muted-foreground'
 
   async function save() {
     setSaving(true); setError('')
@@ -362,25 +363,28 @@ function NewGoal({ scope, period, members, onClose, onCreated }: { scope: GoalSc
   }
 
   return (
-    <div className="fixed inset-0 z-50 bg-black/50 backdrop-blur-sm flex items-end sm:items-center justify-center sm:p-4" onClick={e => { if (e.target === e.currentTarget) onClose() }}>
-      <div className="bg-surface w-full sm:max-w-[560px] rounded-t-[24px] sm:rounded-[24px] shadow-float max-h-[92vh] overflow-y-auto">
-        <div className="flex items-center justify-between px-5 pt-5 pb-3">
-          <div>
-            <p className="text-[16px] font-bold">Nova meta {scope === 'interna' ? 'interna' : 'da equipe'}</p>
-            <p className="text-[11.5px] text-muted-foreground">{scope === 'interna' ? 'Só os sócios vão ver.' : 'Toda a equipe vai ver. Sem valores em dinheiro.'} · {monthLabel(period)}</p>
+    <div className="fixed inset-0 z-50 h-dvh" onClick={e => { if (e.target === e.currentTarget) onClose() }}>
+      <div className="absolute inset-0 bg-black/60 backdrop-blur-sm pointer-events-none" />
+      <div className="absolute inset-0 md:inset-auto md:left-1/2 md:top-1/2 md:-translate-x-1/2 md:-translate-y-1/2 md:w-[min(760px,calc(100vw-3rem))] md:max-h-[calc(100dvh-3rem)] bg-canvas md:rounded-[26px] shadow-float flex flex-col overflow-hidden animate-in zoom-in-95 fade-in duration-200">
+        <div className="flex items-center gap-3 md:gap-4 px-4 md:px-7 py-3.5 md:py-5 border-b border-line shrink-0 pt-[max(0.875rem,env(safe-area-inset-top))]">
+          <button type="button" onClick={onClose} aria-label="Voltar" className="md:hidden w-9 h-9 -ml-1 flex items-center justify-center rounded-full hover:bg-surface-2"><ArrowLeft size={20} /></button>
+          <span className="hidden md:flex w-14 h-14 rounded-full bg-surface shadow-card items-center justify-center shrink-0"><Target size={26} strokeWidth={1.6} /></span>
+          <div className="min-w-0 flex-1">
+            <h2 className="text-[19px] md:text-[24px] font-extrabold tracking-tight leading-tight">Nova meta {scope === 'interna' ? 'interna' : 'da equipe'}</h2>
+            <p className="text-[12px] md:text-[13.5px] text-muted-foreground truncate">{scope === 'interna' ? 'Só os sócios vão ver.' : 'Toda a equipe vai ver. Sem valores em dinheiro.'} · {monthLabel(period)}</p>
           </div>
-          <button onClick={onClose} aria-label="Fechar" className="w-8 h-8 rounded-full hover:bg-surface-2 flex items-center justify-center"><X size={16} /></button>
+          <button type="button" onClick={onClose} aria-label="Fechar" className="w-10 h-10 flex items-center justify-center rounded-full hover:bg-surface-2 shrink-0"><X size={20} /></button>
         </div>
-        <div className="px-5 pb-5 space-y-4">
+        <div className="flex-1 overflow-y-auto overscroll-contain px-4 md:px-7 py-4 md:py-6 space-y-5">
           <div>
             <label className="block text-[12px] font-medium text-fg-2 mb-1.5">O que medir</label>
-            <div className="grid grid-cols-2 gap-1.5">
+            <div className="grid grid-cols-2 sm:grid-cols-3 gap-2">
               {options.map(m => {
                 const Icon = ICONS[m.icon]
                 return (
                   <button key={m.key} type="button" onClick={() => setMetric(m.key)}
-                    className={`flex items-center gap-2 rounded-[12px] px-3 py-2.5 text-left text-[12.5px] font-semibold ${metric === m.key ? 'bg-surface-3 ring-1 ring-ink/25 text-ink' : 'bg-surface-2 text-fg-2 hover:text-ink'}`}>
-                    <Icon size={14} className="shrink-0" style={{ color: ICON_TINT[m.icon] }} /> <span className="truncate">{m.label}</span>
+                    className={`flex items-center gap-2.5 rounded-[14px] px-3 py-3 text-left text-[13px] font-semibold ${metric === m.key ? 'bg-surface-3 ring-1 ring-ink/30 text-ink' : 'bg-surface text-fg-2 hover:text-ink shadow-card'}`}>
+                    <span className="w-8 h-8 rounded-[10px] flex items-center justify-center shrink-0" style={{ background: `${ICON_TINT[m.icon]}1f`, color: ICON_TINT[m.icon] }}><Icon size={16} /></span> <span className="truncate">{m.label}</span>
                   </button>
                 )
               })}
@@ -425,10 +429,12 @@ function NewGoal({ scope, period, members, onClose, onCreated }: { scope: GoalSc
             </div>
           )}
           {error && <p className="text-[12px] text-danger">{error}</p>}
-          <div className="flex justify-end gap-2 pt-1">
-            <button onClick={onClose} className="h-9 px-4 rounded-full text-[13px] font-semibold text-fg-2 hover:bg-surface-2">Cancelar</button>
-            <button onClick={save} disabled={saving || !target} className={btnPrimary}><Check size={14} /> {saving ? 'Salvando...' : 'Criar meta'}</button>
-          </div>
+        </div>
+        <div className="shrink-0 border-t border-line px-4 md:px-7 py-3 md:py-4 flex items-center justify-end gap-3 pb-[max(0.75rem,env(safe-area-inset-bottom))]">
+          <button type="button" onClick={onClose} className="hidden md:inline-flex h-11 px-6 items-center rounded-full border border-line-strong text-[14px] font-medium hover:bg-surface-2">Cancelar</button>
+          <button onClick={save} disabled={saving || !target} className="flex-1 md:flex-none h-12 md:h-11 px-6 rounded-full bg-ink text-on-ink text-[15px] md:text-[14px] font-semibold inline-flex items-center justify-center gap-2 disabled:opacity-60">
+            <Check size={18} strokeWidth={2.4} /> {saving ? 'Criando...' : 'Criar meta'}
+          </button>
         </div>
       </div>
     </div>

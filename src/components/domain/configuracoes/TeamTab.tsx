@@ -32,7 +32,7 @@ function Avatar({ url, initials, color, size = 40 }: { url?: string | null; init
 
 // Botão de foto: escolhe a imagem, abre o editor (posicionar/zoom) e devolve a URL salva.
 // Com "current", vira o botão de ajustar a foto que já está lá.
-function PhotoButton({ onUploaded, kind, current, children, className }: { onUploaded: (url: string) => void; kind: 'logo' | 'avatar'; current?: string | null; children: React.ReactNode; className?: string }) {
+export function PhotoButton({ onUploaded, kind, current, children, className }: { onUploaded: (url: string) => void; kind: 'logo' | 'avatar'; current?: string | null; children: React.ReactNode; className?: string }) {
   const ref = useRef<HTMLInputElement>(null)
   const [source, setSource] = useState<File | string | null>(null)
 

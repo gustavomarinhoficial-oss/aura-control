@@ -6,6 +6,7 @@ import { useState, useEffect } from 'react'
 import { createClient } from '@/lib/supabase/client'
 import { NotificationsToggle } from '@/components/domain/NotificationsToggle'
 import { ThemeToggle } from '@/components/layout/ThemeToggle'
+import { IconHome, IconPeople, IconPhoto, IconCheck, IconMoney, IconMegaphone, IconSparkles, IconStar, IconFunnel, IconTarget, IconCalendar, IconGear } from '@/components/ui/NavIcons'
 import { getRole, effectiveRole, DISABLED_NAV, type Role } from '@/lib/roles'
 import {
   LayoutDashboard, Kanban, Newspaper, Users,
@@ -17,40 +18,40 @@ import {
 
 // Barra de baixo: Gustavo, Gabriel e Thomas têm o Dashboard no meio (Conteúdo, Tarefas, Dashboard, Financeiro, Mais)
 const PINNED_ADMIN = [
-  { href: '/conteudo',   label: 'Conteúdo',   icon: Newspaper },
-  { href: '/tarefas',    label: 'Tarefas',    icon: CheckSquare },
-  { href: '/dashboard',  label: 'Dashboard',  icon: LayoutDashboard },
-  { href: '/financeiro', label: 'Financeiro', icon: DollarSign },
+  { href: '/conteudo',   label: 'Conteúdo',   icon: IconPhoto },
+  { href: '/tarefas',    label: 'Tarefas',    icon: IconCheck },
+  { href: '/dashboard',  label: 'Dashboard',  icon: IconHome },
+  { href: '/financeiro', label: 'Financeiro', icon: IconMoney },
 ]
 const PINNED_JULIA = [
-  { href: '/dashboard', label: 'Home',     icon: LayoutDashboard },
-  { href: '/conteudo',  label: 'Conteúdo', icon: Newspaper },
-  { href: '/metas',     label: 'Metas',    icon: Target },
-  { href: '/tarefas',   label: 'Tarefas',  icon: CheckSquare },
+  { href: '/dashboard', label: 'Home',     icon: IconHome },
+  { href: '/conteudo',  label: 'Conteúdo', icon: IconPhoto },
+  { href: '/metas',     label: 'Metas',    icon: IconTarget },
+  { href: '/tarefas',   label: 'Tarefas',  icon: IconCheck },
 ]
 const PINNED_MARIANA = [
-  { href: '/dashboard', label: 'Home',     icon: LayoutDashboard },
-  { href: '/conteudo',  label: 'Conteúdo', icon: Newspaper },
-  { href: '/clientes',  label: 'Clientes', icon: Users },
-  { href: '/tarefas',   label: 'Tarefas',  icon: CheckSquare },
+  { href: '/dashboard', label: 'Home',     icon: IconHome },
+  { href: '/conteudo',  label: 'Conteúdo', icon: IconPhoto },
+  { href: '/clientes',  label: 'Clientes', icon: IconPeople },
+  { href: '/tarefas',   label: 'Tarefas',  icon: IconCheck },
 ]
 
 // Gaveta "Mais"
 const ALL_MORE_NAV = [
-  { href: '/clientes',     label: 'Clientes',       icon: Users,        roles: ['admin'] },
-  { href: '/trafego',      label: 'Tráfego',        icon: Megaphone,    roles: ['admin'] },
-  { href: '/criativos',    label: 'Criativos',      icon: Clapperboard, roles: ['admin'] },
-  { href: '/influenciadores', label: 'Influenciadores', icon: Handshake, roles: ['admin', 'julia', 'mariana'] },
-  { href: '/reunioes',     label: 'Reuniões',       icon: CalendarClock,roles: ['all'] },
-  { href: '/pipeline',     label: 'Pipeline',       icon: Kanban,       roles: ['admin'] },
+  { href: '/clientes',     label: 'Clientes',       icon: IconPeople,        roles: ['admin'] },
+  { href: '/trafego',      label: 'Tráfego',        icon: IconMegaphone,    roles: ['admin'] },
+  { href: '/criativos',    label: 'Criativos',      icon: IconSparkles, roles: ['admin'] },
+  { href: '/influenciadores', label: 'Influenciadores', icon: IconStar, roles: ['admin', 'julia', 'mariana'] },
+  { href: '/reunioes',     label: 'Reuniões',       icon: IconCalendar,roles: ['all'] },
+  { href: '/pipeline',     label: 'Pipeline',       icon: IconFunnel,       roles: ['admin'] },
   { href: '/projetos',     label: 'Cronograma',     icon: Layers,       roles: ['admin', 'julia', 'mariana'] },
   { href: '/ia',           label: 'Central IA',     icon: Brain,        roles: ['admin', 'julia', 'mariana'] },
   { href: '/relatorios',   label: 'Relatórios',     icon: FileBarChart, roles: ['admin'] },
-  { href: '/metas',        label: 'Metas',          icon: Target,       roles: ['admin', 'mariana'] },
-  { href: '/configuracoes',label: 'Ajustes',        icon: Settings,     roles: ['admin'] },
-  { href: '/fdmc/financeiro', label: 'FDMC Financeiro', icon: DollarSign,    roles: ['gustavo', 'gabriel'] },
-  { href: '/fdmc/tarefas',    label: 'FDMC Tarefas',    icon: CheckSquare,   roles: ['gustavo', 'gabriel'] },
-  { href: '/fdmc/reunioes',   label: 'FDMC Reuniões',   icon: CalendarClock, roles: ['gustavo', 'gabriel'] },
+  { href: '/metas',        label: 'Metas',          icon: IconTarget,       roles: ['admin', 'mariana'] },
+  { href: '/configuracoes',label: 'Ajustes',        icon: IconGear,     roles: ['admin'] },
+  { href: '/fdmc/financeiro', label: 'FDMC Financeiro', icon: IconMoney,    roles: ['gustavo', 'gabriel'] },
+  { href: '/fdmc/tarefas',    label: 'FDMC Tarefas',    icon: IconCheck,   roles: ['gustavo', 'gabriel'] },
+  { href: '/fdmc/reunioes',   label: 'FDMC Reuniões',   icon: IconCalendar, roles: ['gustavo', 'gabriel'] },
 ].filter(n => !DISABLED_NAV.includes(n.href))
 
 function navFor(items: typeof ALL_MORE_NAV, role: Role) {
@@ -136,7 +137,7 @@ export function MobileNav() {
                     <span className={`w-14 h-14 rounded-2xl flex items-center justify-center ${
                       active ? 'bg-ink text-on-ink' : 'bg-surface-2 text-ink'
                     }`}>
-                      <Icon size={24} strokeWidth={1.8} />
+                      <Icon size={25} />
                     </span>
                     <span className={`text-[11px] leading-tight text-center ${active ? 'text-ink font-semibold' : 'text-fg-3'}`}>{label}</span>
                   </Link>
@@ -181,7 +182,7 @@ export function MobileNav() {
                 active ? 'text-ink' : 'text-muted-foreground'
               }`}
             >
-              <Icon size={24} strokeWidth={active ? 2.2 : 1.6} />
+              <Icon size={25} active={active} />
               <span className={`text-[11px] ${active ? 'font-semibold' : 'font-medium'}`}>{label}</span>
             </Link>
           )

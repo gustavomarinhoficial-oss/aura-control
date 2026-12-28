@@ -1,12 +1,7 @@
 'use client'
 
 import Link from 'next/link'
-import { useEffect, useRef, useState } from 'react'
-import {
-  CalendarDays, ChevronDown, ChevronLeft, ChevronRight, ArrowUp, ArrowDown, Layers, Plus,
-  PiggyBank, BarChart3, CreditCard, Percent, Target, Users, AlertTriangle, TrendingUp, PieChart as PieIcon,
-  Zap, ListOrdered, ArrowRight, ArrowDownLeft, ArrowUpRight, FileText, Info,
-} from 'lucide-react'
+import { CalendarDays, ChevronLeft, ChevronRight, ArrowUp, ArrowDown, Layers, PiggyBank, BarChart3, CreditCard, Percent, Target, Users, AlertTriangle, TrendingUp, PieChart as PieIcon, Zap, ListOrdered, ArrowRight, ArrowDownLeft, ArrowUpRight, FileText, Info } from 'lucide-react'
 import {
   ResponsiveContainer, BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip, AreaChart, Area, LabelList, PieChart, Pie, Cell,
 } from 'recharts'
@@ -94,16 +89,6 @@ export function FinanceOverview(props: {
   } : null
   const vsPrev = prev ? <span>vs. {shortMonth(prev.key)}</span> : null
 
-  // botão Lançar com as duas opções
-  const [launchOpen, setLaunchOpen] = useState(false)
-  const launchRef = useRef<HTMLDivElement>(null)
-  useEffect(() => {
-    if (!launchOpen) return
-    const close = (e: MouseEvent) => { if (!launchRef.current?.contains(e.target as Node)) setLaunchOpen(false) }
-    document.addEventListener('mousedown', close)
-    return () => document.removeEventListener('mousedown', close)
-  }, [launchOpen])
-
   const catTotal = categories.reduce((s, c) => s + c.value, 0)
   const top = categories.slice(0, 5)
   const rest = categories.slice(5).reduce((s, c) => s + c.value, 0)
@@ -124,26 +109,18 @@ export function FinanceOverview(props: {
             vs. {n === 12 ? 'ano anterior' : `${n} meses anteriores`} <Delta value={periodDelta} />
           </span>
         )}
-        <div className="flex items-center gap-2 ml-auto w-full sm:w-auto">
-          <Link href="/caixa" className="flex-1 sm:flex-none inline-flex items-center justify-center gap-1.5 h-9 md:h-10 px-4 rounded-full bg-surface shadow-card text-[12.5px] md:text-[13px] font-semibold hover:bg-surface-2">
+        <div className="flex flex-wrap sm:flex-nowrap items-center gap-2 ml-auto w-full sm:w-auto">
+          <Link href="/caixa" className="w-full sm:w-auto order-last sm:order-none inline-flex items-center justify-center gap-1.5 h-10 md:h-11 px-4 rounded-full bg-surface shadow-card text-[12.5px] md:text-[13px] font-semibold hover:bg-surface-2">
             <Layers size={14} /> Reserva OWL
           </Link>
-          <div ref={launchRef} className="relative flex-1 sm:flex-none">
-            <button onClick={() => setLaunchOpen(o => !o)}
-              className="w-full inline-flex items-center justify-center gap-1.5 h-9 md:h-10 px-4 rounded-full bg-ink text-on-ink text-[12.5px] md:text-[13px] font-semibold hover:bg-ink-hover">
-              <Plus size={14} /> Lançar <ChevronDown size={13} />
-            </button>
-            {launchOpen && (
-              <div className="absolute right-0 top-full mt-1.5 z-30 w-48 rounded-[14px] bg-surface-2 shadow-card border border-line p-1">
-                <button onClick={() => { setLaunchOpen(false); props.onLaunch('receita') }} className="w-full flex items-center gap-2 px-3 py-2 rounded-[10px] text-[13px] hover:bg-surface-3">
-                  <ArrowDownLeft size={14} className="text-success" /> Nova receita
-                </button>
-                <button onClick={() => { setLaunchOpen(false); props.onLaunch('despesa') }} className="w-full flex items-center gap-2 px-3 py-2 rounded-[10px] text-[13px] hover:bg-surface-3">
-                  <ArrowUpRight size={14} className="text-danger" /> Nova despesa
-                </button>
-              </div>
-            )}
-          </div>
+          <button onClick={() => props.onLaunch('receita')}
+            className="flex-1 sm:flex-none inline-flex items-center justify-center gap-2 h-10 md:h-11 px-4 md:px-5 rounded-full bg-success text-white text-[13px] md:text-[13.5px] font-semibold hover:brightness-110 shadow-card">
+            <ArrowDownLeft size={16} strokeWidth={2.4} /> Nova receita
+          </button>
+          <button onClick={() => props.onLaunch('despesa')}
+            className="flex-1 sm:flex-none inline-flex items-center justify-center gap-2 h-10 md:h-11 px-4 md:px-5 rounded-full bg-danger text-white text-[13px] md:text-[13.5px] font-semibold hover:brightness-110 shadow-card">
+            <ArrowUpRight size={16} strokeWidth={2.4} /> Nova despesa
+          </button>
         </div>
       </div>
 
