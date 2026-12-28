@@ -119,7 +119,6 @@ export default function PipelinePage() {
   const [leads, setLeads] = useState<Lead[]>([])
   const [loading, setLoading] = useState(true)
   const [selectedId, setSelectedId] = useState<string | null>(null)
-  const [guide, setGuide] = useState<{ id: string; stage: string } | null>(null)
   const [addingStage, setAddingStage] = useState<string | null>(null)
   const [newForm, setNewForm] = useState({ ...EMPTY_FORM })
   const [addSaving, setAddSaving] = useState(false)
@@ -180,7 +179,6 @@ export default function PipelinePage() {
     // mudou de etapa: a cadência daquela etapa começa hoje, no primeiro passo
     const reset = { cadence_step: 0, cadence_started_at: localToday() }
     setLeads(ls => ls.map(l => l.id === id ? { ...l, stage: newStage, ...reset } : l))
-    if (hasOutboundGuide(newStage)) setGuide({ id, stage: newStage })
     await patch(id, { stage: newStage, ...reset })
   }
 
@@ -499,29 +497,6 @@ export default function PipelinePage() {
           onFunnel={f => changeFunnel(selected, f)}
           onDelete={() => deleteLead(selected)} />
       )}
-
-      {/* Mudou de etapa: o que fazer agora */}
-      {guide && !selected && (() => {
-        const gl = leads.find(l => l.id === guide.id)
-        if (!gl) return null
-        return (
-          <div className="fixed inset-0 z-[60] bg-black/50 flex items-center justify-center p-4 backdrop-blur-sm" onClick={() => setGuide(null)}>
-            <div className="bg-canvas rounded-[22px] shadow-float w-full max-w-lg max-h-[85vh] overflow-y-auto p-5 space-y-3" onClick={e => e.stopPropagation()}>
-              <div className="flex items-start justify-between gap-3">
-                <div>
-                  <p className="text-[11.5px] text-muted-foreground">{gl.company_name} foi para</p>
-                  <p className="text-[15px] font-bold">{funnelOf(leadFunnel(gl)).stages.find(s => s.key === guide.stage)?.label}</p>
-                </div>
-                <button onClick={() => setGuide(null)} className="w-8 h-8 rounded-full hover:bg-surface-2 flex items-center justify-center"><X size={16} /></button>
-              </div>
-              <p className="text-[12px] font-semibold">O que fazer agora</p>
-              <OutboundGuide stage={guide.stage} contactName={gl.contact_name} phone={gl.contact_phone} myName={myName}
-                step={gl.cadence_step} startedAt={gl.cadence_started_at} onStep={n => setStep(gl.id, n)} />
-              <button onClick={() => setGuide(null)} className={`${btnPrimary} w-full`}>Entendi</button>
-            </div>
-          </div>
-        )
-      })()}
 
       {toast && (
         <div className="fixed bottom-24 lg:bottom-6 left-1/2 -translate-x-1/2 z-[70] bg-ink text-on-ink text-[13px] font-medium px-4 py-2.5 rounded-full shadow-float flex items-center gap-2">
