@@ -86,7 +86,8 @@ export function ClientOverview({ clientId, clientName, services, charges, tasks,
   const received = charges.filter(c => c.status === 'pago').reduce((s, c) => s + Number(c.amount), 0)
   const billed = charges.filter(c => c.status !== 'encerrado').reduce((s, c) => s + Number(c.amount), 0)
   const overdue = charges.filter(c => c.status === 'atrasado')
-  const in30 = new Date(Date.now() + 30 * 864e5).toISOString().slice(0, 10)
+  const in30d = new Date(today + 'T12:00:00'); in30d.setDate(in30d.getDate() + 30)
+  const in30 = in30d.toISOString().slice(0, 10)
   const next = charges.filter(c => c.status === 'pendente').sort((a, b) => a.due_date.localeCompare(b.due_date))[0]
   const due30 = charges.filter(c => c.status === 'pendente' && c.due_date <= in30).reduce((s, c) => s + Number(c.amount), 0)
   const pct = billed > 0 ? Math.round((received / billed) * 100) : 0

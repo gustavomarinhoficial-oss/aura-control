@@ -1,4 +1,5 @@
 import { NextResponse } from 'next/server'
+import { isInternalClient } from '@/lib/internalClient'
 import { createServiceClient } from '@/lib/supabase/server'
 import { countable } from '@/lib/finance/hold'
 import { canAccessFinance } from '@/lib/finance/access'
@@ -74,7 +75,7 @@ export async function GET(request: Request) {
   const ids = new Set([...paid.keys(), ...(unit === 'all' || unit === 'brands' ? fee.keys() : [])])
   const topClients = [...ids]
     .map(id => ({ id, name: clients.get(id)?.name ?? '—', logo_url: clients.get(id)?.logo_url ?? null, status: clients.get(id)?.status ?? 'ativo', paid: paid.get(id) ?? 0, fee: fee.get(id) ?? 0 }))
-    .filter(c => c.paid > 0 || c.fee > 0)
+    .filter(c => (c.paid > 0 || c.fee > 0) && !isInternalClient(c))
     .sort((a, b) => Math.max(b.paid, b.fee) - Math.max(a.paid, a.fee))
     .slice(0, 6)
 

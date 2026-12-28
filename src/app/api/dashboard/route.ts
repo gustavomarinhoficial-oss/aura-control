@@ -1,4 +1,5 @@
 ﻿import { NextResponse } from 'next/server'
+import { isInternalClient } from '@/lib/internalClient'
 import { countable } from '@/lib/finance/hold'
 import { createServiceClient } from '@/lib/supabase/server'
 
@@ -18,7 +19,7 @@ export async function GET() {
   next7.setDate(next7.getDate() + 7)
 
   const [clientsRes, servicesRes, chargesMonthRes, overdueRes, upcomingRes, churnedClientsRes, churnedServicesRes] = await Promise.all([
-    supabase.from('clients').select('id, status'),
+    supabase.from('clients').select('id, status, name'),
     supabase.from('services').select('amount, type, active').eq('active', true).eq('type', 'recorrente'),
     supabase.from('charges').select('*').gte('due_date', monthStart).lte('due_date', monthEnd),
     supabase.from('charges').select('*').is('paid_at', null).lt('due_date', today.toISOString().split('T')[0]),
@@ -43,11 +44,12 @@ export async function GET() {
     return NextResponse.json({ error: `Falha ao consultar ${label}: ${res.error.message}` }, { status: 500 })
   }
 
-  const activeClients = (clientsRes.data ?? []).filter(c => c.status === 'ativo').length
+  const internalIds = new Set((clientsRes.data ?? []).filter(isInternalClient).map(c => c.id))
+  const activeClients = (clientsRes.data ?? []).filter(c => c.status === 'ativo' && !internalIds.has(c.id)).length
   const mrr = (servicesRes.data ?? []).reduce((sum, s) => sum + Number(s.amount), 0)
 
   // Churn
-  const clientChurn = new Set((churnedClientsRes.data ?? []).map(c => c.client_id)).size
+  const clientChurn = new Set((churnedClientsRes.data ?? []).map(c => c.client_id).filter(id => !internalIds.has(id))).size
   const mrrChurn = (churnedServicesRes.data ?? []).reduce((sum, s) => sum + Number(s.amount), 0)
   const charges = countable(chargesMonthRes.data)
   const estimatedMonth = charges.reduce((sum, c) => sum + Number(c.amount), 0)

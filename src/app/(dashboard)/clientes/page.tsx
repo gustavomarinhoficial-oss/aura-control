@@ -1,5 +1,6 @@
 'use client'
 
+import { isInternalClient } from '@/lib/internalClient'
 import { useEffect, useState, useCallback } from 'react'
 import { ClientAvatar } from '@/components/domain/ClientAvatar'
 import { useRouter } from 'next/navigation'
@@ -47,7 +48,8 @@ export default function ClientesPage() {
     return matchSearch && matchStatus
   })
   // quem paga mais primeiro (quem não vê valores continua em ordem alfabética)
-  if (!hideFinance) filtered.sort((a, b) => clientMRR(b) - clientMRR(a) || a.name.localeCompare(b.name))
+  // OWL (interna) sempre no fim
+  filtered.sort((a, b) => Number(isInternalClient(a)) - Number(isInternalClient(b)) || (hideFinance ? 0 : clientMRR(b) - clientMRR(a)) || a.name.localeCompare(b.name))
 
   // Contratos acabando (ou vencidos) dos clientes ativos, o que vence primeiro no topo
   const contractsToRenew = clients
@@ -66,11 +68,13 @@ export default function ClientesPage() {
     return (c.services ?? []).filter(s => s.active).length
   }
 
+  // a própria OWL (cliente interno) não entra nos números
+  const real = clients.filter(c => !isInternalClient(c))
   const counts = {
-    total: clients.filter(c => c.status !== 'encerrado').length,
-    ativo: clients.filter(c => c.status === 'ativo').length,
-    pausado: clients.filter(c => c.status === 'pausado').length,
-    encerrado: clients.filter(c => c.status === 'encerrado').length,
+    total: real.filter(c => c.status !== 'encerrado').length,
+    ativo: real.filter(c => c.status === 'ativo').length,
+    pausado: real.filter(c => c.status === 'pausado').length,
+    encerrado: real.filter(c => c.status === 'encerrado').length,
   }
   const filters = [
     ['atuais', 'Todos', counts.total], ['ativo', 'Ativos', counts.ativo],
@@ -80,6 +84,7 @@ export default function ClientesPage() {
     const names = (c.services ?? []).filter(s => s.active).map(s => s.name)
     return names.length ? names.slice(0, 2).join(' · ') + (names.length > 2 ? ` +${names.length - 2}` : '') : `Cliente desde ${formatDate(c.started_at)}`
   }
+  const InternalPill = () => <span className="text-[11.5px] font-semibold px-2.5 py-0.5 rounded-full bg-surface-3 text-fg-2 whitespace-nowrap">Interno</span>
   const StatusPill = ({ status }: { status: string }) => (
     <span className={`inline-flex items-center gap-1.5 text-[12px] font-medium px-2.5 py-1 rounded-full whitespace-nowrap ${statusColor[status]}`}>
       <span className="w-1.5 h-1.5 rounded-full bg-current" />{statusLabel[status]}
@@ -178,7 +183,7 @@ export default function ClientesPage() {
                       <p className="text-[16px] font-bold truncate">{c.name}</p>
                       <p className="text-[12.5px] text-muted-foreground truncate">{subtitle(c)}</p>
                     </div>
-                    <StatusPill status={c.status} />
+                    {isInternalClient(c) ? <InternalPill /> : <StatusPill status={c.status} />}
                   </div>
                   <div className="flex items-center gap-3 mt-3 pt-3 border-t border-line text-[12.5px]">
                     {!hideFinance && (
@@ -224,7 +229,7 @@ export default function ClientesPage() {
                           </div>
                         </div>
                       </td>
-                      <td className="px-3 py-3"><StatusPill status={c.status} /></td>
+                      <td className="px-3 py-3">{isInternalClient(c) ? <InternalPill /> : <StatusPill status={c.status} />}</td>
                       <td className="px-3 py-3 text-[12.5px] text-fg-2">
                         {c.email && <p className="flex items-center gap-1.5 truncate max-w-[220px]"><Mail size={13} className="text-muted-foreground shrink-0" />{c.email}</p>}
                         {c.phone && <p className="flex items-center gap-1.5 mt-0.5"><Phone size={13} className="text-muted-foreground shrink-0" />{c.phone}</p>}
