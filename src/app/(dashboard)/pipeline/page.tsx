@@ -1,57 +1,45 @@
 'use client'
 
-import { useEffect, useState, useCallback, useRef } from 'react'
-import { Plus, X, Check, Trash2, Phone, Mail, DollarSign, FileText, Calendar, Pencil, AtSign, MapPin, User } from 'lucide-react'
+import { useEffect, useState, useCallback, useRef, useMemo } from 'react'
+import {
+  Plus, X, Check, Trash2, Phone, Mail, FileText, AtSign, MapPin, User, Search, Trophy, ThumbsDown,
+  AlertTriangle, Clock, RotateCcw, History, ArrowRight, MessageSquare, ChevronRight,
+} from 'lucide-react'
 import { formatBRL } from '@/lib/utils/format'
 import { MoneyInput } from '@/components/ui/MoneyInput'
+import { PageHeader, btnPrimary } from '@/components/ui/kit'
+import { PillSelect } from '@/components/ui/PillSelect'
 import { createClient } from '@/lib/supabase/client'
 import { getRole, ROLE_NAME } from '@/lib/roles'
-import { FUNNELS, funnelOf, type Funnel } from '@/lib/pipeline/funnels'
+import { FUNNELS, funnelOf, isEntryFunnel, LOST_REASONS, STALE_DAYS, type Funnel, type LeadStatus } from '@/lib/pipeline/funnels'
 import { OutboundGuide, hasOutboundGuide } from '@/components/domain/pipeline/OutboundGuide'
 import { currentStep, dueLabel, localToday } from '@/lib/pipeline/outboundPlaybook'
 import { alpha } from '@/lib/utils'
 
-// ── Confetti ────────────────────────────────────────────────────────────────
+// ── Confete ao fechar contrato ──────────────────────────────────────────────
 function Confetti({ name, value }: { name: string; value: number | null }) {
   const canvasRef = useRef<HTMLCanvasElement>(null)
-
   useEffect(() => {
     const canvas = canvasRef.current
     if (!canvas) return
     const ctx = canvas.getContext('2d')!
-    canvas.width  = window.innerWidth
+    canvas.width = window.innerWidth
     canvas.height = window.innerHeight
-
-    const COLORS = ['var(--ink)','#22c55e','#f59e0b','#60a5fa','#f472b6','#34d399','#fbbf24','#f87171']
-    const particles = Array.from({ length: 180 }, () => ({
-      x: Math.random() * canvas.width,
-      y: -20 - Math.random() * canvas.height * 0.4,
-      r: 4 + Math.random() * 6,
-      color: COLORS[Math.floor(Math.random() * COLORS.length)],
-      vx: (Math.random() - 0.5) * 6,
-      vy: 2 + Math.random() * 5,
-      spin: (Math.random() - 0.5) * 0.3,
-      angle: Math.random() * Math.PI * 2,
-      shape: Math.random() > 0.5 ? 'rect' : 'circle',
+    const COLORS = ['#ffffff', '#22c55e', '#f59e0b', '#60a5fa', '#f472b6', '#34d399', '#fbbf24', '#f87171']
+    const parts = Array.from({ length: 160 }, () => ({
+      x: Math.random() * canvas.width, y: -20 - Math.random() * canvas.height * 0.4, r: 4 + Math.random() * 6,
+      color: COLORS[Math.floor(Math.random() * COLORS.length)], vx: (Math.random() - 0.5) * 6, vy: 2 + Math.random() * 5,
+      spin: (Math.random() - 0.5) * 0.3, angle: Math.random() * Math.PI * 2, rect: Math.random() > 0.5,
     }))
-
-    let frame = 0
-    let raf: number
-    function draw() {
-      ctx.clearRect(0, 0, canvas!.width, canvas!.height)
+    let frame = 0, raf = 0
+    const draw = () => {
+      ctx.clearRect(0, 0, canvas.width, canvas.height)
       frame++
-      for (const p of particles) {
-        p.x  += p.vx
-        p.y  += p.vy
-        p.vy += 0.12
-        p.angle += p.spin
-        ctx.save()
-        ctx.translate(p.x, p.y)
-        ctx.rotate(p.angle)
-        ctx.globalAlpha = Math.max(0, 1 - frame / 160)
-        ctx.fillStyle = p.color
-        if (p.shape === 'rect') ctx.fillRect(-p.r, -p.r / 2, p.r * 2, p.r)
-        else { ctx.beginPath(); ctx.arc(0, 0, p.r, 0, Math.PI * 2); ctx.fill() }
+      for (const p of parts) {
+        p.x += p.vx; p.y += p.vy; p.vy += 0.12; p.angle += p.spin
+        ctx.save(); ctx.translate(p.x, p.y); ctx.rotate(p.angle)
+        ctx.globalAlpha = Math.max(0, 1 - frame / 160); ctx.fillStyle = p.color
+        if (p.rect) ctx.fillRect(-p.r, -p.r / 2, p.r * 2, p.r); else { ctx.beginPath(); ctx.arc(0, 0, p.r, 0, Math.PI * 2); ctx.fill() }
         ctx.restore()
       }
       if (frame < 180) raf = requestAnimationFrame(draw)
@@ -59,7 +47,6 @@ function Confetti({ name, value }: { name: string; value: number | null }) {
     draw()
     return () => cancelAnimationFrame(raf)
   }, [])
-
   return (
     <div className="fixed inset-0 z-[9999] pointer-events-none flex items-center justify-center">
       <canvas ref={canvasRef} className="absolute inset-0 w-full h-full" />
@@ -67,8 +54,8 @@ function Confetti({ name, value }: { name: string; value: number | null }) {
         <div className="text-5xl mb-3">🎉</div>
         <div className="bg-canvas border border-success/40 rounded-2xl px-8 py-5 shadow-2xl">
           <p className="text-success font-bold text-lg">{name}</p>
-          <p className="text-sm text-muted-foreground mt-1">Lead fechado!</p>
-          {value && <p className="text-xl font-bold text-success mt-2">{formatBRL(value)}</p>}
+          <p className="text-sm text-muted-foreground mt-1">Contrato fechado!</p>
+          {value ? <p className="text-xl font-bold text-success mt-2">{formatBRL(value)}</p> : null}
           <p className="text-xs text-muted-foreground mt-2">Cliente criado automaticamente ✓</p>
         </div>
       </div>
@@ -88,6 +75,9 @@ interface Lead {
   estimated_value: number | null
   stage: string
   funnel?: Funnel | null
+  status?: LeadStatus | null
+  lost_reason?: string | null
+  closed_at?: string | null
   notes: string | null
   last_contact_at: string | null
   cadence_step?: number | null
@@ -95,45 +85,54 @@ interface Lead {
   created_at: string
 }
 
-// Funil do lead. Leads de antes da coluna "funnel" (ou sem ela) vão pelo campo Origem.
-function leadFunnel(l: Lead): Funnel {
-  if (l.funnel) return l.funnel
-  if (l.origem === 'Prospecção ativa') return 'outbound'
-  if (l.origem === 'Indicação' || l.origem === 'Parceiro') return 'indicacao'
-  return 'inbound'
-}
+interface LeadEvent { id: string; kind: string; text: string; author: string | null; created_at: string }
 
-const ORIGEM_OPTIONS = ['Indicação', 'Instagram', 'LinkedIn', 'Facebook', 'Prospecção ativa', 'Site', 'Evento', 'Parceiro', 'Outro']
+const ORIGEM_OPTIONS = ['Indicação', 'Instagram', 'LinkedIn', 'Facebook', 'Formulário', 'Prospecção ativa', 'Site', 'Anúncio', 'Evento', 'Parceiro', 'Outro']
 
 const EMPTY_FORM = {
   company_name: '', contact_name: '', contact_phone: '', contact_email: '',
   instagram: '', origem: '', responsavel: '', estimated_value: '', notes: '', last_contact_at: '',
 }
 
+const leadFunnel = (l: Lead): Funnel => (l.funnel && FUNNELS.some(f => f.key === l.funnel) ? l.funnel : 'inbound')
+const leadStatus = (l: Lead): LeadStatus => l.status ?? 'aberto'
+
+// Dias na etapa atual (a cadência recomeça toda vez que o lead muda de etapa)
+function daysInStage(l: Lead): number {
+  const since = l.cadence_started_at || l.created_at.slice(0, 10)
+  return Math.max(0, Math.floor((new Date(localToday() + 'T12:00:00').getTime() - new Date(since.slice(0, 10) + 'T12:00:00').getTime()) / 86400000))
+}
+
+const inputCls = 'w-full bg-surface-2 border border-transparent rounded-[12px] px-3.5 py-2.5 text-[13.5px] focus:outline-none focus:border-ink placeholder:text-muted-foreground'
+const labelCls = 'text-[12px] font-medium text-fg-2 flex items-center gap-1.5 mb-1.5'
+
+function when(iso: string) {
+  const d = new Date(iso)
+  return d.toLocaleDateString('pt-BR', { day: '2-digit', month: 'short' }) + ' · ' + d.toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' })
+}
+
 export default function PipelinePage() {
-  const [funnel, setFunnelState] = useState<Funnel>('inbound')
+  const [funnel, setFunnelState] = useState<Funnel>('outbound')
+  const [statusView, setStatusView] = useState<LeadStatus>('aberto')
+  const [query, setQuery] = useState('')
   const [myName, setMyName] = useState('')
-  // estágio pro qual o lead acabou de ir no Outbound: abre o "o que fazer agora"
-  const [guide, setGuide] = useState<{ lead: Lead; stage: string } | null>(null)
   const [leads, setLeads] = useState<Lead[]>([])
   const [loading, setLoading] = useState(true)
-  const [selected, setSelected] = useState<Lead | null>(null)
-  const [editForm, setEditForm] = useState({ ...EMPTY_FORM })
-  const [saving, setSaving] = useState(false)
-  const [deleting, setDeleting] = useState(false)
-  const [converting, setConverting] = useState(false)
-  const [convertedId, setConvertedId] = useState<string | null>(null)
+  const [selectedId, setSelectedId] = useState<string | null>(null)
+  const [guide, setGuide] = useState<{ id: string; stage: string } | null>(null)
   const [addingStage, setAddingStage] = useState<string | null>(null)
   const [newForm, setNewForm] = useState({ ...EMPTY_FORM })
   const [addSaving, setAddSaving] = useState(false)
   const [activeDrag, setActiveDrag] = useState<Lead | null>(null)
-  const [dragPos, setDragPos]       = useState({ x: 0, y: 0 })
-  const [overStage, setOverStage]   = useState<string | null>(null)
+  const [overStage, setOverStage] = useState<string | null>(null)
   const [celebrating, setCelebrating] = useState<Lead | null>(null)
+  const [toast, setToast] = useState<string | null>(null)
   const pendingDrag = useRef<{ lead: Lead; x: number; y: number; pointerId: number; el: Element } | null>(null)
   const isDraggingRef = useRef(false)
-  const overStageRef  = useRef<string | null>(null)
-  const colRefs       = useRef<Map<string, Element>>(new Map())
+  const overStageRef = useRef<string | null>(null)
+  const colRefs = useRef<Map<string, Element>>(new Map())
+  const rectsRef = useRef<[string, DOMRect][]>([])
+  const ghostRef = useRef<HTMLDivElement | null>(null)
 
   const load = useCallback(async () => {
     const data = await fetch('/api/leads').then(r => r.json()).catch(() => [])
@@ -141,189 +140,125 @@ export default function PipelinePage() {
     setLoading(false)
   }, [])
 
+  // eslint-disable-next-line react-hooks/set-state-in-effect
   useEffect(() => { load() }, [load])
 
   useEffect(() => {
-    // lembra a última aba aberta (só existe no navegador, por isso depois de montar)
+    // lembra o último funil aberto (só existe no navegador, por isso depois de montar)
     // eslint-disable-next-line react-hooks/set-state-in-effect
-    try { const f = localStorage.getItem('pipeline-funnel'); if (f && FUNNELS.some(x => x.key === f)) setFunnelState(f as Funnel) } catch {}
+    try { const f = localStorage.getItem('pipeline-funnel-v2'); if (f && FUNNELS.some(x => x.key === f)) setFunnelState(f as Funnel) } catch {}
     createClient().auth.getUser().then(({ data: { user } }) => {
       if (user) setMyName(ROLE_NAME[getRole(user.user_metadata)] || '')
     })
   }, [])
 
+  function flash(msg: string) { setToast(msg); setTimeout(() => setToast(null), 3500) }
+
   function setFunnel(f: Funnel) {
     setFunnelState(f)
     setAddingStage(null)
-    try { localStorage.setItem('pipeline-funnel', f) } catch {}
+    try { localStorage.setItem('pipeline-funnel-v2', f) } catch {}
   }
 
   const current = funnelOf(funnel)
-  const STAGES = current.stages.map(st => ({ ...st, bg: alpha(st.color, '15') }))
-  const END_STAGES = ['fechado', 'perdido']
-  const openCount = STAGES.filter(st => !END_STAGES.includes(st.key)).length
-  const half = Math.ceil(openCount / 2)
+  const STAGES = current.stages
 
-  function openEdit(lead: Lead) {
-    setSelected(lead)
-    setEditForm({
-      company_name: lead.company_name,
-      contact_name: lead.contact_name ?? '',
-      contact_phone: lead.contact_phone ?? '',
-      contact_email: lead.contact_email ?? '',
-      instagram: lead.instagram ?? '',
-      origem: lead.origem ?? '',
-      responsavel: lead.responsavel ?? '',
-      estimated_value: lead.estimated_value ? String(lead.estimated_value) : '',
-      notes: lead.notes ?? '',
-      last_contact_at: lead.last_contact_at ?? '',
-    })
-  }
+  const selected = leads.find(l => l.id === selectedId) ?? null
 
-  async function saveEdit() {
-    if (!selected) return
-    setSaving(true)
-    const res = await fetch(`/api/leads/${selected.id}`, {
-      method: 'PATCH',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ ...editForm, estimated_value: editForm.estimated_value ? Number(editForm.estimated_value) : null }),
-    })
-    if (res.ok) {
-      const updated = await res.json()
-      setLeads(ls => ls.map(l => l.id === updated.id ? updated : l))
-      setSelected(updated)
-    }
-    setSaving(false)
-  }
-
-  async function deleteLead() {
-    if (!selected) return
-    if (!confirm(`Apagar o lead "${selected.company_name}"? Esta ação não pode ser desfeita.`)) return
-    setDeleting(true)
-    await fetch(`/api/leads/${selected.id}`, { method: 'DELETE' })
-    setLeads(ls => ls.filter(l => l.id !== selected.id))
-    setDeleting(false)
-    setSelected(null)
+  // Salva e devolve o lead atualizado (ou null se der erro)
+  async function patch(id: string, body: Record<string, unknown>): Promise<Lead | null> {
+    const res = await fetch(`/api/leads/${id}`, { method: 'PATCH', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) })
+    if (!res.ok) { alert((await res.json().catch(() => ({}))).error ?? 'Erro ao salvar'); load(); return null }
+    const updated = await res.json()
+    setLeads(ls => ls.map(l => l.id === updated.id ? updated : l))
+    return updated
   }
 
   async function moveLead(id: string, newStage: string) {
     const lead = leads.find(l => l.id === id)
+    if (!lead || newStage === lead.stage) return
     // mudou de etapa: a cadência daquela etapa começa hoje, no primeiro passo
-    const reset = lead && newStage !== lead.stage ? { cadence_step: 0, cadence_started_at: localToday() } : {}
+    const reset = { cadence_step: 0, cadence_started_at: localToday() }
     setLeads(ls => ls.map(l => l.id === id ? { ...l, stage: newStage, ...reset } : l))
-    if (lead && leadFunnel(lead) === 'outbound' && hasOutboundGuide(newStage) && newStage !== lead.stage) {
-      setGuide({ lead: { ...lead, stage: newStage, ...reset }, stage: newStage })
-    }
-    await fetch(`/api/leads/${id}`, {
-      method: 'PATCH',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ stage: newStage, ...reset }),
-    })
-
-    if (newStage === 'fechado' && lead) {
-      // Celebração imediata — sem esperar o backend
-      setCelebrating(lead)
-      setTimeout(() => {
-        setLeads(ls => ls.filter(l => l.id !== id))
-        setCelebrating(null)
-        setSelected(null)
-      }, 3500)
-
-      // Operações de backend em background
-      ;(async () => {
-        const clientRes = await fetch('/api/clients', {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({
-            name: lead.company_name,
-            email: lead.contact_email ?? '',
-            phone: lead.contact_phone ?? '',
-            status: 'ativo',
-            notes: [
-              lead.notes,
-              lead.instagram ? `Instagram: ${lead.instagram}` : '',
-              lead.responsavel ? `Responsável: ${lead.responsavel}` : '',
-            ].filter(Boolean).join('\n'),
-          }),
-        })
-        if (clientRes.ok && lead.estimated_value) {
-          const client = await clientRes.json()
-          const today = new Date().toISOString().split('T')[0]
-          await fetch('/api/services', {
-            method: 'POST',
-            headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify({
-              client_id: client.id,
-              name: 'Marketing',
-              type: 'recorrente',
-              amount: lead.estimated_value,
-              recurrence: 'mensal',
-              started_at: today,
-            }),
-          })
-        }
-        await fetch(`/api/leads/${id}`, { method: 'DELETE' })
-      })()
-    }
+    if (hasOutboundGuide(newStage)) setGuide({ id, stage: newStage })
+    await patch(id, { stage: newStage, ...reset })
   }
 
-  // Concluir / voltar um passo da cadência do Outbound
+  // Concluir / voltar um passo da cadência
   async function setStep(id: string, n: number) {
-    const patch = { cadence_step: n, ...(!leads.find(l => l.id === id)?.cadence_started_at && { cadence_started_at: localToday() }) }
-    setLeads(ls => ls.map(l => l.id === id ? { ...l, ...patch } : l))
-    setSelected(s => s && s.id === id ? { ...s, ...patch } : s)
-    const res = await fetch(`/api/leads/${id}`, { method: 'PATCH', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(patch) })
-    if (!res.ok) alert((await res.json().catch(() => ({}))).error ?? 'Erro ao salvar o passo')
+    const lead = leads.find(l => l.id === id)
+    const body = { cadence_step: n, ...(!lead?.cadence_started_at && { cadence_started_at: localToday() }) }
+    setLeads(ls => ls.map(l => l.id === id ? { ...l, ...body } : l))
+    await patch(id, body)
   }
 
-  // Passa o lead pra outro funil: entra no primeiro estágio de lá, a não ser que o estágio exista nos dois
+  // Ganho: nos funis de entrada a reunião aconteceu → vai para Negociação (R1). Na Negociação = contrato → vira cliente.
+  async function winLead(lead: Lead) {
+    if (isEntryFunnel(leadFunnel(lead))) {
+      const up = await patch(lead.id, { funnel: 'negociacao', stage: 'r1', status: 'aberto', cadence_step: 0, cadence_started_at: localToday(), event: 'Reunião realizada: foi para a Negociação' })
+      if (up) flash(`${lead.company_name} foi para Negociação · Reunião realizada (R1)`)
+      return
+    }
+    const up = await patch(lead.id, { status: 'ganho' })
+    if (!up) return
+    setSelectedId(null)
+    setCelebrating(lead)
+    setTimeout(() => setCelebrating(null), 3500)
+    // vira cliente (e o contrato recorrente, se tiver valor)
+    ;(async () => {
+      const clientRes = await fetch('/api/clients', {
+        method: 'POST', headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          name: lead.company_name, email: lead.contact_email ?? '', phone: lead.contact_phone ?? '', status: 'ativo',
+          notes: [lead.notes, lead.instagram ? `Instagram: ${lead.instagram}` : '', lead.responsavel ? `Responsável: ${lead.responsavel}` : ''].filter(Boolean).join('\n'),
+        }),
+      })
+      if (clientRes.ok && lead.estimated_value) {
+        const client = await clientRes.json()
+        await fetch('/api/services', {
+          method: 'POST', headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ client_id: client.id, name: 'Marketing', type: 'recorrente', amount: lead.estimated_value, recurrence: 'mensal', started_at: localToday() }),
+        })
+      }
+    })()
+  }
+
+  async function loseLead(lead: Lead, reason: string, note: string) {
+    const up = await patch(lead.id, { status: 'perdido', lost_reason: reason, ...(note.trim() && { event: `Motivo: ${note.trim()}` }) })
+    if (up) { setSelectedId(null); flash(`${lead.company_name} marcado como perdido`) }
+  }
+
+  async function reopenLead(lead: Lead) {
+    const up = await patch(lead.id, { status: 'aberto' })
+    if (up) flash(`${lead.company_name} voltou para ${funnelOf(leadFunnel(up)).label}`)
+  }
+
+  // Passa o lead para outro funil: entra na primeira etapa de lá
   async function changeFunnel(lead: Lead, to: Funnel) {
-    const stages = funnelOf(to).stages
-    const stage = stages.some(s => s.key === lead.stage) ? lead.stage : stages[0].key
-    const res = await fetch(`/api/leads/${lead.id}`, {
-      method: 'PATCH', headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ funnel: to, stage, ...(stage !== lead.stage && { cadence_step: 0, cadence_started_at: localToday() }) }),
-    })
-    if (!res.ok) { alert((await res.json().catch(() => ({}))).error ?? 'Erro ao mudar o funil'); return }
-    const updated = await res.json()
-    setLeads(ls => ls.map(l => l.id === updated.id ? updated : l))
-    setSelected(updated)
+    await patch(lead.id, { funnel: to, stage: funnelOf(to).stages[0].key, cadence_step: 0, cadence_started_at: localToday() })
   }
 
-  async function convertToClient(lead: Lead) {
-    setConverting(true)
-    await fetch('/api/clients', {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({
-        name: lead.company_name,
-        email: lead.contact_email ?? '',
-        phone: lead.contact_phone ?? '',
-        status: 'ativo',
-        notes: [lead.notes, lead.instagram ? `Instagram: ${lead.instagram}` : ''].filter(Boolean).join('\n'),
-      }),
-    })
-    setConvertedId(lead.id)
-    setConverting(false)
-    setTimeout(() => setConvertedId(null), 4000)
+  async function deleteLead(lead: Lead) {
+    if (!confirm(`Apagar "${lead.company_name}" de vez? Esta ação não pode ser desfeita. (Para tirar do quadro sem apagar, use "Perdido".)`)) return
+    await fetch(`/api/leads/${lead.id}`, { method: 'DELETE' })
+    setLeads(ls => ls.filter(l => l.id !== lead.id))
+    setSelectedId(null)
   }
 
   async function addLead(stage: string) {
     if (!newForm.company_name.trim()) return
     setAddSaving(true)
     const res = await fetch('/api/leads', {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
+      method: 'POST', headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({
-        ...newForm,
-        stage,
-        funnel,
-        origem: newForm.origem || (funnel === 'outbound' ? 'Prospecção ativa' : funnel === 'indicacao' ? 'Indicação' : ''),
+        ...newForm, stage, funnel,
+        origem: newForm.origem || ({ outbound: 'Prospecção ativa', inbound: 'Formulário', social: 'Instagram', indicacao: 'Indicação', negociacao: '' } as Record<Funnel, string>)[funnel],
         estimated_value: newForm.estimated_value ? Number(newForm.estimated_value) : null,
+        cadence_started_at: localToday(),
       }),
     })
-    if (!res.ok) alert((await res.json().catch(() => ({}))).error ?? 'Erro ao criar o lead')
-    if (res.ok) {
+    if (!res.ok) alert((await res.json().catch(() => ({}))).error ?? 'Erro ao criar o negócio')
+    else {
       const lead = await res.json()
       setLeads(ls => [lead, ...ls])
       setNewForm({ ...EMPTY_FORM })
@@ -332,205 +267,210 @@ export default function PipelinePage() {
     setAddSaving(false)
   }
 
+  // ── Arrastar entre etapas (o card fantasma anda sem redesenhar o quadro) ──
   function startDrag(e: React.PointerEvent, lead: Lead) {
     pendingDrag.current = { lead, x: e.clientX, y: e.clientY, pointerId: e.pointerId, el: e.currentTarget as Element }
     isDraggingRef.current = false
   }
-
   function moveDrag(e: React.PointerEvent) {
     const p = pendingDrag.current
     if (!p) return
-    if (!isDraggingRef.current && Math.hypot(e.clientX - p.x, e.clientY - p.y) < 8) return
-    if (!isDraggingRef.current) { isDraggingRef.current = true; p.el.setPointerCapture(p.pointerId) }
-    setActiveDrag(p.lead)
-    setDragPos({ x: e.clientX, y: e.clientY })
-    let found: string | null = null
-    for (const [stage, el] of colRefs.current.entries()) {
-      const r = el.getBoundingClientRect()
-      if (e.clientX >= r.left && e.clientX <= r.right && e.clientY >= r.top && e.clientY <= r.bottom) { found = stage; break }
+    if (!isDraggingRef.current) {
+      if (Math.hypot(e.clientX - p.x, e.clientY - p.y) < 8) return
+      isDraggingRef.current = true
+      p.el.setPointerCapture(p.pointerId)
+      rectsRef.current = [...colRefs.current.entries()].map(([k, el]) => [k, el.getBoundingClientRect()] as [string, DOMRect])
+      setActiveDrag(p.lead)
     }
-    overStageRef.current = found
-    setOverStage(found)
+    if (ghostRef.current) { ghostRef.current.style.left = `${e.clientX - 110}px`; ghostRef.current.style.top = `${e.clientY - 28}px` }
+    let found: string | null = null
+    for (const [k, r] of rectsRef.current) {
+      if (e.clientX >= r.left && e.clientX <= r.right && e.clientY >= r.top && e.clientY <= r.bottom) { found = k; break }
+    }
+    if (found !== overStageRef.current) { overStageRef.current = found; setOverStage(found) }
   }
-
   function endDrag() {
     const p = pendingDrag.current
-    if (isDraggingRef.current && p && overStageRef.current && overStageRef.current !== p.lead.stage) {
-      moveLead(p.lead.id, overStageRef.current)
-    }
-    pendingDrag.current = null; isDraggingRef.current = false
+    if (isDraggingRef.current && p && overStageRef.current && overStageRef.current !== p.lead.stage) moveLead(p.lead.id, overStageRef.current)
+    pendingDrag.current = null
+    setTimeout(() => { isDraggingRef.current = false }, 0)
     setActiveDrag(null); setOverStage(null); overStageRef.current = null
   }
 
-  const funnelLeads = leads.filter(l => leadFunnel(l) === funnel)
-  // lead com estágio que não existe nesse funil cai na primeira coluna
+  // ── Números ──
+  const q = query.trim().toLowerCase()
+  const matches = useCallback((l: Lead) => !q || [l.company_name, l.contact_name, l.contact_phone, l.instagram].some(v => v?.toLowerCase().includes(q)), [q])
+  const open = useMemo(() => leads.filter(l => leadStatus(l) === 'aberto'), [leads])
+  const funnelOpen = useMemo(() => open.filter(l => leadFunnel(l) === funnel && matches(l)), [open, funnel, matches])
   const stageOf = (l: Lead) => STAGES.some(s => s.key === l.stage) ? l.stage : STAGES[0].key
-  const stageLeads = (stage: string) => funnelLeads.filter(l => stageOf(l) === stage)
-  const totalValue = (stage: string) => stageLeads(stage).reduce((s, l) => s + (l.estimated_value ?? 0), 0)
-  const grandTotal = funnelLeads.filter(l => l.stage !== 'perdido').reduce((s, l) => s + (l.estimated_value ?? 0), 0)
-
-  function formatDate(d: string) {
-    return new Date(d + 'T12:00:00').toLocaleDateString('pt-BR', { day: '2-digit', month: 'short' })
-  }
-
-  const stage = selected ? funnelOf(leadFunnel(selected)).stages.find(s => s.key === selected.stage) : null
+  const monthStart = localToday().slice(0, 8) + '01'
+  const wonMonth = leads.filter(l => leadStatus(l) === 'ganho' && (l.closed_at ?? '') >= monthStart)
+  const lostMonth = leads.filter(l => leadStatus(l) === 'perdido' && (l.closed_at ?? '') >= monthStart)
+  const stale = open.filter(l => daysInStage(l) > STALE_DAYS)
+  const openValue = open.reduce((s, l) => s + (l.estimated_value ?? 0), 0)
+  const closedList = leads.filter(l => leadStatus(l) === statusView && leadFunnel(l) === funnel && matches(l))
+    .sort((a, b) => (b.closed_at ?? '').localeCompare(a.closed_at ?? ''))
 
   return (
     <div className="flex flex-col h-full">
-      {/* Header */}
-      <div className="flex items-center justify-between mb-5 shrink-0">
-        <div>
-          <h1 className="text-[22px] md:text-[26px] leading-tight font-bold tracking-tight">Pipeline de Leads</h1>
-          <p className="text-sm text-muted-foreground mt-0.5">
-            {funnelLeads.filter(l => l.stage !== 'perdido').length} leads · potencial {formatBRL(grandTotal)}
-          </p>
-        </div>
-        <button
-          onClick={() => { setAddingStage(STAGES[0].key); setNewForm({ ...EMPTY_FORM }) }}
-          className="flex items-center gap-2 px-4 py-2 bg-ink hover:bg-ink-hover text-on-ink text-sm rounded-lg transition-colors"
-        >
-          <Plus size={14} /> Novo lead
-        </button>
+      <PageHeader
+        title="Pipeline"
+        subtitle="Prospecção, Inbound, Social Selling e Indicações levam até a reunião. Depois, tudo segue na Negociação."
+        actions={
+          <button onClick={() => { setStatusView('aberto'); setAddingStage(STAGES[0].key); setNewForm({ ...EMPTY_FORM }) }} className={btnPrimary}>
+            <Plus size={15} /> Novo negócio
+          </button>
+        }
+      />
+
+      {/* Números do funil todo */}
+      <div className="grid grid-cols-2 lg:grid-cols-4 gap-2.5 my-4 shrink-0">
+        {[
+          { label: 'Em aberto', value: formatBRL(openValue), note: `${open.length} negócios`, icon: Clock, color: 'var(--ink)', priv: true },
+          { label: 'Ganhos no mês', value: String(wonMonth.length), note: wonMonth.length ? formatBRL(wonMonth.reduce((s, l) => s + (l.estimated_value ?? 0), 0)) : 'contratos fechados', icon: Trophy, color: '#22c55e', priv: false },
+          { label: 'Perdidos no mês', value: String(lostMonth.length), note: 'negócios', icon: ThumbsDown, color: '#ef4444', priv: false },
+          { label: 'Parados', value: String(stale.length), note: `mais de ${STALE_DAYS} dias na etapa`, icon: AlertTriangle, color: '#f59e0b', priv: false },
+        ].map(k => (
+          <div key={k.label} className="bg-surface rounded-[18px] shadow-card px-3 sm:px-4 py-3 flex items-center gap-2.5 sm:gap-3 min-w-0">
+            <span className="w-9 h-9 rounded-full flex items-center justify-center shrink-0" style={{ background: alpha(k.color.startsWith('#') ? k.color : '#888888', '1f') }}>
+              <k.icon size={16} style={{ color: k.color }} />
+            </span>
+            <div className="min-w-0">
+              <p className="text-[11.5px] text-muted-foreground truncate">{k.label}</p>
+              <p className="text-[15px] sm:text-[18px] md:text-[20px] font-extrabold tracking-tight leading-tight truncate" {...(k.priv && { 'data-private': true })}>{k.value}</p>
+              <p className="text-[11px] text-muted-foreground truncate">{k.note}</p>
+            </div>
+          </div>
+        ))}
       </div>
 
-      {/* Os 3 funis */}
-      <div className="flex items-center gap-3 mb-4 flex-wrap shrink-0">
-        <div className="flex gap-1 bg-surface border border-line rounded-lg p-1">
+      {/* Funis + filtros */}
+      <div className="flex flex-col md:flex-row md:items-center gap-2.5 mb-3 shrink-0">
+        <div className="flex gap-1 bg-surface shadow-card rounded-full p-1 overflow-x-auto no-scrollbar">
           {FUNNELS.map(f => {
-            const n = leads.filter(l => leadFunnel(l) === f.key && l.stage !== 'perdido' && l.stage !== 'fechado').length
+            const n = open.filter(l => leadFunnel(l) === f.key).length
             return (
               <button key={f.key} onClick={() => setFunnel(f.key)}
-                className={`px-3 py-1.5 text-xs font-medium rounded-md transition-colors whitespace-nowrap ${funnel === f.key ? 'bg-surface-3 text-foreground' : 'text-muted-foreground hover:text-foreground'}`}>
-                {f.label} <span className="text-[11px] text-muted-foreground ml-0.5">{n}</span>
+                className={`px-3.5 h-8 text-[12.5px] font-medium rounded-full transition-colors whitespace-nowrap flex items-center gap-1.5 ${funnel === f.key ? 'bg-ink text-on-ink' : 'text-muted-foreground hover:text-foreground'}`}>
+                {f.label}<span className={`text-[11px] ${funnel === f.key ? 'opacity-70' : 'text-fg-3'}`}>{n}</span>
               </button>
             )
           })}
         </div>
-        <p className="text-[11px] text-muted-foreground">{current.hint}</p>
+        <div className="flex items-center gap-2 md:ml-auto">
+          <PillSelect label="Situação" value={statusView} onChange={v => setStatusView(v as LeadStatus)} className="w-[120px] shrink-0"
+            options={[{ value: 'aberto', label: 'Ativos' }, { value: 'ganho', label: 'Ganhos' }, { value: 'perdido', label: 'Perdidos' }]} />
+          <div className="relative flex-1 md:w-[220px] md:flex-none">
+            <Search size={14} className="absolute left-3.5 top-1/2 -translate-y-1/2 text-fg-3" />
+            <input value={query} onChange={e => setQuery(e.target.value)} placeholder="Buscar negócio…"
+              className="w-full h-9 md:h-10 rounded-full bg-surface shadow-card pl-9 pr-3 text-[13px] focus:outline-none placeholder:text-muted-foreground" />
+          </div>
+        </div>
       </div>
 
       {loading ? (
-        <div className="flex items-center justify-center flex-1">
+        <div className="flex items-center justify-center flex-1 py-20">
           <div className="w-5 h-5 border-2 border-ink border-t-transparent rounded-full animate-spin" />
         </div>
+      ) : statusView !== 'aberto' ? (
+        // Ganhos / perdidos do funil, em lista
+        <div className="bg-surface rounded-[20px] shadow-card divide-y divide-line overflow-hidden mb-6">
+          {closedList.length === 0 && <p className="text-[13px] text-muted-foreground text-center py-12">Nenhum negócio {statusView === 'ganho' ? 'ganho' : 'perdido'} em {current.label}.</p>}
+          {closedList.map(l => (
+            <div key={l.id} className="flex items-center gap-3 px-4 py-3 hover:bg-surface-2/60 cursor-pointer" onClick={() => setSelectedId(l.id)}>
+              <span className={`w-8 h-8 rounded-full flex items-center justify-center shrink-0 ${statusView === 'ganho' ? 'bg-success/15 text-success' : 'bg-danger/15 text-danger'}`}>
+                {statusView === 'ganho' ? <Trophy size={14} /> : <ThumbsDown size={14} />}
+              </span>
+              <div className="min-w-0 flex-1">
+                <p className="text-[13.5px] font-semibold truncate">{l.company_name}</p>
+                <p className="text-[11.5px] text-muted-foreground truncate">
+                  {l.contact_name ? `${l.contact_name} · ` : ''}{statusView === 'perdido' ? (l.lost_reason ?? 'Sem motivo') : funnelOf(leadFunnel(l)).stages.find(s => s.key === l.stage)?.label}
+                  {l.closed_at ? ` · ${new Date(l.closed_at).toLocaleDateString('pt-BR', { day: '2-digit', month: 'short' })}` : ''}
+                </p>
+              </div>
+              {l.estimated_value ? <span className="text-[12.5px] font-semibold shrink-0" data-private>{formatBRL(l.estimated_value)}</span> : null}
+              <button onClick={e => { e.stopPropagation(); reopenLead(l) }} className="shrink-0 h-8 px-3 rounded-full bg-surface-2 text-[12px] font-medium inline-flex items-center gap-1.5 hover:bg-surface-3">
+                <RotateCcw size={12} /> Reabrir
+              </button>
+            </div>
+          ))}
+        </div>
       ) : (
-        // Tudo cabe na tela, sem rolar pro lado: as etapas em andamento dividem a largura (linha de cima)
-        // e Fechado/Perdido ficam numa faixa embaixo, com os cards lado a lado.
-        <div className="pb-4 flex flex-col gap-2 md:grid md:[grid-template-columns:repeat(var(--cols),minmax(0,1fr))] md:[grid-template-rows:minmax(calc(100vh-380px),auto)_auto]"
-          style={{ '--cols': openCount } as React.CSSProperties}>
+        // Quadro: as etapas dividem a largura (sem rolar para o lado); no celular, uma embaixo da outra
+        <div className="pb-6 flex flex-col gap-2.5 md:grid md:gap-2.5" style={{ gridTemplateColumns: `repeat(${STAGES.length}, minmax(0, 1fr))` }}>
           {STAGES.map(s => {
-            const end = END_STAGES.includes(s.key)
-            const cards = stageLeads(s.key)
-            const val = totalValue(s.key)
+            const cards = funnelOpen.filter(l => stageOf(l) === s.key)
+            const val = cards.reduce((sum, l) => sum + (l.estimated_value ?? 0), 0)
             const isAdding = addingStage === s.key
-
+            const over = overStage === s.key
             return (
-              <div
-                key={s.key}
+              <div key={s.key}
                 ref={el => { if (el) colRefs.current.set(s.key, el); else colRefs.current.delete(s.key) }}
-                className={`flex flex-col rounded-xl min-h-[60px] w-full min-w-0 transition-all ${end ? 'md:min-h-[110px] md:row-start-2' : ''}`}
-                style={{
-                  ...(end && { gridColumn: s.key === 'fechado' ? `1 / span ${half}` : `${half + 1} / -1` }),
-                  background: s.bg,
-                  border: `1px solid ${overStage === s.key ? alpha(s.color, '88') : alpha(s.color, '22')}`,
-                  boxShadow: overStage === s.key ? `0 0 0 2px ${alpha(s.color, '33')}` : 'none',
-                }}
-              >
-                {/* Cabeçalho */}
+                className="flex flex-col rounded-[18px] bg-surface/60 min-w-0 md:min-h-[calc(100dvh-360px)] transition-shadow"
+                style={{ boxShadow: over ? `0 0 0 2px ${s.color}` : undefined }}>
                 <div className="px-3 pt-3 pb-2">
-                  <div className="flex items-center justify-between mb-0.5">
+                  <div className="flex items-center justify-between gap-2">
                     <div className="flex items-center gap-2 min-w-0">
-                      <div className="w-2 h-2 rounded-full shrink-0" style={{ backgroundColor: s.color }} />
-                      <span className="text-xs font-semibold leading-tight">{s.label}</span>
-                      <span className="text-[11px] text-muted-foreground bg-canvas px-1.5 py-0.5 rounded-full">{cards.length}</span>
+                      <span className="w-2 h-2 rounded-full shrink-0" style={{ backgroundColor: s.color }} />
+                      <span className="text-[12.5px] font-semibold leading-tight truncate" title={s.label}>{s.label}</span>
+                      <span className="text-[11px] text-muted-foreground bg-surface-2 px-1.5 py-0.5 rounded-full shrink-0">{cards.length}</span>
                     </div>
-                    <button onClick={() => { setAddingStage(s.key); setNewForm({ ...EMPTY_FORM }) }}
-                      className="text-muted-foreground hover:text-foreground transition-colors">
-                      <Plus size={13} />
-                    </button>
+                    <button onClick={() => { setAddingStage(s.key); setNewForm({ ...EMPTY_FORM }) }} aria-label="Adicionar negócio"
+                      className="text-muted-foreground hover:text-foreground shrink-0"><Plus size={14} /></button>
                   </div>
-                  {val > 0 && <p className="text-[11px] font-medium pl-4" style={{ color: s.color }}>{formatBRL(val)}</p>}
+                  <p className="text-[11px] text-muted-foreground pl-4 mt-0.5" data-private>{formatBRL(val)}</p>
                 </div>
 
-                {/* Form rápido de adição */}
                 {isAdding && (
-                  <div className="mx-2 mb-2 bg-surface border border-line rounded-lg p-3 space-y-2">
-                    <input autoFocus placeholder="Nome da empresa *"
-                      value={newForm.company_name} onChange={e => setNewForm(f => ({ ...f, company_name: e.target.value }))}
+                  <div className="mx-2 mb-2 bg-canvas rounded-[14px] p-2.5 space-y-1.5 shadow-card">
+                    <input autoFocus placeholder="Empresa *" value={newForm.company_name}
+                      onChange={e => setNewForm(f => ({ ...f, company_name: e.target.value }))}
                       onKeyDown={e => { if (e.key === 'Enter') addLead(s.key); if (e.key === 'Escape') setAddingStage(null) }}
-                      className="w-full bg-canvas border border-line rounded-lg px-2.5 py-1.5 text-xs focus:outline-none focus:border-ink placeholder:text-muted-foreground" />
-                    <input placeholder="Nome do contato"
-                      value={newForm.contact_name} onChange={e => setNewForm(f => ({ ...f, contact_name: e.target.value }))}
-                      className="w-full bg-canvas border border-line rounded-lg px-2.5 py-1.5 text-xs focus:outline-none focus:border-ink placeholder:text-muted-foreground" />
-                    <input placeholder="WhatsApp"
-                      value={newForm.contact_phone} onChange={e => setNewForm(f => ({ ...f, contact_phone: e.target.value }))}
-                      className="w-full bg-canvas border border-line rounded-lg px-2.5 py-1.5 text-xs focus:outline-none focus:border-ink placeholder:text-muted-foreground" />
-                    <MoneyInput placeholder="Valor esperado"
-                      value={newForm.estimated_value} onValueChange={v => setNewForm(f => ({ ...f, estimated_value: v }))}
-                      className="w-full bg-canvas border border-line rounded-lg px-2.5 py-1.5 text-xs focus:outline-none focus:border-ink placeholder:text-muted-foreground" />
-                    <div className="flex gap-1.5">
-                      <button onClick={() => setAddingStage(null)}
-                        className="flex-1 text-[11px] border border-line py-1.5 rounded-lg hover:bg-surface-2 transition-colors">Cancelar</button>
+                      className="w-full bg-surface-2 rounded-[10px] px-2.5 py-2 text-[12.5px] focus:outline-none placeholder:text-muted-foreground" />
+                    <input placeholder="Contato" value={newForm.contact_name} onChange={e => setNewForm(f => ({ ...f, contact_name: e.target.value }))}
+                      className="w-full bg-surface-2 rounded-[10px] px-2.5 py-2 text-[12.5px] focus:outline-none placeholder:text-muted-foreground" />
+                    <input placeholder="WhatsApp" value={newForm.contact_phone} onChange={e => setNewForm(f => ({ ...f, contact_phone: e.target.value }))}
+                      className="w-full bg-surface-2 rounded-[10px] px-2.5 py-2 text-[12.5px] focus:outline-none placeholder:text-muted-foreground" />
+                    <MoneyInput placeholder="Valor mensal" value={newForm.estimated_value} onValueChange={v => setNewForm(f => ({ ...f, estimated_value: v }))}
+                      className="w-full bg-surface-2 rounded-[10px] px-2.5 py-2 text-[12.5px] focus:outline-none placeholder:text-muted-foreground" />
+                    <div className="flex gap-1.5 pt-0.5">
+                      <button onClick={() => setAddingStage(null)} className="flex-1 text-[12px] h-8 rounded-full bg-surface-2 hover:bg-surface-3">Cancelar</button>
                       <button onClick={() => addLead(s.key)} disabled={addSaving || !newForm.company_name.trim()}
-                        className="flex-1 text-[11px] bg-ink hover:bg-ink-hover text-on-ink py-1.5 rounded-lg transition-colors disabled:opacity-40">
-                        {addSaving ? '...' : 'Adicionar'}
-                      </button>
+                        className="flex-1 text-[12px] h-8 rounded-full bg-ink text-on-ink font-semibold disabled:opacity-40">{addSaving ? '...' : 'Adicionar'}</button>
                     </div>
                   </div>
                 )}
 
-                {/* Cards */}
-                <div className={end ? 'px-2 pb-3 flex-1 grid gap-2 content-start grid-cols-[repeat(auto-fill,minmax(170px,1fr))]' : 'px-2 pb-3 space-y-2 flex-1'}>
-                  {cards.map(lead => (
-                    <div key={lead.id}
-                      onPointerDown={e => startDrag(e, lead)}
-                      onPointerMove={moveDrag}
-                      onPointerUp={endDrag}
-                      onPointerCancel={endDrag}
-                      onClick={() => { if (!isDraggingRef.current) openEdit(lead) }}
-                      style={{ touchAction: 'none', opacity: activeDrag?.id === lead.id ? 0.35 : 1 }}
-                      className="bg-canvas border border-line hover:border-line-strong rounded-lg p-3 cursor-grab active:cursor-grabbing transition-all group select-none">
-                      <div className="flex items-start justify-between gap-1 mb-1">
-                        <p className="text-xs font-semibold leading-snug line-clamp-2">{lead.company_name}</p>
-                        <Pencil size={10} className="shrink-0 text-muted-foreground opacity-0 group-hover:opacity-100 transition-opacity mt-0.5" />
-                      </div>
-                      {lead.contact_name && <p className="text-[11px] text-muted-foreground truncate mb-1">{lead.contact_name}</p>}
-                      <div className="flex items-center gap-2 flex-wrap mb-1">
-                        {lead.estimated_value && (
-                          <p className="text-[11px] font-semibold" style={{ color: s.color }}>{formatBRL(lead.estimated_value)}</p>
-                        )}
-                        {lead.origem && (
-                          <span className="text-[10px] bg-surface border border-line px-1.5 py-0.5 rounded-full text-muted-foreground">{lead.origem}</span>
-                        )}
-                      </div>
-                      {lead.responsavel && (
-                        <p className="text-[10px] text-muted-foreground truncate mb-1">👤 {lead.responsavel}</p>
-                      )}
-                      {lead.notes && <p className="text-[10px] text-muted-foreground line-clamp-2 leading-relaxed">{lead.notes}</p>}
-                      {funnel === 'outbound' && (() => {
-                        const cs = currentStep(lead.stage, lead.cadence_step, lead.cadence_started_at)
-                        if (!cs) return null
-                        return (
-                          <p className={`mt-1.5 text-[11px] font-medium leading-snug rounded-md px-1.5 py-1 ${cs.done ? 'bg-success/10 text-success' : cs.late ? 'bg-danger/15 text-danger' : 'bg-ink/5 text-fg-2'}`}>
-                            {cs.done ? '✓ Passos concluídos' : `▸ ${cs.step.title}${cs.due ? ` · ${cs.late ? 'atrasado' : dueLabel(cs.due)}` : ''}`}
+                <div className="px-2 pb-2.5 space-y-2 flex-1">
+                  {cards.map(lead => {
+                    const cs = currentStep(lead.stage, lead.cadence_step, lead.cadence_started_at)
+                    const days = daysInStage(lead)
+                    const isStale = days > STALE_DAYS
+                    return (
+                      <div key={lead.id}
+                        onPointerDown={e => startDrag(e, lead)} onPointerMove={moveDrag} onPointerUp={endDrag} onPointerCancel={endDrag}
+                        onClick={() => { if (!isDraggingRef.current) setSelectedId(lead.id) }}
+                        style={{ touchAction: 'none', opacity: activeDrag?.id === lead.id ? 0.35 : 1 }}
+                        className="bg-canvas rounded-[14px] p-3 shadow-card hover:ring-1 hover:ring-line-strong cursor-grab active:cursor-grabbing select-none">
+                        <p className="text-[13px] font-semibold leading-snug line-clamp-2">{lead.company_name}</p>
+                        {lead.contact_name && <p className="text-[11.5px] text-muted-foreground truncate mt-0.5 flex items-center gap-1"><User size={10} />{lead.contact_name}</p>}
+                        <div className="flex items-center justify-between gap-2 mt-2">
+                          <span className="text-[12px] font-semibold" data-private>{formatBRL(lead.estimated_value ?? 0)}</span>
+                          <span className={`text-[10.5px] font-medium shrink-0 ${isStale ? 'text-danger' : 'text-fg-3'}`} title="Dias nesta etapa">
+                            {isStale && '⚠ '}{days}d
+                          </span>
+                        </div>
+                        {cs ? (
+                          <p className={`mt-2 text-[11px] font-medium leading-snug rounded-[8px] px-2 py-1 truncate ${cs.done ? 'bg-success/10 text-success' : cs.late ? 'bg-danger/12 text-danger' : 'bg-surface-2 text-fg-2'}`}>
+                            {cs.done ? '✓ Cadência concluída' : `${cs.late ? 'Atrasada: ' : '▸ '}${cs.step.title}${cs.due && !cs.late ? ` · ${dueLabel(cs.due)}` : ''}`}
                           </p>
-                        )
-                      })()}
-                      <div className="flex items-center justify-between mt-1.5">
-                        {lead.last_contact_at
-                          ? <span className="text-[10px] text-muted-foreground">Contato: {formatDate(lead.last_contact_at)}</span>
-                          : <span />}
-                        {convertedId === lead.id && (
-                          <span className="text-[10px] text-green-400 flex items-center gap-0.5"><Check size={9} /> Criado</span>
+                        ) : (
+                          <p className="mt-2 text-[11px] text-fg-3">Sem atividade</p>
                         )}
                       </div>
-                    </div>
-                  ))}
-                  {cards.length === 0 && !isAdding && (
-                    <div className={`text-center ${end ? 'py-2 col-span-full' : 'py-6'}`}>
-                      <p className="text-[11px] text-muted-foreground">Nenhum lead</p>
-                    </div>
-                  )}
+                    )
+                  })}
+                  {cards.length === 0 && !isAdding && <p className="text-[11.5px] text-fg-3 text-center py-5">Nenhum negócio</p>}
                 </div>
               </div>
             )
@@ -538,202 +478,297 @@ export default function PipelinePage() {
         </div>
       )}
 
-      {/* Ghost card during drag */}
+      {/* Card fantasma ao arrastar */}
       {activeDrag && (
-        <div
-          style={{
-            position: 'fixed',
-            left: dragPos.x - 110,
-            top: dragPos.y - 28,
-            width: 220,
-            zIndex: 9999,
-            pointerEvents: 'none',
-            transform: 'rotate(2deg)',
-          }}
-          className="bg-canvas border border-ink rounded-lg p-3 shadow-2xl opacity-90"
-        >
-          <p className="text-xs font-semibold truncate">{activeDrag.company_name}</p>
-          {activeDrag.estimated_value && (
-            <p className="text-[11px] text-ink mt-0.5">{formatBRL(activeDrag.estimated_value)}</p>
-          )}
-          {activeDrag.contact_name && (
-            <p className="text-[11px] text-muted-foreground mt-0.5 truncate">{activeDrag.contact_name}</p>
-          )}
+        <div ref={ghostRef} style={{ position: 'fixed', left: -9999, top: -9999, width: 220, zIndex: 9999, pointerEvents: 'none', transform: 'rotate(2deg)' }}
+          className="bg-canvas ring-1 ring-ink rounded-[14px] p-3 shadow-2xl opacity-95">
+          <p className="text-[13px] font-semibold truncate">{activeDrag.company_name}</p>
+          {activeDrag.contact_name && <p className="text-[11.5px] text-muted-foreground mt-0.5 truncate">{activeDrag.contact_name}</p>}
         </div>
       )}
 
-      {/* Painel lateral de edição */}
       {selected && (
-        <div className="fixed inset-0 z-50 flex" onClick={() => setSelected(null)}>
-          <div className="flex-1 hidden md:block" />
-          <div className="w-full md:w-[420px] h-full bg-canvas border-l border-line overflow-y-auto flex flex-col"
-            onClick={e => e.stopPropagation()}>
-
-            {/* Header */}
-            <div className="flex items-center justify-between px-5 py-4 border-b border-line shrink-0">
-              <div className="flex items-center gap-2 min-w-0">
-                {stage && <div className="w-2 h-2 rounded-full shrink-0" style={{ backgroundColor: stage.color }} />}
-                <span className="text-sm font-medium truncate">{selected.company_name}</span>
-              </div>
-              <button onClick={() => setSelected(null)} className="text-muted-foreground hover:text-foreground transition-colors shrink-0">
-                <X size={16} />
-              </button>
-            </div>
-
-            <div className="flex-1 overflow-y-auto px-5 py-4 space-y-5">
-
-              {/* Estágios */}
-              <div>
-                <label className="text-xs text-muted-foreground block mb-2">Estágio</label>
-                <div className="flex flex-wrap gap-1.5">
-                  {funnelOf(leadFunnel(selected)).stages.map(st => (
-                    <button key={st.key}
-                      onClick={() => { moveLead(selected.id, st.key); setSelected(prev => prev ? { ...prev, stage: st.key } : prev) }}
-                      className="text-[10px] px-2.5 py-1 rounded-full border transition-all"
-                      style={selected.stage === st.key
-                        ? { backgroundColor: alpha(st.color, '30'), borderColor: st.color, color: st.color }
-                        : { borderColor: 'var(--line)', color: 'var(--muted-foreground)' }}>
-                      {st.label}
-                    </button>
-                  ))}
-                </div>
-              </div>
-
-              <div>
-                <label className="text-xs text-muted-foreground block mb-2">Funil</label>
-                <div className="flex flex-wrap gap-1.5">
-                  {FUNNELS.map(f => (
-                    <button key={f.key} onClick={() => leadFunnel(selected) !== f.key && changeFunnel(selected, f.key)}
-                      className={`text-[11px] px-2.5 py-1 rounded-full border transition-all ${leadFunnel(selected) === f.key ? 'border-ink text-foreground bg-ink/10' : 'border-line text-muted-foreground hover:text-foreground'}`}>
-                      {f.label}
-                    </button>
-                  ))}
-                </div>
-              </div>
-
-              {leadFunnel(selected) === 'outbound' && hasOutboundGuide(selected.stage) && (
-                <div className="border border-ink/15 rounded-xl p-3 bg-ink/[0.03]">
-                  <p className="text-xs font-semibold mb-2">O que fazer agora</p>
-                  <OutboundGuide key={selected.stage} stage={selected.stage} contactName={selected.contact_name} phone={selected.contact_phone} myName={myName}
-                    step={selected.cadence_step} startedAt={selected.cadence_started_at} onStep={n => setStep(selected.id, n)} />
-                </div>
-              )}
-
-              {selected.stage === 'fechado' && (
-                <div className="flex items-center gap-2 py-2.5 px-3 rounded-lg bg-success/10 border border-success/30 text-success text-sm">
-                  <Check size={14} /> Lead fechado — cliente criado automaticamente
-                </div>
-              )}
-
-              {/* Campos */}
-              <div className="space-y-3">
-                <div>
-                  <label className="text-xs text-muted-foreground flex items-center gap-1.5 mb-1.5"><FileText size={10} /> Empresa</label>
-                  <input value={editForm.company_name} onChange={e => setEditForm(f => ({ ...f, company_name: e.target.value }))}
-                    className="w-full bg-surface border border-line rounded-lg px-3 py-2 text-sm focus:outline-none focus:border-ink" />
-                </div>
-
-                <div>
-                  <label className="text-xs text-muted-foreground flex items-center gap-1.5 mb-1.5"><User size={10} /> Nome do contato</label>
-                  <input placeholder="Nome" value={editForm.contact_name} onChange={e => setEditForm(f => ({ ...f, contact_name: e.target.value }))}
-                    className="w-full bg-surface border border-line rounded-lg px-3 py-2 text-sm focus:outline-none focus:border-ink placeholder:text-muted-foreground" />
-                </div>
-
-                <div className="grid grid-cols-2 gap-2">
-                  <div>
-                    <label className="text-xs text-muted-foreground flex items-center gap-1.5 mb-1.5"><Phone size={10} /> WhatsApp</label>
-                    <input placeholder="(11) 99999-9999" value={editForm.contact_phone} onChange={e => setEditForm(f => ({ ...f, contact_phone: e.target.value }))}
-                      className="w-full bg-surface border border-line rounded-lg px-3 py-2 text-sm focus:outline-none focus:border-ink placeholder:text-muted-foreground" />
-                  </div>
-                  <div>
-                    <label className="text-xs text-muted-foreground flex items-center gap-1.5 mb-1.5"><DollarSign size={10} /> Valor esperado</label>
-                    <MoneyInput placeholder="0,00" value={editForm.estimated_value} onValueChange={v => setEditForm(f => ({ ...f, estimated_value: v }))}
-                      className="w-full bg-surface border border-line rounded-lg px-3 py-2 text-sm focus:outline-none focus:border-ink placeholder:text-muted-foreground" />
-                  </div>
-                </div>
-
-                <div>
-                  <label className="text-xs text-muted-foreground flex items-center gap-1.5 mb-1.5"><Mail size={10} /> Email</label>
-                  <input type="email" placeholder="contato@empresa.com" value={editForm.contact_email} onChange={e => setEditForm(f => ({ ...f, contact_email: e.target.value }))}
-                    className="w-full bg-surface border border-line rounded-lg px-3 py-2 text-sm focus:outline-none focus:border-ink placeholder:text-muted-foreground" />
-                </div>
-
-                <div>
-                  <label className="text-xs text-muted-foreground flex items-center gap-1.5 mb-1.5"><AtSign size={10} /> Instagram</label>
-                  <input placeholder="@empresa" value={editForm.instagram} onChange={e => setEditForm(f => ({ ...f, instagram: e.target.value }))}
-                    className="w-full bg-surface border border-line rounded-lg px-3 py-2 text-sm focus:outline-none focus:border-ink placeholder:text-muted-foreground" />
-                </div>
-
-                <div className="grid grid-cols-2 gap-2">
-                  <div>
-                    <label className="text-xs text-muted-foreground flex items-center gap-1.5 mb-1.5"><MapPin size={10} /> Origem</label>
-                    <select value={editForm.origem} onChange={e => setEditForm(f => ({ ...f, origem: e.target.value }))}
-                      className="w-full bg-surface border border-line rounded-lg px-3 py-2 text-sm focus:outline-none focus:border-ink text-foreground">
-                      <option value="">Selecionar</option>
-                      {ORIGEM_OPTIONS.map(o => <option key={o} value={o}>{o}</option>)}
-                    </select>
-                  </div>
-                  <div>
-                    <label className="text-xs text-muted-foreground flex items-center gap-1.5 mb-1.5"><User size={10} /> Responsável</label>
-                    <input placeholder="Ex: Gustavo" value={editForm.responsavel} onChange={e => setEditForm(f => ({ ...f, responsavel: e.target.value }))}
-                      className="w-full bg-surface border border-line rounded-lg px-3 py-2 text-sm focus:outline-none focus:border-ink placeholder:text-muted-foreground" />
-                  </div>
-                </div>
-
-                <div>
-                  <label className="text-xs text-muted-foreground flex items-center gap-1.5 mb-1.5"><Calendar size={10} /> Último contato</label>
-                  <input type="date" value={editForm.last_contact_at} onChange={e => setEditForm(f => ({ ...f, last_contact_at: e.target.value }))}
-                    className="w-full bg-surface border border-line rounded-lg px-3 py-2 text-sm focus:outline-none focus:border-ink" />
-                </div>
-
-                <div>
-                  <label className="text-xs text-muted-foreground flex items-center gap-1.5 mb-1.5"><FileText size={10} /> Observações</label>
-                  <textarea rows={4} placeholder="Notas, próximos passos, contexto..." value={editForm.notes} onChange={e => setEditForm(f => ({ ...f, notes: e.target.value }))}
-                    className="w-full bg-surface border border-line rounded-lg px-3 py-2 text-sm focus:outline-none focus:border-ink placeholder:text-muted-foreground resize-none" />
-                </div>
-              </div>
-            </div>
-
-            {/* Footer */}
-            <div className="px-5 py-4 border-t border-line flex items-center gap-2 shrink-0">
-              <button onClick={deleteLead} disabled={deleting}
-                className="flex items-center gap-1.5 text-xs border border-danger/30 text-danger/70 hover:text-danger hover:bg-danger/10 px-3 py-2 rounded-lg transition-colors disabled:opacity-40">
-                <Trash2 size={12} /> {deleting ? 'Apagando...' : 'Apagar'}
-              </button>
-              <button onClick={saveEdit} disabled={saving || !editForm.company_name.trim()}
-                className="flex-1 flex items-center justify-center gap-1.5 text-sm bg-ink hover:bg-ink-hover text-on-ink py-2 rounded-lg transition-colors disabled:opacity-50">
-                <Check size={13} /> {saving ? 'Salvando...' : 'Salvar'}
-              </button>
-            </div>
-          </div>
-        </div>
+        <DealModal key={selected.id} lead={selected} myName={myName}
+          onClose={() => setSelectedId(null)}
+          onMove={st => moveLead(selected.id, st)}
+          onStep={n => setStep(selected.id, n)}
+          onSave={body => patch(selected.id, body)}
+          onWin={() => winLead(selected)}
+          onLose={(r, n) => loseLead(selected, r, n)}
+          onReopen={() => reopenLead(selected)}
+          onFunnel={f => changeFunnel(selected, f)}
+          onDelete={() => deleteLead(selected)} />
       )}
 
-      {/* Moveu no Outbound: o que fazer agora */}
-      {guide && (
-        <div className="fixed inset-0 z-[60] bg-black/40 flex items-center justify-center p-4 backdrop-blur-sm" onClick={() => setGuide(null)}>
-          <div className="bg-surface-2/70 rounded-xl w-full max-w-lg max-h-[85vh] overflow-y-auto p-5 space-y-3" onClick={e => e.stopPropagation()}>
-            <div className="flex items-start justify-between gap-3">
-              <div>
-                <p className="text-[11px] text-muted-foreground">{guide.lead.company_name} foi para</p>
-                <p className="text-sm font-semibold">{funnelOf('outbound').stages.find(s => s.key === guide.stage)?.label}</p>
+      {/* Mudou de etapa: o que fazer agora */}
+      {guide && !selected && (() => {
+        const gl = leads.find(l => l.id === guide.id)
+        if (!gl) return null
+        return (
+          <div className="fixed inset-0 z-[60] bg-black/50 flex items-center justify-center p-4 backdrop-blur-sm" onClick={() => setGuide(null)}>
+            <div className="bg-canvas rounded-[22px] shadow-float w-full max-w-lg max-h-[85vh] overflow-y-auto p-5 space-y-3" onClick={e => e.stopPropagation()}>
+              <div className="flex items-start justify-between gap-3">
+                <div>
+                  <p className="text-[11.5px] text-muted-foreground">{gl.company_name} foi para</p>
+                  <p className="text-[15px] font-bold">{funnelOf(leadFunnel(gl)).stages.find(s => s.key === guide.stage)?.label}</p>
+                </div>
+                <button onClick={() => setGuide(null)} className="w-8 h-8 rounded-full hover:bg-surface-2 flex items-center justify-center"><X size={16} /></button>
               </div>
-              <button onClick={() => setGuide(null)} className="text-muted-foreground hover:text-foreground"><X size={16} /></button>
-            </div>
-            <p className="text-xs font-semibold">O que fazer agora</p>
-            {(() => {
-              const gl = leads.find(l => l.id === guide.lead.id) ?? guide.lead
-              return <OutboundGuide stage={guide.stage} contactName={gl.contact_name} phone={gl.contact_phone} myName={myName}
+              <p className="text-[12px] font-semibold">O que fazer agora</p>
+              <OutboundGuide stage={guide.stage} contactName={gl.contact_name} phone={gl.contact_phone} myName={myName}
                 step={gl.cadence_step} startedAt={gl.cadence_started_at} onStep={n => setStep(gl.id, n)} />
-            })()}
-            <button onClick={() => setGuide(null)} className="w-full text-sm bg-ink hover:bg-ink-hover text-on-ink py-2 rounded-lg transition-colors">Entendi</button>
+              <button onClick={() => setGuide(null)} className={`${btnPrimary} w-full`}>Entendi</button>
+            </div>
           </div>
+        )
+      })()}
+
+      {toast && (
+        <div className="fixed bottom-24 lg:bottom-6 left-1/2 -translate-x-1/2 z-[70] bg-ink text-on-ink text-[13px] font-medium px-4 py-2.5 rounded-full shadow-float flex items-center gap-2">
+          <Check size={14} /> {toast}
         </div>
       )}
 
-      {/* Celebração ao fechar lead */}
-      {celebrating && (
-        <Confetti name={celebrating.company_name} value={celebrating.estimated_value} />
+      {celebrating && <Confetti name={celebrating.company_name} value={celebrating.estimated_value} />}
+    </div>
+  )
+}
+
+// ── Janela do negócio: etapas no topo, ganho/perdido, dados à esquerda, cadência e histórico à direita ──
+function DealModal({ lead, myName, onClose, onMove, onStep, onSave, onWin, onLose, onReopen, onFunnel, onDelete }: {
+  lead: Lead; myName: string
+  onClose: () => void
+  onMove: (stage: string) => void
+  onStep: (n: number) => void
+  onSave: (body: Record<string, unknown>) => Promise<Lead | null>
+  onWin: () => void
+  onLose: (reason: string, note: string) => void
+  onReopen: () => void
+  onFunnel: (f: Funnel) => void
+  onDelete: () => void
+}) {
+  const f = funnelOf(leadFunnel(lead))
+  const status = leadStatus(lead)
+  const stageIdx = Math.max(0, f.stages.findIndex(s => s.key === lead.stage))
+  const days = daysInStage(lead)
+  const [form, setForm] = useState({
+    company_name: lead.company_name, contact_name: lead.contact_name ?? '', contact_phone: lead.contact_phone ?? '',
+    contact_email: lead.contact_email ?? '', instagram: lead.instagram ?? '', origem: lead.origem ?? '',
+    responsavel: lead.responsavel ?? '', estimated_value: lead.estimated_value ? String(lead.estimated_value) : '', notes: lead.notes ?? '',
+  })
+  const [saving, setSaving] = useState(false)
+  const [savedAt, setSavedAt] = useState(false)
+  const [losing, setLosing] = useState(false)
+  const [reason, setReason] = useState('')
+  const [lostNote, setLostNote] = useState('')
+  const [events, setEvents] = useState<LeadEvent[]>([])
+  const [note, setNote] = useState('')
+  const set = (k: keyof typeof form, v: string) => setForm(p => ({ ...p, [k]: v }))
+  const dirty = (Object.keys(form) as (keyof typeof form)[]).some(k => (form[k] || '') !== String((k === 'estimated_value' ? (lead.estimated_value ?? '') : (lead[k] ?? ''))))
+
+  const loadEvents = useCallback(() => {
+    fetch(`/api/leads/${lead.id}/events`).then(r => r.json()).then(d => setEvents(Array.isArray(d) ? d : [])).catch(() => {})
+  }, [lead.id])
+  // recarrega o histórico quando o negócio muda de etapa, funil ou situação
+  useEffect(() => { loadEvents() }, [loadEvents, lead.stage, lead.funnel, lead.status])
+
+  useEffect(() => {
+    const prev = document.body.style.overflow
+    document.body.style.overflow = 'hidden'
+    return () => { document.body.style.overflow = prev }
+  }, [])
+
+  async function save() {
+    setSaving(true)
+    const up = await onSave({ ...form, estimated_value: form.estimated_value ? Number(form.estimated_value) : null })
+    setSaving(false)
+    if (up) { setSavedAt(true); setTimeout(() => setSavedAt(false), 2000) }
+  }
+  async function addNote() {
+    if (!note.trim()) return
+    const up = await onSave({ event: note })
+    if (up) { setNote(''); loadEvents() }
+  }
+
+  const evIcon = (k: string) => k === 'ganho' ? Trophy : k === 'perdido' ? ThumbsDown : k === 'nota' ? MessageSquare : k === 'criado' ? Plus : ArrowRight
+
+  return (
+    <div className="fixed inset-0 z-50 h-dvh" onClick={e => { if (e.target === e.currentTarget) onClose() }}>
+      <div className="absolute inset-0 bg-black/60 backdrop-blur-sm pointer-events-none" />
+      <div className="absolute inset-0 md:inset-auto md:left-1/2 md:top-1/2 md:-translate-x-1/2 md:-translate-y-1/2 md:w-[min(1080px,calc(100vw-3rem))] md:max-h-[calc(100dvh-3rem)] bg-canvas md:rounded-[26px] shadow-float flex flex-col overflow-hidden animate-in zoom-in-95 fade-in duration-200">
+        {/* Topo */}
+        <div className="px-4 md:px-7 pt-[max(0.875rem,env(safe-area-inset-top))] md:pt-5 pb-3 border-b border-line shrink-0">
+          <div className="flex items-start gap-3">
+            <div className="min-w-0 flex-1">
+              <h2 className="text-[19px] md:text-[23px] font-extrabold tracking-tight leading-tight truncate">{lead.company_name}</h2>
+              <p className="text-[12px] text-muted-foreground flex items-center gap-1 mt-0.5 truncate">
+                {f.label} <ChevronRight size={12} /> {f.stages[stageIdx]?.label}
+                {status !== 'aberto' && <span className={`ml-1.5 px-2 py-0.5 rounded-full text-[11px] font-semibold ${status === 'ganho' ? 'bg-success/15 text-success' : 'bg-danger/15 text-danger'}`}>{status === 'ganho' ? 'Ganho' : `Perdido${lead.lost_reason ? ` · ${lead.lost_reason}` : ''}`}</span>}
+              </p>
+            </div>
+            {status === 'aberto' ? (
+              <div className="hidden md:flex items-center gap-2 shrink-0">
+                <button onClick={() => setLosing(true)} className="h-9 px-4 rounded-full border border-danger/40 text-danger text-[13px] font-semibold inline-flex items-center gap-1.5 hover:bg-danger/10"><ThumbsDown size={14} /> Perdido</button>
+                <button onClick={onWin} className="h-9 px-4 rounded-full bg-success text-white text-[13px] font-semibold inline-flex items-center gap-1.5 hover:opacity-90"><Trophy size={14} /> Ganho</button>
+              </div>
+            ) : (
+              <button onClick={onReopen} className="hidden md:inline-flex h-9 px-4 rounded-full bg-surface-2 text-[13px] font-medium items-center gap-1.5 hover:bg-surface-3 shrink-0"><RotateCcw size={13} /> Reabrir</button>
+            )}
+            <button onClick={onClose} aria-label="Fechar" className="w-10 h-10 -mr-1 flex items-center justify-center rounded-full hover:bg-surface-2 shrink-0"><X size={20} /></button>
+          </div>
+          {/* Etapas clicáveis */}
+          <div className="flex gap-1 mt-3">
+            {f.stages.map((s, i) => (
+              <button key={s.key} onClick={() => status === 'aberto' && onMove(s.key)} disabled={status !== 'aberto'} title={s.label}
+                className={`flex-1 min-w-0 h-8 rounded-[9px] text-[11px] font-medium px-1.5 truncate transition-colors ${i === stageIdx ? 'bg-ink text-on-ink' : i < stageIdx ? 'bg-ink/15 text-fg-2' : 'bg-surface-2 text-muted-foreground hover:text-foreground'} disabled:cursor-default`}>
+                <span className="hidden sm:inline">{s.label}</span><span className="sm:hidden">{i + 1}</span>
+              </button>
+            ))}
+          </div>
+          {status === 'aberto' && days > STALE_DAYS && (
+            <p className="text-[11.5px] text-danger mt-2 flex items-center gap-1.5"><AlertTriangle size={12} /> Parado há {days} dias nesta etapa (limite: {STALE_DAYS} dias)</p>
+          )}
+        </div>
+
+        {/* Corpo */}
+        <div className="flex-1 overflow-y-auto overscroll-contain">
+          <div className="grid md:grid-cols-[minmax(0,0.9fr)_minmax(0,1.1fr)] gap-5 md:gap-7 px-4 md:px-7 py-4 md:py-6">
+            {/* Dados */}
+            <div className="space-y-3.5">
+              <div className="grid grid-cols-2 gap-2.5">
+                <div className="col-span-2">
+                  <label className={labelCls}><FileText size={11} /> Empresa</label>
+                  <input value={form.company_name} onChange={e => set('company_name', e.target.value)} className={inputCls} />
+                </div>
+                <div>
+                  <label className={labelCls}><User size={11} /> Contato</label>
+                  <input value={form.contact_name} onChange={e => set('contact_name', e.target.value)} placeholder="Nome" className={inputCls} />
+                </div>
+                <div>
+                  <label className={labelCls}>Valor mensal</label>
+                  <MoneyInput value={form.estimated_value} onValueChange={v => set('estimated_value', v)} placeholder="0,00" className={inputCls} />
+                </div>
+                <div>
+                  <label className={labelCls}><Phone size={11} /> WhatsApp</label>
+                  <input value={form.contact_phone} onChange={e => set('contact_phone', e.target.value)} placeholder="(21) 99999-9999" className={inputCls} />
+                </div>
+                <div>
+                  <label className={labelCls}><AtSign size={11} /> Instagram</label>
+                  <input value={form.instagram} onChange={e => set('instagram', e.target.value)} placeholder="@clinica" className={inputCls} />
+                </div>
+                <div className="col-span-2">
+                  <label className={labelCls}><Mail size={11} /> Email</label>
+                  <input type="email" value={form.contact_email} onChange={e => set('contact_email', e.target.value)} placeholder="contato@clinica.com" className={inputCls} />
+                </div>
+                <div>
+                  <label className={labelCls}><MapPin size={11} /> Origem</label>
+                  <select value={form.origem} onChange={e => set('origem', e.target.value)} className={inputCls}>
+                    <option value="">Selecionar</option>
+                    {[...new Set([...ORIGEM_OPTIONS, ...(form.origem ? [form.origem] : [])])].map(o => <option key={o} value={o}>{o}</option>)}
+                  </select>
+                </div>
+                <div>
+                  <label className={labelCls}><User size={11} /> Responsável</label>
+                  <input value={form.responsavel} onChange={e => set('responsavel', e.target.value)} placeholder="Ex: Gustavo" className={inputCls} />
+                </div>
+                <div className="col-span-2">
+                  <label className={labelCls}><FileText size={11} /> Observações</label>
+                  <textarea rows={3} value={form.notes} onChange={e => set('notes', e.target.value)} placeholder="Dor que ele contou, contexto, próximos passos..." className={`${inputCls} resize-none`} />
+                </div>
+              </div>
+              {(dirty || savedAt) && (
+                <button onClick={save} disabled={saving || !form.company_name.trim()} className={`${btnPrimary} w-full`}>
+                  <Check size={14} /> {saving ? 'Salvando...' : savedAt ? 'Salvo' : 'Salvar dados'}
+                </button>
+              )}
+              <div>
+                <label className={labelCls}>Funil</label>
+                <div className="flex flex-wrap gap-1.5">
+                  {FUNNELS.map(x => (
+                    <button key={x.key} onClick={() => x.key !== f.key && onFunnel(x.key)} disabled={status !== 'aberto'}
+                      className={`text-[12px] h-8 px-3 rounded-full transition-colors ${x.key === f.key ? 'bg-ink text-on-ink font-semibold' : 'bg-surface-2 text-muted-foreground hover:text-foreground'}`}>
+                      {x.label}
+                    </button>
+                  ))}
+                </div>
+              </div>
+            </div>
+
+            {/* Cadência + histórico */}
+            <div className="space-y-5 min-w-0">
+              {status === 'aberto' && hasOutboundGuide(lead.stage) && (
+                <div className="rounded-[18px] bg-surface p-4">
+                  <p className="text-[13px] font-bold mb-2.5">O que fazer agora</p>
+                  <OutboundGuide key={lead.stage} stage={lead.stage} contactName={lead.contact_name} phone={lead.contact_phone} myName={myName}
+                    step={lead.cadence_step} startedAt={lead.cadence_started_at} onStep={onStep} />
+                </div>
+              )}
+              <div>
+                <p className="text-[13px] font-bold mb-2.5 flex items-center gap-1.5"><History size={14} /> Histórico</p>
+                <div className="flex gap-2 mb-3">
+                  <input value={note} onChange={e => setNote(e.target.value)} onKeyDown={e => { if (e.key === 'Enter') addNote() }}
+                    placeholder="Anotar algo (ligação feita, retorno combinado...)" className={`${inputCls} flex-1`} />
+                  <button onClick={addNote} disabled={!note.trim()} className="h-[42px] px-4 rounded-[12px] bg-surface-2 text-[12.5px] font-semibold disabled:opacity-40 hover:bg-surface-3">Anotar</button>
+                </div>
+                {events.length === 0 ? (
+                  <p className="text-[12px] text-fg-3">Sem histórico ainda. Mudanças de etapa, ganho e perda aparecem aqui sozinhas.</p>
+                ) : (
+                  <ol className="space-y-3">
+                    {events.map(ev => {
+                      const Icon = evIcon(ev.kind)
+                      return (
+                        <li key={ev.id} className="flex gap-2.5">
+                          <span className={`w-7 h-7 rounded-full flex items-center justify-center shrink-0 ${ev.kind === 'ganho' ? 'bg-success/15 text-success' : ev.kind === 'perdido' ? 'bg-danger/15 text-danger' : 'bg-surface-2 text-fg-2'}`}><Icon size={12} /></span>
+                          <div className="min-w-0">
+                            <p className="text-[12.5px] leading-snug">{ev.text}</p>
+                            <p className="text-[11px] text-fg-3 mt-0.5">{when(ev.created_at)}{ev.author ? ` · ${ev.author}` : ''}</p>
+                          </div>
+                        </li>
+                      )
+                    })}
+                  </ol>
+                )}
+              </div>
+            </div>
+          </div>
+        </div>
+
+        {/* Rodapé */}
+        <div className="shrink-0 border-t border-line px-4 md:px-7 py-3 flex items-center gap-2 pb-[max(0.75rem,env(safe-area-inset-bottom))]">
+          <button onClick={onDelete} className="h-10 px-3.5 rounded-full border border-danger/30 text-danger/80 hover:text-danger hover:bg-danger/10 text-[12.5px] inline-flex items-center gap-1.5"><Trash2 size={13} /> <span className="hidden sm:inline">Apagar</span></button>
+          <div className="flex-1" />
+          {status === 'aberto' ? (
+            <div className="flex md:hidden items-center gap-2">
+              <button onClick={() => setLosing(true)} className="h-10 px-4 rounded-full border border-danger/40 text-danger text-[13px] font-semibold inline-flex items-center gap-1.5"><ThumbsDown size={14} /> Perdido</button>
+              <button onClick={onWin} className="h-10 px-4 rounded-full bg-success text-white text-[13px] font-semibold inline-flex items-center gap-1.5"><Trophy size={14} /> Ganho</button>
+            </div>
+          ) : (
+            <button onClick={onReopen} className="md:hidden h-10 px-4 rounded-full bg-surface-2 text-[13px] font-medium inline-flex items-center gap-1.5"><RotateCcw size={13} /> Reabrir</button>
+          )}
+          <span className="hidden md:block text-[11.5px] text-fg-3 mr-2">{isEntryFunnel(f.key) ? 'Ganho = reunião feita: vai para a Negociação' : 'Ganho = contrato fechado: vira cliente'}</span>
+          <button onClick={onClose} className="hidden md:inline-flex h-10 px-5 rounded-full bg-ink text-on-ink text-[13px] font-semibold items-center">Concluir</button>
+        </div>
+      </div>
+
+      {/* Motivo da perda */}
+      {losing && (
+        <div className="fixed inset-0 z-[60] bg-black/50 flex items-end sm:items-center justify-center sm:p-4" onClick={() => setLosing(false)}>
+          <div className="bg-canvas w-full sm:max-w-md rounded-t-[24px] sm:rounded-[22px] p-5 space-y-3.5 shadow-float pb-[max(1.25rem,env(safe-area-inset-bottom))]" onClick={e => e.stopPropagation()}>
+            <div className="flex items-center justify-between">
+              <p className="text-[16px] font-bold">Por que foi perdido?</p>
+              <button onClick={() => setLosing(false)} className="w-8 h-8 rounded-full hover:bg-surface-2 flex items-center justify-center"><X size={16} /></button>
+            </div>
+            <div className="flex flex-wrap gap-1.5">
+              {LOST_REASONS.map(r => (
+                <button key={r} onClick={() => setReason(r)}
+                  className={`h-9 px-3.5 rounded-full text-[12.5px] font-medium transition-colors ${reason === r ? 'bg-danger text-white' : 'bg-surface-2 text-fg-2 hover:bg-surface-3'}`}>{r}</button>
+              ))}
+            </div>
+            <textarea rows={2} value={lostNote} onChange={e => setLostNote(e.target.value)} placeholder="Detalhe (opcional)" className={`${inputCls} resize-none`} />
+            <button onClick={() => { onLose(reason, lostNote); setLosing(false) }} disabled={!reason}
+              className="w-full h-11 rounded-full bg-danger text-white text-[14px] font-semibold disabled:opacity-40">Marcar como perdido</button>
+          </div>
+        </div>
       )}
     </div>
   )

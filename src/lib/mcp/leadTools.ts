@@ -1,6 +1,7 @@
 import { createServiceClient } from '@/lib/supabase/server'
 import { ToolError } from './errors'
 import type { Tool } from './tools'
+import { FUNNELS, ALL_STAGES } from '@/lib/pipeline/funnels'
 
 // Pipeline de Leads pelo conector: o Claude monta a lista de prospecção e joga os leads no Outbound,
 // todos na etapa "Entrada de leads" (origem "Prospecção ativa", valor esperado vazio).
@@ -11,13 +12,8 @@ const fail = (msg: string): never => { throw new ToolError(msg) }
 const todayBR = () => new Date().toLocaleDateString('en-CA', { timeZone: 'America/Sao_Paulo' })
 const brDate = (ts: string | null | undefined) => (ts ? new Date(ts).toLocaleDateString('en-CA', { timeZone: 'America/Sao_Paulo' }) : null)
 
-const FUNNEL_LABEL: Record<string, string> = { inbound: 'Inbound', outbound: 'Outbound', indicacao: 'Indicações e soltos' }
-const STAGE_LABEL: Record<string, string> = {
-  novo_lead: 'Novo lead', contato: 'Contato feito', reuniao: 'Reunião',
-  entrada: 'Entrada de leads', tentando: 'Tentando contato', contato_empresa: 'Contato realizado com a empresa',
-  contato_decisor: 'Contato realizado com o decisor', reuniao_agendada: 'Reunião agendada',
-  proposta: 'Proposta enviada', negociacao: 'Negociação', fechado: 'Fechado', perdido: 'Perdido',
-}
+const FUNNEL_LABEL: Record<string, string> = Object.fromEntries(FUNNELS.map(f => [f.key, f.label]))
+const STAGE_LABEL: Record<string, string> = Object.fromEntries(ALL_STAGES.map(s => [s.key, s.label]))
 
 // pra achar repetido: só os dígitos do telefone (sem o 55) e o nome da empresa sem acento/maiúscula
 const phoneKey = (p: string | null | undefined) => {
@@ -28,7 +24,7 @@ const nameKey = (n: string | null | undefined) => (n ?? '').normalize('NFD').rep
 
 interface LeadRow {
   id: string; company_name: string; contact_name: string | null; contact_phone: string | null; instagram: string | null
-  origem: string | null; stage: string; funnel?: string | null; notes: string | null; estimated_value: number | null; created_at: string
+  origem: string | null; stage: string; funnel?: string | null; status?: string | null; lost_reason?: string | null; notes: string | null; estimated_value: number | null; created_at: string
 }
 
 const shapeLead = (l: LeadRow) => ({
@@ -39,6 +35,7 @@ const shapeLead = (l: LeadRow) => ({
   instagram: l.instagram,
   funil: FUNNEL_LABEL[l.funnel ?? 'inbound'] ?? l.funnel,
   etapa: STAGE_LABEL[l.stage] ?? l.stage,
+  situacao: l.status === 'ganho' ? 'Ganho' : l.status === 'perdido' ? `Perdido${l.lost_reason ? ` (${l.lost_reason})` : ''}` : 'Em aberto',
   origem: l.origem,
   observacoes: l.notes,
   criado_em: brDate(l.created_at),

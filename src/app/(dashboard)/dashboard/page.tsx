@@ -23,7 +23,7 @@ interface DashboardData {
   chartData: { month: string; value: number }[]
   upcoming: { id: string; description: string; amount: number; due_date: string; clients: { name: string } | null }[]
 }
-interface Lead { id: string; company_name: string; estimated_value: number | null; stage: string }
+interface Lead { id: string; company_name: string; estimated_value: number | null; stage: string; funnel?: string | null; status?: string | null }
 interface AlertData {
   overdue: { id: string; description: string; amount: number; due_date: string; clients: { name: string } | null }[]
   upcoming: { id: string; description: string; amount: number; due_date: string; clients: { name: string } | null }[]
@@ -53,9 +53,9 @@ const PLATFORM_LABEL: Record<string, string> = {
   tiktok: 'TikTok', youtube: 'YouTube', twitter: 'Twitter/X',
   pinterest: 'Pinterest', google_ads: 'Google Ads', email: 'E-mail',
 }
-// estágios dos 3 funis (Inbound, Outbound, Indicações), sem o "perdido"
+// etapas de todos os funis do pipeline
 const STAGE_META: Record<string, { label: string; color: string }> = Object.fromEntries(
-  ALL_STAGES.filter(s => s.key !== 'perdido').map(s => [s.key, { label: s.label, color: s.color }]),
+  ALL_STAGES.map(s => [s.key, { label: s.label, color: s.color }]),
 )
 
 // gera uma cor de accent consistente por nome do cliente (mesmo hash usado no Cronograma)
@@ -321,8 +321,8 @@ function GustavoDashboard() {
   const hasChartData  = data.chartData.some(d => d.value > 0)
   const pctReceived   = data.estimatedMonth > 0 ? Math.round((data.receivedMonth / data.estimatedMonth) * 100) : 0
   const totalAlerts   = alerts.overdue.length + alerts.upcoming.length + alerts.renewals.length + editorialAlerts.length
-  const activeLeads   = leads.filter(l => l.stage !== 'perdido' && l.stage !== 'fechado')
-  const hotLeads      = leads.filter(l => l.stage === 'negociacao' || l.stage === 'proposta')
+  const activeLeads   = leads.filter(l => (l.status ?? 'aberto') === 'aberto' && l.stage !== 'perdido' && l.stage !== 'fechado')
+  const hotLeads      = activeLeads.filter(l => l.funnel === 'negociacao' || l.stage === 'negociacao' || l.stage === 'proposta')
   const pipelineTotal = activeLeads.reduce((s, l) => s + (l.estimated_value ?? 0), 0)
   const hotTotal      = hotLeads.reduce((s, l) => s + (l.estimated_value ?? 0), 0)
 

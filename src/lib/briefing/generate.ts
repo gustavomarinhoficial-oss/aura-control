@@ -116,7 +116,7 @@ async function gatherData(role: Role): Promise<{ data: Record<string, unknown>; 
       db.from('expenses').select('*').gte('due_date', monthStart).lte('due_date', monthEnd),
       db.from('expenses').select('*').is('paid_at', null).eq('due_date', today),
       db.from('content_posts').select('id, status'),
-      db.from('leads').select('stage, estimated_value'),
+      db.from('leads').select('*'),
     ])
 
     const mrr = (servicesRes.data ?? []).reduce((s, x) => s + Number(x.amount), 0)
@@ -142,8 +142,8 @@ async function gatherData(role: Role): Promise<{ data: Record<string, unknown>; 
     const busiest = [...loadByMember.values()].sort((a, b) => b.count - a.count)[0] ?? null
 
     const leads = leadsRes.data ?? []
-    const leadsAtivos = leads.filter(l => l.stage !== 'perdido' && l.stage !== 'fechado')
-    const leadsQuentes = leads.filter(l => l.stage === 'proposta' || l.stage === 'negociacao')
+    const leadsAtivos = leads.filter(l => (l.status ?? 'aberto') === 'aberto' && l.stage !== 'perdido' && l.stage !== 'fechado')
+    const leadsQuentes = leadsAtivos.filter(l => l.funnel === 'negociacao')
     const pipelineTotal = leadsAtivos.reduce((s, l) => s + Number(l.estimated_value ?? 0), 0)
 
     stats.push({ label: 'Conteúdo aguardando aprovação', value: String(awaitingContent), href: '/conteudo' })

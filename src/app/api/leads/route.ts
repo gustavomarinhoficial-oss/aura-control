@@ -1,5 +1,7 @@
-﻿import { NextResponse } from 'next/server'
+import { NextResponse } from 'next/server'
 import { createServiceClient } from '@/lib/supabase/server'
+import { FUNNEL_KEYS, funnelOf } from '@/lib/pipeline/funnels'
+import { whoIsLogged } from '@/lib/tasks/who'
 
 export async function GET() {
   const supabase = createServiceClient()
@@ -23,11 +25,13 @@ export async function POST(request: Request) {
     origem: body.origem || null,
     responsavel: body.responsavel || null,
     estimated_value: body.estimated_value ? Number(body.estimated_value) : null,
-    stage: body.stage || 'novo_lead',
-    ...(body.funnel && { funnel: ['inbound', 'outbound', 'indicacao'].includes(body.funnel) ? body.funnel : 'inbound' }),
+    stage: body.stage || funnelOf(body.funnel).stages[0].key,
+    ...(body.funnel && { funnel: FUNNEL_KEYS.includes(body.funnel) ? body.funnel : 'inbound' }),
     notes: body.notes || null,
     last_contact_at: body.last_contact_at || null,
   }).select().single()
-  if (error) return NextResponse.json({ error: /funnel/.test(error.message) ? 'Falta rodar o SQL dos funis do pipeline (migration 064) no Supabase.' : error.message }, { status: 500 })
+  if (error) return NextResponse.json({ error: /funnel/.test(error.message) ? 'Falta rodar o SQL dos funis do pipeline (migration 082) no Supabase.' : error.message }, { status: 500 })
+  // histórico (sem a tabela ainda, só não registra)
+  await supabase.from('lead_events').insert({ lead_id: data.id, kind: 'criado', text: `Negócio criado em ${funnelOf(data.funnel).label}`, author: await whoIsLogged() }).then(() => null, () => null)
   return NextResponse.json(data, { status: 201 })
 }

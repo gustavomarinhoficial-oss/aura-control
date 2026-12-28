@@ -710,11 +710,13 @@ const listGoals: OmarTool = {
 const listPipeline: OmarTool = {
   name: 'list_pipeline',
   description:
-    'Lista os leads/negociações no funil de vendas (pipeline), com estágio, valor estimado e responsável. Há 3 funis (funnel): inbound (novo_lead, contato, reuniao), outbound/prospecção ativa (entrada, tentando, contato_empresa, contato_decisor, reuniao_agendada) e indicacao (novo_lead, contato, reuniao); todos terminam em proposta, negociacao, fechado, perdido. Use para perguntas sobre quantos negócios estão em andamento ou quem está perto de fechar.',
+    'Lista os leads/negociações do pipeline, com funil, etapa, situação (status: aberto, ganho ou perdido, com lost_reason), valor estimado e responsável. Funis (funnel): outbound = Prospecção (entrada, tentando, contato_empresa, contato_decisor, reuniao_agendada), inbound (formulario, qualificado, in_tentando, in_contato, in_reuniao), social = Social Selling (mql, so_tentando, so_contato, so_conversa, so_reuniao), indicacao (ind_novo, ind_contato, ind_reuniao) e negociacao (r1, proposta_agendada, proposta, negociacao, contrato). Ganho num funil de entrada leva para negociacao/r1; ganho na negociacao = cliente fechado. Use para quantos negócios estão em andamento, quem está perto de fechar ou por que perdemos.',
   input_schema: {
     type: 'object',
     properties: {
-      stage: { type: 'string', enum: ['novo_lead', 'contato', 'reuniao', 'entrada', 'tentando', 'contato_empresa', 'contato_decisor', 'reuniao_agendada', 'proposta', 'negociacao', 'fechado', 'perdido'] },
+      funnel: { type: 'string', enum: ['outbound', 'inbound', 'social', 'indicacao', 'negociacao'] },
+      status: { type: 'string', enum: ['aberto', 'ganho', 'perdido'] },
+      stage: { type: 'string' },
     },
   },
   async execute(input, ctx) {
@@ -725,6 +727,8 @@ const listPipeline: OmarTool = {
       .select('*')
       .order('created_at', { ascending: false })
     if (input.stage) query = query.eq('stage', input.stage as string)
+    if (input.funnel) query = query.eq('funnel', input.funnel as string)
+    if (input.status) query = query.eq('status', input.status as string)
     const { data, error } = await query
     if (error) return { error: error.message }
     return data

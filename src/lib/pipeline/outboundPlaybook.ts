@@ -77,7 +77,7 @@ export const OUTBOUND_PLAYBOOK: Record<string, StagePlaybook> = {
   },
   tentando: {
     summary: 'Cadência de uma semana (dias úteis): mensagem, ligação, follow-up, ligação, ligação e despedida. Faça um passo por vez e conclua pra liberar o próximo. Conseguiu falar com alguém? Mova para "Contato realizado".',
-    doneHint: 'Cadência da semana terminou. Se não houve resposta, mova para "Perdido" ou recomece mais pra frente.',
+    doneHint: 'Cadência da semana terminou. Se não houve resposta, marque como "Perdido" ou recomece mais pra frente.',
     tips: CALL_TIPS,
     steps: [
       { day: 0, channel: 'whatsapp', title: 'Mensagem de introdução', text: `Oi [NOME], tudo bem? Aqui é o [SEU NOME] da ${COMPANY}.
@@ -123,7 +123,7 @@ Se o momento não for agora, sem problema. Fica à vontade pra me chamar quando 
   },
   reuniao_agendada: {
     summary: 'Reunião marcada. Agora é garantir que ele apareça: 5 contatos até a reunião. Anote a dor que ele contou nas observações, ela entra nas mensagens.',
-    doneHint: 'Todos os lembretes enviados. Depois da reunião, mova para "Proposta enviada" ou "Perdido".',
+    doneHint: 'Todos os lembretes enviados. Fez a reunião? Clique em "Ganho" e o lead vai para a Negociação. Não rolou? "Perdido".',
     steps: [
       { day: 0, when: 'Logo após agendar (até 5 min)', channel: 'whatsapp', title: 'Confirmação pós-agendamento', goal: 'Formalizar o compromisso e apresentar o especialista.', text: `Oi [NOME DO LEAD]!
 Passando para confirmar seu bate papo com nosso especialista [NOME DO ESPECIALISTA].
@@ -155,6 +155,86 @@ Até já!` },
     ],
   },
 }
+
+// ── Inbound: o lead preencheu o formulário. Cadência de 5 dias úteis, um passo por vez ──
+const INBOUND_CALL = `Oi, [NOME]? Aqui é o [SEU NOME], da ${COMPANY}. Tudo bem?
+Você preencheu nosso formulário pedindo um contato sobre o marketing da clínica, e eu fiquei responsável por falar com você. Tem 5 minutinhos agora?
+
+Pra eu entender melhor:
+1. O que te fez procurar a gente agora? (agenda vazia em algum período, Instagram parado, lançamento de procedimento...)
+2. Quem cuida das redes hoje?
+3. Já investiu em marketing ou agência antes? Como foi?
+
+Pelo que você me contou, faz muito sentido a gente conversar com calma. São 20 minutos, eu te mostro clínicas parecidas que a gente atende e o que daria pra fazer aí.
+Fica melhor amanhã ou [DIA], entre um paciente e outro?`
+
+const INBOUND_PLAYBOOK: StagePlaybook = {
+  summary: 'Lead que chegou pelo formulário: está quente. Quanto mais rápido o primeiro contato, maior a chance. Conseguiu falar? Mova para "Contato realizado". Marcou a reunião? "Reunião agendada".',
+  doneHint: 'Cadência terminada sem resposta. Marque como "Perdido" (Sem resposta) ou deixe para tentar de novo depois.',
+  steps: [
+    { day: 0, channel: 'ligacao', title: 'Dia 1 · Ligação 1', goal: 'Ligue em até 5 minutos depois que o formulário chegar.', text: INBOUND_CALL },
+    { day: 0, channel: 'ligacao', title: 'Dia 1 · Ligação pelo WhatsApp', goal: 'Não atendeu no telefone? Tente a chamada de voz do WhatsApp.', text: INBOUND_CALL },
+    { day: 0, channel: 'whatsapp', title: 'Dia 1 · Mensagem 1', text: `Oi [NOME], tudo bem? Aqui é o [SEU NOME], da ${COMPANY}.
+Vi que você preencheu nosso formulário sobre o marketing da clínica. Tentei te ligar agora, imagino que esteja em atendimento.
+Qual o melhor horário pra gente conversar 5 minutinhos?` },
+    { day: 1, channel: 'ligacao', title: 'Dia 2 · Ligação 2', text: INBOUND_CALL },
+    { day: 1, channel: 'whatsapp', title: 'Dia 2 · Mensagem 2', text: `[NOME], tudo certo? Separei aqui 2 exemplos de clínicas parecidas com a sua que a gente ajudou a encher a agenda pelo Instagram.
+Posso te mandar e a gente conversa rapidinho sobre o que daria pra fazer aí?` },
+    { day: 2, channel: 'ligacao', title: 'Dia 3 · Ligação 3', text: INBOUND_CALL },
+    { day: 2, channel: 'ligacao', title: 'Dia 3 · Ligação pelo WhatsApp', text: INBOUND_CALL },
+    { day: 3, channel: 'ligacao', title: 'Dia 4 · Ligação 4', text: INBOUND_CALL },
+    { day: 3, channel: 'whatsapp', title: 'Dia 4 · Mensagem 3', text: `Oi [NOME]! Sei que a rotina da clínica é corrida.
+Me fala só um horário bom pra você essa semana que eu me encaixo, são 20 minutos.` },
+    { day: 4, channel: 'ligacao', title: 'Dia 5 · Ligação 5', text: INBOUND_CALL },
+    { day: 4, channel: 'whatsapp', title: 'Dia 5 · Mensagem 4 (despedida)', text: `[NOME], essa é minha última mensagem por aqui pra não te incomodar.
+Se em algum momento fizer sentido falar sobre atrair mais pacientes pelo digital, é só me chamar que eu retomo na hora. Sucesso com a clínica!` },
+  ],
+}
+
+// ── Social Selling: relacionamento no Instagram antes de qualquer proposta ──
+const SOCIAL_PLAYBOOK: StagePlaybook = {
+  summary: 'Aqueça antes de abordar: interaja com o perfil por alguns dias e só depois mande a primeira mensagem, sem vender. Respondeu? Mova para "Contato realizado".',
+  doneHint: 'Aquecimento feito e primeira mensagem enviada. Se ele responder, mova para "Contato realizado".',
+  steps: [
+    { day: 0, channel: 'acao', title: 'Seguir e curtir 3 posts', text: 'Siga o perfil da clínica e do profissional, curta 3 posts recentes. Anote nas observações a especialidade e os procedimentos que mais aparecem.' },
+    { day: 1, channel: 'acao', title: 'Responder um story', text: 'Responda um story com algo genuíno (elogio a um resultado, pergunta sobre o procedimento). Nada de proposta.' },
+    { day: 2, channel: 'acao', title: 'Comentar um post', text: 'Deixe um comentário que agregue (não só emoji) num post recente.' },
+    { day: 3, channel: 'acao', title: 'Primeira mensagem no direct', goal: 'Mande pelo direct do Instagram. Abra conversa, não venda.', text: `Oi [NOME]! Tenho acompanhado o trabalho de vocês aqui, muito bacana o cuidado com os pacientes.
+Sou o [SEU NOME], da ${COMPANY}, a gente trabalha com marketing pra clínicas aqui da região. Posso te mandar uma ideia rápida que vi pro perfil de vocês?` },
+  ],
+}
+
+const SOCIAL_CONVERSA: StagePlaybook = {
+  summary: 'A conversa já rendeu. Hora de propor a reunião, ligando ao que ele contou.',
+  doneHint: 'Convite feito. Marcou? Mova para "Reunião agendada".',
+  steps: [
+    { day: 0, channel: 'whatsapp', title: 'Convite para a reunião', text: `[NOME], pelo que você me contou, acho que dá pra ajudar bastante a clínica.
+Que tal 20 minutos essa semana? Te mostro o que fizemos com clínicas parecidas e o que faria sentido aí. Fica melhor amanhã ou [DIA]?` },
+  ],
+}
+
+// ── Indicações: cite quem indicou logo na primeira mensagem ──
+const INDICACAO_PLAYBOOK: StagePlaybook = {
+  summary: 'Lead indicado já chega com confiança. Cite quem indicou e vá direto para o convite da reunião.',
+  doneHint: 'Contato feito. Conseguiu falar? Mova para "Contato realizado".',
+  steps: [
+    { day: 0, channel: 'whatsapp', title: 'Mensagem citando a indicação', text: `Oi [NOME], tudo bem? Aqui é o [SEU NOME], da ${COMPANY}.
+O(a) [QUEM INDICOU] me passou seu contato e falou muito bem da clínica. A gente cuida do marketing de clínicas aqui da região e ele(a) achou que faria sentido a gente conversar.
+Tem 20 minutos essa semana pra eu te mostrar como trabalhamos?` },
+    { day: 1, channel: 'ligacao', title: 'Ligação', text: INBOUND_CALL },
+  ],
+}
+
+// Cada etapa com roteiro (a chave é a etapa; as etapas são únicas entre os funis)
+Object.assign(OUTBOUND_PLAYBOOK, {
+  qualificado: INBOUND_PLAYBOOK,
+  in_reuniao: OUTBOUND_PLAYBOOK.reuniao_agendada,
+  mql: SOCIAL_PLAYBOOK,
+  so_conversa: SOCIAL_CONVERSA,
+  so_reuniao: OUTBOUND_PLAYBOOK.reuniao_agendada,
+  ind_novo: INDICACAO_PLAYBOOK,
+  ind_reuniao: OUTBOUND_PLAYBOOK.reuniao_agendada,
+})
 
 // Troca os campos conhecidos pelo nome do contato e de quem está usando
 export function fillScript(text: string, contactName: string | null, myName: string): string {
