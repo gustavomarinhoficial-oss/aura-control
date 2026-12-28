@@ -3,8 +3,8 @@
 import { useEffect, useState, useCallback, useRef } from 'react'
 import { useSearchParams } from 'next/navigation'
 import Link from 'next/link'
-import { PageHeader, Segmented, btnPrimary, btnSecondary, btnIcon } from '@/components/ui/kit'
-import { Plus, Circle, Loader2, CheckCircle2, Trash2, AlertCircle, Calendar, ChevronDown, ChevronRight, Check, Edit2, Upload, Download, X, FileSpreadsheet, Hourglass, History, RotateCcw, FileText, Repeat, Copy, Pause, Play, MessageSquare, Paperclip, Link2, Send, AlarmClock } from 'lucide-react'
+import { PageHeader, btnPrimary, btnSecondary, btnIcon } from '@/components/ui/kit'
+import { Plus, Circle, Loader2, CheckCircle2, Trash2, AlertCircle, Calendar, ChevronDown, ChevronRight, Check, Edit2, Upload, Download, X, FileSpreadsheet, Hourglass, History, RotateCcw, FileText, Repeat, Copy, Pause, Play, MessageSquare, Paperclip, Link2, Send, AlarmClock, Layers, Clock, PlayCircle, ChevronUp, ChevronLeft } from 'lucide-react'
 import { fridayOf, needsReview } from '@/lib/tasks/due'
 import { describeRecurrence, nextRun, WEEKDAY_SHORT, type Recurrence } from '@/lib/tasks/recurrence'
 import { leadOptionValue, decodeEntitySelect } from '@/lib/utils/entitySelect'
@@ -234,6 +234,7 @@ export function TarefasView({ workspace = 'owl' }: { workspace?: 'owl' | 'fdmc' 
   const [editingTask, setEditingTask] = useState<Task | null>(null)
   const [pulseTask, setPulseTask] = useState<string | null>(null)
   const [showDoneWeek, setShowDoneWeek] = useState(false)
+  const [pickedDay, setPickedDay] = useState<string | null>(null)
   // Concluir com um clique: a tarefa fica marcada por ~2,5s e depois sai da lista
   const [leaving, setLeaving] = useState<Record<string, true>>({})
   const [toast, setToast] = useState<{ id: string; title: string; prev: TaskStatus } | null>(null)
@@ -440,7 +441,7 @@ export function TarefasView({ workspace = 'owl' }: { workspace?: 'owl' | 'fdmc' 
   const openTasks = ownerFiltered.filter(t => t.status !== 'concluido' && t.status !== 'aguardando_cliente').sort(sortByDue)
   const blocks: Block[] = [
     { key: 'atrasadas', title: 'Atrasadas', tone: 'red', items: openTasks.filter(isOverdue) },
-    { key: 'hoje', title: 'Hoje', items: openTasks.filter(t => t.due_date === today && !isOverdue(t)) },
+    { key: 'hoje', title: `Hoje, ${new Date(today + 'T12:00:00').toLocaleDateString('pt-BR', { day: 'numeric', month: 'long' })}`, items: openTasks.filter(t => t.due_date === today && !isOverdue(t)) },
     { key: 'aguardando', title: 'Aguardando cliente', tone: 'wait', hint: waitingTasks.some(t => t.follow_up_date && t.follow_up_date <= today) ? `${waitingTasks.filter(t => t.follow_up_date && t.follow_up_date <= today).length} para cobrar hoje` : undefined, items: waitingTasks },
     { key: 'fixas', title: 'Fixas', hint: 'sem prazo', tone: 'muted', items: openTasks.filter(t => !t.due_date) },
     { key: 'semana', title: 'Esta semana', items: openTasks.filter(t => !!t.due_date && t.due_date > today && t.due_date <= sunday) },
@@ -463,6 +464,33 @@ export function TarefasView({ workspace = 'owl' }: { workspace?: 'owl' | 'fdmc' 
     waiting: baseTasks.filter(t => t.status === 'aguardando_cliente').length,
     noClient: baseTasks.filter(t => t.status !== 'concluido' && missingClient(t)).length,
   }
+  const brandOf = (t: Task): string => {
+    const c = !t.is_global && t.client_id ? clientById.get(t.client_id) : undefined
+    return (c?.logo_url ? logoColors[c.logo_url] : null) ?? 'var(--fg-4)'
+  }
+  const stats = {
+    pendentes: openTasks.filter(t => t.status === 'pendente').length,
+    andamento: openTasks.filter(t => t.status === 'em_andamento').length,
+    concluidas: doneWeek.length,
+    atrasadas: openTasks.filter(isOverdue).length,
+  }
+  const longDay = (d: string) => new Date(d + 'T12:00:00').toLocaleDateString('pt-BR', { day: 'numeric', month: 'long' })
+  const dayBlocks: Block[] | null = pickedDay ? [{
+    key: 'dia', title: pickedDay === today ? `Hoje, ${longDay(pickedDay)}` : longDay(pickedDay).replace(/^./, c => c.toUpperCase()),
+    items: ownerFiltered.filter(t => t.due_date === pickedDay).sort((a, b) => Number(a.status === 'concluido') - Number(b.status === 'concluido') || sortByDue(a, b)),
+  }] : null
+  // Foco de hoje: clientes com tarefa para hoje (abertas e concluídas hoje)
+  const focus = (() => {
+    const m = new Map<string, { name: string; color: string; open: number; done: number }>()
+    for (const t of ownerFiltered) {
+      if (t.due_date !== today) continue
+      const key = t.client_id ?? 'sem'
+      const cur = m.get(key) ?? { name: t.clients?.name ?? (t.is_global ? 'Todos os clientes' : 'Sem cliente'), color: brandOf(t), open: 0, done: 0 }
+      if (t.status === 'concluido') cur.done++; else cur.open++
+      m.set(key, cur)
+    }
+    return [...m.values()].sort((a, b) => b.open - a.open)
+  })()
   const ownerOpenCount = (name: string) => baseTasks.filter(t => t.status !== 'concluido' && (name === 'todos' || t.assignees?.some(a => a.name === name))).length
 
   function renderCard(task: Task) {
@@ -503,9 +531,8 @@ export function TarefasView({ workspace = 'owl' }: { workspace?: 'owl' | 'fdmc' 
       <PageHeader
         title={workspace === 'fdmc' ? 'Tarefas — FDMC' : 'Tarefas'}
         subtitle={<>
-          {counts.open} abertas · {counts.concluido} concluídas
-          {counts.overdue > 0 && <span className="text-danger"> · {counts.overdue} atrasadas</span>}
-          {counts.waiting > 0 && <span style={{ color: WAIT_COLOR }}> · {counts.waiting} aguardando cliente</span>}
+          <span className="hidden md:inline">Organize, atribua e acompanhe as entregas da agência.</span>
+          <span className="md:hidden">{counts.open} abertas{counts.overdue > 0 && <span className="text-danger"> · {counts.overdue} atrasadas</span>}</span>
           {counts.noClient > 0 && <span className="text-warning"> · {counts.noClient} sem cliente</span>}
         </>}
         actions={<>
@@ -538,44 +565,74 @@ export function TarefasView({ workspace = 'owl' }: { workspace?: 'owl' | 'fdmc' 
       />
 
       <div className="space-y-3">
-        {/* Filtro por pessoa: quem está logado primeiro, "Todos" por último */}
+        {/* Filtro por pessoa: abre sempre em quem está logado; dá pra ver as dos outros e "Todas" */}
         {people.length > 0 && (
-          <div className="flex items-center gap-2 overflow-x-auto no-scrollbar -mx-4 px-4 md:mx-0 md:px-0 py-1">
-            {[...people.map(m => m.name), 'todos'].map(person => {
-              const on = activeOwner === person
-              const member = people.find(m => m.name === person)
+          <div className="flex flex-wrap items-center gap-2 md:gap-2.5">
+            {people.map(member => {
+              const on = activeOwner === member.name
+              const mine = me?.id === member.id
               return (
-                <button
-                  key={person}
-                  onClick={() => setOwnerChoice(person)}
-                  className={`flex items-center gap-1.5 h-8 pl-1 pr-3 rounded-full text-[12px] whitespace-nowrap shrink-0 ${
-                    on ? 'bg-ink text-on-ink font-semibold' : 'bg-surface shadow-card text-fg-2 hover:text-ink'
-                  }`}
-                >
-                  {member ? <MemberAvatar member={member} size={22} /> : <span className="w-1" />}
-                  {person === 'todos' ? 'Todos' : member && me?.id === member.id ? `${person} (você)` : person}
-                  {on && (
-                    <span className="text-[12px] tabular-nums opacity-70">{ownerOpenCount(person)}</span>
-                  )}
+                <button key={member.id} onClick={() => setOwnerChoice(member.name)}
+                  className={`relative flex items-center gap-2 md:gap-2.5 h-10 md:h-[54px] pl-1.5 md:pl-2 pr-3.5 md:pr-4 rounded-full md:rounded-[16px] text-left ${
+                    on ? 'bg-ink text-on-ink md:bg-surface md:text-ink md:ring-2 md:ring-ink' : 'bg-surface shadow-card text-fg-2 hover:text-ink'}`}>
+                  <MemberAvatar member={member} size={28} />
+                  <span className="leading-tight">
+                    <span className="block text-[13px] md:text-[14px] font-semibold capitalize">{firstName(member.name)}</span>
+                    <span className={`hidden md:block text-[11.5px] ${on ? 'text-fg-2' : 'text-muted-foreground'}`}>{mine ? 'Minhas tarefas' : `${ownerOpenCount(member.name)} abertas`}</span>
+                  </span>
+                  {on && <span className="hidden md:flex ml-1 w-5 h-5 rounded-full bg-ink text-on-ink items-center justify-center"><Check size={12} strokeWidth={3} /></span>}
                 </button>
               )
             })}
+            <span className="hidden md:block w-px h-8 bg-line mx-1" />
+            <button onClick={() => setOwnerChoice('todos')}
+              className={`flex items-center gap-2 h-10 md:h-[54px] px-4 rounded-full md:rounded-[16px] text-[13px] md:text-[14px] font-medium ${
+                activeOwner === 'todos' ? 'bg-ink text-on-ink font-semibold' : 'bg-surface shadow-card text-fg-2 hover:text-ink'}`}>
+              <Layers size={17} strokeWidth={1.7} /> <span className="md:hidden">Todas</span><span className="hidden md:inline">Todas as tarefas</span>
+            </button>
           </div>
         )}
 
-        <Segmented
-          value={activeTab}
-          onChange={v => setActiveTab(v)}
-          options={[
-            { value: 'todas', label: 'Abertas' },
-            { value: 'aguardando', label: 'Aguardando cliente', count: waitingTasks.length || undefined },
-            { value: 'recorrentes', label: 'Recorrentes', count: ownerRecurrences.length || undefined },
-            { value: 'modelos', label: 'Modelos', count: templates.length || undefined },
-            { value: 'concluidas', label: 'Concluídas' },
-          ]}
-        />
+        {/* Números da pessoa escolhida */}
+        <div className="grid grid-cols-4 gap-2 md:gap-3">
+          {([
+            ['Pendentes', stats.pendentes, Clock, 'var(--fg-2)', false],
+            ['Andamento', stats.andamento, PlayCircle, '#a78bfa', false],
+            ['Concluídas', stats.concluidas, CheckCircle2, 'var(--success)', false],
+            ['Atrasadas', stats.atrasadas, AlarmClock, 'var(--danger)', stats.atrasadas > 0],
+          ] as const).map(([label, n, Icon, color, alert]) => (
+            <div key={label} className="rounded-[18px] shadow-card p-3 md:p-4 flex flex-col md:flex-row md:items-center gap-2 md:gap-3 min-w-0"
+              style={{ background: alert ? 'color-mix(in srgb, var(--danger) 9%, var(--surface))' : 'var(--surface)' }}>
+              <span className="w-8 h-8 md:w-11 md:h-11 rounded-full flex items-center justify-center shrink-0" style={{ background: alpha(color, '22'), color }}>
+                <Icon size={18} strokeWidth={1.8} />
+              </span>
+              <span className="min-w-0">
+                <span className="block text-[20px] md:text-[26px] leading-none font-bold tabular-nums">{n}</span>
+                <span className="block text-[11px] md:text-[13px] text-muted-foreground mt-1 truncate">{label === 'Concluídas' ? <><span className="md:hidden">Feitas</span><span className="hidden md:inline">Concluídas na semana</span></> : label === 'Andamento' ? <><span className="md:hidden">Fazendo</span><span className="hidden md:inline">Em andamento</span></> : label}</span>
+              </span>
+            </div>
+          ))}
+        </div>
+
+        <div role="tablist" className="grid grid-cols-5 md:inline-flex gap-0.5 p-1 rounded-full bg-surface shadow-card">
+          {([
+            ['todas', 'Abertas', 'Abertas', 0],
+            ['aguardando', 'Espera', 'Aguardando cliente', waitingTasks.length],
+            ['recorrentes', 'Rotina', 'Recorrentes', ownerRecurrences.length],
+            ['modelos', 'Modelos', 'Modelos', templates.length],
+            ['concluidas', 'Feitas', 'Concluídas', 0],
+          ] as const).map(([v, shortL, longL, n]) => (
+            <button key={v} role="tab" aria-selected={activeTab === v} onClick={() => { setActiveTab(v); setPickedDay(null) }}
+              className={`h-8 px-1 md:px-4 rounded-full text-[12px] md:text-[13px] whitespace-nowrap inline-flex items-center justify-center gap-1 ${activeTab === v ? 'bg-ink text-on-ink font-semibold' : 'text-fg-3 hover:text-ink font-medium'}`}>
+              <span className="md:hidden">{shortL}</span><span className="hidden md:inline">{longL}</span>
+              {n > 0 && <span className="hidden md:inline text-[11px] opacity-60 tabular-nums">{n}</span>}
+            </button>
+          ))}
+        </div>
       </div>
 
+      <div className="grid grid-cols-1 xl:grid-cols-[minmax(0,1fr)_330px] gap-6 items-start">
+      <div className="min-w-0 space-y-5">
       {loading ? (
         <div className="flex items-center justify-center h-40">
           <div className="w-5 h-5 border-2 border-ink border-t-transparent rounded-full animate-spin" />
@@ -622,13 +679,16 @@ export function TarefasView({ workspace = 'owl' }: { workspace?: 'owl' | 'fdmc' 
         )
       ) : (
         <div className="space-y-6">
-          {nothingOpen && (
+          {nothingOpen && !pickedDay && (
             <EmptyState title="Nada pendente" text={activeOwner === 'todos' ? 'Nenhuma tarefa aberta.' : `${activeOwner} não tem tarefa aberta.`} />
           )}
-          {blocks.filter(b => b.items.length > 0).map(b => (
+          {pickedDay && (
+            <button onClick={() => setPickedDay(null)} className="inline-flex items-center gap-1.5 h-8 px-3 rounded-full bg-surface shadow-card text-[12.5px] font-medium"><X size={13} /> Mostrar todos os dias</button>
+          )}
+          {(dayBlocks ?? blocks).filter(b => b.items.length > 0 || b.key === 'dia').map(b => (
             <section key={b.key} className="space-y-2">
               <div className="flex items-baseline gap-2 px-1 pt-1">
-                <h2 className={`text-[14px] font-semibold tracking-tight ${b.tone === 'red' ? 'text-danger' : 'text-ink'}`} style={b.tone === 'wait' ? { color: WAIT_COLOR } : undefined}>{b.title}</h2>
+                <h2 className={`text-[16px] md:text-[17px] font-bold tracking-tight ${b.tone === 'red' ? 'text-danger' : 'text-ink'}`} style={b.tone === 'wait' ? { color: WAIT_COLOR } : undefined}>{b.title}</h2>
                 <span className={`text-[12px] font-medium tabular-nums ${b.tone === 'red' ? 'text-danger/80' : 'text-muted-foreground'}`}>{b.items.length}</span>
                 {b.hint && <span className={`text-[12px] ${b.tone === 'wait' ? 'text-warning font-medium' : 'text-muted-foreground'}`}>{b.hint}</span>}
               </div>
@@ -636,7 +696,7 @@ export function TarefasView({ workspace = 'owl' }: { workspace?: 'owl' | 'fdmc' 
             </section>
           ))}
 
-          {doneWeek.length > 0 && (
+          {doneWeek.length > 0 && !pickedDay && (
             <section className="space-y-2">
               <button onClick={() => setShowDoneWeek(v => !v)} className="w-full flex items-center gap-2 px-1 text-left">
                 {showDoneWeek ? <ChevronDown size={16} className="text-muted-foreground" /> : <ChevronRight size={16} className="text-muted-foreground" />}
@@ -648,6 +708,32 @@ export function TarefasView({ workspace = 'owl' }: { workspace?: 'owl' | 'fdmc' 
           )}
         </div>
       )}
+      </div>
+
+      <aside className="space-y-4 xl:sticky xl:top-6 self-start">
+        <MiniCalendar today={today} picked={pickedDay} onPick={d => { setActiveTab('todas'); setPickedDay(pickedDay === d ? null : d) }}
+          dots={(() => { const m: Record<string, string[]> = {}; for (const t of ownerFiltered) { if (!t.due_date || t.status === 'concluido') continue; (m[t.due_date] ??= []).push(brandOf(t)) } return m })()} />
+        <div>
+          <div className="flex items-baseline justify-between px-1 mb-2">
+            <h2 className="text-[16px] font-bold tracking-tight">Foco de hoje</h2>
+            <span className="text-[12.5px] text-muted-foreground">{focus.reduce((s, f) => s + f.open, 0)} {focus.reduce((s, f) => s + f.open, 0) === 1 ? 'tarefa' : 'tarefas'}</span>
+          </div>
+          <div className="bg-surface rounded-[20px] shadow-card divide-y divide-line px-4">
+            {focus.length === 0 && <p className="text-[13px] text-muted-foreground py-5 text-center">Nada com prazo para hoje.</p>}
+            {focus.map(f => (
+              <div key={f.name} className="flex items-center gap-3 py-3">
+                <span className="w-3 h-3 rounded-full shrink-0" style={{ background: f.color }} />
+                <span className="text-[13.5px] font-semibold truncate flex-1">{f.name}</span>
+                <span className="text-[12.5px] text-muted-foreground whitespace-nowrap flex items-center gap-1">
+                  {f.open === 0 && <CheckCircle2 size={13} className="text-success" />}
+                  {f.open > 0 ? `${f.open} ${f.open === 1 ? 'tarefa' : 'tarefas'}` : `${f.done} concluída${f.done > 1 ? 's' : ''}`}
+                </span>
+              </div>
+            ))}
+          </div>
+        </div>
+      </aside>
+      </div>
 
       {/* Aviso de tarefa concluída, com desfazer */}
       {toast && (
@@ -853,12 +939,13 @@ function TaskCard({ task, today, overdue, done, pulse, expanded, clientLogo, bra
   return (
     <div
       id={`task-${task.id}`}
-      className={`group bg-surface rounded-xl shadow-card px-3.5 py-3 transition-all duration-500 border border-transparent ${urgent && !pulse ? `task-urgent ${minutesLeft! <= 60 ? 'task-critical' : ''}` : ''} ${
+      className={`group relative overflow-hidden bg-surface rounded-[16px] shadow-card pl-4 pr-3.5 py-3.5 transition-all duration-500 border border-transparent ${urgent && !pulse ? `task-urgent ${minutesLeft! <= 60 ? 'task-critical' : ''}` : ''} ${
         pulse ? 'ring-2 ring-ink/40'
           : done ? 'opacity-60'
           : ''
       }`}
     >
+      <span aria-hidden className="absolute left-0 top-0 bottom-0 w-[3px]" style={{ background: overdue && !done ? 'var(--danger)' : brand ?? 'var(--line-strong)' }} />
       <div className="flex items-start gap-3">
         {/* Concluir com um clique */}
         <button
@@ -883,7 +970,7 @@ function TaskCard({ task, today, overdue, done, pulse, expanded, clientLogo, bra
           <div className="flex items-start gap-2">
             <p
               onClick={onToggleExpand}
-              className={`text-[14px] font-medium cursor-pointer leading-snug transition-colors ${done ? 'line-through text-muted-foreground' : 'text-ink'}`}
+              className={`text-[14.5px] font-semibold cursor-pointer leading-snug transition-colors ${done ? 'line-through text-muted-foreground' : 'text-ink'}`}
             >
               {task.title}
             </p>
@@ -905,7 +992,7 @@ function TaskCard({ task, today, overdue, done, pulse, expanded, clientLogo, bra
               <span className="text-[11px] text-info bg-info/10 px-2 py-0.5 rounded-full">🌐 Todos os clientes</span>
             ) : task.clients ? (
               <span className="flex items-center gap-1.5 text-[11px] font-medium text-fg-3">
-                <ClientAvatar name={task.clients.name} logoUrl={clientLogo} size={16} />
+                <ClientAvatar name={task.clients.name} logoUrl={clientLogo} size={18} square />
                 {task.clients.name}
               </span>
             ) : task.leads ? (
@@ -953,8 +1040,15 @@ function TaskCard({ task, today, overdue, done, pulse, expanded, clientLogo, bra
                 <Loader2 size={10} /> Em andamento
               </span>
             )}
-            {task.priority === 'alta' && !done && (
-              <span className="text-[11px] font-medium text-danger bg-danger/10 px-2 py-0.5 rounded-full">Alta</span>
+            {!done && (task.priority === 'alta' || task.priority === 'media' || task.priority === 'baixa') && (
+              <span className={`flex items-center gap-0.5 text-[11px] font-semibold px-2 py-0.5 rounded-full ${
+                task.priority === 'alta' ? 'text-danger bg-danger/12' : task.priority === 'media' ? 'text-warning bg-warning/12' : 'text-muted-foreground bg-surface-3/70'}`}>
+                {task.priority === 'baixa' ? <ChevronDown size={11} strokeWidth={2.5} /> : <ChevronUp size={11} strokeWidth={2.5} />}
+                {task.priority === 'alta' ? 'Alta' : task.priority === 'media' ? 'Média' : 'Baixa'}
+              </span>
+            )}
+            {isDoneForReal && (
+              <span className="flex items-center gap-1 text-[11px] font-semibold text-success bg-success/12 px-2 py-0.5 rounded-full"><Check size={11} strokeWidth={3} /> Concluída</span>
             )}
             {hasChecklist && (
               <button
@@ -1827,4 +1921,50 @@ function ImportModal({ onClose, onImported }: { onClose: () => void; onImported:
 
 export default function TarefasPage() {
   return <TarefasView workspace="owl" />
+}
+
+// Calendário pequeno da lateral (como na referência): pontinhos na cor do cliente nos dias com prazo
+function MiniCalendar({ today, picked, onPick, dots }: { today: string; picked: string | null; onPick: (d: string) => void; dots: Record<string, string[]> }) {
+  const [cursor, setCursor] = useState(() => today.slice(0, 7))
+  const [y, m] = cursor.split('-').map(Number)
+  const first = new Date(y, m - 1, 1)
+  const startPad = first.getDay()
+  const daysIn = new Date(y, m, 0).getDate()
+  const prevDays = new Date(y, m - 1, 0).getDate()
+  const cells: { day: number; key: string; out: boolean }[] = []
+  for (let i = startPad - 1; i >= 0; i--) {
+    const d = new Date(y, m - 2, prevDays - i)
+    cells.push({ day: prevDays - i, key: d.toLocaleDateString('en-CA'), out: true })
+  }
+  for (let d = 1; d <= daysIn; d++) cells.push({ day: d, key: `${cursor}-${String(d).padStart(2, '0')}`, out: false })
+  while (cells.length % 7) { const n = cells.length - startPad - daysIn + 1; cells.push({ day: n, key: new Date(y, m, n).toLocaleDateString('en-CA'), out: true }) }
+  const move = (k: number) => { const d = new Date(y, m - 1 + k, 1); setCursor(`${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}`) }
+  const title = first.toLocaleDateString('pt-BR', { month: 'long', year: 'numeric' }).replace(' de ', ' ')
+  return (
+    <div className="bg-surface rounded-[20px] shadow-card p-4">
+      <div className="flex items-center justify-between mb-3">
+        <button onClick={() => move(-1)} aria-label="Mês anterior" className="w-8 h-8 rounded-full flex items-center justify-center hover:bg-surface-2"><ChevronLeft size={17} /></button>
+        <p className="text-[15px] font-bold first-letter:uppercase">{title}</p>
+        <button onClick={() => move(1)} aria-label="Próximo mês" className="w-8 h-8 rounded-full flex items-center justify-center hover:bg-surface-2"><ChevronRight size={17} /></button>
+      </div>
+      <div className="grid grid-cols-7 text-center text-[10.5px] font-medium text-muted-foreground mb-1">
+        {['DOM', 'SEG', 'TER', 'QUA', 'QUI', 'SEX', 'SÁB'].map(d => <span key={d}>{d}</span>)}
+      </div>
+      <div className="grid grid-cols-7 gap-y-0.5">
+        {cells.map(c => {
+          const isToday = c.key === today
+          const isPicked = c.key === picked
+          const colors = [...new Set(dots[c.key] ?? [])].slice(0, 3)
+          return (
+            <button key={c.key + (c.out ? 'o' : '')} onClick={() => onPick(c.key)}
+              className={`h-10 rounded-[11px] flex flex-col items-center justify-center gap-[3px] text-[13px] tabular-nums ${
+                isPicked ? 'bg-ink text-on-ink font-bold' : isToday ? 'ring-1 ring-ink font-bold' : c.out ? 'text-fg-4' : 'text-fg-2 hover:bg-surface-2'}`}>
+              {c.day}
+              <span className="flex gap-[2px] h-[5px]">{colors.map((col, i) => <span key={i} className="w-[5px] h-[5px] rounded-full" style={{ background: col }} />)}</span>
+            </button>
+          )
+        })}
+      </div>
+    </div>
+  )
 }
