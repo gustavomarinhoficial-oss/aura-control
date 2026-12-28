@@ -18,9 +18,10 @@ import {
   BarChart, Bar, CartesianGrid,
 } from 'recharts'
 import { alpha } from '@/lib/utils'
+import { useLogoColors } from '@/lib/logoColor'
 
 // â"€â"€ tipos â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€
-interface Client { id: string; name: string; status: string; content_unlocked_month?: string | null; monthly_content_quota?: number | null; project_sharing_enabled?: boolean; content_approval_enabled?: boolean; priority?: number | null }
+interface Client { id: string; name: string; status: string; logo_url?: string | null; content_unlocked_month?: string | null; monthly_content_quota?: number | null; project_sharing_enabled?: boolean; content_approval_enabled?: boolean; priority?: number | null }
 
 interface ContentPost {
   id: string
@@ -136,6 +137,7 @@ const DEFAULT_RESULT_FIELDS: ResultField[] = [
 ]
 
 const MONTH_NAMES = ['Janeiro','Fevereiro','Março','Abril','Maio','Junho','Julho','Agosto','Setembro','Outubro','Novembro','Dezembro']
+const CLIENT_DOTS = ['#34d399', '#60a5fa', '#f59e0b', '#a78bfa', '#f472b6', '#22d3ee', '#fb7185', '#a3e635', '#fbbf24', '#818cf8']
 const DAY_NAMES   = ['Dom','Seg','Ter','Qua','Qui','Sex','Sáb']
 
 // â"€â"€ helpers â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€
@@ -1035,9 +1037,10 @@ function PostPanel({ post, clients, onClose, onSaved, onDeleted }: {
 // ser distinto de "" pra podermos exigir que o campo seja escolhido de propósito.
 const NO_CLIENT_VALUE = '__aura__'
 
-function NewPostModal({ clients, activeClientId, onClose, onCreated }: {
+function NewPostModal({ clients, activeClientId, onClose, onCreated, initialDate }: {
   clients: Client[]
   activeClientId: string | null
+  initialDate?: string
   onClose: () => void
   onCreated: (p: ContentPost) => void
 }) {
@@ -1047,7 +1050,7 @@ function NewPostModal({ clients, activeClientId, onClose, onCreated }: {
     platform:       'instagram',
     content_type:   '',
     status:         '',
-    scheduled_date: '',
+    scheduled_date: initialDate ?? '',
     scheduled_time: '',
     caption:        '',
     media_urls:     [] as string[],
@@ -1260,8 +1263,10 @@ function useIsMobile() {
   )
 }
 
-function ContentCalendar({ posts, month, year, onPostClick, onPostMoved }: {
+function ContentCalendar({ posts, month, year, onPostClick, onPostMoved, clientColor, onNew }: {
   posts: ContentPost[]
+  clientColor: (clientId: string) => string
+  onNew?: (date: string) => void
   month: number
   year: number
   onPostClick: (p: ContentPost) => void
@@ -1402,35 +1407,84 @@ function ContentCalendar({ posts, month, year, onPostClick, onPostMoved }: {
     setActiveDrag(null); setOverDay(null); overDayRef.current = null
   }
 
-  if (isMobile) {
-    const monthKey = `${year}-${month}`
-    const inMonthToday = today.getMonth() === month && today.getFullYear() === year ? today.getDate() : null
-    const firstWithPosts = Object.keys(byDay).map(Number).sort((a, b) => a - b)[0]
-    const selDay = picked?.key === monthKey ? picked.day : (inMonthToday ?? firstWithPosts ?? 1)
-    const dayPosts = byDay[selDay] ?? []
-    const dayGhosts = ghostByDay[selDay] ?? []
-    const selDate = new Date(year, month, selDay)
+  const monthKeyStr = `${year}-${month}`
+  const inMonthToday = today.getMonth() === month && today.getFullYear() === year ? today.getDate() : null
+  const firstWithPosts = Object.keys(byDay).map(Number).sort((a, b) => a - b)[0]
+  const selDay = picked?.key === monthKeyStr ? picked.day : (inMonthToday ?? firstWithPosts ?? 1)
+  const dayPosts = [...(byDay[selDay] ?? [])].sort((a, b) => (a.scheduled_time ?? '99').localeCompare(b.scheduled_time ?? '99'))
+  const dayGhosts = ghostByDay[selDay] ?? []
+  const selDateStr = `${year}-${String(month + 1).padStart(2, '0')}-${String(selDay).padStart(2, '0')}`
+  const colorFor = (p: ContentPost) => p.client_id ? clientColor(p.client_id) : '#8e8e93'
+  function stepDay(delta: number) {
+    const d = selDay + delta
+    if (d >= 1 && d <= daysInMonth) setPicked({ key: monthKeyStr, day: d })
+  }
+
+  // cartão do post (painel do dia e celular)
+  const postCard = (post: ContentPost) => {
+    const thumb = post.media_urls?.[0] ?? post.media_url
+    const si = sInfo(post.status)
+    const color = colorFor(post)
+    const video = !!thumb && isVideoUrl(thumb)
     return (
-      <div className="space-y-3">
-        <div className="bg-surface shadow-card rounded-2xl overflow-hidden">
-          <div className="grid grid-cols-7 border-b border-line">
-            {DAY_NAMES.map(d => <div key={d} className="text-center text-[11px] text-muted-foreground py-2 font-medium">{d.slice(0, 3)}</div>)}
+      <button key={post.id} type="button"
+        onPointerDown={e => startDrag(e, post)} onPointerMove={moveDrag} onPointerUp={e => { if (e.pointerType === 'mouse') endDrag() }}
+        onClick={() => { if (!isDraggingRef.current && Date.now() - lastDragEnd.current > 400) onPostClick(post) }}
+        onDragStart={e => e.preventDefault()}
+        style={{ opacity: activeDrag?.id === post.id ? 0.35 : 1 }}
+        className="w-full flex items-stretch gap-3 p-2.5 rounded-[18px] bg-surface shadow-card text-left hover:bg-surface-2/60 transition-colors select-none touch-manipulation">
+        <div className="relative w-[92px] md:w-[104px] aspect-[4/3] rounded-[12px] overflow-hidden bg-surface-2 shrink-0">
+          {thumb && (video
+            ? <video src={post.cover_url ? thumb : videoPosterSrc(thumb)} poster={post.cover_url ?? undefined} className="w-full h-full object-cover pointer-events-none" muted playsInline preload="metadata" draggable={false} />
+            : <img src={toDirectImageUrl(thumb)} alt="" draggable={false} className="w-full h-full object-cover pointer-events-none" onError={e => { (e.currentTarget as HTMLImageElement).style.display = 'none' }} />)}
+          {!thumb && <span className="absolute inset-0 flex items-center justify-center text-fg-4"><ImageIcon size={20} /></span>}
+          {video && <span className="absolute left-1.5 bottom-1.5 w-6 h-6 rounded-full bg-black/60 flex items-center justify-center"><Play size={11} className="text-white fill-white ml-0.5" /></span>}
+          {(post.media_urls?.length ?? 0) > 1 && <span className="absolute right-1.5 bottom-1.5 bg-black/60 text-[10px] text-white px-1.5 rounded">⊞ {post.media_urls!.length}</span>}
+        </div>
+        <div className="min-w-0 flex-1 py-0.5 flex flex-col">
+          <p className="flex items-center gap-1.5 text-[12.5px] font-semibold min-w-0"><span className="w-2 h-2 rounded-full shrink-0" style={{ background: color }} /><span className="truncate">{post.clients?.name ?? 'Sem cliente'}</span></p>
+          <p className="text-[13.5px] leading-snug mt-0.5 line-clamp-2">{displayTitle(post.title, post.content_type)}</p>
+          <div className="mt-auto pt-1.5 flex items-center gap-2 min-w-0">
+            <PlatformIcon platform={post.platform} />
+            {post.scheduled_time && <span className="text-[12px] text-fg-2 tabular-nums">{post.scheduled_time.slice(0, 5)}</span>}
+            <span className="ml-auto text-[11px] font-semibold px-2.5 py-1 rounded-full whitespace-nowrap truncate max-w-[130px]" style={{ color: si.color, background: alpha(si.color.startsWith('var') ? '#ffffff' : si.color, '1f') }}>{si.label}</span>
           </div>
-          <div className="grid grid-cols-7">
+        </div>
+      </button>
+    )
+  }
+
+  const ghostCard = (post: ContentPost) => (
+    <button key={`g-${post.id}`} type="button" onClick={() => onPostClick(post)}
+      className="w-full text-left px-3.5 py-2.5 rounded-[16px] border border-dashed border-warning/40 bg-warning/5 hover:bg-warning/10">
+      <p className="text-[11px] font-semibold text-warning">↪ Reagendado p/ {post.scheduled_date ? `${post.scheduled_date.slice(8, 10)}/${post.scheduled_date.slice(5, 7)}` : '—'}</p>
+      <p className="text-[12px] text-muted-foreground line-through truncate">{displayTitle(post.title, post.content_type)}</p>
+      {post.reschedule_reason && <p className="text-[11px] text-muted-foreground/80 truncate">{post.reschedule_reason}</p>}
+    </button>
+  )
+
+  const dayTitle = `${selDay} de ${MONTH_NAMES[month].toLowerCase()} de ${year}`
+  const dayCount = `${dayPosts.length} conteúdo${dayPosts.length !== 1 ? 's' : ''} programado${dayPosts.length !== 1 ? 's' : ''}`
+
+  if (isMobile) {
+    return (
+      <div className="space-y-4">
+        <div className="bg-surface shadow-card rounded-[22px] p-3">
+          <div className="grid grid-cols-7 text-center text-[10.5px] font-semibold text-muted-foreground pb-2 border-b border-line mb-1">
+            {DAY_NAMES.map(d => <span key={d}>{d.toUpperCase()}</span>)}
+          </div>
+          <div className="grid grid-cols-7 gap-y-0.5">
             {cells.map((day, i) => {
-              if (!day) return <div key={i} className="min-h-[54px] bg-surface-2/40 border-b border-line" />
+              if (!day) return <div key={i} />
               const list = byDay[day] ?? []
               const sel = day === selDay
               return (
-                <button key={i} type="button" onClick={() => setPicked({ key: monthKey, day })}
-                  className={`min-h-[54px] flex flex-col items-center pt-1.5 gap-1 border-b border-line transition-colors touch-manipulation ${sel ? 'bg-ink/10' : 'active:bg-surface'}`}>
-                  <span className={`text-xs w-6 h-6 flex items-center justify-center rounded-full font-medium ${
-                    isToday(day) ? 'bg-ink text-on-ink' : sel ? 'ring-1 ring-ink text-foreground' : list.length ? 'text-foreground' : 'text-muted-foreground'
-                  }`}>{day}</span>
-                  <span className="flex items-center gap-0.5 flex-wrap justify-center px-0.5">
-                    {list.slice(0, 4).map(p => <span key={p.id} className="w-1.5 h-1.5 rounded-full" style={{ background: sInfo(p.status).color }} />)}
-                    {list.length > 4 && <span className="text-[9px] text-muted-foreground leading-none">+{list.length - 4}</span>}
-                    {(ghostByDay[day]?.length ?? 0) > 0 && <span className="w-1.5 h-1.5 rounded-full ring-1 ring-warning" />}
+                <button key={i} type="button" onClick={() => setPicked({ key: monthKeyStr, day })}
+                  className={`h-11 rounded-[12px] flex flex-col items-center justify-center gap-[3px] text-[15px] tabular-nums touch-manipulation ${sel ? 'bg-ink text-on-ink font-bold' : isToday(day) ? 'ring-1 ring-ink font-bold' : 'text-ink'}`}>
+                  {day}
+                  <span className="flex gap-[2px] h-[5px]">
+                    {[...new Set(list.map(colorFor))].slice(0, 3).map(c => <span key={c} className="w-[5px] h-[5px] rounded-full" style={{ background: c }} />)}
+                    {(ghostByDay[day]?.length ?? 0) > 0 && list.length === 0 && <span className="w-[5px] h-[5px] rounded-full ring-1 ring-warning" />}
                   </span>
                 </button>
               )
@@ -1438,183 +1492,124 @@ function ContentCalendar({ posts, month, year, onPostClick, onPostMoved }: {
           </div>
         </div>
 
-        <div className="bg-surface shadow-card rounded-2xl overflow-hidden">
-          <p className="px-4 py-3 text-xs font-medium border-b border-line">
-            {WEEKDAY_FULL[selDate.getDay()]}, {selDay} de {MONTH_NAMES[month].toLowerCase()}
-            <span className="text-muted-foreground font-normal"> · {dayPosts.length} {dayPosts.length === 1 ? 'post' : 'posts'}</span>
-          </p>
-          {dayPosts.length === 0 && dayGhosts.length === 0 && <p className="px-4 py-6 text-xs text-muted-foreground text-center">Nenhum post neste dia.</p>}
-          {dayPosts.map(post => {
-            const thumb = post.media_urls?.[0] ?? post.media_url
-            const si = sInfo(post.status)
-            return (
-              <button key={post.id} type="button" onClick={() => onPostClick(post)}
-                className="w-full flex items-center gap-3 px-4 py-2.5 border-b border-line last:border-b-0 text-left active:bg-surface touch-manipulation">
-                <div className="w-12 h-12 rounded-xl overflow-hidden bg-surface-2 shrink-0">
-                  {thumb && (isVideoUrl(thumb)
-                    ? <video src={post.cover_url ? thumb : videoPosterSrc(thumb)} poster={post.cover_url ?? undefined} className="w-full h-full object-cover pointer-events-none" muted playsInline preload="metadata" />
-                    : <img src={toDirectImageUrl(thumb)} alt="" className="w-full h-full object-cover pointer-events-none" onError={e => { (e.currentTarget as HTMLImageElement).style.display = 'none' }} />)}
-                </div>
-                <div className="flex-1 min-w-0">
-                  <p className="text-sm font-medium truncate" style={{ color: pColor(post.platform) }}>{displayTitle(post.title, post.content_type)}</p>
-                  <p className="text-[11px] mt-0.5 flex items-center gap-1.5">
-                    <span className="w-1.5 h-1.5 rounded-full" style={{ background: si.color }} />
-                    <span style={{ color: si.color }}>{si.label}</span>
-                    {post.original_scheduled_date && post.original_scheduled_date !== post.scheduled_date && <span className="text-warning">· reagendado</span>}
-                  </p>
-                </div>
-                <ChevronRight size={14} className="text-muted-foreground shrink-0" />
-              </button>
-            )
-          })}
-          {dayGhosts.map(post => (
-            <button key={`g-${post.id}`} type="button" onClick={() => onPostClick(post)}
-              className="w-full text-left px-4 py-2.5 border-t border-dashed border-warning/40 bg-warning/5 active:bg-warning/10">
-              <p className="text-[11px] font-semibold text-warning">↪ Reagendado p/ {post.scheduled_date ? `${post.scheduled_date.slice(8, 10)}/${post.scheduled_date.slice(5, 7)}` : '—'}</p>
-              <p className="text-xs text-muted-foreground line-through truncate">{displayTitle(post.title, post.content_type)}</p>
-              {post.reschedule_reason && <p className="text-[11px] text-muted-foreground/80 truncate">{post.reschedule_reason}</p>}
-            </button>
-          ))}
+        <div className="flex items-center justify-between gap-3 px-1">
+          <div className="min-w-0">
+            <h2 className="text-[19px] font-bold tracking-tight">{dayTitle}</h2>
+            <p className="text-[13px] text-muted-foreground">{dayCount}</p>
+          </div>
+          <div className="flex gap-2 shrink-0">
+            <button type="button" onClick={() => stepDay(-1)} className="w-10 h-10 rounded-[12px] bg-surface shadow-card flex items-center justify-center" aria-label="Dia anterior"><ChevronLeft size={17} /></button>
+            <button type="button" onClick={() => stepDay(1)} className="w-10 h-10 rounded-[12px] bg-surface shadow-card flex items-center justify-center" aria-label="Próximo dia"><ChevronRight size={17} /></button>
+          </div>
         </div>
+        <div className="space-y-2.5">
+          {dayPosts.length === 0 && dayGhosts.length === 0 && <p className="rounded-[18px] bg-surface shadow-card px-4 py-6 text-[13px] text-muted-foreground text-center">Nenhum conteúdo neste dia.</p>}
+          {dayPosts.map(postCard)}
+          {dayGhosts.map(ghostCard)}
+        </div>
+        {onNew && (
+          <button type="button" onClick={() => onNew(selDateStr)} className="w-full h-12 rounded-full bg-ink text-on-ink font-semibold text-[15px] flex items-center justify-center gap-2">
+            <Plus size={18} /> Criar conteúdo
+          </button>
+        )}
         <p className="text-[11px] text-muted-foreground text-center">Para mudar a data, abra o post e use “Reagendar”.</p>
       </div>
     )
   }
 
   return (
-    <div className="bg-surface shadow-card rounded-2xl overflow-hidden">
-      {/* day headers */}
-      <div className="grid grid-cols-7 border-b border-line">
-        {DAY_NAMES.map(d => (
-          <div key={d} className="text-center text-[11px] text-muted-foreground py-3 font-medium">
-            {d}
-          </div>
-        ))}
-      </div>
-      {/* cells */}
-      <div className="grid grid-cols-7">
-        {cells.map((day, i) => {
-          const isLast = i % 7 === 6
-          return (
-            <div
-              key={i}
-              ref={el => { if (day) { if (el) dayRefs.current.set(day, el); else dayRefs.current.delete(day) } }}
-              className={`min-h-[110px] p-1.5 border-b transition-colors ${isLast ? '' : 'border-r border-r-line'} ${
-                day && overDay === day ? 'bg-ink/10 border-b-ink/40' : day ? 'border-b-line' : 'bg-chrome border-b-line'
-              }`}
-            >
-              {day && (
-                <>
-                  <div className={`text-[11px] w-5 h-5 flex items-center justify-center rounded-full mb-1 font-medium ${
-                    isToday(day) ? 'bg-ink text-on-ink' : 'text-muted-foreground'
-                  }`}>
-                    {day}
-                  </div>
-                  <div className="space-y-0.5">
-                    {(byDay[day] ?? []).slice(0, 3).map(post => (
-                      <button
-                        key={post.id}
-                        onPointerDown={e => startDrag(e, post)}
-                        onPointerMove={moveDrag}
-                        onPointerUp={e => { if (e.pointerType === 'mouse') endDrag() }}
-                        onTouchStart={e => touchStart(e, post)}
-                        onTouchMove={touchMove}
-                        onTouchEnd={endDrag}
-                        onTouchCancel={endDrag}
-                        onContextMenu={e => e.preventDefault()}
-                        onClick={() => { if (!isDraggingRef.current && Date.now() - lastDragEnd.current > 400) onPostClick(post) }}
-                        onDragStart={e => e.preventDefault()}
-                        style={{
-                          background: alpha(sInfo(post.status).color, '18'),
-                          borderLeft: `3px solid ${sInfo(post.status).color}`,
-                          touchAction: 'manipulation',
-                          WebkitTouchCallout: 'none',
-                          opacity: activeDrag?.id === post.id ? 0.35 : 1,
-                        }}
-                        className={`w-full text-left rounded-lg overflow-hidden hover:opacity-80 transition-opacity cursor-grab active:cursor-grabbing select-none ${
-                          isToday(day) ? 'ring-1 ring-ink' : ''
-                        }`}
-                        title={`${displayTitle(post.title, post.content_type)} - ${sInfo(post.status).label}${isToday(day) ? ' - Hoje' : ''}`}
-                      >
-                        {(() => {
-                          const thumb = post.media_urls?.[0] ?? post.media_url
-                          const count = post.media_urls?.length ?? (post.media_url ? 1 : 0)
-                          return thumb ? (
-                            <div className="relative">
-                              {isVideoUrl(thumb) ? (
-                                <video src={post.cover_url ? thumb : videoPosterSrc(thumb)} poster={post.cover_url ?? undefined} className="w-full h-14 object-cover pointer-events-none" muted playsInline preload="metadata" draggable={false} />
-                              ) : (
-                                <img src={toDirectImageUrl(thumb)} alt="" draggable={false} className="w-full h-14 object-cover pointer-events-none"
-                                  onError={e => { (e.currentTarget as HTMLImageElement).style.display = 'none' }} />
-                              )}
-                              {count > 1 && (
-                                <span className="absolute bottom-0.5 right-0.5 bg-black/70 text-[9px] text-white px-1 rounded">⊞ {count}</span>
-                              )}
-                            </div>
-                          ) : null
-                        })()}
-                        <div className="flex items-center justify-between px-1.5 py-0.5 gap-1">
-                          <div className="flex items-center gap-1 min-w-0 flex-1">
-                            <span className="w-1.5 h-1.5 rounded-full shrink-0" style={{ background: sInfo(post.status).color }} />
-                            <p
-                              className="text-[11px] truncate leading-tight font-medium"
-                              style={{ color: pColor(post.platform) }}
-                            >
-                              {displayTitle(post.title, post.content_type)}
-                            </p>
-                          </div>
-                          {post.responsible && (
-                            <span className="text-[9px] text-muted-foreground shrink-0 leading-tight">
-                              {post.responsible.slice(0, 2).toUpperCase()}
-                            </span>
-                          )}
-                        </div>
-                      </button>
-                    ))}
-                    {(byDay[day]?.length ?? 0) > 3 && (
-                      <p className="text-[10px] text-muted-foreground pl-1">
-                        +{(byDay[day]?.length ?? 0) - 3} mais
-                      </p>
-                    )}
-                    {(ghostByDay[day] ?? []).map(post => (
-                      <button
-                        key={`ghost-${post.id}`}
-                        onClick={() => onPostClick(post)}
-                        title={`${displayTitle(post.title, post.content_type)} estava previsto para este dia e foi reagendado para ${post.scheduled_date ? fmtBR(post.scheduled_date) : 'outra data'}${post.reschedule_reason ? ` · Motivo: ${post.reschedule_reason}` : ''}`}
-                        className="w-full text-left rounded border border-dashed border-warning/50 bg-warning/5 px-1.5 py-1 hover:bg-warning/10 transition-colors"
-                      >
-                        <p className="text-[10px] font-semibold text-warning leading-tight">↪ Reagendado p/ {post.scheduled_date ? `${post.scheduled_date.slice(8, 10)}/${post.scheduled_date.slice(5, 7)}` : '—'}</p>
-                        <p className="text-[10px] text-muted-foreground truncate leading-tight line-through">{displayTitle(post.title, post.content_type)}</p>
-                        {post.reschedule_reason && <p className="text-[9px] text-muted-foreground/80 truncate leading-tight">{post.reschedule_reason}</p>}
-                      </button>
-                    ))}
-                  </div>
-                </>
-              )}
-            </div>
-          )
-        })}
+    <div className="grid grid-cols-1 xl:grid-cols-[minmax(0,1fr)_400px] gap-5 items-start">
+      <div className="bg-surface shadow-card rounded-[22px] overflow-hidden p-2 md:p-3 min-w-0">
+        <div className="grid grid-cols-7 border-b border-line">
+          {DAY_NAMES.map(d => <div key={d} className="text-center text-[11.5px] text-muted-foreground py-3 font-semibold tracking-wide">{d.toUpperCase()}</div>)}
+        </div>
+        <div className="grid grid-cols-7">
+          {cells.map((day, i) => {
+            const list = day ? (byDay[day] ?? []) : []
+            // agrupa por cliente: um chip por cliente no dia
+            const groups: { key: string; color: string; name: string; posts: ContentPost[] }[] = []
+            for (const p of list) {
+              const k = p.client_id ?? 'none'
+              let g = groups.find(x => x.key === k)
+              if (!g) { g = { key: k, color: colorFor(p), name: p.clients?.name ?? 'Sem cliente', posts: [] }; groups.push(g) }
+              g.posts.push(p)
+            }
+            const sel = day === selDay
+            return (
+              <div key={i}
+                ref={el => { if (day) { if (el) dayRefs.current.set(day, el); else dayRefs.current.delete(day) } }}
+                onClick={() => day && setPicked({ key: monthKeyStr, day })}
+                onDoubleClick={() => day && onNew?.(`${year}-${String(month + 1).padStart(2, '0')}-${String(day).padStart(2, '0')}`)}
+                className={`min-h-[104px] p-1.5 transition-colors ${i % 7 ? 'border-l border-line' : ''} ${i < cells.length - 7 ? 'border-b border-line' : ''} ${
+                  !day ? '' : overDay === day ? 'bg-ink/10' : sel ? 'ring-2 ring-ink ring-inset rounded-[14px] cursor-pointer' : 'hover:bg-surface-2/40 cursor-pointer'
+                }`}>
+                {day && (
+                  <>
+                    <div className={`text-[13px] font-semibold mb-1.5 px-1 ${isToday(day) ? 'inline-flex w-6 h-6 items-center justify-center rounded-full bg-ink text-on-ink px-0' : 'text-ink'}`}>{day}</div>
+                    <div className="space-y-1">
+                      {groups.slice(0, 3).map(g => {
+                        const single = g.posts.length === 1 ? g.posts[0] : null
+                        return (
+                          <button key={g.key} type="button"
+                            onPointerDown={single ? e => startDrag(e, single) : undefined}
+                            onPointerMove={single ? moveDrag : undefined}
+                            onPointerUp={single ? e => { if (e.pointerType === 'mouse') endDrag() } : undefined}
+                            onClick={e => { e.stopPropagation(); if (isDraggingRef.current || Date.now() - lastDragEnd.current < 400) return; if (single) onPostClick(single); else setPicked({ key: monthKeyStr, day }) }}
+                            onDragStart={e => e.preventDefault()}
+                            title={g.posts.map(p => displayTitle(p.title, p.content_type)).join(' · ')}
+                            style={{ opacity: single && activeDrag?.id === single.id ? 0.35 : 1 }}
+                            className={`w-full flex items-center gap-1.5 h-[26px] px-2 rounded-[9px] bg-surface-2 hover:bg-surface-3 text-[11.5px] font-medium select-none ${single ? 'cursor-grab active:cursor-grabbing' : ''}`}>
+                            <span className="w-2 h-2 rounded-full shrink-0" style={{ background: g.color }} />
+                            <span className="truncate">{g.name}</span>
+                            {single ? <span className="ml-auto shrink-0"><PlatformIcon platform={single.platform} size={12} /></span> : <span className="ml-auto text-muted-foreground shrink-0">· {g.posts.length}</span>}
+                          </button>
+                        )
+                      })}
+                      {groups.length > 3 && <p className="text-[10.5px] text-muted-foreground pl-1">+{groups.length - 3} clientes</p>}
+                      {(ghostByDay[day]?.length ?? 0) > 0 && <p className="text-[10.5px] text-warning pl-1">↪ {ghostByDay[day].length} reagendado{ghostByDay[day].length > 1 ? 's' : ''}</p>}
+                    </div>
+                  </>
+                )}
+              </div>
+            )
+          })}
+        </div>
       </div>
 
-      {/* Ghost card durante o arrasto */}
+      <aside className="bg-surface shadow-card rounded-[22px] p-4 md:p-5 space-y-3 xl:sticky xl:top-6">
+        <div className="flex items-start justify-between gap-3">
+          <div>
+            <h2 className="text-[21px] font-bold tracking-tight">{dayTitle}</h2>
+            <p className="text-[13px] text-muted-foreground">{dayCount}</p>
+          </div>
+          {onNew && <button type="button" onClick={() => onNew(selDateStr)} aria-label="Criar conteúdo neste dia" className="w-10 h-10 rounded-full bg-surface-2 hover:bg-surface-3 flex items-center justify-center"><Plus size={18} /></button>}
+        </div>
+        {dayPosts.length === 0 && dayGhosts.length === 0 && <p className="rounded-[16px] bg-surface-2/50 px-4 py-6 text-[13px] text-muted-foreground text-center">Nada programado. Clique duas vezes num dia para criar.</p>}
+        <div className="space-y-2.5">
+          {dayPosts.map(postCard)}
+          {dayGhosts.map(ghostCard)}
+        </div>
+      </aside>
+
       {activeDrag && (
-        <div
-          style={{
-            position: 'fixed',
-            left: dragPos.x - 70,
-            top: dragPos.y - 20,
-            width: 140,
-            zIndex: 9999,
-            pointerEvents: 'none',
-            transform: 'rotate(2deg)',
-          }}
-          className="bg-canvas border border-ink rounded-lg px-2.5 py-2 shadow-2xl opacity-95"
-        >
-          <p className="text-[11px] font-medium truncate" style={{ color: pColor(activeDrag.platform) }}>{activeDrag.title}</p>
+        <div style={{ position: 'fixed', left: dragPos.x - 70, top: dragPos.y - 20, width: 140, zIndex: 9999, pointerEvents: 'none', transform: 'rotate(2deg)' }}
+          className="bg-canvas border border-ink rounded-lg px-2.5 py-2 shadow-2xl opacity-95">
+          <p className="text-[11px] font-medium truncate">{activeDrag.title}</p>
         </div>
       )}
     </div>
   )
+}
+
+function PlatformIcon({ platform, size = 15 }: { platform: string; size?: number }) {
+  const c = 'currentColor'
+  const common = { width: size, height: size, viewBox: '0 0 24 24', fill: 'none', stroke: c, strokeWidth: 2, strokeLinecap: 'round' as const, strokeLinejoin: 'round' as const, className: 'text-fg-2 shrink-0' }
+  if (platform === 'instagram') return <svg {...common}><rect x="3" y="3" width="18" height="18" rx="5" /><circle cx="12" cy="12" r="4" /><circle cx="17.5" cy="6.5" r="0.6" fill={c} /></svg>
+  if (platform === 'youtube') return <svg {...common}><rect x="2.5" y="5" width="19" height="14" rx="4" /><path d="M10 9.5v5l4.5-2.5z" fill={c} /></svg>
+  if (platform === 'tiktok') return <svg {...common}><path d="M14 3v11.5a3.5 3.5 0 1 1-3.5-3.5" /><path d="M14 3c.5 2.5 2.5 4.5 5 4.8" /></svg>
+  if (platform === 'facebook') return <svg {...common}><path d="M15 3h-2.5A3.5 3.5 0 0 0 9 6.5V10H6.5v3.5H9V21h3.5v-7.5H15l.5-3.5h-3V7a1 1 0 0 1 1-1H15z" /></svg>
+  if (platform === 'linkedin') return <svg {...common}><rect x="3" y="3" width="18" height="18" rx="3" /><path d="M8 10v7M8 7v.01M12 17v-4a2 2 0 0 1 4 0v4M12 10v7" /></svg>
+  return <span className="w-2 h-2 rounded-full shrink-0" style={{ background: pColor(platform) }} />
 }
 
 // â"€â"€ ContentList â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€
@@ -2085,6 +2080,7 @@ export default function ConteudoPage() {
   })
   const [selectedPost, setSelectedPost]     = useState<ContentPost | null>(null)
   const [showNew, setShowNew]               = useState(false)
+  const [newDate, setNewDate]               = useState<string | undefined>(undefined)
   // filtros: tipo (reels, stories, feed...), status, mês (na lista) e pesquisa pelo nome/legenda
   const [typeFilter, setTypeFilter]         = useState<string | null>(null)
   const [statusFilter, setStatusFilter]     = useState('')
@@ -2189,6 +2185,14 @@ export default function ConteudoPage() {
   const endedIds        = new Set(endedClients.map(c => c.id))
   const liveClients     = clients.filter(c => c.status !== 'encerrado')
   const tabClients      = showEnded ? clients : clients.filter(c => c.status !== 'encerrado' || c.id === activeClient)
+  // cor de cada cliente: a da logo; sem logo, uma cor fixa pela ordem
+  const logoColors = useLogoColors(clients.map(c => c.logo_url))
+  const clientColor = (id: string) => {
+    const idx = clients.findIndex(c => c.id === id)
+    const c = clients[idx]
+    const fromLogo = c?.logo_url ? logoColors[c.logo_url] : null
+    return fromLogo ?? CLIENT_DOTS[(idx < 0 ? 0 : idx) % CLIENT_DOTS.length]
+  }
   const posts = isAllClients && !showEnded ? rawPosts.filter(p => !p.client_id || !endedIds.has(p.client_id)) : rawPosts
 
   // KPI (all loaded posts)
@@ -2249,7 +2253,7 @@ export default function ConteudoPage() {
           {/* header */}
           <PageHeader
             title="Conteúdo"
-            subtitle={isAllClients ? 'Todos os clientes' : activeClientObj?.name ?? ''}
+            subtitle={isAllClients ? 'Planeje, produza e acompanhe todo o conteúdo da agência em um só lugar.' : activeClientObj?.name ?? ''}
             actions={<>
               {!isAllClients && activeClientObj && (
                 <>
@@ -2452,14 +2456,14 @@ export default function ConteudoPage() {
           {/* todas as empresas: o mês de cada uma */}
           {isAllClients && monthByClient.length > 0 && (
             <div className="bg-surface shadow-card rounded-2xl p-4 mb-4 md:mb-6">
-              <button type="button" onClick={() => setByClientOpen(v => !v)} className="w-full flex items-center justify-between md:mb-3 md:pointer-events-none text-left">
+              <button type="button" onClick={() => setByClientOpen(v => !v)} className="w-full flex items-center justify-between text-left">
                 <p className="text-[11px] text-muted-foreground flex items-center gap-1">
-                  <ChevronRight size={12} className={`md:hidden transition-transform ${byClientOpen ? 'rotate-90' : ''}`} />
+                  <ChevronRight size={12} className={`transition-transform ${byClientOpen ? 'rotate-90' : ''}`} />
                   Criados em {MONTH_NAMES[currentMonth.month]}, por empresa
                 </p>
                 <span className="text-xs text-muted-foreground">{monthAll.length} no total</span>
               </button>
-              <div className={`divide-y divide-line ${byClientOpen ? 'mt-3 md:mt-0' : 'hidden md:block'}`}>
+              <div className={`divide-y divide-line ${byClientOpen ? 'mt-3' : 'hidden'}`}>
                 {monthByClient.map(({ c, list }) => {
                   const quota = c.monthly_content_quota ?? null
                   return (
@@ -2479,54 +2483,25 @@ export default function ConteudoPage() {
           )}
 
           {/* toolbar */}
-          <div className="flex items-center justify-between mb-4">
-            <div className="flex items-center bg-surface-3/60 rounded-[11px] p-[3px] gap-0.5">
-              <button
-                onClick={() => setViewMode('calendario')}
-                className={`flex items-center gap-1.5 h-7 px-3 rounded-[8px] text-[12px] font-medium ${
-                  viewMode === 'calendario' ? 'bg-surface text-ink shadow-card' : 'text-fg-3 hover:text-ink'
-                }`}
-              >
-                <CalendarDays size={14} />
-                <span className="hidden sm:inline">Calendário</span>
-              </button>
-              <button
-                onClick={() => setViewMode('lista')}
-                className={`flex items-center gap-1.5 h-7 px-3 rounded-[8px] text-[12px] font-medium ${
-                  viewMode === 'lista' ? 'bg-surface text-ink shadow-card' : 'text-fg-3 hover:text-ink'
-                }`}
-              >
-                <List size={14} />
-                <span className="hidden sm:inline">Lista</span>
-              </button>
-              <button
-                onClick={() => setViewMode('metricas')}
-                className={`flex items-center gap-1.5 h-7 px-3 rounded-[8px] text-[12px] font-medium ${
-                  viewMode === 'metricas' ? 'bg-surface text-ink shadow-card' : 'text-fg-3 hover:text-ink'
-                }`}
-              >
-                <TrendingUp size={14} />
-                <span className="hidden sm:inline">Métricas</span>
-              </button>
+          <div className="flex flex-col md:flex-row md:items-center justify-between gap-3 mb-4">
+            <div role="tablist" className="grid grid-cols-3 md:inline-flex gap-0.5 p-1 rounded-full bg-surface shadow-card">
+              {([['calendario', 'Calendário', CalendarDays], ['lista', 'Lista', List], ['metricas', 'Desempenho', TrendingUp]] as const).map(([v, label, Icon]) => (
+                <button key={v} role="tab" aria-selected={viewMode === v} onClick={() => setViewMode(v)}
+                  className={`h-9 px-4 md:px-5 rounded-full text-[13.5px] inline-flex items-center justify-center gap-2 ${viewMode === v ? 'bg-ink text-on-ink font-semibold' : 'text-fg-3 hover:text-ink font-medium'}`}>
+                  <Icon size={16} strokeWidth={1.8} />{label}
+                </button>
+              ))}
             </div>
 
             {(viewMode === 'calendario' || viewMode === 'metricas') && (
-              <div className="flex items-center gap-1.5">
-                <button
-                  onClick={prevMonth}
-                  className="w-8 h-8 flex items-center justify-center text-muted-foreground hover:text-ink hover:bg-surface-3/60 rounded-full"
-                >
-                  <ChevronLeft size={16} />
-                </button>
-                <span className="text-[14px] font-semibold text-center min-w-[110px] sm:w-[150px]">
-                  {MONTH_NAMES[currentMonth.month]} {currentMonth.year}
-                </span>
-                <button
-                  onClick={nextMonth}
-                  className="w-8 h-8 flex items-center justify-center text-muted-foreground hover:text-ink hover:bg-surface-3/60 rounded-full"
-                >
-                  <ChevronRight size={16} />
-                </button>
+              <div className="flex items-center gap-2">
+                <div className="flex-1 md:flex-none flex items-center justify-between h-11 rounded-full bg-surface shadow-card px-1">
+                  <button onClick={prevMonth} aria-label="Mês anterior" className="w-9 h-9 flex items-center justify-center text-fg-2 hover:text-ink rounded-full"><ChevronLeft size={17} /></button>
+                  <span className="text-[15px] font-bold text-center min-w-[150px]">{MONTH_NAMES[currentMonth.month]} {currentMonth.year}</span>
+                  <button onClick={nextMonth} aria-label="Próximo mês" className="w-9 h-9 flex items-center justify-center text-fg-2 hover:text-ink rounded-full"><ChevronRight size={17} /></button>
+                </div>
+                <button onClick={() => { const n = new Date(); setCurrentMonth({ year: n.getFullYear(), month: n.getMonth() }) }}
+                  className="h-11 px-5 rounded-full bg-surface shadow-card text-[13.5px] font-semibold hover:bg-surface-2">Hoje</button>
               </div>
             )}
           </div>
@@ -2604,6 +2579,8 @@ export default function ConteudoPage() {
               year={currentMonth.year}
               onPostClick={setSelectedPost}
               onPostMoved={onPostMoved}
+              clientColor={clientColor}
+              onNew={d => { setNewDate(d); setShowNew(true) }}
             />
           ) : viewMode === 'metricas' ? (
             <MetricasView
@@ -2627,7 +2604,8 @@ export default function ConteudoPage() {
         <NewPostModal
           clients={liveClients}
           activeClientId={isAllClients ? null : activeClient}
-          onClose={() => setShowNew(false)}
+          initialDate={newDate}
+          onClose={() => { setShowNew(false); setNewDate(undefined) }}
           onCreated={onCreated}
         />
       )}
