@@ -650,6 +650,14 @@ export default function ProjetosPage() {
   const [loading, setLoading] = useState(true)
   const [selected, setSelected] = useState<Project | null>(null)
   const [showNew, setShowNew] = useState(false)
+  // Atalhos do menu lateral: ?novo=... abre a janela de criar direto
+  useEffect(() => {
+    const novo = new URLSearchParams(window.location.search).get('novo')
+    if (!novo) return
+    window.history.replaceState(null, '', window.location.pathname)
+    // eslint-disable-next-line react-hooks/set-state-in-effect
+    setShowNew(true)
+  }, [])
   const [showShare, setShowShare] = useState(false)
   const [activeDrag, setActiveDrag]  = useState<Project | null>(null)
   const [dragPos, setDragPos]        = useState({ x: 0, y: 0 })

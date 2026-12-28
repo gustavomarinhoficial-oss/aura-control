@@ -5,7 +5,7 @@ export async function GET() {
   const supabase = createServiceClient()
   const { data, error } = await supabase
     .from('clients')
-    .select('*, services(id, amount, type, active, contract_end)')
+    .select('*, services(id, name, amount, type, active, contract_end)')
     .order('created_at', { ascending: false })
 
   if (error) return NextResponse.json({ error: error.message }, { status: 500 })

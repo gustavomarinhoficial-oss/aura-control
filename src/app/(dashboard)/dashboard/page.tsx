@@ -4,9 +4,10 @@ import { ALL_STAGES } from '@/lib/pipeline/funnels'
 import { useEffect, useState, useCallback } from 'react'
 import { formatBRL, formatDate } from '@/lib/utils/format'
 import { LineChart, Line, XAxis, YAxis, Tooltip, ResponsiveContainer, Area, AreaChart, BarChart, Bar, CartesianGrid } from 'recharts'
-import { Users, TrendingUp, DollarSign, AlertCircle, ArrowUpRight, CheckSquare, Bell, Clock, X, Kanban, Pencil, Check, CalendarDays, Layers, ImageIcon, AlertTriangle, Eye, EyeOff, Download, Sun } from 'lucide-react'
+import { Users, TrendingUp, DollarSign, AlertCircle, ArrowUpRight, CheckSquare, Bell, Clock, X, Kanban, Pencil, Check, CalendarDays, Layers, ImageIcon, AlertTriangle, Eye, EyeOff, Download, Sun, Repeat, ChevronRight } from 'lucide-react'
 import Link from 'next/link'
-import { Section, Panel, GroupedList } from '@/components/ui/kit'
+import { Section, Panel, GroupedList, IconBox } from '@/components/ui/kit'
+import { BusinessPanel } from '@/components/domain/dashboard/BusinessPanel'
 import { createClient } from '@/lib/supabase/client'
 import { getRole, type Role } from '@/lib/roles'
 import { CeoBriefingHeader } from '@/components/domain/CeoBriefingHeader'
@@ -203,21 +204,19 @@ function KpiCard({ label, value, numericValue, sub, icon: Icon, highlight, accen
 
   const pct      = goal && goal > 0 ? Math.min((numericValue / goal) * 100, 100) : null
   const overGoal = goal ? numericValue >= goal : false
-  const barColor = overGoal ? '#22c55e' : pct && pct >= 70 ? '#f59e0b' : 'var(--ink)'
+  const barColor = overGoal ? 'var(--success)' : pct && pct >= 70 ? 'var(--warning)' : 'var(--ink)'
 
   return (
-    <div className="relative bg-surface rounded-2xl shadow-card p-4 md:p-5 overflow-hidden group min-w-0">
-      <div className="flex items-center justify-between gap-2">
-        <span className="flex items-center gap-1.5 text-[13px] font-medium text-muted-foreground min-w-0">
-          <Icon size={14} strokeWidth={1.8} className={`shrink-0 ${highlight ? 'text-danger' : ''}`} />
-          <span className="truncate">{label}</span>
-        </span>
+    <div className="relative bg-surface rounded-[20px] shadow-card p-4 md:p-5 overflow-hidden group min-w-0">
+      <div className="flex items-start justify-between gap-2">
+        <IconBox className={`w-9 h-9 md:w-10 md:h-10 ${highlight ? 'text-danger' : ''}`}><Icon size={17} strokeWidth={1.8} /></IconBox>
         <button onClick={() => { setEditing(true); setInput(goal ? String(goal) : '') }}
           className="opacity-100 md:opacity-0 md:group-hover:opacity-100 transition-opacity text-fg-4 hover:text-ink p-1 -m-1 rounded" title="Definir meta">
           <Pencil size={12} />
         </button>
       </div>
-      <p className={`text-[20px] md:text-[22px] leading-tight font-semibold tracking-tight tabular-nums mt-1.5 truncate ${highlight ? 'text-danger' : accent ? 'text-ink' : 'text-ink'} ${hide ? 'blur-sm select-none' : ''}`}>{value}</p>
+      <p className="text-[12.5px] font-medium text-muted-foreground truncate mt-3">{label}</p>
+      <p className={`text-[20px] md:text-[24px] leading-tight font-bold tracking-tight tabular-nums mt-0.5 truncate ${highlight ? 'text-danger' : accent ? 'text-ink' : 'text-ink'} ${hide ? 'blur-sm select-none' : ''}`}>{value}</p>
       {goal ? (
         <div className="mt-2 space-y-1.5">
           <div className="flex items-center justify-between gap-2">
@@ -232,7 +231,7 @@ function KpiCard({ label, value, numericValue, sub, icon: Icon, highlight, accen
         </div>
       ) : sub && <p className={`text-[12px] text-muted-foreground mt-1 truncate ${hide ? 'blur-sm select-none' : ''}`}>{sub}</p>}
       {editing && (
-        <div className="absolute inset-0 bg-surface rounded-2xl p-4 flex flex-col justify-center z-10" onClick={e => e.stopPropagation()}>
+        <div className="absolute inset-0 bg-surface rounded-[20px] p-4 flex flex-col justify-center z-10" onClick={e => e.stopPropagation()}>
           <p className="text-[12px] text-muted-foreground mb-2">Meta para <strong className="text-ink">{label}</strong></p>
           <input autoFocus type="number" placeholder={isCurrency ? 'Ex: 30000' : 'Ex: 10'} value={input}
             onChange={e => setInput(e.target.value)}
@@ -345,22 +344,15 @@ function GustavoDashboard() {
 
   return (
     <div className="space-y-8 md:space-y-10">
-      <div className="flex items-start justify-between gap-4">
-        <div className="flex-1 min-w-0">
-          <CeoBriefingHeader />
-        </div>
-        <button
-          onClick={toggleHide}
-          title={hideNums ? 'Mostrar valores' : 'Ocultar valores'}
-          aria-label={hideNums ? 'Mostrar valores' : 'Ocultar valores'}
-          className="w-10 h-10 flex items-center justify-center rounded-full bg-surface-3/60 text-ink hover:bg-surface-3 shrink-0"
-        >
-          {hideNums ? <EyeOff size={17} strokeWidth={1.8} /> : <Eye size={17} strokeWidth={1.8} />}
-        </button>
-      </div>
+      <BusinessPanel hide={hideNums} onToggleHide={toggleHide} alertCount={totalAlerts}
+        onBell={() => { setDismissed(false); setTimeout(() => document.getElementById('atencao')?.scrollIntoView({ behavior: 'smooth', block: 'start' }), 50) }} />
+
+      <Section title="Hoje">
+        <CeoBriefingHeader statsOnly />
+      </Section>
 
       {totalAlerts > 0 && !dismissed && (
-        <Section title={<span className="inline-flex items-center gap-2"><Bell size={16} className="text-warning" />Atenção <span className="text-[13px] font-medium text-muted-foreground">{totalAlerts}</span></span>} action={{ label: 'Dispensar', onClick: () => setDismissed(true) }}>
+        <Section id="atencao" title={<span className="inline-flex items-center gap-2"><Bell size={16} className="text-warning" />Atenção <span className="text-[13px] font-medium text-muted-foreground">{totalAlerts}</span></span>} action={{ label: 'Dispensar', onClick: () => setDismissed(true) }}>
           <GroupedList>
             {alertRows.map(r => {
               const inner = (
@@ -401,7 +393,7 @@ function GustavoDashboard() {
           <Panel>
             <div className="grid grid-cols-3 gap-2 md:gap-4 mb-5">
               <div><p className="text-[12px] text-muted-foreground">MRR atual</p><p className={`text-[17px] md:text-[22px] font-semibold tracking-tight tabular-nums mt-0.5 ${blur}`}>{formatBRL(data.mrr)}</p></div>
-              <div><p className="text-[12px] text-muted-foreground">Quase fechando</p><p className={`text-[17px] md:text-[22px] font-semibold tracking-tight tabular-nums mt-0.5 text-[#f97316] ${blur}`}>{formatBRL(hotTotal)}</p><p className={`text-[11px] text-muted-foreground ${blur}`}>{hotLeads.length} lead{hotLeads.length !== 1 ? 's' : ''}</p></div>
+              <div><p className="text-[12px] text-muted-foreground">Quase fechando</p><p className={`text-[17px] md:text-[22px] font-semibold tracking-tight tabular-nums mt-0.5 text-warning ${blur}`}>{formatBRL(hotTotal)}</p><p className={`text-[11px] text-muted-foreground ${blur}`}>{hotLeads.length} lead{hotLeads.length !== 1 ? 's' : ''}</p></div>
               <div><p className="text-[12px] text-muted-foreground">Se tudo fechar</p><p className={`text-[17px] md:text-[22px] font-semibold tracking-tight tabular-nums mt-0.5 ${blur}`}>{formatBRL(data.mrr + pipelineTotal)}</p><p className={`text-[11px] text-success ${blur}`}>+{formatBRL(pipelineTotal)}</p></div>
             </div>
             <div className="space-y-2.5">
@@ -424,28 +416,7 @@ function GustavoDashboard() {
         </Section>
       )}
 
-      <div className="grid grid-cols-1 lg:grid-cols-3 gap-8 lg:gap-6">
-        <Section title="Receita" className="lg:col-span-2">
-          <Panel>
-            <div className="flex items-baseline justify-between mb-4">
-              <p className="text-[13px] text-muted-foreground">Últimos 6 meses</p>
-              {hasChartData && <span className={`text-[13px] font-semibold tabular-nums ${blur}`}>{formatBRL(data.chartData.reduce((s, d) => s + d.value, 0))}</span>}
-            </div>
-            {!hasChartData ? (
-              <div className="flex items-center justify-center h-40 text-sm text-muted-foreground">Nenhum pagamento registrado ainda</div>
-            ) : (
-              <ResponsiveContainer width="100%" height={180}>
-                <AreaChart data={data.chartData}>
-                  <defs><linearGradient id="pg" x1="0" y1="0" x2="0" y2="1"><stop offset="5%" stopColor="var(--ink)" stopOpacity={0.18} /><stop offset="95%" stopColor="var(--ink)" stopOpacity={0} /></linearGradient></defs>
-                  <XAxis dataKey="month" tick={{ fontSize: 12, fill: 'var(--muted-foreground)' }} axisLine={false} tickLine={false} />
-                  <YAxis hide />
-                  <Tooltip contentStyle={{ background: 'var(--surface)', border: 'none', boxShadow: 'var(--elev-2)', borderRadius: 12, fontSize: 12, color: 'var(--ink)' }} formatter={(v) => [formatBRL(Number(v)), 'Receita']} />
-                  <Area type="monotone" dataKey="value" stroke="var(--ink)" strokeWidth={2} fill="url(#pg)" dot={{ fill: 'var(--ink)', r: 3, strokeWidth: 0 }} activeDot={{ r: 5, fill: 'var(--ink)' }} />
-                </AreaChart>
-              </ResponsiveContainer>
-            )}
-          </Panel>
-        </Section>
+      <div className="grid grid-cols-1 lg:grid-cols-2 gap-8 lg:gap-6">
         <Section title="Vencendo em 7 dias" action={data.upcoming.length > 0 ? { label: 'Ver todos', href: '/financeiro' } : undefined}>
           {data.upcoming.length === 0 ? (
             <Panel><p className="text-sm text-muted-foreground text-center py-8">Nenhuma cobrança próxima</p></Panel>
@@ -463,7 +434,6 @@ function GustavoDashboard() {
             </GroupedList>
           )}
         </Section>
-      </div>
 
       {tasks.length > 0 && (
         <Section title={<span>Tarefas abertas <span className="text-[13px] font-medium text-muted-foreground ml-1">{tasks.length}</span></span>} action={{ label: 'Ver todas', href: '/tarefas' }}>
@@ -489,6 +459,7 @@ function GustavoDashboard() {
           </GroupedList>
         </Section>
       )}
+      </div>
     </div>
   )
 }
@@ -1074,7 +1045,7 @@ function JuliaDashboard() {
                       </div>
                     </div>
                     {daysLeft !== null && (
-                      <span className={`text-[11px] shrink-0 ${daysLeft === 0 ? 'text-warning font-medium' : daysLeft <= 2 ? 'text-[#f97316]' : 'text-muted-foreground'}`}>
+                      <span className={`text-[11px] shrink-0 ${daysLeft === 0 ? 'text-warning font-medium' : daysLeft <= 2 ? 'text-warning' : 'text-muted-foreground'}`}>
                         {daysLeft === 0 ? 'hoje' : `${daysLeft}d`}
                       </span>
                     )}

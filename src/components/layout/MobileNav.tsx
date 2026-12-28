@@ -168,9 +168,10 @@ export function MobileNav() {
 
       {/* Barra de abas (vidro fosco, como no iPhone) */}
       <nav
-        className="fixed bottom-0 left-0 right-0 z-50 transform-gpu glass border-t border-line flex md:hidden"
-        style={{ paddingBottom: 'env(safe-area-inset-bottom)' }}
+        className="fixed bottom-0 left-0 right-0 z-50 transform-gpu md:hidden px-3 pointer-events-none"
+        style={{ paddingBottom: 'max(env(safe-area-inset-bottom), 10px)' }}
       >
+       <div className="pointer-events-auto flex glass rounded-[26px] shadow-float px-1">
         {PINNED.map(({ href, label, icon: Icon }) => {
           const active = pathname === href || (href !== '/dashboard' && pathname.startsWith(href))
           return (
@@ -178,7 +179,7 @@ export function MobileNav() {
               key={href}
               href={href}
               aria-current={active ? 'page' : undefined}
-              className={`flex-1 flex flex-col items-center justify-center gap-[3px] pt-2 pb-1.5 min-h-[52px] ${
+              className={`flex-1 flex flex-col items-center justify-center gap-[3px] py-2 min-h-[58px] ${
                 active ? 'text-ink' : 'text-muted-foreground'
               }`}
             >
@@ -190,13 +191,14 @@ export function MobileNav() {
 
         <button
           onClick={() => setOpen(true)}
-          className={`flex-1 flex flex-col items-center justify-center gap-[3px] pt-2 pb-1.5 min-h-[52px] ${
+          className={`flex-1 flex flex-col items-center justify-center gap-[3px] py-2 min-h-[58px] ${
             open || isMoreActive ? 'text-ink' : 'text-muted-foreground'
           }`}
         >
           <MoreHorizontal size={24} strokeWidth={open || isMoreActive ? 2.2 : 1.6} />
           <span className={`text-[11px] ${open || isMoreActive ? 'font-semibold' : 'font-medium'}`}>Mais</span>
         </button>
+       </div>
       </nav>
     </>
   )

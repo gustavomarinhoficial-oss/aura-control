@@ -519,6 +519,14 @@ export default function FinanceiroPage() {
 
   const [showNewCharge, setShowNewCharge] = useState(false)
   const [showNewExpense, setShowNewExpense] = useState(false)
+  // Atalhos do menu lateral: ?novo=... abre a janela de criar direto
+  useEffect(() => {
+    const novo = new URLSearchParams(window.location.search).get('novo')
+    if (!novo) return
+    window.history.replaceState(null, '', window.location.pathname)
+    // eslint-disable-next-line react-hooks/set-state-in-effect
+    if (novo === 'despesa') setShowNewExpense(true); else setShowNewCharge(true)
+  }, [])
   const [editingExpense, setEditingExpense] = useState<Expense | null>(null)
   const [repeatingExpense, setRepeatingExpense] = useState<Expense | null>(null)
   const [editingCharge, setEditingCharge] = useState<ChargeWithStatus | null>(null)

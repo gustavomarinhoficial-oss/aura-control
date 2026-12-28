@@ -31,7 +31,7 @@ function greeting() {
   return 'Boa noite'
 }
 
-export function CeoBriefingHeader() {
+export function CeoBriefingHeader({ statsOnly = false }: { statsOnly?: boolean } = {}) {
   const role = useRole()
   const name = ROLE_NAME[role] || ''
   const [briefing, setBriefing] = useState<Briefing | null>(null)
@@ -49,19 +49,19 @@ export function CeoBriefingHeader() {
 
   return (
     <div className="space-y-4">
-      <div>
+      {!statsOnly && <div>
         <h1 className="text-[24px] md:text-[28px] leading-[1.15] font-bold tracking-tight">{greeting()}, {name} 👋</h1>
         <p className="text-[13px] text-muted-foreground mt-1 first-letter:uppercase">
           {new Date().toLocaleDateString('pt-BR', { weekday: 'long', day: 'numeric', month: 'long' })}
         </p>
-      </div>
+      </div>}
 
       {/* A "Recomendação do Omar pra hoje" saiu a pedido do Gustavo (28/12/2026); ficam só os números do dia */}
       <>
           {briefing && (briefing.data.stats ?? []).length > 0 && (
             <div className="grid grid-cols-3 gap-2 sm:gap-4">
               {briefing.data.stats.map((s, i) => (
-                <Link key={i} href={s.href} className="bg-surface rounded-2xl p-3 sm:p-4 shadow-card hover:bg-surface-2/40 min-w-0">
+                <Link key={i} href={s.href} className="bg-surface rounded-[20px] p-3 sm:p-4 shadow-card hover:bg-surface-2/40 min-w-0">
                   <p className="text-[11px] sm:text-[13px] font-medium text-muted-foreground leading-tight line-clamp-2">{s.label}</p>
                   <p className="text-[16px] sm:text-[20px] font-semibold tracking-tight tabular-nums mt-1 truncate">{s.value}</p>
                 </Link>

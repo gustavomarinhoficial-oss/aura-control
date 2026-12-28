@@ -64,29 +64,31 @@
   --shadow-float: var(--elev-2);
 }
 
-/* Escuro (padrão) — inspirado no modo escuro do iPhone */
+/* Escuro (padrão) — preto profundo, cards grafite com contorno fino (referência aprovada pelo Gustavo em 28/12/2026) */
 :root {
-  --canvas: #000000;
-  --chrome: #0e0e10;
-  --surface: #1c1c1e;
-  --surface-2: #2c2c2e;
-  --surface-3: #3a3a3c;
-  --line: #2e2e31;
-  --line-strong: #48484a;
+  --canvas: #08080a;
+  --chrome: #0b0b0d;
+  --surface: #141416;
+  --surface-2: #1c1c1f;
+  --surface-3: #2a2a2e;
+  --line: #232327;
+  --line-strong: #3a3a3f;
   --ink: #f5f5f7;
-  --ink-hover: #d2d2d7;
-  --on-ink: #1d1d1f;
-  --fg-2: #d1d1d6;
-  --fg-3: #aeaeb2;
-  --fg-4: #636366;
-  --muted-foreground: #8e8e93;
-  --danger: #ff453a;
-  --success: #30d158;
-  --warning: #ff9f0a;
+  --ink-hover: #d8d8dc;
+  --on-ink: #0b0b0d;
+  --fg-2: #d4d4d8;
+  --fg-3: #a1a1a8;
+  --fg-4: #5c5c63;
+  --muted-foreground: #8a8a92;
+  --danger: #ff5a4f;
+  --success: #34d673;
+  --warning: #ffa630;
   --info: #64a8ff;
-  --elev-1: 0 0 0 0.5px rgba(255, 255, 255, 0.06), 0 1px 2px rgba(0, 0, 0, 0.4);
-  --elev-2: 0 0 0 0.5px rgba(255, 255, 255, 0.08), 0 12px 40px rgba(0, 0, 0, 0.55);
-  --glass: rgba(22, 22, 24, 0.72);
+  --elev-1: inset 0 0 0 1px rgba(255, 255, 255, 0.075), inset 0 1px 0 rgba(255, 255, 255, 0.03);
+  --elev-2: 0 0 0 1px rgba(255, 255, 255, 0.09), 0 20px 50px rgba(0, 0, 0, 0.6);
+  --glass: rgba(16, 16, 18, 0.78);
+  --glow: radial-gradient(1100px 620px at 18% -8%, rgba(120, 120, 130, 0.22), transparent 62%), radial-gradient(900px 600px at 100% 0%, rgba(90, 90, 100, 0.10), transparent 60%), linear-gradient(180deg, #111113 0%, #08080a 55%, #060607 100%);
+  --sheen: linear-gradient(180deg, rgba(255, 255, 255, 0.045) 0%, rgba(255, 255, 255, 0.01) 45%, rgba(255, 255, 255, 0) 100%);
   --scheme: dark;
 }
 
@@ -110,7 +112,9 @@
     --success: #1f8f3a;
     --warning: #b86e00;
     --info: #0a66d1;
-    --elev-1: 0 0 0 0.5px rgba(0, 0, 0, 0.05), 0 1px 3px rgba(0, 0, 0, 0.06);
+    --elev-1: inset 0 0 0 1px rgba(0, 0, 0, 0.06), 0 1px 2px rgba(0, 0, 0, 0.04);
+    --glow: radial-gradient(1100px 620px at 18% -8%, rgba(255, 255, 255, 0.9), transparent 62%), linear-gradient(180deg, #eeeef1 0%, #f5f5f7 60%);
+    --sheen: linear-gradient(180deg, rgba(255, 255, 255, 0.6), rgba(255, 255, 255, 0));
     --elev-2: 0 0 0 0.5px rgba(0, 0, 0, 0.06), 0 12px 40px rgba(0, 0, 0, 0.14);
     --glass: rgba(251, 251, 253, 0.78);
     --scheme: light;
@@ -135,7 +139,9 @@
     --success: #1f8f3a;
     --warning: #b86e00;
     --info: #0a66d1;
-    --elev-1: 0 0 0 0.5px rgba(0, 0, 0, 0.05), 0 1px 3px rgba(0, 0, 0, 0.06);
+    --elev-1: inset 0 0 0 1px rgba(0, 0, 0, 0.06), 0 1px 2px rgba(0, 0, 0, 0.04);
+    --glow: radial-gradient(1100px 620px at 18% -8%, rgba(255, 255, 255, 0.9), transparent 62%), linear-gradient(180deg, #eeeef1 0%, #f5f5f7 60%);
+    --sheen: linear-gradient(180deg, rgba(255, 255, 255, 0.6), rgba(255, 255, 255, 0));
     --elev-2: 0 0 0 0.5px rgba(0, 0, 0, 0.06), 0 12px 40px rgba(0, 0, 0, 0.14);
     --glass: rgba(251, 251, 253, 0.78);
     --scheme: light;
@@ -182,7 +188,7 @@
 /* Safe-area padding utilities */
 @layer utilities {
   .pb-safe-nav {
-    padding-bottom: calc(5rem + env(safe-area-inset-bottom, 0px));
+    padding-bottom: calc(6rem + env(safe-area-inset-bottom, 0px));
   }
   @media (max-width: 767px) {
     .pt-safe-top {
@@ -197,6 +203,10 @@
   }
   body {
     @apply bg-background text-foreground;
+    background-image: var(--glow);
+    background-repeat: no-repeat;
+    background-size: 100% 100%;
+    background-attachment: fixed;
     font-family: var(--font-sans);
     -webkit-font-smoothing: antialiased;
     -moz-osx-font-smoothing: grayscale;
@@ -253,4 +263,9 @@ button, a { -webkit-tap-highlight-color: transparent; }
   h1, h2, h3 { letter-spacing: -0.02em; }
   /* Barras de rolagem discretas */
   * { scrollbar-width: thin; scrollbar-color: var(--line-strong) transparent; }
+}
+
+/* Brilho suave de cima para baixo nos cards (degradê preto/cinza da referência) */
+@layer utilities {
+  .shadow-card:not(.bg-ink) { background-image: var(--sheen); }
 }

@@ -211,6 +211,14 @@ export function TarefasView({ workspace = 'owl' }: { workspace?: 'owl' | 'fdmc' 
   const [members, setMembers] = useState<Member[]>([])
   const [loading, setLoading] = useState(true)
   const [showNew, setShowNew] = useState(false)
+  // Atalhos do menu lateral: ?novo=... abre a janela de criar direto
+  useEffect(() => {
+    const novo = new URLSearchParams(window.location.search).get('novo')
+    if (!novo) return
+    window.history.replaceState(null, '', window.location.pathname)
+    // eslint-disable-next-line react-hooks/set-state-in-effect
+    setShowNew(true)
+  }, [])
   const [showImport, setShowImport] = useState(false)
   const [activeTab, setActiveTab] = useState<'todas' | 'aguardando' | 'concluidas' | 'modelos' | 'recorrentes'>('todas')
   const [templates, setTemplates] = useState<Task[]>([])
