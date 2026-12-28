@@ -17,7 +17,7 @@ const LEAD_COLOR = '#f5c451'
 const TYPE_COLOR = { reuniao: '#a78bfa', captacao: '#34d399' } as const
 const NEUTRAL_COLOR = '#6b7280'
 
-const HOUR_PX = 56
+const HOUR_PX = 44
 const DEFAULT_DURATION_MIN = 60
 
 // Duração em minutos: usa o término informado; sem ele, 1 hora.
@@ -256,11 +256,12 @@ export function MeetingsCalendar({ meetings, clients, onSelect, onCreateAt, onSh
   function renderMonthGrid() {
     const first = new Date(cursor.getFullYear(), cursor.getMonth(), 1, 12)
     const gridStart = startOfWeek(first)
-    const cells = Array.from({ length: 42 }, (_, i) => addDays(gridStart, i))
+    const weeks = Math.ceil((((first.getDay() + 6) % 7) + new Date(cursor.getFullYear(), cursor.getMonth() + 1, 0).getDate()) / 7)
+    const cells = Array.from({ length: weeks * 7 }, (_, i) => addDays(gridStart, i))
     return (
       <div className="hidden md:block">
         <div className="grid grid-cols-7 border-y border-line">
-          {WEEKDAYS.map(w => <div key={w} className="py-2.5 text-center text-[11px] text-muted-foreground font-semibold tracking-wide">{w.toUpperCase()}</div>)}
+          {WEEKDAYS.map(w => <div key={w} className="py-1.5 text-center text-[10.5px] text-muted-foreground font-semibold tracking-wide">{w.toUpperCase()}</div>)}
         </div>
         <div className="grid grid-cols-7">
           {cells.map((d, i) => {
@@ -274,16 +275,16 @@ export function MeetingsCalendar({ meetings, clients, onSelect, onCreateAt, onSh
                 key={ds}
                 onClick={() => setSelected(ds)}
                 onDoubleClick={() => onCreateAt(ds, null)}
-                className={`group relative min-h-[104px] p-1.5 cursor-pointer transition-colors ${i % 7 ? 'border-l border-line' : ''} ${i < 35 ? 'border-b border-line' : ''} ${sel ? 'ring-2 ring-ink ring-inset rounded-[14px] bg-surface-2/40' : 'hover:bg-surface-2/40'}`}
+                className={`group relative h-[clamp(64px,calc((100vh-330px)/6),96px)] overflow-hidden p-1 cursor-pointer transition-colors ${i % 7 ? 'border-l border-line' : ''} ${i < cells.length - 7 ? 'border-b border-line' : ''} ${sel ? 'ring-2 ring-ink ring-inset rounded-[14px] bg-surface-2/40' : 'hover:bg-surface-2/40'}`}
               >
-                <div className="flex items-center justify-between mb-1 px-1">
+                <div className="flex items-center justify-between mb-0.5 px-1">
                   <span className={`text-[13px] font-semibold ${isToday ? 'bg-ink text-on-ink rounded-full w-6 h-6 inline-flex items-center justify-center' : inMonth ? 'text-ink' : 'text-fg-4'}`}>{d.getDate()}</span>
                   <button type="button" onClick={e => { e.stopPropagation(); onCreateAt(ds, null) }} aria-label="Marcar neste dia"
                     className="opacity-0 group-hover:opacity-100 w-5 h-5 rounded-full flex items-center justify-center text-muted-foreground hover:text-ink hover:bg-surface-3"><Plus size={12} /></button>
                 </div>
-                <div className={`space-y-1 ${inMonth ? '' : 'opacity-50'}`}>
-                  {list.slice(0, 3).map(m => <div key={m.id} className="h-[24px]">{chip(m, true)}</div>)}
-                  {list.length > 3 && <p className="text-[11px] text-muted-foreground pl-1">+{list.length - 3} mais</p>}
+                <div className={`space-y-0.5 ${inMonth ? '' : 'opacity-50'}`}>
+                  {list.slice(0, 2).map(m => <div key={m.id} className="h-[22px]">{chip(m, true)}</div>)}
+                  {list.length > 2 && <p className="text-[10.5px] text-muted-foreground pl-1 leading-tight">+{list.length - 2} mais</p>}
                 </div>
               </div>
             )
