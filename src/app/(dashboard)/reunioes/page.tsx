@@ -17,6 +17,7 @@ import { JULIA_TASK_MEMBERS, ROLE_NAME } from '@/lib/roles'
 import { Select, SelectContent, SelectItem, SelectTrigger } from '@/components/ui/select'
 import type { Meeting, MeetingStatus, MeetingType, Member } from '@/lib/supabase/types'
 import { alpha } from '@/lib/utils'
+import { btnPrimary, btnSecondary } from '@/components/ui/kit'
 
 const statusConfig: Record<MeetingStatus, { label: string; icon: React.ElementType; color: string }> = {
   agendada:  { label: 'Agendada',  icon: Clock,        color: 'text-warning' },
@@ -278,7 +279,7 @@ export function ReunioesView({ workspace = 'owl' }: { workspace?: 'owl' | 'fdmc'
   // Filtro por pessoa: 'todos' ou o id do membro
   const [activeOwner, setActiveOwner] = useState<string>('todos')
   // celular: a lista fica recolhida (o calendário vem primeiro)
-  const [showList, setShowList] = useState(false)
+  const [tab, setTab] = useState<'calendario' | 'lista'>('calendario')
 
   const load = useCallback(async () => {
     setLoading(true)
@@ -511,65 +512,60 @@ export function ReunioesView({ workspace = 'owl' }: { workspace?: 'owl' | 'fdmc'
   }
 
   return (
-    <div className="space-y-4 md:space-y-6">
-      <div className="flex flex-col md:flex-row md:items-center justify-between gap-3">
-        <div className="min-w-0">
-          <h1 className="text-[22px] md:text-[26px] leading-tight font-bold tracking-tight">{workspace === 'fdmc' ? 'Reuniões e Captações — FDMC' : 'Reuniões e Captações'}</h1>
-          <p className="text-sm text-muted-foreground mt-1">
-            {upcoming.length} próxima{upcoming.length !== 1 ? 's' : ''}
-          </p>
-          {workspace === 'owl' && <GoogleSyncBadge onSynced={load} />}
+    <div className="space-y-5 md:space-y-6">
+      <div className="flex flex-col md:flex-row md:items-start justify-between gap-3">
+        <div className="min-w-0 flex items-start gap-3.5">
+          <span className="hidden md:flex w-12 h-12 rounded-[14px] bg-surface shadow-card items-center justify-center shrink-0"><CalendarClock size={24} strokeWidth={1.6} /></span>
+          <div className="min-w-0">
+            <h1 className="text-[26px] md:text-[32px] leading-[1.1] font-extrabold tracking-[-0.025em]">{workspace === 'fdmc' ? 'Reuniões — FDMC' : 'Reuniões e Captações'}</h1>
+            <p className="text-[13px] md:text-[14px] text-muted-foreground mt-1">
+              <span className="hidden md:inline">Organize reuniões, alinhamentos e sessões de captação de conteúdo. · </span>{upcoming.length} próxima{upcoming.length !== 1 ? 's' : ''}
+            </p>
+            {workspace === 'owl' && <GoogleSyncBadge onSynced={load} />}
+          </div>
         </div>
         <div className="flex items-center gap-2 md:flex-wrap md:justify-end">
           <VoiceDictation me={ROLE_NAME[role] || ''} onResult={applyVoice} />
           {workspace === 'owl' && (
-            <Link href="/reunioes/agendamento" title="Links de agendamento" className="flex items-center gap-2 border border-line hover:border-line-strong text-sm px-3 md:px-4 py-2 rounded-lg transition-colors shrink-0">
-              <Link2 size={14} /> <span className="hidden md:inline">Links de agendamento</span><span className="md:hidden">Links</span>
+            <Link href="/reunioes/agendamento" title="Links de agendamento" className={`${btnSecondary} shrink-0`}>
+              <Link2 size={15} /> <span className="hidden md:inline">Links de agendamento</span><span className="md:hidden">Links</span>
             </Link>
           )}
-          <button
-            onClick={() => { setCreateInit(undefined); setVoiceTranscript(''); setShowNew(true) }}
-            className="flex flex-1 md:flex-none items-center justify-center gap-2 bg-ink hover:bg-ink-hover text-on-ink text-sm font-medium px-4 py-2 rounded-lg transition-colors whitespace-nowrap"
-          >
-            <Plus size={14} />
-            <span className="md:hidden">Agendar</span><span className="hidden md:inline">Novo compromisso</span>
+          <button onClick={() => { setCreateInit(undefined); setVoiceTranscript(''); setShowNew(true) }} className={`${btnPrimary} flex-1 md:flex-none justify-center whitespace-nowrap`}>
+            <Plus size={16} strokeWidth={2.2} />
+            <span className="md:hidden">Agendar</span><span className="hidden md:inline">Nova agenda</span>
           </button>
         </div>
       </div>
 
-      {!loading && ownerOptions.length > 0 && (
-        <div className="flex items-center gap-1 overflow-x-auto" style={{ scrollbarWidth: 'none' }}>
-          {[{ id: 'todos', name: 'Todos', count: null as number | null }, ...ownerOptions].map(o => (
-            <button
-              key={o.id}
-              onClick={() => setActiveOwner(o.id)}
-              className={`px-3 py-1.5 rounded-lg text-sm whitespace-nowrap transition-colors shrink-0 ${
-                activeOwner === o.id
-                  ? 'bg-ink/15 text-ink font-medium'
-                  : 'text-muted-foreground hover:text-foreground hover:bg-surface'
-              }`}
-            >
-              {o.name}
-              {o.count !== null && o.count > 0 && <span className="ml-1.5 text-[11px] opacity-60">{o.count}</span>}
+      <div className="flex flex-col md:flex-row md:items-center gap-3">
+        <div role="tablist" className="grid grid-cols-2 md:inline-flex gap-0.5 p-1 rounded-full bg-surface shadow-card">
+          {([['calendario', 'Calendário', CalendarClock], ['lista', 'Lista', Clock]] as const).map(([v, label, Icon]) => (
+            <button key={v} role="tab" aria-selected={tab === v} onClick={() => setTab(v)}
+              className={`h-9 px-5 rounded-full text-[13.5px] inline-flex items-center justify-center gap-2 ${tab === v ? 'bg-ink text-on-ink font-semibold' : 'text-fg-3 hover:text-ink font-medium'}`}>
+              <Icon size={16} strokeWidth={1.8} />{label}
             </button>
           ))}
         </div>
+        {!loading && ownerOptions.length > 0 && (
+          <div className="flex flex-wrap items-center gap-1.5 md:ml-auto">
+            {[{ id: 'todos', name: 'Todos', count: null as number | null }, ...ownerOptions].map(o => (
+              <button key={o.id} onClick={() => setActiveOwner(o.id)}
+                className={`h-8 px-3.5 rounded-full text-[12.5px] whitespace-nowrap ${activeOwner === o.id ? 'bg-ink text-on-ink font-semibold' : 'bg-surface shadow-card text-fg-2 hover:text-ink font-medium'}`}>
+                {o.name}
+                {o.count !== null && o.count > 0 && <span className="ml-1.5 text-[11px] opacity-60">{o.count}</span>}
+              </button>
+            ))}
+          </div>
+        )}
+      </div>
+
+      {loading && tab === 'calendario' && <div className="h-[420px] rounded-[22px] bg-surface shadow-card animate-pulse" />}
+      {!loading && tab === 'calendario' && (
+        <MeetingsCalendar meetings={visibleMeetings} clients={clients} onSelect={selectFromCalendar} onCreateAt={createFromCalendar} onShowList={() => setTab('lista')} />
       )}
 
-      {!loading && (
-        <MeetingsCalendar meetings={visibleMeetings} clients={clients} onSelect={selectFromCalendar} onCreateAt={createFromCalendar} />
-      )}
-
-      {!loading && upcoming.length > 0 && (
-        <>
-          <h2 className="text-sm font-semibold pt-2 hidden md:block">Lista de compromissos</h2>
-          <button type="button" onClick={() => setShowList(v => !v)} className="md:hidden w-full flex items-center justify-between text-sm font-medium px-3.5 py-3 rounded-2xl bg-surface shadow-card">
-            <span>Ver em lista <span className="text-muted-foreground font-normal">· {upcoming.length} próximo{upcoming.length !== 1 ? 's' : ''}</span></span>
-            {showList ? <ChevronDown size={15} /> : <ChevronRight size={15} />}
-          </button>
-        </>
-      )}
-      <div className={showList ? 'space-y-4' : 'hidden md:block space-y-6'}>
+      <div className={tab === 'lista' ? 'space-y-6' : 'hidden'}>
 
       {loading ? (
         <div className="flex items-center justify-center h-40">
@@ -608,7 +604,7 @@ export function ReunioesView({ workspace = 'owl' }: { workspace?: 'owl' | 'fdmc'
 
       {showNew && (
         <div className="fixed inset-0 bg-black/40 z-50 flex items-end sm:items-center justify-center sm:p-4 backdrop-blur-sm">
-          <div className="bg-surface border border-line rounded-t-2xl sm:rounded-xl w-full max-w-md p-5 sm:p-6 max-h-[92dvh] overflow-y-auto overscroll-contain pb-[max(1.25rem,env(safe-area-inset-bottom))]">
+          <div className="bg-surface shadow-float rounded-t-[24px] sm:rounded-[22px] w-full max-w-md p-5 sm:p-6 max-h-[92dvh] overflow-y-auto overscroll-contain pb-[max(1.25rem,env(safe-area-inset-bottom))]">
             <h2 className="text-base font-semibold mb-4 sm:mb-5">Novo compromisso</h2>
             {voiceTranscript && (
               <div className="mb-4 rounded-xl bg-surface-2/70 px-3 py-2">
@@ -625,7 +621,7 @@ export function ReunioesView({ workspace = 'owl' }: { workspace?: 'owl' | 'fdmc'
 
       {editing && (
         <div className="fixed inset-0 bg-black/40 z-50 flex items-end sm:items-center justify-center sm:p-4 backdrop-blur-sm">
-          <div className="bg-surface border border-line rounded-t-2xl sm:rounded-xl w-full max-w-md p-5 sm:p-6 max-h-[92dvh] overflow-y-auto overscroll-contain pb-[max(1.25rem,env(safe-area-inset-bottom))]">
+          <div className="bg-surface shadow-float rounded-t-[24px] sm:rounded-[22px] w-full max-w-md p-5 sm:p-6 max-h-[92dvh] overflow-y-auto overscroll-contain pb-[max(1.25rem,env(safe-area-inset-bottom))]">
             <h2 className="text-base font-semibold mb-4 sm:mb-5">Editar compromisso</h2>
             <MeetingForm initial={editing} clients={clients} leads={leads} members={members} onSubmit={d => updateMeeting(editing.id, d)} submitLabel="Salvar" saving={saving} error={error} />
             <button onClick={() => { setEditing(null); setError('') }} className="w-full text-center text-sm text-muted-foreground hover:text-foreground mt-3 py-1">Cancelar</button>
