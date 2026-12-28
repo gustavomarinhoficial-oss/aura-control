@@ -10,7 +10,7 @@ import { Section, Panel, GroupedList, IconBox } from '@/components/ui/kit'
 import { useHideValues } from '@/lib/useHideValues'
 import { BusinessPanel } from '@/components/domain/dashboard/BusinessPanel'
 import { createClient } from '@/lib/supabase/client'
-import { getRole, type Role } from '@/lib/roles'
+import { getRole, effectiveRole, type Role } from '@/lib/roles'
 import { CeoBriefingHeader } from '@/components/domain/CeoBriefingHeader'
 import { TodayMeetingsCard } from '@/components/domain/TodayMeetingsCard'
 import type { Task, Meeting } from '@/lib/supabase/types'
@@ -1266,7 +1266,7 @@ export default function DashboardPage() {
   useEffect(() => {
     const supabase = createClient()
     supabase.auth.getUser().then(({ data: { user } }) => {
-      setRole(getRole(user?.user_metadata))
+      setRole(effectiveRole(getRole(user?.user_metadata)))
     })
   }, [])
 

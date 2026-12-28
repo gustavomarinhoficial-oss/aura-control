@@ -4,11 +4,11 @@ import Link from 'next/link'
 import { usePathname, useRouter } from 'next/navigation'
 import { useEffect, useState } from 'react'
 import { createClient } from '@/lib/supabase/client'
-import { getRole, ROLE_NAME, JULIA_NAV, MARIANA_NAV, DISABLED_NAV, canAccessFdmc, isFinanceRestricted, type Role } from '@/lib/roles'
+import { getRole, effectiveRole, ROLE_NAME, JULIA_NAV, MARIANA_NAV, DISABLED_NAV, canAccessFdmc, type Role } from '@/lib/roles'
 import { OwlMark } from '@/components/ui/OwlMark'
 import { NotificationsToggle } from '@/components/domain/NotificationsToggle'
 import { ThemeToggle } from '@/components/layout/ThemeToggle'
-import { LayoutDashboard, Users, DollarSign, Target, LogOut, CheckSquare, Settings, CalendarClock, Kanban, Layers, Newspaper, Brain, Download, FileBarChart, Handshake, Wallet, Megaphone, Clapperboard, PlusCircle, ArrowDownCircle, ArrowUpCircle, FolderPlus } from 'lucide-react'
+import { LayoutDashboard, Users, DollarSign, Target, LogOut, CheckSquare, Settings, CalendarClock, Kanban, Layers, Newspaper, Brain, Download, FileBarChart, Handshake, Megaphone, Clapperboard, ChevronsUpDown, Check } from 'lucide-react'
 
 const ALL_NAV = [
   { href: '/dashboard',      label: 'Dashboard',      icon: LayoutDashboard },
@@ -22,26 +22,26 @@ const ALL_NAV = [
   { href: '/pipeline',       label: 'Pipeline',       icon: Kanban },
   { href: '/projetos',       label: 'Cronograma',     icon: Layers },
   { href: '/ia',             label: 'Central IA',     icon: Brain },
-  { href: '/caixa',          label: 'Reserva',         icon: Wallet },
   { href: '/relatorios',     label: 'Relatórios',     icon: FileBarChart },
   { href: '/metas',          label: 'Metas',          icon: Target },
   { href: '/reunioes',       label: 'Reuniões',       icon: CalendarClock },
   { href: '/configuracoes', label: 'Configurações',         icon: Settings },
 ].filter(n => !DISABLED_NAV.includes(n.href))
 
+// Perfil Fogão do Meu Coração (só Gustavo e Gabriel)
 const FDMC_NAV = [
   { href: '/fdmc/financeiro', label: 'Financeiro', icon: DollarSign },
   { href: '/fdmc/tarefas',    label: 'Tarefas',     icon: CheckSquare },
   { href: '/fdmc/reunioes',   label: 'Reuniões',    icon: CalendarClock },
-  { href: '/fdmc/ia',         label: 'Central IA',  icon: Brain },
 ]
 
-// Seções da barra lateral (só aparecem os itens que a pessoa pode ver)
-const SECTIONS = [
-  { title: 'Dia a dia', hrefs: ['/dashboard', '/conteudo', '/tarefas', '/reunioes', '/clientes'] },
-  { title: 'Crescimento', hrefs: ['/trafego', '/criativos', '/influenciadores', '/pipeline', '/metas'] },
-  { title: 'Gestão', hrefs: ['/financeiro', '/caixa', '/relatorios', '/projetos', '/ia', '/configuracoes'] },
-]
+// Menu enxuto: uma lista só, na ordem de uso. Configurações fica embaixo, em destaque.
+const ORDER = ['/dashboard', '/clientes', '/conteudo', '/tarefas', '/reunioes', '/trafego', '/criativos', '/influenciadores', '/pipeline', '/metas', '/financeiro', '/relatorios', '/projetos', '/ia']
+
+function FdmcMark({ size = 30 }: { size?: number }) {
+  // eslint-disable-next-line @next/next/no-img-element
+  return <img src="/fdmc-mark.png" alt="" width={size} height={size} className="shrink-0 rounded-[9px] bg-white p-[3px] object-contain" style={{ width: size, height: size }} />
+}
 
 const ROLE_COLOR: Record<Role, string> = {
   gustavo: 'var(--ink)',
@@ -66,9 +66,10 @@ export function Sidebar() {
   useEffect(() => {
     supabase.auth.getUser().then(({ data: { user } }) => {
       if (!user) return
-      const r = getRole(user.user_metadata)
+      const raw = getRole(user.user_metadata)
+      const r = effectiveRole(raw)
       setRole(r)
-      const name = ROLE_NAME[r] || (user.email?.split('@')[0] ?? '')
+      const name = ROLE_NAME[raw] || (user.email?.split('@')[0] ?? '')
       setUserName(name)
       // foto de perfil cadastrada em Configurações → Equipe (mesmo nome)
       fetch('/api/members').then(res => res.json()).then((list: { name: string; avatar_url?: string | null }[]) => {
@@ -106,9 +107,11 @@ export function Sidebar() {
 
   const accentColor = ROLE_COLOR[role]
 
-  const sections = SECTIONS
-    .map(sec => ({ ...sec, items: nav.filter(n => sec.hrefs.includes(n.href)) }))
-    .filter(sec => sec.items.length > 0)
+  const items = ORDER.map(h => nav.find(n => n.href === h)).filter(Boolean) as typeof ALL_NAV
+  const canSettings = nav.some(n => n.href === '/configuracoes')
+  // Perfil: dentro de /fdmc é sempre o FDMC; fora dele, o OWL
+  const fdmc = canAccessFdmc(role) && pathname.startsWith('/fdmc')
+  const [switchOpen, setSwitchOpen] = useState(false)
 
   function NavLink({ href, label, icon: Icon, exact }: { href: string; label: string; icon: typeof LayoutDashboard; exact?: boolean }) {
     const active = exact
@@ -132,58 +135,58 @@ export function Sidebar() {
 
   return (
     <aside className="fixed left-0 top-0 h-full w-[240px] bg-chrome/70 backdrop-blur-2xl border-r border-line hidden lg:flex flex-col z-40">
-      {/* Marca */}
-      <div className="px-6 pt-7 pb-6 flex items-center gap-3">
-        <OwlMark size={30} />
-        <div className="leading-none">
-          <span className="text-[22px] font-extrabold tracking-tight text-ink">OWL</span>
-          <p className="text-[12px] text-muted-foreground mt-1">Hub · Creative Club</p>
-        </div>
-      </div>
-
-      {/* Navegação por seções */}
-      <nav className="flex-1 px-3 pb-3 overflow-y-auto no-scrollbar">
-        {sections.map(sec => (
-          <div key={sec.title} className="mb-4">
-            <p className="px-3 mb-1.5 text-[11px] font-medium text-fg-4">{sec.title}</p>
-            <div className="flex flex-col gap-1">
-              {sec.items.map(item => <NavLink key={item.href} {...item} />)}
-            </div>
+      {/* Marca: Gustavo e Gabriel trocam de perfil (OWL ↔ Fogão do Meu Coração) por aqui */}
+      <div className="px-3 pt-5 pb-4 relative">
+        <button type="button" disabled={!canAccessFdmc(role)} onClick={() => setSwitchOpen(o => !o)}
+          className={`w-full flex items-center gap-3 px-3 py-2 rounded-2xl text-left ${canAccessFdmc(role) ? 'hover:bg-surface-2' : 'cursor-default'}`}>
+          {fdmc ? <FdmcMark /> : <OwlMark size={30} />}
+          <div className="leading-none min-w-0 flex-1">
+            <span className="text-[20px] font-extrabold tracking-tight text-ink">{fdmc ? 'FDMC' : 'OWL'}</span>
+            <p className="text-[11.5px] text-muted-foreground mt-1 truncate">{fdmc ? 'Fogão do Meu Coração' : 'Hub · Creative Club'}</p>
           </div>
-        ))}
-
-        {canAccessFdmc(role) && (
-          <div className="mb-4">
-            <p className="px-3 mb-1.5 text-[11px] font-medium text-fg-4">FDMC Hub</p>
-            <div className="flex flex-col gap-1">
-              {FDMC_NAV.map(item => <NavLink key={item.href} {...item} exact />)}
-            </div>
-          </div>
-        )}
-
-        {/* Atalhos (como na referência): abrem a janela de criar direto */}
-        {role && (
-          <div className="mt-2 pt-4 border-t border-line">
-            <p className="px-3 mb-2 text-[11px] font-medium text-fg-4">Atalhos</p>
-            <div className="flex flex-col gap-2 px-0.5">
-              {[
-                { href: '/tarefas?novo=1', label: 'Nova tarefa', icon: PlusCircle, show: true },
-                { href: '/financeiro?novo=receita', label: 'Lançar receita', icon: ArrowDownCircle, show: !isFinanceRestricted(role) },
-                { href: '/financeiro?novo=despesa', label: 'Lançar despesa', icon: ArrowUpCircle, show: !isFinanceRestricted(role) },
-                { href: '/projetos?novo=1', label: 'Novo projeto', icon: FolderPlus, show: sections.some(sec => sec.items.some(i => i.href === '/projetos')) },
-              ].filter(a => a.show).map(a => (
-                <Link key={a.href} href={a.href}
-                  className="flex items-center gap-3 h-10 px-3 rounded-xl bg-surface/60 shadow-card text-[13px] font-medium text-fg-2 hover:text-ink hover:bg-surface-2">
-                  <a.icon size={17} strokeWidth={1.6} />{a.label}
-                </Link>
+          {canAccessFdmc(role) && <ChevronsUpDown size={15} className="text-fg-3 shrink-0" />}
+        </button>
+        {switchOpen && (
+          <>
+            <div className="fixed inset-0 z-40" onClick={() => setSwitchOpen(false)} />
+            <div className="absolute left-3 right-3 top-full -mt-2 z-50 rounded-2xl bg-surface-2 border border-line shadow-float p-1.5">
+              <p className="px-2.5 pt-1 pb-1.5 text-[11px] font-medium text-fg-4">Trocar de perfil</p>
+              {([
+                { key: 'owl', label: 'OWL Creative Club', sub: 'Agência', href: '/dashboard', mark: <OwlMark size={26} />, on: !fdmc },
+                { key: 'fdmc', label: 'Fogão do Meu Coração', sub: 'FDMC', href: '/fdmc/financeiro', mark: <FdmcMark size={26} />, on: fdmc },
+              ]).map(p => (
+                <button key={p.key} onClick={() => { setSwitchOpen(false); router.push(p.href) }}
+                  className={`w-full flex items-center gap-2.5 px-2.5 py-2 rounded-xl text-left hover:bg-surface-3 ${p.on ? 'bg-surface-3' : ''}`}>
+                  {p.mark}
+                  <span className="min-w-0 flex-1">
+                    <span className="block text-[13px] font-semibold text-ink truncate">{p.label}</span>
+                    <span className="block text-[11px] text-muted-foreground">{p.sub}</span>
+                  </span>
+                  {p.on && <Check size={14} className="text-ink shrink-0" />}
+                </button>
               ))}
             </div>
-          </div>
+          </>
         )}
+      </div>
+
+      {/* Navegação */}
+      <nav className="flex-1 px-3 pb-3 overflow-y-auto no-scrollbar">
+        <div className="flex flex-col gap-1">
+          {fdmc
+            ? FDMC_NAV.map(item => <NavLink key={item.href} {...item} exact />)
+            : items.map(item => <NavLink key={item.href} {...item} />)}
+        </div>
       </nav>
 
       {/* Rodapé: perfil, tema e ações */}
       <div className="px-3 pt-3 pb-4 flex flex-col gap-1">
+        {canSettings && !fdmc && (
+          <Link href="/configuracoes" aria-current={pathname.startsWith('/configuracoes') ? 'page' : undefined}
+            className={`flex items-center gap-3 h-11 px-3 mb-1.5 rounded-xl text-[13.5px] font-semibold shadow-card ${pathname.startsWith('/configuracoes') ? 'bg-ink text-on-ink' : 'bg-surface text-ink hover:bg-surface-2'}`}>
+            <Settings size={18} strokeWidth={1.9} /> Configurações
+          </Link>
+        )}
         {installPrompt && (
           <button
             onClick={handleInstall}

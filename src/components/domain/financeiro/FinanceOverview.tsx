@@ -3,7 +3,7 @@
 import Link from 'next/link'
 import { useEffect, useRef, useState } from 'react'
 import {
-  CalendarDays, ChevronDown, ChevronLeft, ChevronRight, ArrowUp, ArrowDown, Layers, Plus, Eye, EyeOff,
+  CalendarDays, ChevronDown, ChevronLeft, ChevronRight, ArrowUp, ArrowDown, Layers, Plus,
   PiggyBank, BarChart3, CreditCard, Percent, Target, Users, AlertTriangle, TrendingUp, PieChart as PieIcon,
   Zap, ListOrdered, ArrowRight, ArrowDownLeft, ArrowUpRight, FileText, Info,
 } from 'lucide-react'
@@ -125,10 +125,6 @@ export function FinanceOverview(props: {
           </span>
         )}
         <div className="flex items-center gap-2 ml-auto w-full sm:w-auto">
-          <button onClick={props.onToggleHide} aria-label={props.hideValues ? 'Mostrar valores' : 'Ocultar valores'} title={props.hideValues ? 'Mostrar valores' : 'Ocultar valores'}
-            className="w-9 h-9 md:w-10 md:h-10 shrink-0 rounded-full bg-surface shadow-card flex items-center justify-center text-fg-2 hover:text-ink">
-            {props.hideValues ? <EyeOff size={15} /> : <Eye size={15} />}
-          </button>
           <Link href="/caixa" className="flex-1 sm:flex-none inline-flex items-center justify-center gap-1.5 h-9 md:h-10 px-4 rounded-full bg-surface shadow-card text-[12.5px] md:text-[13px] font-semibold hover:bg-surface-2">
             <Layers size={14} /> Reserva OWL
           </Link>
@@ -306,7 +302,7 @@ export function FinanceOverview(props: {
               { label: 'Receitas', icon: ArrowDownLeft, onClick: () => props.onGoTab('receitas') },
               { label: 'Despesas', icon: ArrowUpRight, onClick: () => props.onGoTab('despesas') },
               { label: 'Reserva', icon: Layers, href: '/caixa', sub: reserve !== null ? formatBRL(reserve) : undefined },
-              { label: 'Fluxo de caixa', icon: FileText, onClick: props.onCashFlow },
+              { label: 'Vencimentos', icon: FileText, onClick: props.onCashFlow },
             ]).map(a => {
               const inner = (
                 <>

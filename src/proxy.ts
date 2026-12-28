@@ -1,7 +1,7 @@
 import { createServerClient } from '@supabase/ssr'
 import { NextResponse, type NextRequest } from 'next/server'
 import { RESERVED_SLUGS } from '@/lib/shareSlug'
-import { getRole, canAccessFdmc, BLOCKED_FOR_JULIA, BLOCKED_FOR_MARIANA } from '@/lib/roles'
+import { getRole, effectiveRole, canAccessFdmc, BLOCKED_FOR_JULIA, BLOCKED_FOR_MARIANA } from '@/lib/roles'
 
 export async function proxy(request: NextRequest) {
   let supabaseResponse = NextResponse.next({ request })
@@ -76,11 +76,12 @@ export async function proxy(request: NextRequest) {
 
   // Controle de acesso: Julia não acessa rotas bloqueadas
   if (user) {
-    const role = getRole(user.user_metadata)
+    const rawRole = getRole(user.user_metadata)
+    const role = effectiveRole(rawRole)
 
     // FDMC Hub é privado — só Gustavo e Gabriel acessam as páginas /fdmc/* e
     // a API /api/fdmc/*. Ninguém mais (nem admin/Thomas) deve ver esses dados.
-    if (!canAccessFdmc(role) && (pathname.startsWith('/fdmc') || pathname.startsWith('/api/fdmc'))) {
+    if (!canAccessFdmc(rawRole) && (pathname.startsWith('/fdmc') || pathname.startsWith('/api/fdmc'))) {
       if (pathname.startsWith('/api/fdmc')) {
         return NextResponse.json({ error: 'Acesso negado' }, { status: 403 })
       }

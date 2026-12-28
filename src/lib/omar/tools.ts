@@ -2,7 +2,7 @@ import { after } from 'next/server'
 import { syncGoogle } from '@/lib/google/sync'
 import { countable } from '@/lib/finance/hold'
 import { createServiceClient } from '@/lib/supabase/server'
-import { JULIA_TASK_MEMBERS, type Role } from '@/lib/roles'
+import { JULIA_TASK_MEMBERS, isFinanceRestricted, type Role } from '@/lib/roles'
 
 export interface OmarContext {
   role: Role
@@ -339,7 +339,7 @@ const getFinanceiroSummary: OmarTool = {
     'Retorna um resumo financeiro do mês atual: receita estimada, receita recebida, despesas e cobranças em atraso. Use para perguntas sobre números, faturamento ou saúde financeira.',
   input_schema: { type: 'object', properties: {} },
   async execute(_input, ctx) {
-    if (ctx.role === 'julia') return { error: 'Sem acesso a dados financeiros.' }
+    if (isFinanceRestricted(ctx.role)) return { error: 'Sem acesso a dados financeiros.' }
     const supabase = createServiceClient()
     const now = new Date()
     const monthStart = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}-01`
@@ -746,7 +746,7 @@ const getFinancialHistory: OmarTool = {
     },
   },
   async execute(input, ctx) {
-    if (ctx.role === 'julia') return { error: 'Sem acesso a dados financeiros.' }
+    if (isFinanceRestricted(ctx.role)) return { error: 'Sem acesso a dados financeiros.' }
     const supabase = createServiceClient()
     const monthsBack = typeof input.months === 'number' && input.months > 0 ? Math.min(Math.floor(input.months), 24) : 6
 
@@ -807,10 +807,13 @@ const ALL_TOOLS: OmarTool[] = [
   getFinancialHistory,
 ]
 
+const FINANCE_TOOLS = new Set(['get_financeiro_summary', 'list_pipeline', 'get_financial_history'])
 const JULIA_BLOCKED_TOOLS = new Set(['list_clients', 'get_financeiro_summary', 'create_client', 'get_client_scope', 'list_pipeline', 'get_financial_history'])
 
 export function getToolsForRole(role: Role): OmarTool[] {
   if (role === 'julia') return ALL_TOOLS.filter(t => !JULIA_BLOCKED_TOOLS.has(t.name))
+  // quem não é sócio não vê pipeline nem números financeiros
+  if (isFinanceRestricted(role)) return ALL_TOOLS.filter(t => !FINANCE_TOOLS.has(t.name))
   return ALL_TOOLS
 }
 

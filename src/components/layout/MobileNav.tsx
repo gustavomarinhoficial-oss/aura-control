@@ -6,12 +6,12 @@ import { useState, useEffect } from 'react'
 import { createClient } from '@/lib/supabase/client'
 import { NotificationsToggle } from '@/components/domain/NotificationsToggle'
 import { ThemeToggle } from '@/components/layout/ThemeToggle'
-import { getRole, DISABLED_NAV, type Role } from '@/lib/roles'
+import { getRole, effectiveRole, DISABLED_NAV, type Role } from '@/lib/roles'
 import {
   LayoutDashboard, Kanban, Newspaper, Users,
   Layers, DollarSign, Target, CheckSquare,
   CalendarClock, Brain, Settings, LogOut,
-  MoreHorizontal, X, FileBarChart, Handshake, Wallet, Megaphone,
+  MoreHorizontal, X, FileBarChart, Handshake, Megaphone,
   Clapperboard,
 } from 'lucide-react'
 
@@ -45,14 +45,12 @@ const ALL_MORE_NAV = [
   { href: '/pipeline',     label: 'Pipeline',       icon: Kanban,       roles: ['admin'] },
   { href: '/projetos',     label: 'Cronograma',     icon: Layers,       roles: ['admin', 'julia', 'mariana'] },
   { href: '/ia',           label: 'Central IA',     icon: Brain,        roles: ['admin', 'julia', 'mariana'] },
-  { href: '/caixa',        label: 'Reserva',         icon: Wallet,       roles: ['admin'] },
   { href: '/relatorios',   label: 'Relatórios',     icon: FileBarChart, roles: ['admin'] },
   { href: '/metas',        label: 'Metas',          icon: Target,       roles: ['admin', 'mariana'] },
   { href: '/configuracoes',label: 'Ajustes',        icon: Settings,     roles: ['admin'] },
   { href: '/fdmc/financeiro', label: 'FDMC Financeiro', icon: DollarSign,    roles: ['gustavo', 'gabriel'] },
   { href: '/fdmc/tarefas',    label: 'FDMC Tarefas',    icon: CheckSquare,   roles: ['gustavo', 'gabriel'] },
   { href: '/fdmc/reunioes',   label: 'FDMC Reuniões',   icon: CalendarClock, roles: ['gustavo', 'gabriel'] },
-  { href: '/fdmc/ia',         label: 'FDMC Central IA', icon: Brain,         roles: ['gustavo', 'gabriel'] },
 ].filter(n => !DISABLED_NAV.includes(n.href))
 
 function navFor(items: typeof ALL_MORE_NAV, role: Role) {
@@ -72,7 +70,7 @@ export function MobileNav() {
 
   useEffect(() => {
     supabase.auth.getUser().then(({ data: { user } }) => {
-      if (user) setRole(getRole(user.user_metadata))
+      if (user) setRole(effectiveRole(getRole(user.user_metadata)))
     })
   // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [])

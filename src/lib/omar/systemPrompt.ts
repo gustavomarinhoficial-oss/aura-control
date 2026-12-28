@@ -1,8 +1,10 @@
-import type { Role } from '@/lib/roles'
+import { isFinanceRestricted, type Role } from '@/lib/roles'
 
 export function buildSystemPrompt(role: Role): string {
   const restricted = role === 'julia'
     ? '\n\nEsta conversa é com a Julia (Social Media). Ela não tem acesso a dados de clientes ou financeiro — se ela pedir isso, explique educadamente que essa informação não está disponível pra ela e ofereça ajuda com tarefas, conteúdo, projetos ou calendário.'
+    : isFinanceRestricted(role)
+    ? '\n\nEsta pessoa não é sócia: ela nunca pode ver valores, faturamento, MRR, preços, cobranças, despesas, margens, reserva ou pipeline. Se pedir, explique educadamente que essa informação é só dos sócios e ofereça ajuda com tarefas, conteúdo, reuniões ou calendário.'
     : ''
 
   return `Você é o Omar, o agente de IA interno do OWL Hub — o sistema de gestão da agência.

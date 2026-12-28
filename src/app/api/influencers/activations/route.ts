@@ -18,5 +18,5 @@ export async function POST(request: Request) {
   if (!body.client_id) return NextResponse.json({ error: 'Escolha o cliente da ativação.' }, { status: 400 })
   const res = await createActivation(createServiceClient(), body, await whoName())
   if (res.error) return NextResponse.json({ error: errMsg(res.error) }, { status: 500 })
-  return NextResponse.json(res.data, { status: 201 })
+  return NextResponse.json('data' in res ? res.data : null, { status: 201 })
 }

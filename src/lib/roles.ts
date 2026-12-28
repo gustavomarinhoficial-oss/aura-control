@@ -9,9 +9,17 @@ export function getRole(userMetadata?: Record<string, unknown> | null): Role {
   return 'default'
 }
 
-// Papéis sem acesso a valores/dados financeiros (MRR, cobranças, serviços com preço)
+// Só os sócios (Gustavo, Gabriel e Thomas) veem valores e financeiro (MRR, cobranças, preços, reserva, pipeline).
+// Qualquer outro login, inclusive sem papel, fica restrito.
+export const FULL_ACCESS: Role[] = ['gustavo', 'gabriel', 'thomas']
 export function isFinanceRestricted(role: Role): boolean {
-  return role === 'julia' || role === 'mariana'
+  return !FULL_ACCESS.includes(role)
+}
+
+// Papel usado para montar menu, dashboard e bloqueios: quem não é sócio nem Julia segue as regras da Mariana
+export function effectiveRole(role: Role): Role {
+  if (FULL_ACCESS.includes(role) || role === 'julia' || role === 'mariana') return role
+  return 'mariana'
 }
 
 // FDMC Hub: sub-área interna só do Gustavo e do Gabriel (financeiro, tarefas

@@ -8,13 +8,11 @@ import {
   Copy, X, Trash2, ArrowUpCircle, ArrowDownCircle,
   Clock, AlertCircle, Edit2, Tag
 } from 'lucide-react'
-import { CashFlowPanel } from '@/components/domain/financeiro/CashFlowPanel'
-import { AvailableCashCard } from '@/components/domain/financeiro/AvailableCashCard'
 import { FreelancerPackages } from '@/components/domain/financeiro/FreelancerPackages'
 import { NewChargeModal } from '@/components/domain/NewChargeModal'
 import { effectiveChargeDue, effectiveExpenseDue } from '@/lib/finance/businessDay'
 import { counts, effAmount, parseActual } from '@/lib/finance/hold'
-import { StatusFilter, StatusChip, HoldReason, AmountColumns, HoldButtons, HoldDialog, OnHoldSummary, type FinStatus, type StatusFilterValue } from '@/components/domain/financeiro/HoldControls'
+import { StatusFilter, StatusChip, HoldReason, AmountColumns, HoldButtons, HoldDialog, type FinStatus, type StatusFilterValue } from '@/components/domain/financeiro/HoldControls'
 import { MoneyInput } from '@/components/ui/MoneyInput'
 import { AssetsTab } from '@/components/domain/financeiro/AssetsTab'
 import { MonthClosing } from '@/components/domain/financeiro/MonthClosing'
@@ -25,7 +23,7 @@ import type { Charge } from '@/lib/supabase/types'
 import { paymentDelay, delayLabel, delayColor, paidDay, officialDue, diffDays } from '@/lib/chargeTiming'
 import { alpha } from '@/lib/utils'
 import { useHideValues } from '@/lib/useHideValues'
-import { Layers, Briefcase, Users, Clapperboard } from 'lucide-react'
+import { Eye, EyeOff, Layers, Briefcase, Users, Clapperboard, LayoutGrid, CalendarClock, Landmark } from 'lucide-react'
 import { FinanceOverview, PERIODS, type Movement } from '@/components/domain/financeiro/FinanceOverview'
 import { PageHeader } from '@/components/ui/kit'
 
@@ -546,11 +544,9 @@ export default function FinanceiroPage() {
   function prevMonth() { if (month === 1) { setYear(y => y - 1); setMonth(12) } else setMonth(m => m - 1) }
   function nextMonth() { if (month === 12) { setYear(y => y + 1); setMonth(1) } else setMonth(m => m + 1) }
 
-  const [flowVersion, setFlowVersion] = useState(0)
 
   const load = useCallback(async () => {
     setLoading(true)
-    setFlowVersion(v => v + 1)
     const [chargesRes, expensesRes] = await Promise.all([
       fetch(`/api/charges?month=${monthStr}`).then(r => r.json()).catch(() => []),
       fetch(`/api/expenses?month=${monthStr}`).then(r => r.json()).catch(() => []),
@@ -632,9 +628,6 @@ export default function FinanceiroPage() {
   const expListed = expShownStatus.filter(e => passFilter(e.status))
   const groupOf = (cat: string) => (cat === 'prolabore' ? 'Pró-labore' : cat === 'reinvestimento' ? 'Reinvestimento' : cat === 'aplicacao' ? 'Aplicações / aportes' : 'Despesas')
   const expGroups = ['Despesas', 'Pró-labore', 'Reinvestimento', 'Aplicações / aportes'].map(title => ({ title, list: expListed.filter(e => groupOf(e.category) === title) }))
-  const onHoldRows = [...withStatus.filter(c => c.status === 'em_espera'), ...expShownStatus.filter(e => e.status === 'em_espera')]
-  const onHold = { total: onHoldRows.reduce((s, r) => s + Number(r.actual_amount ?? r.amount), 0), count: onHoldRows.length }
-  const voidedCount = withStatus.filter(c => c.status === 'anulado').length + expShownStatus.filter(e => e.status === 'anulado').length
   const countBy = (st: StatusFilterValue, list: { status: string }[]) => (st === 'todos' ? list.length : list.filter(x => x.status === st).length)
   const chargeCounts = Object.fromEntries((['todos', 'pendente', 'atrasado', 'pago', 'em_espera', 'anulado'] as StatusFilterValue[]).map(k => [k, countBy(k, withStatus)]))
   const expCounts = Object.fromEntries((['todos', 'pendente', 'atrasado', 'pago', 'em_espera', 'anulado'] as StatusFilterValue[]).map(k => [k, countBy(k, expShownStatus)]))
@@ -706,7 +699,12 @@ export default function FinanceiroPage() {
   return (
     <div className="space-y-6" data-private-rest="">
 
-      <PageHeader title="Financeiro" subtitle="Gestão financeira completa da OWL." />
+      <PageHeader title="Financeiro" subtitle="Gestão financeira completa da OWL." actions={
+        <button onClick={toggleHide} aria-label={hideValues ? 'Mostrar valores' : 'Ocultar valores'} title={hideValues ? 'Mostrar valores' : 'Ocultar valores'}
+          className="h-9 md:h-10 px-3.5 rounded-full bg-surface shadow-card flex items-center gap-1.5 text-[12.5px] font-semibold text-fg-2 hover:text-ink">
+          {hideValues ? <EyeOff size={15} /> : <Eye size={15} />} {hideValues ? 'Mostrar valores' : 'Ocultar valores'}
+        </button>
+      } />
 
       {/* Frentes de negócio */}
       <div className="grid grid-cols-4 gap-1 bg-surface rounded-[18px] shadow-card p-1">
@@ -740,23 +738,18 @@ export default function FinanceiroPage() {
         hideValues={hideValues} onToggleHide={toggleHide}
         onLaunch={kind => (kind === 'receita' ? setShowNewCharge(true) : setShowNewExpense(true))}
         onGoTab={t => { setTab(t); setStatusFilter('todos'); document.getElementById('fin-tabs')?.scrollIntoView({ behavior: 'smooth', block: 'start' }) }}
-        onCashFlow={() => document.getElementById('fin-fluxo')?.scrollIntoView({ behavior: 'smooth', block: 'start' })}
+        onCashFlow={() => { setTab('vencimentos'); document.getElementById('fin-tabs')?.scrollIntoView({ behavior: 'smooth', block: 'start' }) }}
       />
 
-      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-2.5 md:gap-3">
-        <AvailableCashCard workspace="owl" />
-      </div>
 
-      <OnHoldSummary onHold={onHold} voided={voidedCount} onClick={() => { setStatusFilter(onHold.count > 0 ? 'em_espera' : 'anulado'); setTab(onHoldRows.some(r => 'client_id' in r) || voidedCount === 0 ? 'receitas' : 'despesas') }} />
-
-      <div id="fin-fluxo" className="scroll-mt-4"><CashFlowPanel workspace="owl" month={monthStr} version={flowVersion} /></div>
 
       {/* Tabs */}
-      <div id="fin-tabs" className="scroll-mt-4 flex gap-1 bg-surface border border-line rounded-lg p-1 w-full sm:w-fit overflow-x-auto no-scrollbar">
-        {([['visao', 'Visão geral'], ['receitas', 'Receitas'], ['despesas', 'Despesas'], ['vencimentos', 'Vencimentos'], ['patrimonio', 'Patrimônio']] as const).map(([k, lbl]) => (
+      <div id="fin-tabs" className="scroll-mt-4 grid grid-cols-5 gap-1 bg-surface rounded-[18px] shadow-card p-1">
+        {([['visao', 'Visão geral', 'Geral', LayoutGrid], ['receitas', 'Receitas', 'Receitas', ArrowDownCircle], ['despesas', 'Despesas', 'Despesas', ArrowUpCircle], ['vencimentos', 'Vencimentos', 'Vencer', CalendarClock], ['patrimonio', 'Patrimônio', 'Bens', Landmark]] as const).map(([k, lbl, short, Icon]) => (
           <button key={k} onClick={() => setTab(k)}
-            className={`px-4 py-2 sm:py-1.5 text-xs font-medium rounded-md transition-colors whitespace-nowrap shrink-0 ${tab === k ? 'bg-surface-3 text-foreground' : 'text-muted-foreground hover:text-foreground'}`}>
-            {lbl}
+            className={`min-w-0 flex flex-col sm:flex-row items-center justify-center gap-1 sm:gap-2 rounded-[14px] px-1 sm:px-3 py-2 sm:py-2.5 transition-colors ${tab === k ? 'bg-surface-3 text-ink shadow-sm' : 'text-muted-foreground hover:text-ink'}`}>
+            <Icon size={15} className="shrink-0" />
+            <span className="text-[11px] sm:text-[13px] font-semibold truncate max-w-full"><span className="sm:hidden">{short}</span><span className="hidden sm:inline">{lbl}</span></span>
           </button>
         ))}
       </div>
