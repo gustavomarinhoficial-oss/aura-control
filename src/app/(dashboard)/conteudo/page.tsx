@@ -1632,8 +1632,8 @@ function ContentList({ posts, showClient, onPostClick, expandPast = false }: {
 
   if (posts.length === 0) {
     return (
-      <div className="bg-surface shadow-card rounded-2xl flex items-center justify-center h-40">
-        <p className="text-sm text-muted-foreground">Nenhum post encontrado</p>
+      <div className="bg-surface shadow-card rounded-[20px] flex items-center justify-center h-40">
+        <p className="text-[13px] text-muted-foreground">Nenhum post encontrado</p>
       </div>
     )
   }
@@ -1648,112 +1648,54 @@ function ContentList({ posts, showClient, onPostClick, expandPast = false }: {
   function renderRow(post: ContentPost, highlightToday: boolean) {
     const si   = sInfo(post.status)
     const date = postDate(post)
-    const hasResults = post.result && Object.values(post.result).some(v => v > 0)
-    const topResults = hasResults
-      ? Object.entries(post.result).filter(([, v]) => v > 0).slice(0, 3)
-      : []
-    const rf = RESULT_FIELDS[post.platform] ?? DEFAULT_RESULT_FIELDS
-
+    const thumb = post.cover_url ?? post.media_urls?.[0] ?? post.media_url
+    const resched = !!post.original_scheduled_date && post.original_scheduled_date !== post.scheduled_date
     return (
-      <button
-        key={post.id}
-        onClick={() => onPostClick(post)}
-        className={`w-full px-5 py-4 hover:bg-surface-2/50 transition-colors text-left flex items-center gap-4 ${
-          highlightToday ? 'bg-ink/[0.07] border-l-2 border-l-ink' : ''
-        }`}
-      >
-        {/* plataforma */}
-        <span
-          className="shrink-0 text-[11px] font-semibold px-2 py-0.5 rounded-full whitespace-nowrap"
-          style={{ background: alpha(pColor(post.platform), '28'), color: pColor(post.platform) }}
-        >
-          {pLabel(post.platform)}
+      <button key={post.id} onClick={() => onPostClick(post)}
+        className="w-full px-3 md:px-4 py-2.5 hover:bg-surface-2/50 transition-colors text-left flex items-center gap-3">
+        <span className="relative w-11 h-11 rounded-[11px] overflow-hidden bg-surface-2 shrink-0">
+          {thumb && !isVideoUrl(thumb) && <img src={toDirectImageUrl(thumb)} alt="" className="w-full h-full object-cover" onError={e => { (e.currentTarget as HTMLImageElement).style.display = 'none' }} />}
+          {thumb && isVideoUrl(thumb) && <span className="absolute inset-0 flex items-center justify-center text-fg-3"><Play size={14} /></span>}
+          {!thumb && <span className="absolute inset-0 flex items-center justify-center text-fg-4"><ImageIcon size={15} /></span>}
         </span>
-
-        {/* main */}
         <div className="flex-1 min-w-0">
-          <div className="flex items-center gap-2">
-            {highlightToday && (
-              <span className="shrink-0 text-[10px] font-bold px-1.5 py-0.5 rounded bg-ink text-on-ink">
-                Hoje
-              </span>
-            )}
-            <p className="text-sm font-medium truncate">{displayTitle(post.title, post.content_type)}</p>
-            {showClient && post.clients && (
-              <span className="text-[11px] text-muted-foreground/60 shrink-0">{post.clients.name}</span>
-            )}
-          </div>
-          {post.caption && (
-            <p className="text-xs text-muted-foreground truncate mt-0.5">{post.caption}</p>
-          )}
-          {topResults.length > 0 && (
-            <p className="text-[11px] text-success mt-0.5">
-              {topResults.map(([k, v]) => {
-                const label = rf.find(f => f.key === k)?.label ?? k
-                return `${v.toLocaleString('pt-BR')} ${label.toLowerCase()}`
-              }).join(' · ')}
-            </p>
-          )}
+          <p className="text-[13.5px] font-medium truncate">{displayTitle(post.title, post.content_type)}</p>
+          <p className="text-[12px] text-muted-foreground flex items-center gap-1.5 min-w-0 mt-0.5">
+            <PlatformIcon platform={post.platform} size={12} />
+            {showClient && post.clients && <span className="truncate">{post.clients.name}</span>}
+            {resched && <span className="text-warning shrink-0">· reagendado</span>}
+            {post.caption_edited_by_client && <span className="shrink-0">· legenda ajustada</span>}
+          </p>
         </div>
-
-        {/* responsável */}
-        {post.responsible && (
-          <span className="hidden sm:inline shrink-0 text-[11px] text-muted-foreground bg-surface px-2 py-0.5 rounded-full whitespace-nowrap">
-            {post.responsible}
-          </span>
-        )}
-
-        {/* status */}
-        <div className="shrink-0 flex flex-col items-end gap-1">
-          <span
-            className="text-[11px] font-medium px-2 py-0.5 rounded-full whitespace-nowrap"
-            style={{ background: alpha(si.color, '22'), color: si.color }}
-          >
-            {si.label}
-          </span>
-          {post.caption_edited_by_client && (
-            <span className="text-[10px] font-medium px-2 py-0.5 rounded-full whitespace-nowrap bg-ink/15 text-ink">
-              Legenda ajustada
-            </span>
-          )}
-          {post.original_scheduled_date && post.original_scheduled_date !== post.scheduled_date && (
-            <span title={post.reschedule_reason ?? undefined} className="text-[10px] font-medium px-2 py-0.5 rounded-full whitespace-nowrap bg-warning/15 text-warning">
-              Reagendado · era {post.original_scheduled_date.slice(8, 10)}/{post.original_scheduled_date.slice(5, 7)}
-            </span>
-          )}
-        </div>
-
-        {/* data */}
-        <span className="shrink-0 text-xs text-muted-foreground w-[95px] text-right">
-          {date ? formatDate(date) : '—'}{post.scheduled_time && <span className="block text-[11px] opacity-70">{post.scheduled_time.slice(0, 5)}</span>}
+        <span className="hidden sm:inline text-[11px] font-semibold px-2.5 py-1 rounded-full whitespace-nowrap shrink-0" style={{ color: si.color, background: alpha(si.color.startsWith('var') ? '#ffffff' : si.color, '1f') }}>{si.label}</span>
+        <span className="shrink-0 w-[58px] md:w-[72px] text-right">
+          <span className={`block text-[12.5px] tabular-nums ${highlightToday ? 'font-semibold text-ink' : 'text-fg-2'}`}>{highlightToday ? 'Hoje' : date ? `${date.slice(8, 10)}/${date.slice(5, 7)}` : '—'}</span>
+          {post.scheduled_time && <span className="block text-[11px] text-muted-foreground tabular-nums">{post.scheduled_time.slice(0, 5)}</span>}
+          <span className="sm:hidden block text-[10.5px] font-semibold truncate" style={{ color: si.color }}>{si.label}</span>
         </span>
-
       </button>
     )
   }
 
-  return (
-    <div className="bg-surface shadow-card rounded-2xl overflow-hidden">
-      <div className="divide-y divide-line">
-        {todayPosts.map(post => renderRow(post, true))}
-        {futurePosts.map(post => renderRow(post, false))}
+  const group = (title: string, list: ContentPost[], today = false) => list.length > 0 && (
+    <section className="space-y-2">
+      <h3 className="text-[13px] font-semibold text-fg-2 px-1">{title} <span className="text-muted-foreground font-normal">{list.length}</span></h3>
+      <div className="bg-surface shadow-card rounded-[20px] overflow-hidden divide-y divide-line">
+        {list.map(post => renderRow(post, today))}
       </div>
+    </section>
+  )
 
+  return (
+    <div className="space-y-5">
+      {group('Hoje', todayPosts, true)}
+      {group('Próximos', futurePosts)}
       {pastPosts.length > 0 && (
-        <div className="border-t border-line">
-          <button
-            onClick={() => setShowPast(v => !v)}
-            className="w-full px-5 py-3 text-xs font-medium text-muted-foreground hover:text-foreground hover:bg-surface-2/50 transition-colors flex items-center justify-center gap-1.5"
-          >
-            {showPast ? 'Ocultar anteriores' : `Ver anteriores (${pastPosts.length})`}
-            <ChevronDown size={14} className={`transition-transform ${showPast ? 'rotate-180' : ''}`} />
+        showPast ? group('Anteriores', pastPosts) : (
+          <button onClick={() => setShowPast(true)} className="w-full h-10 rounded-full bg-surface shadow-card text-[12.5px] font-medium text-fg-2 hover:text-ink flex items-center justify-center gap-1.5">
+            Ver anteriores ({pastPosts.length}) <ChevronDown size={14} />
           </button>
-          {showPast && (
-            <div className="divide-y divide-line border-t border-line">
-              {pastPosts.map(post => renderRow(post, false))}
-            </div>
-          )}
-        </div>
+        )
       )}
     </div>
   )
@@ -1778,144 +1720,144 @@ function aggMonth(posts: ContentPost[], y: number, m: number) {
   return { total: filtered.length, curtidas, comentarios, salvamentos, alcance, impressoes, engagements, rate, posts: filtered }
 }
 
-function MetricasView({ posts, month, year }: { posts: ContentPost[]; month: number; year: number }) {
+function MetricasView({ posts, month, year, clients, clientColor, onPostClick }: {
+  posts: ContentPost[]; month: number; year: number
+  clients: Client[]; clientColor: (id: string) => string; onPostClick: (p: ContentPost) => void
+}) {
+  const inMonth = (p: ContentPost, y: number, m: number) => {
+    const d = quotaDate(p); if (!d) return false
+    const [py, pm] = d.split('-').map(Number); return py === y && pm - 1 === m
+  }
   const months = Array.from({ length: 6 }, (_, i) => {
     const d = new Date(year, month - (5 - i), 1)
-    return { year: d.getFullYear(), month: d.getMonth(), label: MONTH_NAMES[d.getMonth()].slice(0, 3) }
+    return { y: d.getFullYear(), m: d.getMonth(), label: MONTH_NAMES[d.getMonth()].slice(0, 3).toLowerCase() }
   })
+  const series = months.map(x => ({ name: x.label, criados: posts.filter(p => inMonth(p, x.y, x.m)).length, publicados: aggMonth(posts, x.y, x.m).total }))
 
-  const chartData = months.map(m => {
-    const a = aggMonth(posts, m.year, m.month)
-    return { name: m.label, taxa: a.rate, curtidas: a.curtidas, posts: a.total }
-  })
-
+  const monthList = posts.filter(p => inMonth(p, year, month))
+  const prevY = month === 0 ? year - 1 : year, prevM = month === 0 ? 11 : month - 1
+  const prevCount = posts.filter(p => inMonth(p, prevY, prevM)).length
   const cur = aggMonth(posts, year, month)
-  const prev = aggMonth(posts, month === 0 ? year - 1 : year, month === 0 ? 11 : month - 1)
-  const rateDiff = cur.rate - prev.rate
+  const prev = aggMonth(posts, prevY, prevM)
+  const waiting = posts.filter(p => p.status === 'aguardando_aprovacao' || p.status === 'aguardando_interna').length
+  const delta = (a: number, b: number) => b > 0 ? Math.round(((a - b) / b) * 100) : null
 
-  const noData = cur.total === 0 && chartData.every(d => d.taxa === 0 && d.curtidas === 0)
+  const byStatus = STATUSES.map(st => ({ ...st, n: monthList.filter(p => p.status === st.key).length })).filter(x => x.n > 0)
+  const byClient = [...new Set(monthList.map(p => p.client_id ?? 'none'))].map(id => {
+    const c = clients.find(x => x.id === id)
+    return { id, name: c?.name ?? 'Sem cliente', n: monthList.filter(p => (p.client_id ?? 'none') === id).length, quota: c?.monthly_content_quota ?? null, color: id !== 'none' ? clientColor(id) : '#8e8e93' }
+  }).sort((a, b) => b.n - a.n)
+  const top = cur.posts
+    .map(p => ({ p, eng: (p.result?.curtidas ?? 0) + (p.result?.comentarios ?? 0) + (p.result?.salvamentos ?? 0) }))
+    .sort((a, b) => b.eng - a.eng).slice(0, 5)
+
+  const tiles = [
+    { label: 'Criados no mês', value: String(monthList.length), d: delta(monthList.length, prevCount), icon: CalendarDays },
+    { label: 'Publicados', value: String(cur.total), d: delta(cur.total, prev.total), icon: Check },
+    { label: 'Esperando aprovação', value: String(waiting), d: null, icon: ShieldCheck },
+    { label: 'Engajamento', value: `${cur.rate.toFixed(1)}%`, d: prev.rate > 0 ? Math.round((cur.rate - prev.rate) * 10) / 10 : null, icon: TrendingUp, pts: true },
+  ]
+  const card = 'bg-surface rounded-[20px] shadow-card min-w-0'
 
   return (
-    <div className="space-y-5">
-      {/* KPI row */}
-      <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
-        {[
-          { label: 'Posts publicados',   value: String(cur.total),                          color: '#22c55e' },
-          { label: 'Curtidas totais',    value: cur.curtidas.toLocaleString('pt-BR'),        color: '#e1306c' },
-          { label: 'Alcance total',      value: cur.alcance.toLocaleString('pt-BR'),         color: 'var(--ink)' },
-          { label: 'Taxa de engajamento',value: cur.rate.toFixed(2) + '%',                  color: '#f59e0b',
-            sub: prev.rate > 0 ? (rateDiff >= 0 ? '+' : '') + rateDiff.toFixed(2) + '% vs mês ant.' : undefined },
-        ].map(k => (
-          <div key={k.label} className="bg-surface-2/70 rounded-xl p-4">
-            <p className="text-[11px] text-muted-foreground mb-1">{k.label}</p>
-            <p className="text-2xl font-bold" style={{ color: k.color }}>{k.value}</p>
-            {'sub' in k && k.sub && (
-              <p className={`text-[11px] mt-1 ${rateDiff >= 0 ? 'text-success' : 'text-danger'}`}>{k.sub}</p>
-            )}
+    <div className="space-y-3 md:space-y-4">
+      <div className="grid grid-cols-2 xl:grid-cols-4 gap-2.5 md:gap-4">
+        {tiles.map(t => (
+          <div key={t.label} className={`${card} p-3.5 md:p-5`}>
+            <div className="flex items-center gap-2 text-fg-2"><t.icon size={16} strokeWidth={1.7} className="hidden md:block" /><p className="text-[12px] md:text-[13px] font-medium truncate">{t.label}</p></div>
+            <div className="flex items-end justify-between gap-2 mt-1.5 md:mt-2">
+              <p className="text-[21px] md:text-[26px] font-extrabold tracking-tight tabular-nums leading-none">{t.value}</p>
+              {t.d !== null && t.d !== 0 && (
+                <span className={`text-[11px] font-semibold px-2 py-0.5 rounded-full whitespace-nowrap ${t.d > 0 ? 'bg-success/15 text-success' : 'bg-danger/15 text-danger'}`}>{t.d > 0 ? '↑' : '↓'} {Math.abs(t.d)}{t.pts ? ' p.p.' : '%'}</span>
+              )}
+            </div>
           </div>
         ))}
       </div>
 
-      {/* Charts row */}
-      <div className="grid grid-cols-1 lg:grid-cols-2 gap-5">
-        {/* Engagement rate trend */}
-        <div className="bg-surface-2/70 rounded-2xl p-5">
-          <div className="flex items-center gap-2 mb-4">
-            <TrendingUp size={13} className="text-ink" />
-            <h3 className="text-sm font-medium">Taxa de engajamento · 6 meses</h3>
-          </div>
-          {noData ? (
-            <div className="h-[180px] flex items-center justify-center">
-              <p className="text-xs text-muted-foreground">Publique posts com resultados para ver o gráfico</p>
+      <div className="grid grid-cols-1 lg:grid-cols-5 gap-3 md:gap-4">
+        <div className={`${card} p-4 md:p-6 lg:col-span-3`}>
+          <div className="flex items-center justify-between mb-3">
+            <h3 className="text-[15px] md:text-[17px] font-bold tracking-tight">Produção nos últimos 6 meses</h3>
+            <div className="flex items-center gap-3 text-[11.5px] text-fg-2">
+              <span className="flex items-center gap-1.5"><span className="w-2.5 h-2.5 rounded-full bg-ink" />Criados</span>
+              <span className="flex items-center gap-1.5"><span className="w-2.5 h-2.5 rounded-full bg-success" />Publicados</span>
             </div>
-          ) : (
-            <ResponsiveContainer width="100%" height={180}>
-              <AreaChart data={chartData} margin={{ top: 5, right: 5, left: -20, bottom: 0 }}>
-                <defs>
-                  <linearGradient id="engGrad" x1="0" y1="0" x2="0" y2="1">
-                    <stop offset="5%"  stopColor="var(--ink)" stopOpacity={0.35} />
-                    <stop offset="95%" stopColor="var(--ink)" stopOpacity={0} />
-                  </linearGradient>
-                </defs>
-                <XAxis dataKey="name" tick={{ fontSize: 11, fill: '#555' }} axisLine={false} tickLine={false} />
-                <YAxis tick={{ fontSize: 11, fill: '#555' }} axisLine={false} tickLine={false} tickFormatter={v => v + '%'} />
-                <Tooltip
-                  contentStyle={{ background: 'var(--surface)', border: '1px solid var(--line)', borderRadius: 8, fontSize: 12 }}
-                  formatter={(v: unknown) => [Number(v).toFixed(2) + '%', 'Engajamento']}
-                  labelStyle={{ color: '#888' }}
-                />
-                <Area type="monotone" dataKey="taxa" stroke="var(--ink)" strokeWidth={2} fill="url(#engGrad)" dot={{ fill: 'var(--ink)', r: 3 }} />
-              </AreaChart>
-            </ResponsiveContainer>
-          )}
+          </div>
+          <ResponsiveContainer width="100%" height={210}>
+            <AreaChart data={series} margin={{ top: 8, right: 6, left: -26, bottom: 0 }}>
+              <defs>
+                <linearGradient id="prodGrad" x1="0" y1="0" x2="0" y2="1">
+                  <stop offset="0%" stopColor="var(--ink)" stopOpacity={0.28} />
+                  <stop offset="100%" stopColor="var(--ink)" stopOpacity={0} />
+                </linearGradient>
+              </defs>
+              <CartesianGrid strokeDasharray="3 3" stroke="var(--line)" vertical={false} />
+              <XAxis dataKey="name" tick={{ fontSize: 11, fill: 'var(--fg-3)' }} axisLine={false} tickLine={false} />
+              <YAxis tick={{ fontSize: 11, fill: 'var(--fg-3)' }} axisLine={false} tickLine={false} allowDecimals={false} />
+              <Tooltip contentStyle={{ background: 'var(--surface-2)', border: 'none', borderRadius: 12, fontSize: 12 }} itemStyle={{ color: 'var(--ink)' }} labelStyle={{ color: 'var(--fg-3)' }} />
+              <Area type="monotone" dataKey="criados" name="Criados" stroke="var(--ink)" strokeWidth={2} fill="url(#prodGrad)" />
+              <Area type="monotone" dataKey="publicados" name="Publicados" stroke="var(--success)" strokeWidth={2} fill="transparent" />
+            </AreaChart>
+          </ResponsiveContainer>
         </div>
 
-        {/* Curtidas bar chart */}
-        <div className="bg-surface-2/70 rounded-2xl p-5">
-          <div className="flex items-center gap-2 mb-4">
-            <BarChart2 size={13} className="text-[#e1306c]" />
-            <h3 className="text-sm font-medium">Curtidas · 6 meses</h3>
+        <div className={`${card} p-4 md:p-6 lg:col-span-2`}>
+          <h3 className="text-[15px] md:text-[17px] font-bold tracking-tight mb-3">Status em {MONTH_NAMES[month].toLowerCase()}</h3>
+          {byStatus.length === 0 && <p className="text-[13px] text-muted-foreground py-8 text-center">Nada criado neste mês.</p>}
+          <div className="space-y-2.5">
+            {byStatus.map(st => (
+              <div key={st.key}>
+                <div className="flex items-center justify-between text-[12.5px] mb-1">
+                  <span className="flex items-center gap-2"><span className="w-2 h-2 rounded-full" style={{ background: st.color }} />{st.label}</span>
+                  <span className="font-semibold tabular-nums">{st.n}</span>
+                </div>
+                <div className="h-1.5 rounded-full bg-surface-3 overflow-hidden"><div className="h-full rounded-full" style={{ width: `${(st.n / monthList.length) * 100}%`, background: st.color }} /></div>
+              </div>
+            ))}
           </div>
-          {noData ? (
-            <div className="h-[180px] flex items-center justify-center">
-              <p className="text-xs text-muted-foreground">Sem dados ainda</p>
-            </div>
-          ) : (
-            <ResponsiveContainer width="100%" height={180}>
-              <BarChart data={chartData} margin={{ top: 5, right: 5, left: -20, bottom: 0 }}>
-                <CartesianGrid strokeDasharray="3 3" stroke="#1f1f1f" vertical={false} />
-                <XAxis dataKey="name" tick={{ fontSize: 11, fill: '#555' }} axisLine={false} tickLine={false} />
-                <YAxis tick={{ fontSize: 11, fill: '#555' }} axisLine={false} tickLine={false} />
-                <Tooltip
-                  contentStyle={{ background: 'var(--surface)', border: '1px solid var(--line)', borderRadius: 8, fontSize: 12 }}
-                  formatter={(v: unknown) => [Number(v).toLocaleString('pt-BR'), 'Curtidas']}
-                  labelStyle={{ color: '#888' }}
-                />
-                <Bar dataKey="curtidas" fill="#e1306c" fillOpacity={0.8} radius={[4, 4, 0, 0]} />
-              </BarChart>
-            </ResponsiveContainer>
-          )}
         </div>
       </div>
 
-      {/* Posts table */}
-      <div className="bg-surface-2/70 rounded-2xl overflow-hidden">
-        <div className="px-5 py-4 border-b border-line flex items-center justify-between">
-          <h3 className="text-sm font-medium">Posts publicados neste mês</h3>
-          <span className="text-xs text-muted-foreground">{cur.total} post{cur.total !== 1 ? 's' : ''}</span>
-        </div>
-        {cur.posts.length === 0 ? (
-          <div className="flex items-center justify-center h-24">
-            <p className="text-sm text-muted-foreground">Nenhum post publicado neste mês</p>
-          </div>
-        ) : (
+      <div className="grid grid-cols-1 lg:grid-cols-2 gap-3 md:gap-4">
+        <div className={`${card} p-4 md:p-6`}>
+          <h3 className="text-[15px] md:text-[17px] font-bold tracking-tight mb-3">Por cliente</h3>
+          {byClient.length === 0 && <p className="text-[13px] text-muted-foreground py-6 text-center">Nada neste mês.</p>}
           <div className="divide-y divide-line">
-            {cur.posts.map(post => {
-              const c   = post.result?.curtidas    ?? 0
-              const al  = post.result?.alcance     ?? 0
-              const co  = post.result?.comentarios ?? 0
-              const sa  = post.result?.salvamentos ?? 0
-              const rate = al > 0 ? ((c + co + sa) / al * 100).toFixed(1) : null
-              return (
-                <div key={post.id} className="px-5 py-3 flex items-center gap-3">
-                  <span className="text-[11px] font-semibold px-2 py-0.5 rounded-full shrink-0"
-                    style={{ background: alpha(pColor(post.platform), '28'), color: pColor(post.platform) }}>
-                    {pLabel(post.platform)}
-                  </span>
-                  <p className="text-sm flex-1 truncate">{displayTitle(post.title, post.content_type)}</p>
-                  <div className="hidden sm:flex items-center gap-4 text-xs text-muted-foreground shrink-0">
-                    {c  > 0 && <span>â™¥ {c.toLocaleString('pt-BR')}</span>}
-                    {al > 0 && <span>ðŸ' {al.toLocaleString('pt-BR')}</span>}
-                    {co > 0 && <span>ðŸ'¬ {co.toLocaleString('pt-BR')}</span>}
-                  </div>
-                  {rate && (
-                    <span className="text-[11px] font-semibold text-warning shrink-0">{rate}%</span>
-                  )}
+            {byClient.map(c => (
+              <div key={c.id} className="flex items-center gap-3 py-2.5">
+                <span className="w-2.5 h-2.5 rounded-full shrink-0" style={{ background: c.color }} />
+                <span className="text-[13px] font-medium truncate w-[38%]">{c.name}</span>
+                <div className="flex-1 h-1.5 rounded-full bg-surface-3 overflow-hidden">
+                  <div className="h-full rounded-full" style={{ width: `${Math.min(100, c.quota ? (c.n / c.quota) * 100 : (c.n / (byClient[0]?.n || 1)) * 100)}%`, background: c.quota && c.n >= c.quota ? 'var(--success)' : c.color }} />
                 </div>
+                <span className={`text-[12.5px] font-semibold tabular-nums w-12 text-right ${c.quota && c.n >= c.quota ? 'text-success' : ''}`}>{c.n}{c.quota ? `/${c.quota}` : ''}</span>
+              </div>
+            ))}
+          </div>
+        </div>
+
+        <div className={`${card} p-4 md:p-6`}>
+          <h3 className="text-[15px] md:text-[17px] font-bold tracking-tight mb-3">{top.some(t => t.eng > 0) ? 'Melhores posts do mês' : 'Últimos publicados'}</h3>
+          {top.length === 0 && <p className="text-[13px] text-muted-foreground py-6 text-center">Nenhum post publicado neste mês.</p>}
+          <div className="space-y-1.5">
+            {top.map(({ p, eng }) => {
+              const thumb = p.cover_url ?? p.media_urls?.[0] ?? p.media_url
+              return (
+                <button key={p.id} type="button" onClick={() => onPostClick(p)} className="w-full flex items-center gap-3 p-1.5 rounded-[14px] hover:bg-surface-2/60 text-left">
+                  <span className="w-10 h-10 rounded-[10px] overflow-hidden bg-surface-2 shrink-0">
+                    {thumb && !isVideoUrl(thumb) && <img src={toDirectImageUrl(thumb)} alt="" className="w-full h-full object-cover" onError={e => { (e.currentTarget as HTMLImageElement).style.display = 'none' }} />}
+                  </span>
+                  <span className="min-w-0 flex-1">
+                    <span className="block text-[13px] font-medium truncate">{displayTitle(p.title, p.content_type)}</span>
+                    <span className="block text-[11.5px] text-muted-foreground truncate">{p.clients?.name ?? ''}</span>
+                  </span>
+                  <span className="text-[12px] text-fg-2 tabular-nums shrink-0">{eng > 0 ? `${eng.toLocaleString('pt-BR')} interações` : p.published_at ? `${p.published_at.slice(8, 10)}/${p.published_at.slice(5, 7)}` : ''}</span>
+                </button>
               )
             })}
           </div>
-        )}
+        </div>
       </div>
     </div>
   )
@@ -2074,7 +2016,7 @@ export default function ConteudoPage() {
   const [showEnded, setShowEnded]     = useState(false)
   const [loading, setLoading]         = useState(true)
   const [activeClient, setActiveClient] = useState<string>('todos')
-  const [viewMode, setViewMode]       = useState<'calendario' | 'lista' | 'metricas'>('calendario')
+  const [viewMode, setViewMode]       = useState<'calendario' | 'lista' | 'metricas'>('metricas')
   // celular: resumo por empresa começa recolhido
   const [byClientOpen, setByClientOpen] = useState(false)
   const clientTabsRef = useRef<HTMLDivElement>(null)
@@ -2334,7 +2276,7 @@ export default function ConteudoPage() {
           {/* toolbar */}
           <div className="flex flex-col md:flex-row md:items-center justify-between gap-3 mb-4">
             <div role="tablist" className="grid grid-cols-3 md:inline-flex gap-0.5 p-1 rounded-full bg-surface shadow-card">
-              {([['calendario', 'Calendário', CalendarDays], ['lista', 'Lista', List], ['metricas', 'Desempenho', TrendingUp]] as const).map(([v, label, Icon]) => (
+              {([['metricas', 'Desempenho', TrendingUp], ['calendario', 'Calendário', CalendarDays], ['lista', 'Lista', List]] as const).map(([v, label, Icon]) => (
                 <button key={v} role="tab" aria-selected={viewMode === v} onClick={() => setViewMode(v)}
                   className={`h-8 md:h-9 px-2 md:px-5 rounded-full text-[12px] md:text-[13.5px] inline-flex items-center justify-center gap-1.5 md:gap-2 ${viewMode === v ? 'bg-ink text-on-ink font-semibold' : 'text-fg-3 hover:text-ink font-medium'}`}>
                   <Icon size={14} strokeWidth={1.8} />{label}
@@ -2393,99 +2335,6 @@ export default function ConteudoPage() {
             )}
           </div>
 
-          {/* Desempenho: números do mês, meta e por empresa */}
-          {viewMode === 'metricas' && !searching && (<>
-          {/* KPI cards */}
-          <div className="grid grid-cols-3 md:grid-cols-5 gap-2 md:gap-3 mt-2 mb-4 md:mb-6">
-            {[
-              { label: 'Total de posts',      value: kpis.total,      color: 'var(--ink)' },
-              { label: 'Publicados',           value: kpis.publicado,  color: 'var(--success)' },
-              { label: 'Agendados',            value: kpis.agendado,   color: '#06b6d4' },
-              { label: 'Aprovados',            value: kpis.aprovado,   color: '#22c55e' },
-              { label: 'Aguard. aprovação',    value: kpis.aguardando, color: '#3b82f6' },
-            ].map(card => (
-              <div key={card.label} className="bg-surface shadow-card rounded-2xl p-3 md:p-4 min-w-0">
-                <p className="text-[11px] md:text-[12px] font-medium text-muted-foreground truncate">{card.label}</p>
-                <p className="text-[18px] md:text-[22px] font-semibold tracking-tight tabular-nums mt-0.5" style={{ color: card.color }}>{card.value}</p>
-              </div>
-            ))}
-          </div>
-
-          {/* meta mensal de conteúdo */}
-          {monthQuota !== null && monthQuota > 0 && (
-            <div className="bg-surface shadow-card rounded-2xl p-4 mb-6">
-              <p className="text-[11px] text-muted-foreground mb-3">
-                Meta de {MONTH_NAMES[currentMonth.month]} — {monthQuota} posts
-              </p>
-              <div className="grid grid-cols-2 gap-4">
-                <div>
-                  <div className="flex items-center justify-between mb-1.5">
-                    <span className="text-xs text-muted-foreground">Criados</span>
-                    <span className="text-sm font-semibold text-ink">{monthCreated}/{monthQuota}</span>
-                  </div>
-                  <div className="h-1.5 bg-surface-3 rounded-full overflow-hidden">
-                    <div className="h-full bg-ink rounded-full transition-all" style={{ width: `${Math.min((monthCreated / monthQuota) * 100, 100)}%` }} />
-                  </div>
-                </div>
-                <div>
-                  <div className="flex items-center justify-between mb-1.5">
-                    <span className="text-xs text-muted-foreground">Aprovados</span>
-                    <span className="text-sm font-semibold text-success">{monthApproved}/{monthQuota}</span>
-                  </div>
-                  <div className="h-1.5 bg-surface-3 rounded-full overflow-hidden">
-                    <div className="h-full bg-success rounded-full transition-all" style={{ width: `${Math.min((monthApproved / monthQuota) * 100, 100)}%` }} />
-                  </div>
-                </div>
-              </div>
-              <div className="mt-3 pt-3 border-t border-line">
-                <p className="text-[11px] text-muted-foreground mb-2">Criados por tipo</p>
-                <TypeChips posts={monthPosts} />
-              </div>
-            </div>
-          )}
-
-          {/* cliente sem meta definida: só o total e a divisão por tipo */}
-          {!isAllClients && !(monthQuota !== null && monthQuota > 0) && (
-            <div className="bg-surface shadow-card rounded-2xl p-4 mb-6">
-              <div className="flex items-center justify-between mb-2">
-                <p className="text-[11px] text-muted-foreground">Criados em {MONTH_NAMES[currentMonth.month]}</p>
-                <span className="text-sm font-semibold text-ink">{monthCreated}</span>
-              </div>
-              <TypeChips posts={monthPosts} />
-            </div>
-          )}
-
-          {/* todas as empresas: o mês de cada uma */}
-          {isAllClients && monthByClient.length > 0 && (
-            <div className="bg-surface shadow-card rounded-2xl p-4 mb-4 md:mb-6">
-              <button type="button" onClick={() => setByClientOpen(v => !v)} className="w-full flex items-center justify-between text-left">
-                <p className="text-[11px] text-muted-foreground flex items-center gap-1">
-                  <ChevronRight size={12} className={`transition-transform ${byClientOpen ? 'rotate-90' : ''}`} />
-                  Criados em {MONTH_NAMES[currentMonth.month]}, por empresa
-                </p>
-                <span className="text-xs text-muted-foreground">{monthAll.length} no total</span>
-              </button>
-              <div className={`divide-y divide-line ${byClientOpen ? 'mt-3' : 'hidden'}`}>
-                {monthByClient.map(({ c, list }) => {
-                  const quota = c.monthly_content_quota ?? null
-                  return (
-                    <div key={c.id} className="py-2.5 flex flex-col sm:flex-row sm:items-center gap-1.5 sm:gap-4">
-                      <div className="sm:w-48 shrink-0 flex items-baseline gap-2">
-                        <span className="text-sm font-medium truncate">{c.name}</span>
-                        <span className={`text-xs font-semibold ${quota && list.length >= quota ? 'text-success' : 'text-ink'}`}>
-                          {list.length}{quota ? `/${quota}` : ''}
-                        </span>
-                      </div>
-                      <TypeChips posts={list} />
-                    </div>
-                  )
-                })}
-              </div>
-            </div>
-          )}
-
-          </>)}
-
           {/* content area */}
           {loading ? (
             <div className="flex items-center justify-center h-40">
@@ -2515,6 +2364,9 @@ export default function ConteudoPage() {
               posts={filteredPosts}
               month={currentMonth.month}
               year={currentMonth.year}
+              clients={clients}
+              clientColor={clientColor}
+              onPostClick={setSelectedPost}
             />
           ) : null}
 
