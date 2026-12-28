@@ -694,13 +694,15 @@ const listGoals: OmarTool = {
       period: { type: 'string', description: 'Filtrar por período, formato YYYY-MM' },
     },
   },
-  async execute(input) {
+  async execute(input, ctx) {
     const supabase = createServiceClient()
     let query = supabase
       .from('goals')
       .select('title, type, period, target_value, current_value, unit, deadline, clients(name)')
       .order('deadline', { ascending: true, nullsFirst: false })
     if (input.period) query = query.eq('period', input.period as string)
+    // quem não é sócio só vê as metas externas
+    if (isFinanceRestricted(ctx.role)) query = query.eq('scope', 'externa')
     const { data, error } = await query
     if (error) return { error: error.message }
     return data

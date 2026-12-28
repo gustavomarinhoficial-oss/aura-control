@@ -1,449 +1,435 @@
 'use client'
 
-import { useEffect, useState, useCallback } from 'react'
-import { Plus, Target, Trash2, Check, X, TrendingUp, Zap } from 'lucide-react'
-import { formatBRL, currentPeriod, getPeriodLabel } from '@/lib/utils/format'
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
+import {
+  Plus, Lock, Users, Eye, Trophy, Target, Layers, Tag, RefreshCw, BarChart3, CheckCircle2, Image as ImageIcon, Heart,
+  DollarSign, CalendarDays, Check, AlertTriangle, X, Trash2, Pencil, TrendingUp, Info,
+} from 'lucide-react'
+import { PillSelect } from '@/components/ui/PillSelect'
+import { btnPrimary } from '@/components/ui/kit'
 import { useRole } from '@/lib/hooks/useRole'
 import { isFinanceRestricted } from '@/lib/roles'
-import type { Goal } from '@/lib/supabase/types'
+import { METRICS, metricOf, progressOf, type GoalScope, type MetricDef } from '@/lib/goals/metrics'
 
-interface Client { id: string; name: string }
+interface Goal {
+  id: string; period: string; metric: string; scope: GoalScope; title: string | null; description: string | null
+  target_value: number; current_value: number; unit: string | null; deadline: string | null
+  responsible_ids: string[] | null; achieved_at: string | null
+}
+interface Member { id: string; name: string; initials: string; color: string; avatar_url?: string | null }
 
-function daysUntil(deadline: string | null): number | null {
-  if (!deadline) return null
-  const today = new Date()
-  today.setHours(0, 0, 0, 0)
-  const d = new Date(deadline + 'T00:00:00')
-  return Math.ceil((d.getTime() - today.getTime()) / 86400000)
+const ICONS: Record<MetricDef['icon'], typeof Layers> = {
+  layers: Layers, tag: Tag, users: Users, refresh: RefreshCw, bar: BarChart3, check: CheckCircle2, image: ImageIcon, heart: Heart, target: Target, money: DollarSign,
+}
+const ICON_TINT: Record<MetricDef['icon'], string> = {
+  layers: '#22c55e', tag: '#a78bfa', users: '#60a5fa', refresh: '#f59e0b', bar: '#a78bfa', check: '#a78bfa', image: '#f472b6', heart: '#f59e0b', target: '#94a3b8', money: '#22c55e',
 }
 
-function DeadlineBadge({ deadline }: { deadline: string | null }) {
-  if (!deadline) return null
-  const days = daysUntil(deadline)
-  if (days === null) return null
-  const overdue = days < 0
-  const urgent = days >= 0 && days <= 7
-  const color = overdue ? 'text-danger bg-danger/10' : urgent ? 'text-warning bg-warning/10' : 'text-muted-foreground bg-surface-3'
-  const label = overdue ? `${Math.abs(days)}d atrasada` : days === 0 ? 'Hoje' : `${days}d restantes`
-  return <span className={`text-[11px] font-medium px-2 py-0.5 rounded-full ${color}`}>{label}</span>
+const monthKey = (d: Date) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}`
+const monthLabel = (k: string) => {
+  const [y, m] = k.split('-').map(Number)
+  const s = new Date(y, m - 1).toLocaleDateString('pt-BR', { month: 'long', year: 'numeric' }).replace(' de ', '/')
+  return s.charAt(0).toUpperCase() + s.slice(1)
+}
+const endOfMonth = (k: string) => { const [y, m] = k.split('-').map(Number); return new Date(y, m, 0).toISOString().slice(0, 10) }
+const fmtDate = (d: string) => new Date(d + 'T12:00:00').toLocaleDateString('pt-BR')
+
+function fmtValue(v: number, def: MetricDef, unit?: string | null) {
+  if (def.unit === 'R$') return `R$ ${Math.round(v).toLocaleString('pt-BR')}`
+  if (def.unit === '%') return `${v.toLocaleString('pt-BR', { maximumFractionDigits: 1 })}%`
+  return `${v.toLocaleString('pt-BR', { maximumFractionDigits: 1 })}${unit ? ` ${unit}` : ''}`
 }
 
-interface GoalWithProgress extends Goal {
-  computedCurrent: number
-  pct: number
+// ── Fogos ao bater meta ─────────────────────────────────────────────────────
+function Celebration({ title, onDone }: { title: string; onDone: () => void }) {
+  const canvasRef = useRef<HTMLCanvasElement>(null)
+  useEffect(() => {
+    const canvas = canvasRef.current
+    if (!canvas) return
+    const ctx = canvas.getContext('2d')!
+    canvas.width = window.innerWidth
+    canvas.height = window.innerHeight
+    const COLORS = ['#ffffff', '#22c55e', '#f59e0b', '#a78bfa', '#f472b6', '#60a5fa', '#fbbf24']
+    // três explosões de fogos em pontos diferentes
+    const parts: { x: number; y: number; vx: number; vy: number; color: string; life: number }[] = []
+    const burst = (cx: number, cy: number) => {
+      for (let i = 0; i < 90; i++) {
+        const a = Math.random() * Math.PI * 2, sp = 2 + Math.random() * 6
+        parts.push({ x: cx, y: cy, vx: Math.cos(a) * sp, vy: Math.sin(a) * sp, color: COLORS[i % COLORS.length], life: 1 })
+      }
+    }
+    burst(canvas.width * 0.3, canvas.height * 0.35)
+    const t1 = setTimeout(() => burst(canvas.width * 0.7, canvas.height * 0.3), 350)
+    const t2 = setTimeout(() => burst(canvas.width * 0.5, canvas.height * 0.22), 700)
+    let raf = 0
+    const draw = () => {
+      ctx.clearRect(0, 0, canvas.width, canvas.height)
+      for (const p of parts) {
+        p.x += p.vx; p.y += p.vy; p.vy += 0.07; p.vx *= 0.985; p.life -= 0.009
+        if (p.life <= 0) continue
+        ctx.globalAlpha = p.life; ctx.fillStyle = p.color
+        ctx.beginPath(); ctx.arc(p.x, p.y, 2.6, 0, Math.PI * 2); ctx.fill()
+      }
+      raf = requestAnimationFrame(draw)
+    }
+    draw()
+    const end = setTimeout(onDone, 3800)
+    return () => { cancelAnimationFrame(raf); clearTimeout(t1); clearTimeout(t2); clearTimeout(end) }
+  }, [onDone])
+  return (
+    <div className="fixed inset-0 z-[9999] flex items-center justify-center" onClick={onDone}>
+      <canvas ref={canvasRef} className="absolute inset-0 w-full h-full pointer-events-none" />
+      <div className="relative text-center animate-in zoom-in-50 fade-in duration-500">
+        <div className="mx-auto w-20 h-20 rounded-full bg-warning/15 flex items-center justify-center mb-3 shadow-[0_0_60px_rgba(245,158,11,0.45)]">
+          <Trophy size={40} className="text-warning" />
+        </div>
+        <div className="bg-surface border border-success/40 rounded-[22px] px-8 py-5 shadow-float">
+          <p className="text-[12px] font-semibold text-success uppercase tracking-wider">Meta batida!</p>
+          <p className="text-[18px] font-extrabold mt-1">{title}</p>
+          <p className="text-[12px] text-muted-foreground mt-1">Bora comemorar 🎉</p>
+        </div>
+      </div>
+    </div>
+  )
+}
+
+function Avatars({ ids, members }: { ids: string[]; members: Member[] }) {
+  const list = ids.map(id => members.find(m => m.id === id)).filter(Boolean) as Member[]
+  if (!list.length) return <span className="text-[11px] text-fg-4">—</span>
+  return (
+    <div className="flex -space-x-2">
+      {list.slice(0, 4).map(m => m.avatar_url
+        // eslint-disable-next-line @next/next/no-img-element
+        ? <img key={m.id} src={m.avatar_url} alt={m.name} title={m.name} className="w-7 h-7 rounded-full object-cover ring-2 ring-surface" />
+        : <span key={m.id} title={m.name} className="w-7 h-7 rounded-full ring-2 ring-surface flex items-center justify-center text-[10px] font-bold text-white" style={{ background: m.color }}>{m.initials}</span>)}
+      {list.length > 4 && <span className="w-7 h-7 rounded-full ring-2 ring-surface bg-surface-3 flex items-center justify-center text-[10px] font-bold">+{list.length - 4}</span>}
+    </div>
+  )
 }
 
 export default function MetasPage() {
   const role = useRole()
-  // Nome mantido por consistência com o resto do app, mas cobre Julia E Mariana
-  // (ambas sem acesso a dados financeiros — metas automáticas de MRR/clientes ficam ocultas)
-  const isJulia = isFinanceRestricted(role)
+  const partner = !isFinanceRestricted(role)
+  const [scope, setScope] = useState<GoalScope>('externa')
+  useEffect(() => {
+    // sócios abrem nas internas; o resto da equipe só tem as externas
+    // eslint-disable-next-line react-hooks/set-state-in-effect
+    if (role && partner) setScope('interna')
+  }, [role, partner])
 
-  const [goals, setGoals] = useState<GoalWithProgress[]>([])
-  const [clients, setClients] = useState<Client[]>([])
+  const now = new Date()
+  const [period, setPeriod] = useState(monthKey(now))
+  const periods = useMemo(() => Array.from({ length: 14 }, (_, i) => monthKey(new Date(now.getFullYear(), now.getMonth() + 2 - i, 1))), [now.getFullYear(), now.getMonth()]) // eslint-disable-line react-hooks/exhaustive-deps
+
+  const [goals, setGoals] = useState<Goal[]>([])
+  const [metrics, setMetrics] = useState<Record<string, number>>({})
+  const [members, setMembers] = useState<Member[]>([])
   const [loading, setLoading] = useState(true)
+  const [error, setError] = useState('')
   const [showNew, setShowNew] = useState(false)
-  const [editingId, setEditingId] = useState<string | null>(null)
-  const [editCurrent, setEditCurrent] = useState('')
-  const [deletingId, setDeletingId] = useState<string | null>(null)
+  const [editing, setEditing] = useState<string | null>(null)
+  const [editValue, setEditValue] = useState('')
+  const [celebrate, setCelebrate] = useState<string | null>(null)
+  const celebrated = useRef(new Set<string>())
 
   const load = useCallback(async () => {
     setLoading(true)
-    const [goalsRes, dashRes, clientsRes] = await Promise.all([
-      fetch('/api/goals').then(r => r.json()),
-      fetch('/api/dashboard').then(r => r.json()),
-      fetch('/api/clients').then(r => r.json()),
+    const [g, m, mem] = await Promise.all([
+      fetch('/api/goals').then(r => r.json()).catch(() => []),
+      fetch(`/api/goals/metrics?period=${period}`).then(r => r.json()).catch(() => ({})),
+      fetch('/api/members').then(r => r.json()).catch(() => []),
     ])
-
-    const cp = currentPeriod()
-    const withProgress: GoalWithProgress[] = (Array.isArray(goalsRes) ? goalsRes : []).map((g: Goal) => {
-      // Metas sem título = auto-calculadas do dashboard
-      const isAuto = !g.title
-      let computedCurrent = Number(g.current_value ?? 0)
-      if (isAuto && g.period === cp) {
-        computedCurrent = g.type === 'mrr' ? (dashRes.mrr ?? 0) : (dashRes.activeClients ?? 0)
-      }
-      const pct = g.target_value > 0 ? Math.min(100, Math.round((computedCurrent / Number(g.target_value)) * 100)) : 0
-      return { ...g, computedCurrent, pct }
-    })
-
-    setGoals(withProgress)
-    setClients(Array.isArray(clientsRes) ? clientsRes : [])
+    if (g && !Array.isArray(g) && g.error) setError(g.error); else setError('')
+    setGoals(Array.isArray(g) ? g : [])
+    setMetrics(m && !m.error ? m : {})
+    setMembers(Array.isArray(mem) ? mem : [])
     setLoading(false)
-  }, [])
-
+  }, [period])
   useEffect(() => { load() }, [load])
 
-  function goalTitle(g: Goal): string {
-    if (g.title) return g.title
-    if (g.type === 'mrr') return 'MRR da agência'
-    if (g.type === 'clientes') return 'Clientes ativos'
-    return 'Meta'
-  }
+  const isCurrent = period === monthKey(now)
+  const [y, mo] = period.split('-').map(Number)
+  const daysInMonth = new Date(y, mo, 0).getDate()
+  const pace = period < monthKey(now) ? 1 : isCurrent ? now.getDate() / daysInMonth : 0
 
-  function displayValue(g: GoalWithProgress): string {
-    const isAuto = !g.title
-    if (isAuto) {
-      if (g.type === 'mrr') return `${formatBRL(g.computedCurrent)} / ${formatBRL(Number(g.target_value))}`
-      return `${g.computedCurrent} / ${Number(g.target_value)} clientes`
-    }
-    const unit = g.unit ?? ''
-    const cur = Number(g.computedCurrent)
-    const tgt = Number(g.target_value)
-    if (unit === 'R$') return `R$ ${cur.toLocaleString('pt-BR')} / R$ ${tgt.toLocaleString('pt-BR')}`
-    return `${cur.toLocaleString('pt-BR')} / ${tgt.toLocaleString('pt-BR')}${unit ? ` ${unit}` : ''}`
-  }
+  const rows = goals.filter(g => g.scope === scope && g.period === period).map(g => {
+    const def = metricOf(g.metric)
+    const auto = def.key !== 'manual' && isCurrent
+    const current = auto && def.key in metrics ? metrics[def.key] : Number(g.current_value ?? 0)
+    const target = Number(g.target_value)
+    const pct = progressOf(current, target, def.direction)
+    const done = pct >= 100
+    const status: 'batida' | 'caminho' | 'atencao' = done ? 'batida' : def.direction === 'down' ? (pct >= 90 ? 'caminho' : 'atencao') : pct >= pace * 100 * 0.85 ? 'caminho' : 'atencao'
+    return { g, def, auto, current, target, pct, done, status }
+  })
 
-  function startEditCurrent(g: GoalWithProgress) {
-    setEditingId(g.id)
-    setEditCurrent(String(g.computedCurrent))
-  }
+  // Meta batida agora: fogos na tela + aviso no celular (uma vez só)
+  useEffect(() => {
+    if (!isCurrent || loading) return
+    const hit = rows.find(r => r.done && !r.g.achieved_at && !celebrated.current.has(r.g.id))
+    if (!hit) return
+    celebrated.current.add(hit.g.id)
+    // eslint-disable-next-line react-hooks/set-state-in-effect
+    setCelebrate(hit.g.title || hit.def.label)
+    fetch(`/api/goals/${hit.g.id}`, { method: 'PATCH', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ achieved: true }) })
+      .then(() => setGoals(gs => gs.map(x => x.id === hit.g.id ? { ...x, achieved_at: new Date().toISOString() } : x))).catch(() => {})
+  }, [rows, isCurrent, loading])
+
+  const avg = rows.length ? Math.round(rows.reduce((s, r) => s + r.pct, 0) / rows.length) : 0
+  const doneCount = rows.filter(r => r.done).length
+  const onTrack = rows.filter(r => r.status !== 'atencao').length
 
   async function saveCurrent(id: string) {
-    const val = parseFloat(editCurrent)
-    if (isNaN(val) || val < 0) { setEditingId(null); return }
-    setGoals(prev => prev.map(g => g.id === id ? { ...g, computedCurrent: val, current_value: val, pct: Math.min(100, Math.round((val / Number(g.target_value)) * 100)) } : g))
-    setEditingId(null)
-    await fetch(`/api/goals/${id}`, {
-      method: 'PATCH',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ current_value: val }),
-    })
+    const v = parseFloat(editValue.replace(',', '.'))
+    setEditing(null)
+    if (!Number.isFinite(v) || v < 0) return
+    setGoals(gs => gs.map(g => g.id === id ? { ...g, current_value: v, achieved_at: null } : g))
+    await fetch(`/api/goals/${id}`, { method: 'PATCH', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ current_value: v }) })
+  }
+  async function remove(id: string) {
+    if (!confirm('Apagar esta meta?')) return
+    setGoals(gs => gs.filter(g => g.id !== id))
+    await fetch(`/api/goals/${id}`, { method: 'DELETE' })
   }
 
-  async function deleteGoal(id: string) {
-    if (!confirm('Apagar esta meta?')) return
-    setDeletingId(id)
-    await fetch(`/api/goals/${id}`, { method: 'DELETE' })
-    setDeletingId(null)
-    load()
-  }
+  const statusBadge = (s: 'batida' | 'caminho' | 'atencao') => s === 'batida'
+    ? <span className="inline-flex items-center gap-1 text-[11.5px] font-semibold px-2.5 py-1 rounded-full bg-warning/12 text-warning"><Trophy size={12} /> Batida</span>
+    : s === 'caminho'
+    ? <span className="inline-flex items-center gap-1 text-[11.5px] font-semibold px-2.5 py-1 rounded-full bg-success/12 text-success"><Check size={12} /> No caminho</span>
+    : <span className="inline-flex items-center gap-1 text-[11.5px] font-semibold px-2.5 py-1 rounded-full bg-warning/10 text-warning"><AlertTriangle size={12} /> Atenção</span>
 
   return (
-    <div className="space-y-6">
-      <div className="flex items-center justify-between">
-        <div>
-          <h1 className="text-[22px] md:text-[26px] leading-tight font-bold tracking-tight">Metas</h1>
-          <p className="text-sm text-muted-foreground mt-1">
-            {(isJulia ? goals.filter(g => g.type === 'custom' && g.title) : goals).length} meta
-            {(isJulia ? goals.filter(g => g.type === 'custom' && g.title) : goals).length !== 1 ? 's' : ''} cadastrada
-            {(isJulia ? goals.filter(g => g.type === 'custom' && g.title) : goals).length !== 1 ? 's' : ''}
-          </p>
+    <div className="space-y-4">
+      {celebrate && <Celebration title={celebrate} onDone={() => setCelebrate(null)} />}
+
+      <div className="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
+        <div className="min-w-0">
+          <p className="text-[12px] text-muted-foreground">Gestão de performance</p>
+          <h1 className="text-[23px] md:text-[32px] leading-[1.1] font-extrabold tracking-[-0.025em] text-ink">Metas</h1>
+          <p className="text-[12px] md:text-[13px] text-muted-foreground mt-1">Defina, acompanhe e alcance os objetivos da OWL.</p>
         </div>
-        <button
-          onClick={() => setShowNew(true)}
-          className="flex items-center gap-2 bg-ink hover:bg-ink-hover text-on-ink text-sm font-medium px-4 py-2 rounded-lg transition-colors"
-        >
-          <Plus size={14} />
-          Nova meta
-        </button>
+        <PillSelect value={period} onChange={setPeriod} label="Mês" className="w-[190px]"
+          options={periods.map(k => ({ value: k, label: `${k === monthKey(now) ? 'Este mês · ' : ''}${monthLabel(k)}` }))} />
       </div>
 
-      {loading ? (
-        <div className="flex items-center justify-center h-40">
-          <div className="w-5 h-5 border-2 border-ink border-t-transparent rounded-full animate-spin" />
-        </div>
-      ) : (isJulia ? goals.filter(g => g.type === 'custom' && g.title) : goals).length === 0 ? (
-        <div className="flex flex-col items-center justify-center h-64 gap-4 text-center">
-          <Target size={32} className="text-muted-foreground" strokeWidth={1} />
-          <div>
-            <p className="text-sm font-medium">Nenhuma meta cadastrada</p>
-            <p className="text-xs text-muted-foreground mt-1">Crie metas automáticas de MRR ou metas personalizadas</p>
+      {/* Resumo */}
+      {scope === 'externa' ? (
+        <div className="relative overflow-hidden bg-surface rounded-[22px] shadow-card p-4 md:p-6">
+          <div className="absolute -right-6 -top-6 md:right-4 md:top-1/2 md:-translate-y-1/2 w-32 h-32 md:w-40 md:h-40 rounded-full bg-warning/10 blur-2xl pointer-events-none" />
+          <Trophy className="absolute right-4 top-4 md:right-10 md:top-1/2 md:-translate-y-1/2 text-warning/90 drop-shadow-[0_0_24px_rgba(245,158,11,0.5)] w-14 h-14 md:w-24 md:h-24" strokeWidth={1.4} />
+          <div className="flex flex-col md:flex-row md:items-center gap-4 md:gap-0 relative">
+            <div className="md:pr-8 md:border-r md:border-line md:w-[280px] shrink-0 pr-16">
+              <p className="text-[12px] text-muted-foreground">Metas da equipe</p>
+              <p className="text-[20px] md:text-[24px] font-extrabold leading-tight tracking-tight">Rumo aos nossos resultados!</p>
+            </div>
+            <div className="grid grid-cols-2 md:grid-cols-4 gap-3 md:gap-0 flex-1 md:pr-36">
+              {([['Metas ativas', String(rows.length), Target, 'text-ink'], ['Progresso geral', `${avg}%`, TrendingUp, 'text-success'], ['Em andamento', String(rows.length - doneCount), Trophy, 'text-warning'], ['Concluídas', String(doneCount), CheckCircle2, 'text-success']] as const).map(([l, v, Icon, c], i) => (
+                <div key={l} className={`md:px-6 ${i ? 'md:border-l md:border-line' : ''}`}>
+                  <p className="text-[22px] md:text-[26px] font-extrabold tracking-tight flex items-center gap-2"><Icon size={18} className={c} />{v}</p>
+                  <p className="text-[11.5px] text-muted-foreground">{l}</p>
+                </div>
+              ))}
+            </div>
           </div>
-          <button onClick={() => setShowNew(true)} className="text-xs text-ink hover:text-ink transition-colors">
-            Criar primeira meta
-          </button>
         </div>
       ) : (
-        <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-          {(isJulia ? goals.filter(g => g.type === 'custom' && g.title) : goals).map(g => {
-            const p = g.pct
-            const isAuto = !g.title
-            const isEditing = editingId === g.id
-            const isDeleting = deletingId === g.id
-            const done = p >= 100
+        <div className="bg-surface rounded-[22px] shadow-card p-4 md:p-5 grid grid-cols-2 md:grid-cols-4 gap-3 md:gap-0 md:items-center">
+          <div className="col-span-2 md:col-span-1 flex items-center gap-3 md:pr-6">
+            <span className="w-11 h-11 rounded-[14px] bg-surface-2 flex items-center justify-center shrink-0"><BarChart3 size={20} /></span>
+            <div className="min-w-0"><p className="text-[15px] font-bold">Resumo das metas internas</p><p className="text-[11.5px] text-muted-foreground">Desempenho geral da OWL</p></div>
+          </div>
+          {([[`${onTrack}/${rows.length}`, 'Metas no caminho', Target], [`${avg}%`, 'Progresso médio', TrendingUp], [String(doneCount), 'Batidas no mês', Trophy]] as const).map(([v, l, Icon]) => (
+            <div key={l} className="md:px-6 md:border-l md:border-line flex items-center gap-3">
+              <Icon size={20} className="text-success shrink-0" />
+              <div><p className="text-[22px] font-extrabold tracking-tight leading-tight">{v}</p><p className="text-[11.5px] text-muted-foreground">{l}</p></div>
+            </div>
+          ))}
+        </div>
+      )}
 
+      {/* Abas e ação */}
+      <div className="flex flex-wrap items-center gap-2">
+        {partner && (
+          <div className="flex bg-surface rounded-[16px] shadow-card p-1">
+            {([['interna', 'Metas internas', Lock], ['externa', 'Metas externas', Users]] as const).map(([k, l, Icon]) => (
+              <button key={k} onClick={() => setScope(k)}
+                className={`flex items-center gap-1.5 px-3.5 sm:px-5 py-2 rounded-[12px] text-[12.5px] sm:text-[13px] font-semibold ${scope === k ? 'bg-surface-3 text-ink shadow-sm' : 'text-muted-foreground hover:text-ink'}`}>
+                <Icon size={14} /> {l}
+              </button>
+            ))}
+          </div>
+        )}
+        <span className="inline-flex items-center gap-1.5 text-[11.5px] text-muted-foreground bg-surface-2 rounded-full px-3 py-1.5">
+          {scope === 'interna' ? <><Lock size={12} /> Só os sócios veem as metas internas</> : <><Eye size={12} /> Visível para toda a equipe</>}
+        </span>
+        {partner && <button onClick={() => setShowNew(true)} className={`${btnPrimary} ml-auto`}><Plus size={14} /> Adicionar meta</button>}
+      </div>
+
+      {error && <p className="text-[12.5px] text-danger bg-danger/10 rounded-[12px] px-3 py-2">{error}</p>}
+
+      {loading ? (
+        <div className="flex items-center justify-center h-40"><div className="w-5 h-5 border-2 border-ink border-t-transparent rounded-full animate-spin" /></div>
+      ) : rows.length === 0 ? (
+        <div className="bg-surface rounded-[20px] shadow-card p-10 text-center">
+          <Target size={28} className="mx-auto text-fg-3 mb-2" />
+          <p className="text-[14px] font-semibold">Nenhuma meta {scope === 'interna' ? 'interna' : 'da equipe'} em {monthLabel(period)}</p>
+          {partner && <button onClick={() => setShowNew(true)} className={`${btnPrimary} mt-4`}><Plus size={14} /> Adicionar meta</button>}
+        </div>
+      ) : (
+        <div className="grid sm:grid-cols-2 xl:grid-cols-3 gap-3 md:gap-4">
+          {rows.map(({ g, def, auto, current, target, pct, done, status }) => {
+            const Icon = ICONS[def.icon]
+            const tint = ICON_TINT[def.icon]
+            const barColor = done ? '#f59e0b' : status === 'caminho' ? '#22c55e' : '#fbbf24'
             return (
-              <div key={g.id} className="group bg-surface rounded-2xl p-6 space-y-4 shadow-card">
-                {/* Header */}
-                <div className="flex items-start justify-between gap-3">
-                  <div className="flex-1 min-w-0">
-                    <div className="flex items-center gap-2">
-                      <p className="text-sm font-semibold leading-snug">{goalTitle(g)}</p>
-                      {isAuto && (
-                        <span title="Atualizado automaticamente" className="text-ink">
-                          <Zap size={11} fill="currentColor" />
-                        </span>
-                      )}
-                    </div>
-                    <div className="flex items-center gap-2 mt-1 flex-wrap">
-                      {!isAuto && g.clients && (
-                        <span className="text-[11px] text-ink bg-ink/10 px-2 py-0.5 rounded-full">
-                          {g.clients.name}
-                        </span>
-                      )}
-                      {isAuto && (
-                        <span className="text-[11px] text-muted-foreground bg-surface-3 px-2 py-0.5 rounded-full capitalize">
-                          {getPeriodLabel(g.period)}
-                        </span>
-                      )}
-                      <DeadlineBadge deadline={g.deadline} />
-                      {done && (
-                        <span className="text-[11px] font-medium px-2 py-0.5 rounded-full text-success bg-success/10">
-                          Concluída!
-                        </span>
-                      )}
-                    </div>
+              <div key={g.id} className={`group bg-surface rounded-[20px] shadow-card p-4 md:p-5 flex flex-col min-w-0 ${done ? 'ring-1 ring-warning/40 shadow-[0_0_30px_rgba(245,158,11,0.12)]' : ''}`}>
+                <div className="flex items-start gap-3">
+                  <span className="w-11 h-11 rounded-[14px] flex items-center justify-center shrink-0" style={{ background: `${tint}1f`, color: tint }}><Icon size={20} /></span>
+                  <div className="min-w-0 flex-1">
+                    <p className="text-[15px] font-bold leading-tight flex items-center gap-1.5">{g.title || def.label}{auto && <span title="Calculada sozinha pelo Hub" className="text-fg-3"><Info size={12} /></span>}</p>
+                    <p className="text-[11.5px] text-muted-foreground mt-0.5 line-clamp-2">{g.description || def.sub}</p>
+                  </div>
+                  <span className={`shrink-0 inline-flex items-center gap-1 text-[12px] font-bold px-2 py-0.5 rounded-full ${done ? 'bg-warning/12 text-warning' : 'bg-success/12 text-success'}`}>{done ? <Trophy size={11} /> : <CheckCircle2 size={11} />}{pct}%</span>
+                </div>
+
+                <div className="mt-4 flex items-baseline gap-1.5 min-w-0">
+                  {editing === g.id ? (
+                    <input autoFocus value={editValue} onChange={e => setEditValue(e.target.value)} onBlur={() => saveCurrent(g.id)} onKeyDown={e => { if (e.key === 'Enter') saveCurrent(g.id); if (e.key === 'Escape') setEditing(null) }}
+                      className="w-28 bg-surface-2 rounded-[10px] px-2 py-1 text-[20px] font-extrabold focus:outline-none" />
+                  ) : (
+                    <button disabled={!partner || auto} onClick={() => { setEditing(g.id); setEditValue(String(current)) }}
+                      className={`text-[24px] md:text-[26px] font-extrabold tracking-tight leading-none truncate ${partner && !auto ? 'hover:text-fg-2 cursor-text' : 'cursor-default'}`} title={partner && !auto ? 'Clique para atualizar' : undefined}>
+                      {fmtValue(current, def, g.unit)}
+                    </button>
+                  )}
+                  <span className="text-[13px] text-muted-foreground truncate">{def.direction === 'down' ? 'de até' : '/'} {fmtValue(target, def, g.unit)}</span>
+                </div>
+
+                <div className="mt-3 h-2.5 rounded-full bg-surface-3 overflow-hidden">
+                  <div className={`h-full rounded-full transition-all duration-700 ${done ? 'animate-pulse' : ''}`} style={{ width: `${Math.max(2, pct)}%`, background: barColor }} />
+                </div>
+
+                <div className="mt-4 pt-3 border-t border-line flex items-center justify-between gap-2 mt-auto">
+                  <div className="flex items-center gap-3 min-w-0">
+                    <span className="flex items-center gap-1.5 text-[11.5px] text-muted-foreground whitespace-nowrap"><CalendarDays size={13} /> Até {fmtDate(g.deadline || endOfMonth(g.period))}</span>
+                    {scope === 'externa' && <Avatars ids={g.responsible_ids ?? []} members={members} />}
                   </div>
                   <div className="flex items-center gap-1.5 shrink-0">
-                    {!isAuto && (
-                      <button
-                        onClick={() => startEditCurrent(g)}
-                        className="opacity-100 md:opacity-0 md:group-hover:opacity-100 text-muted-foreground hover:text-ink transition-all"
-                        title="Atualizar progresso"
-                      >
-                        <TrendingUp size={13} />
-                      </button>
+                    {partner && (
+                      <span className="hidden group-hover:flex items-center gap-1">
+                        {!auto && <button onClick={() => { setEditing(g.id); setEditValue(String(current)) }} aria-label="Atualizar número" className="w-7 h-7 rounded-full hover:bg-surface-2 flex items-center justify-center text-fg-3 hover:text-ink"><Pencil size={13} /></button>}
+                        <button onClick={() => remove(g.id)} aria-label="Apagar meta" className="w-7 h-7 rounded-full hover:bg-danger/10 flex items-center justify-center text-fg-3 hover:text-danger"><Trash2 size={13} /></button>
+                      </span>
                     )}
-                    <button
-                      onClick={() => deleteGoal(g.id)}
-                      disabled={isDeleting}
-                      className="opacity-100 md:opacity-0 md:group-hover:opacity-100 text-muted-foreground hover:text-danger transition-all disabled:opacity-50"
-                      title="Apagar meta"
-                    >
-                      <Trash2 size={13} />
-                    </button>
+                    {statusBadge(status)}
                   </div>
                 </div>
-
-                {/* Progresso */}
-                <div>
-                  <div className="flex items-end justify-between mb-2">
-                    <span className="text-3xl font-bold tracking-tight">{p}%</span>
-                    <span className="text-xs text-muted-foreground">{displayValue(g)}</span>
-                  </div>
-                  <div className="w-full h-1.5 bg-surface-3 rounded-full overflow-hidden">
-                    <div
-                      className="h-full rounded-full transition-all duration-500"
-                      style={{ width: `${p}%`, background: done ? '#22c55e' : 'var(--ink)' }}
-                    />
-                  </div>
-                </div>
-
-                {/* Atualizar valor atual inline (só metas manuais) */}
-                {isEditing && (
-                  <div className="flex items-center gap-2 pt-1">
-                    <span className="text-xs text-muted-foreground shrink-0">Valor atual:</span>
-                    <input
-                      type="number"
-                      value={editCurrent}
-                      onChange={e => setEditCurrent(e.target.value)}
-                      onKeyDown={e => { if (e.key === 'Enter') saveCurrent(g.id); if (e.key === 'Escape') setEditingId(null) }}
-                      autoFocus
-                      className="flex-1 bg-canvas border border-ink/40 rounded-lg px-3 py-1.5 text-sm focus:outline-none focus:border-ink transition-colors"
-                    />
-                    <button onClick={() => saveCurrent(g.id)} className="text-success hover:text-success transition-colors"><Check size={14} /></button>
-                    <button onClick={() => setEditingId(null)} className="text-muted-foreground hover:text-foreground transition-colors"><X size={14} /></button>
-                  </div>
-                )}
               </div>
             )
           })}
         </div>
       )}
 
-      {showNew && (
-        <NewGoalModal
-          clients={clients}
-          onlyCustom={isJulia}
-          onClose={() => setShowNew(false)}
-          onCreated={() => { setShowNew(false); load() }}
-        />
-      )}
+      {showNew && <NewGoal scope={scope} period={period} members={members} onClose={() => setShowNew(false)} onCreated={() => { setShowNew(false); load() }} />}
     </div>
   )
 }
 
-function NewGoalModal({ clients, onlyCustom, onClose, onCreated }: { clients: Client[]; onlyCustom?: boolean; onClose: () => void; onCreated: () => void }) {
+function NewGoal({ scope, period, members, onClose, onCreated }: { scope: GoalScope; period: string; members: Member[]; onClose: () => void; onCreated: () => void }) {
+  const options = METRICS.filter(m => m.scopes.includes(scope))
+  const [metric, setMetric] = useState(options[0].key)
+  const def = metricOf(metric)
+  const [title, setTitle] = useState('')
+  const [description, setDescription] = useState('')
+  const [target, setTarget] = useState('')
+  const [unit, setUnit] = useState('')
+  const [deadline, setDeadline] = useState(endOfMonth(period))
+  const [resp, setResp] = useState<string[]>([])
   const [saving, setSaving] = useState(false)
   const [error, setError] = useState('')
-  const [mode, setMode] = useState<'auto' | 'custom'>(onlyCustom ? 'custom' : 'auto')
-  const [autoType, setAutoType] = useState<'mrr' | 'clientes'>('mrr')
-  const [form, setForm] = useState({
-    title: '',
-    client_id: '',
-    target_value: '',
-    current_value: '',
-    unit: '',
-    deadline: '',
-  })
+  const input = 'w-full bg-surface-2 rounded-[12px] px-3.5 py-2.5 text-[13px] focus:outline-none focus:ring-1 focus:ring-ink/30 placeholder:text-muted-foreground'
 
-  const months = Array.from({ length: 12 }, (_, i) => {
-    const d = new Date(new Date().getFullYear(), new Date().getMonth() - 3 + i)
-    const val = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}`
-    const label = d.toLocaleDateString('pt-BR', { month: 'long', year: 'numeric' })
-    return { val, label }
-  })
-  const [period, setPeriod] = useState(currentPeriod())
-
-  function setF(k: string, v: string) { setForm(f => ({ ...f, [k]: v })) }
-
-  async function submit(e: React.FormEvent) {
-    e.preventDefault()
-    const target = parseFloat(form.target_value)
-    if (isNaN(target) || target <= 0) { setError('Informe o valor alvo'); return }
-
-    if (mode === 'auto') {
-      setSaving(true)
-      const res = await fetch('/api/goals', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ period, type: autoType, target_value: target }),
-      })
-      if (!res.ok) { setError('Erro ao criar meta'); setSaving(false); return }
-      onCreated()
-      return
-    }
-
-    if (!form.title.trim()) { setError('Informe o título da meta'); return }
-    setSaving(true)
+  async function save() {
+    setSaving(true); setError('')
     const res = await fetch('/api/goals', {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({
-        title: form.title.trim(),
-        client_id: form.client_id || null,
-        target_value: target,
-        current_value: parseFloat(form.current_value) || 0,
-        unit: form.unit.trim() || null,
-        deadline: form.deadline || null,
-        type: 'custom',
-      }),
+      method: 'POST', headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ scope, metric, period, title, description, target_value: parseFloat(target.replace(/\./g, '').replace(',', '.')), unit: metric === 'manual' ? unit : null, deadline, responsible_ids: resp }),
     })
-    if (!res.ok) { setError('Erro ao criar meta'); setSaving(false); return }
+    const d = await res.json().catch(() => ({}))
+    setSaving(false)
+    if (!res.ok) { setError(d.error ?? 'Não deu para salvar.'); return }
     onCreated()
   }
 
   return (
-    <div className="fixed inset-0 bg-black/40 flex items-center justify-center z-50 p-4 backdrop-blur-sm">
-      <div className="bg-surface rounded-2xl w-full max-w-sm shadow-float">
-        <div className="flex items-center justify-between px-6 py-4 border-b border-line">
-          <h2 className="text-sm font-semibold">Nova meta</h2>
-          <button onClick={onClose} className="text-muted-foreground hover:text-foreground transition-colors"><X size={16} /></button>
+    <div className="fixed inset-0 z-50 bg-black/50 backdrop-blur-sm flex items-end sm:items-center justify-center sm:p-4" onClick={e => { if (e.target === e.currentTarget) onClose() }}>
+      <div className="bg-surface w-full sm:max-w-[560px] rounded-t-[24px] sm:rounded-[24px] shadow-float max-h-[92vh] overflow-y-auto">
+        <div className="flex items-center justify-between px-5 pt-5 pb-3">
+          <div>
+            <p className="text-[16px] font-bold">Nova meta {scope === 'interna' ? 'interna' : 'da equipe'}</p>
+            <p className="text-[11.5px] text-muted-foreground">{scope === 'interna' ? 'Só os sócios vão ver.' : 'Toda a equipe vai ver. Sem valores em dinheiro.'} · {monthLabel(period)}</p>
+          </div>
+          <button onClick={onClose} aria-label="Fechar" className="w-8 h-8 rounded-full hover:bg-surface-2 flex items-center justify-center"><X size={16} /></button>
         </div>
-        <form onSubmit={submit} className="p-6 space-y-4">
-          {/* Modo — escondido para Julia (só vê metas personalizadas) */}
-          {!onlyCustom && (
-            <div className="flex gap-2">
-              <button
-                type="button"
-                onClick={() => setMode('auto')}
-                className={`flex-1 flex items-center justify-center gap-1.5 py-2.5 rounded-lg text-xs font-medium border transition-colors ${
-                  mode === 'auto' ? 'bg-ink/10 border-ink/30 text-ink' : 'border-line text-muted-foreground hover:text-foreground'
-                }`}
-              >
-                <Zap size={11} fill={mode === 'auto' ? 'currentColor' : 'none'} />
-                Automática
-              </button>
-              <button
-                type="button"
-                onClick={() => setMode('custom')}
-                className={`flex-1 flex items-center justify-center gap-1.5 py-2.5 rounded-lg text-xs font-medium border transition-colors ${
-                  mode === 'custom' ? 'bg-ink/10 border-ink/30 text-ink' : 'border-line text-muted-foreground hover:text-foreground'
-                }`}
-              >
-                Personalizada
-              </button>
+        <div className="px-5 pb-5 space-y-4">
+          <div>
+            <label className="block text-[12px] font-medium text-fg-2 mb-1.5">O que medir</label>
+            <div className="grid grid-cols-2 gap-1.5">
+              {options.map(m => {
+                const Icon = ICONS[m.icon]
+                return (
+                  <button key={m.key} type="button" onClick={() => setMetric(m.key)}
+                    className={`flex items-center gap-2 rounded-[12px] px-3 py-2.5 text-left text-[12.5px] font-semibold ${metric === m.key ? 'bg-surface-3 ring-1 ring-ink/25 text-ink' : 'bg-surface-2 text-fg-2 hover:text-ink'}`}>
+                    <Icon size={14} className="shrink-0" style={{ color: ICON_TINT[m.icon] }} /> <span className="truncate">{m.label}</span>
+                  </button>
+                )
+              })}
+            </div>
+            <p className="text-[11px] text-muted-foreground mt-1.5">{def.sub}{def.key !== 'manual' ? ' · calculada sozinha pelo Hub' : ''}</p>
+          </div>
+          <div className="grid sm:grid-cols-2 gap-3">
+            <div>
+              <label className="block text-[12px] font-medium text-fg-2 mb-1.5">Nome (opcional)</label>
+              <input value={title} onChange={e => setTitle(e.target.value)} placeholder={def.key === 'manual' ? 'Ex.: Seguidores do Stadium' : `Meta de ${def.label}`} className={input} />
+            </div>
+            <div>
+              <label className="block text-[12px] font-medium text-fg-2 mb-1.5">{def.direction === 'down' ? 'Máximo aceitável' : 'Alvo'} {def.unit === 'R$' ? '(R$)' : def.unit === '%' ? '(%)' : ''}</label>
+              <div className="flex gap-2">
+                <input value={target} onChange={e => setTarget(e.target.value)} inputMode="decimal" placeholder={def.unit === '%' ? '90' : def.unit === 'R$' ? '60000' : '10'} className={input} />
+                {metric === 'manual' && <input value={unit} onChange={e => setUnit(e.target.value)} placeholder="unidade" className={`${input} !w-28`} />}
+              </div>
+            </div>
+          </div>
+          <div>
+            <label className="block text-[12px] font-medium text-fg-2 mb-1.5">Descrição (opcional)</label>
+            <input value={description} onChange={e => setDescription(e.target.value)} placeholder="Ex.: Conquistar 4 novos clientes até o fim do mês" className={input} />
+          </div>
+          <div className="grid sm:grid-cols-2 gap-3">
+            <div>
+              <label className="block text-[12px] font-medium text-fg-2 mb-1.5">Prazo</label>
+              <input type="date" value={deadline} onChange={e => setDeadline(e.target.value)} className={input} />
+            </div>
+          </div>
+          {scope === 'externa' && (
+            <div>
+              <label className="block text-[12px] font-medium text-fg-2 mb-1.5">Responsáveis</label>
+              <div className="flex flex-wrap gap-1.5">
+                {members.map(m => (
+                  <button key={m.id} type="button" onClick={() => setResp(r => r.includes(m.id) ? r.filter(x => x !== m.id) : [...r, m.id])}
+                    className={`flex items-center gap-1.5 rounded-full pl-1 pr-3 py-1 text-[12px] font-semibold ${resp.includes(m.id) ? 'bg-surface-3 ring-1 ring-ink/25 text-ink' : 'bg-surface-2 text-fg-2'}`}>
+                    <span className="w-6 h-6 rounded-full flex items-center justify-center text-[9.5px] font-bold text-white" style={{ background: m.color }}>{m.initials}</span>
+                    {m.name.split(' ')[0]}
+                  </button>
+                ))}
+              </div>
             </div>
           )}
-
-          {mode === 'auto' ? (
-            <>
-              <div>
-                <label className="block text-xs text-muted-foreground mb-1.5">O que acompanhar</label>
-                <div className="flex gap-2">
-                  {([['mrr', 'MRR (receita)'], ['clientes', 'Clientes ativos']] as const).map(([v, l]) => (
-                    <button key={v} type="button" onClick={() => setAutoType(v)}
-                      className={`flex-1 py-2.5 rounded-lg text-xs font-medium border transition-colors ${autoType === v ? 'bg-ink/10 border-ink/30 text-ink' : 'border-line text-muted-foreground hover:text-foreground'}`}>
-                      {l}
-                    </button>
-                  ))}
-                </div>
-              </div>
-              <div>
-                <label className="block text-xs text-muted-foreground mb-1.5">Período</label>
-                <select value={period} onChange={e => setPeriod(e.target.value)}
-                  className="w-full bg-canvas border border-line rounded-lg px-3 py-2.5 text-sm text-foreground focus:outline-none focus:border-ink transition-colors capitalize">
-                  {months.map(m => <option key={m.val} value={m.val} className="capitalize">{m.label}</option>)}
-                </select>
-              </div>
-              <div>
-                <label className="block text-xs text-muted-foreground mb-1.5">
-                  {autoType === 'mrr' ? 'Meta de receita (R$)' : 'Meta de clientes ativos'}
-                </label>
-                <input type="number" value={form.target_value} onChange={e => setF('target_value', e.target.value)}
-                  placeholder={autoType === 'mrr' ? '10000' : '20'}
-                  className="w-full bg-canvas border border-line rounded-lg px-3 py-2.5 text-sm text-foreground placeholder:text-muted-foreground focus:outline-none focus:border-ink transition-colors" />
-              </div>
-              <p className="text-[11px] text-muted-foreground flex items-center gap-1.5">
-                <Zap size={10} className="text-ink" fill="currentColor" />
-                O progresso é atualizado automaticamente com os dados reais da agência.
-              </p>
-            </>
-          ) : (
-            <>
-              <div>
-                <label className="block text-xs text-muted-foreground mb-1.5">Título *</label>
-                <input type="text" value={form.title} onChange={e => setF('title', e.target.value)}
-                  placeholder="Ex: Bater 10k seguidores" autoFocus
-                  className="w-full bg-canvas border border-line rounded-lg px-3 py-2.5 text-sm text-foreground placeholder:text-muted-foreground focus:outline-none focus:border-ink transition-colors" />
-              </div>
-              <div>
-                <label className="block text-xs text-muted-foreground mb-1.5">Cliente (opcional)</label>
-                <select value={form.client_id} onChange={e => setF('client_id', e.target.value)}
-                  className="w-full bg-canvas border border-line rounded-lg px-3 py-2.5 text-sm text-foreground focus:outline-none focus:border-ink transition-colors">
-                  <option value="">Nenhum (meta interna)</option>
-                  {clients.map(c => <option key={c.id} value={c.id}>{c.name}</option>)}
-                </select>
-              </div>
-              <div className="grid grid-cols-2 gap-3">
-                <div>
-                  <label className="block text-xs text-muted-foreground mb-1.5">Valor alvo *</label>
-                  <input type="number" value={form.target_value} onChange={e => setF('target_value', e.target.value)}
-                    placeholder="10000"
-                    className="w-full bg-canvas border border-line rounded-lg px-3 py-2.5 text-sm text-foreground placeholder:text-muted-foreground focus:outline-none focus:border-ink transition-colors" />
-                </div>
-                <div>
-                  <label className="block text-xs text-muted-foreground mb-1.5">Unidade</label>
-                  <input type="text" value={form.unit} onChange={e => setF('unit', e.target.value)}
-                    placeholder="seguidores"
-                    className="w-full bg-canvas border border-line rounded-lg px-3 py-2.5 text-sm text-foreground placeholder:text-muted-foreground focus:outline-none focus:border-ink transition-colors" />
-                </div>
-              </div>
-              <div className="grid grid-cols-2 gap-3">
-                <div>
-                  <label className="block text-xs text-muted-foreground mb-1.5">Valor atual</label>
-                  <input type="number" value={form.current_value} onChange={e => setF('current_value', e.target.value)}
-                    placeholder="0"
-                    className="w-full bg-canvas border border-line rounded-lg px-3 py-2.5 text-sm text-foreground placeholder:text-muted-foreground focus:outline-none focus:border-ink transition-colors" />
-                </div>
-                <div>
-                  <label className="block text-xs text-muted-foreground mb-1.5">Prazo</label>
-                  <input type="date" value={form.deadline} onChange={e => setF('deadline', e.target.value)}
-                    className="w-full bg-canvas border border-line rounded-lg px-3 py-2.5 text-sm text-foreground focus:outline-none focus:border-ink transition-colors" />
-                </div>
-              </div>
-            </>
-          )}
-
-          {error && <p className="text-xs text-danger">{error}</p>}
-          <div className="flex gap-3 pt-2">
-            <button type="button" onClick={onClose} className="flex-1 border border-line text-sm font-medium py-2.5 rounded-lg hover:bg-surface-2 transition-colors">Cancelar</button>
-            <button type="submit" disabled={saving} className="flex-1 bg-ink hover:bg-ink-hover text-on-ink text-sm font-medium py-2.5 rounded-lg transition-colors disabled:opacity-50">
-              {saving ? 'Criando...' : 'Criar meta'}
-            </button>
+          {error && <p className="text-[12px] text-danger">{error}</p>}
+          <div className="flex justify-end gap-2 pt-1">
+            <button onClick={onClose} className="h-9 px-4 rounded-full text-[13px] font-semibold text-fg-2 hover:bg-surface-2">Cancelar</button>
+            <button onClick={save} disabled={saving || !target} className={btnPrimary}><Check size={14} /> {saving ? 'Salvando...' : 'Criar meta'}</button>
           </div>
-        </form>
+        </div>
       </div>
     </div>
   )
