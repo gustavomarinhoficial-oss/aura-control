@@ -137,6 +137,7 @@ const DEFAULT_RESULT_FIELDS: ResultField[] = [
 ]
 
 const MONTH_NAMES = ['Janeiro','Fevereiro','Março','Abril','Maio','Junho','Julho','Agosto','Setembro','Outubro','Novembro','Dezembro']
+const FILTER = 'h-10 rounded-full bg-surface shadow-card pl-3.5 md:pl-4 pr-7 md:pr-8 text-[12.5px] md:text-[13.5px] font-medium focus:outline-none min-w-0 w-full'
 const CLIENT_DOTS = ['#34d399', '#60a5fa', '#f59e0b', '#a78bfa', '#f472b6', '#22d3ee', '#fb7185', '#a3e635', '#fbbf24', '#818cf8']
 const DAY_NAMES   = ['Dom','Seg','Ter','Qua','Qui','Sex','Sáb']
 
@@ -1815,7 +1816,7 @@ function MetricasView({ posts, month, year }: { posts: ContentPost[]; month: num
         <div className="bg-surface-2/70 rounded-2xl p-5">
           <div className="flex items-center gap-2 mb-4">
             <TrendingUp size={13} className="text-ink" />
-            <h3 className="text-sm font-medium">Taxa de engajamento â€" 6 meses</h3>
+            <h3 className="text-sm font-medium">Taxa de engajamento · 6 meses</h3>
           </div>
           {noData ? (
             <div className="h-[180px] flex items-center justify-center">
@@ -1847,7 +1848,7 @@ function MetricasView({ posts, month, year }: { posts: ContentPost[]; month: num
         <div className="bg-surface-2/70 rounded-2xl p-5">
           <div className="flex items-center gap-2 mb-4">
             <BarChart2 size={13} className="text-[#e1306c]" />
-            <h3 className="text-sm font-medium">Curtidas â€" 6 meses</h3>
+            <h3 className="text-sm font-medium">Curtidas · 6 meses</h3>
           </div>
           {noData ? (
             <div className="h-[180px] flex items-center justify-center">
@@ -2282,76 +2283,7 @@ export default function ConteudoPage() {
             </>}
           />
 
-          {/* client tabs */}
-          <div className="flex items-center gap-2 mt-5 mb-5">
-            <select
-              value={activeClient}
-              onChange={e => setActiveClient(e.target.value)}
-              className="flex-1 md:flex-none min-w-0 bg-surface shadow-card rounded-full pl-3.5 pr-8 h-9 md:h-8 text-[13px] font-medium focus:outline-none md:max-w-[170px]"
-            >
-              <option value="todos">Todos os clientes</option>
-              {tabClients.map(c => <option key={c.id} value={c.id}>{c.name}{c.status === 'encerrado' ? ' (encerrada)' : ''}</option>)}
-            </select>
-            <button
-              onClick={() => scrollClientTabs(-1)}
-              className="hidden md:flex shrink-0 w-8 h-8 items-center justify-center rounded-full text-muted-foreground hover:text-ink hover:bg-surface-3/60"
-              aria-label="Rolar clientes para a esquerda"
-            >
-              <ChevronLeft size={14} />
-            </button>
-            <div ref={clientTabsRef} className="hidden md:flex items-center gap-1.5 overflow-x-auto no-scrollbar scroll-smooth py-1 px-0.5 min-w-0">
-              {/* Todos */}
-              <button
-                onClick={() => setActiveClient('todos')}
-                className={`flex items-center gap-1.5 h-8 px-3 rounded-full text-[13px] whitespace-nowrap shrink-0 ${
-                  isAllClients ? 'bg-ink text-on-ink font-semibold' : 'text-fg-3 hover:text-ink hover:bg-surface-3/60'
-                }`}
-              >
-                Todos
-                {isAllClients && (
-                  <span className="text-[11px] tabular-nums opacity-70">{kpis.total}</span>
-                )}
-              </button>
-              {/* one tab per client */}
-              {tabClients.map(client => {
-                const isActive = activeClient === client.id
-                const count = isAllClients
-                  ? posts.filter(p => p.client_id === client.id).length
-                  : (isActive ? posts.length : 0)
-                return (
-                  <button
-                    key={client.id}
-                    onClick={() => setActiveClient(client.id)}
-                    className={`flex items-center gap-1.5 h-8 px-3 rounded-full text-[13px] whitespace-nowrap shrink-0 ${
-                      isActive ? 'bg-ink text-on-ink font-semibold' : 'text-fg-3 hover:text-ink hover:bg-surface-3/60'
-                    }`}
-                  >
-                    <span className={client.status === 'encerrado' ? 'line-through opacity-60' : ''}>{client.name}</span>
-                    {(isActive || isAllClients) && count > 0 && (
-                      <span className="text-[11px] tabular-nums opacity-60">{count}</span>
-                    )}
-                  </button>
-                )
-              })}
-            </div>
-            {endedClients.length > 0 && (
-              <button
-                onClick={() => { setShowEnded(v => !v); if (showEnded && endedIds.has(activeClient)) setActiveClient('todos') }}
-                className={`shrink-0 text-[12px] h-8 px-3 rounded-full whitespace-nowrap ${showEnded ? 'bg-surface-3 text-ink' : 'text-muted-foreground hover:text-ink hover:bg-surface-3/60'}`}
-                title="Empresas que encerraram: ficam fora do Conteúdo, mas o histórico continua aqui"
-              >
-                {showEnded ? 'Esconder encerradas' : `Encerradas (${endedClients.length})`}
-              </button>
-            )}
-            <button
-              onClick={() => scrollClientTabs(1)}
-              className="hidden md:flex shrink-0 w-8 h-8 items-center justify-center rounded-full text-muted-foreground hover:text-ink hover:bg-surface-3/60"
-              aria-label="Rolar clientes para a direita"
-            >
-              <ChevronRight size={14} />
-            </button>
-          </div>
-
+          <div className="flex flex-wrap gap-2 mt-4 mb-4 empty:hidden">
           {/* aprovados com a data já passada: provavelmente falta marcar como publicado */}
           {(() => {
             const today = localTodayStr()
@@ -2359,13 +2291,13 @@ export default function ConteudoPage() {
             if (!late.length || statusFilter === 'aprovado') return null
             return (
               <button onClick={() => { setStatusFilter('aprovado'); setViewMode('lista') }}
-                className="w-full mb-3 flex items-center gap-3 rounded-2xl bg-surface shadow-card px-4 py-3 text-left hover:bg-surface-2/40">
-                <span className="w-8 h-8 rounded-full bg-success/15 flex items-center justify-center shrink-0"><Check size={16} className="text-success" /></span>
-                <div className="min-w-0 flex-1">
-                  <p className="text-sm font-medium text-foreground">
+                className="inline-flex items-center gap-2.5 rounded-full bg-surface shadow-card pl-1.5 pr-4 h-10 text-left hover:bg-surface-2/60 max-w-full">
+                <span className="w-7 h-7 rounded-full bg-success/15 flex items-center justify-center shrink-0"><Check size={16} className="text-success" /></span>
+                <div className="min-w-0">
+                  <p className="text-[13px] font-medium text-foreground truncate">
                     {late.length} post{late.length > 1 ? 's' : ''} aprovado{late.length > 1 ? 's' : ''} com a data já passada
                   </p>
-                  <p className="text-xs text-muted-foreground">Se já foi{late.length > 1 ? 'ram' : ''} ao ar, falta marcar como publicado.</p>
+                  
                 </div>
                 <span className="text-[13px] font-medium text-success shrink-0">Ver</span>
               </button>
@@ -2378,21 +2310,96 @@ export default function ConteudoPage() {
             for (const p of pendingInternal) { const n = p.clients?.name ?? 'OWL'; byClient.set(n, (byClient.get(n) ?? 0) + 1) }
             return (
               <button onClick={showInternal}
-                className="w-full mb-3 flex items-center gap-3 rounded-2xl bg-surface shadow-card px-4 py-3 text-left hover:bg-surface-2/40">
-                <span className="w-8 h-8 rounded-full bg-[#a855f7]/15 flex items-center justify-center shrink-0"><ShieldCheck size={16} className="text-[#a855f7]" /></span>
-                <div className="min-w-0 flex-1">
-                  <p className="text-sm font-medium text-foreground">
+                className="inline-flex items-center gap-2.5 rounded-full bg-surface shadow-card pl-1.5 pr-4 h-10 text-left hover:bg-surface-2/60 max-w-full">
+                <span className="w-7 h-7 rounded-full bg-[#a855f7]/15 flex items-center justify-center shrink-0"><ShieldCheck size={16} className="text-[#a855f7]" /></span>
+                <div className="min-w-0">
+                  <p className="text-[13px] font-medium text-foreground truncate">
                     {pendingInternal.length} post{pendingInternal.length > 1 ? 's' : ''} na aprovação interna
                   </p>
-                  <p className="text-xs text-muted-foreground truncate">
-                    {[...byClient.entries()].map(([n, c]) => `${n} ${c}`).join(' · ')}
-                  </p>
+
                 </div>
                 <span className="text-[13px] font-medium text-[#a855f7] shrink-0">Revisar</span>
               </button>
             )
           })()}
 
+          </div>
+
+          {/* toolbar */}
+          <div className="flex flex-col md:flex-row md:items-center justify-between gap-3 mb-4">
+            <div role="tablist" className="grid grid-cols-3 md:inline-flex gap-0.5 p-1 rounded-full bg-surface shadow-card">
+              {([['calendario', 'Calendário', CalendarDays], ['lista', 'Lista', List], ['metricas', 'Desempenho', TrendingUp]] as const).map(([v, label, Icon]) => (
+                <button key={v} role="tab" aria-selected={viewMode === v} onClick={() => setViewMode(v)}
+                  className={`h-9 px-4 md:px-5 rounded-full text-[13.5px] inline-flex items-center justify-center gap-2 ${viewMode === v ? 'bg-ink text-on-ink font-semibold' : 'text-fg-3 hover:text-ink font-medium'}`}>
+                  <Icon size={16} strokeWidth={1.8} />{label}
+                </button>
+              ))}
+            </div>
+
+            {(viewMode === 'calendario' || viewMode === 'metricas') && (
+              <div className="flex items-center gap-2">
+                <div className="flex-1 md:flex-none flex items-center justify-between h-11 rounded-full bg-surface shadow-card px-1">
+                  <button onClick={prevMonth} aria-label="Mês anterior" className="w-9 h-9 flex items-center justify-center text-fg-2 hover:text-ink rounded-full"><ChevronLeft size={17} /></button>
+                  <span className="text-[15px] font-bold text-center min-w-[150px]">{MONTH_NAMES[currentMonth.month]} {currentMonth.year}</span>
+                  <button onClick={nextMonth} aria-label="Próximo mês" className="w-9 h-9 flex items-center justify-center text-fg-2 hover:text-ink rounded-full"><ChevronRight size={17} /></button>
+                </div>
+                <button onClick={() => { const n = new Date(); setCurrentMonth({ year: n.getFullYear(), month: n.getMonth() }) }}
+                  className="h-11 px-5 rounded-full bg-surface shadow-card text-[13.5px] font-semibold hover:bg-surface-2">Hoje</button>
+              </div>
+            )}
+          </div>
+
+          {/* filtros: cliente, tipo, status, pesquisa (e mês na lista) */}
+          <div className="mb-4 space-y-2">
+            <div className="grid grid-cols-2 md:flex md:flex-wrap items-center gap-2">
+              <select value={activeClient} onChange={e => setActiveClient(e.target.value)} aria-label="Cliente"
+                className={`${FILTER} col-span-2 md:col-span-1 md:w-[210px]`}>
+                <option value="todos">Todos os clientes</option>
+                {tabClients.map(c => <option key={c.id} value={c.id}>{c.name}{c.status === 'encerrado' ? ' (encerrada)' : ''}</option>)}
+              </select>
+              <select value={typeFilter ?? '__all'} onChange={e => setTypeFilter(e.target.value === '__all' ? null : e.target.value)} aria-label="Tipo"
+                className={`${FILTER} md:w-[190px]`}>
+                <option value="__all">Todos os tipos</option>
+                {TYPE_GROUPS.map(g => {
+                  const count = typeCounts.find(t => t.key === g.key)?.count ?? 0
+                  if (count === 0 && typeFilter !== g.key) return null
+                  return <option key={g.key || 'none'} value={g.key}>{g.label} ({count})</option>
+                })}
+              </select>
+              <select value={statusFilter} onChange={e => setStatusFilter(e.target.value)} aria-label="Status" className={`${FILTER} md:w-[190px]`}>
+                <option value="">Todos os status</option>
+                {STATUSES.map(st => <option key={st.key} value={st.key}>{st.label}</option>)}
+              </select>
+              {useListMonth && (
+                <select value={listMonth} onChange={e => setListMonth(e.target.value)} aria-label="Mês" className={`${FILTER} md:w-[170px]`}>
+                  <option value="">Todos os meses</option>
+                  {monthOptions.map(k => <option key={k} value={k}>{monthLabel(k)}</option>)}
+                </select>
+              )}
+              <div className="relative col-span-2 md:flex-1 md:min-w-[220px]">
+                <Search size={15} className="absolute left-3.5 top-1/2 -translate-y-1/2 text-muted-foreground pointer-events-none" />
+                <input value={search} onChange={e => setSearch(e.target.value)} placeholder="Buscar conteúdo…"
+                  className="w-full bg-surface shadow-card rounded-full pl-10 pr-9 h-10 text-[13.5px] focus:outline-none placeholder:text-muted-foreground" />
+                {searching && <button onClick={() => setSearch('')} className="absolute right-3 top-1/2 -translate-y-1/2 p-1 text-muted-foreground hover:text-foreground" aria-label="Limpar pesquisa"><X size={13} /></button>}
+              </div>
+            </div>
+            {(hasFilters || endedClients.length > 0) && (
+              <div className="flex items-center gap-3 text-[12px] text-muted-foreground px-1">
+                {endedClients.length > 0 && (
+                  <button onClick={() => { setShowEnded(v => !v); if (showEnded && endedIds.has(activeClient)) setActiveClient('todos') }} className="hover:text-ink">
+                    {showEnded ? 'Esconder encerradas' : `Mostrar encerradas (${endedClients.length})`}
+                  </button>
+                )}
+                {hasFilters && <button onClick={clearFilters} className="ml-auto flex items-center gap-1 hover:text-ink"><X size={12} /> Limpar filtros</button>}
+              </div>
+            )}
+            {searching && viewMode !== 'lista' && (
+              <p className="text-[11.5px] text-muted-foreground px-1">Pesquisando em todos os meses: o resultado aparece em lista.</p>
+            )}
+          </div>
+
+          {/* Desempenho: números do mês, meta e por empresa */}
+          {viewMode === 'metricas' && !searching && (<>
           {/* KPI cards */}
           <div className="grid grid-cols-3 md:grid-cols-5 gap-2 md:gap-3 mt-2 mb-4 md:mb-6">
             {[
@@ -2482,83 +2489,7 @@ export default function ConteudoPage() {
             </div>
           )}
 
-          {/* toolbar */}
-          <div className="flex flex-col md:flex-row md:items-center justify-between gap-3 mb-4">
-            <div role="tablist" className="grid grid-cols-3 md:inline-flex gap-0.5 p-1 rounded-full bg-surface shadow-card">
-              {([['calendario', 'Calendário', CalendarDays], ['lista', 'Lista', List], ['metricas', 'Desempenho', TrendingUp]] as const).map(([v, label, Icon]) => (
-                <button key={v} role="tab" aria-selected={viewMode === v} onClick={() => setViewMode(v)}
-                  className={`h-9 px-4 md:px-5 rounded-full text-[13.5px] inline-flex items-center justify-center gap-2 ${viewMode === v ? 'bg-ink text-on-ink font-semibold' : 'text-fg-3 hover:text-ink font-medium'}`}>
-                  <Icon size={16} strokeWidth={1.8} />{label}
-                </button>
-              ))}
-            </div>
-
-            {(viewMode === 'calendario' || viewMode === 'metricas') && (
-              <div className="flex items-center gap-2">
-                <div className="flex-1 md:flex-none flex items-center justify-between h-11 rounded-full bg-surface shadow-card px-1">
-                  <button onClick={prevMonth} aria-label="Mês anterior" className="w-9 h-9 flex items-center justify-center text-fg-2 hover:text-ink rounded-full"><ChevronLeft size={17} /></button>
-                  <span className="text-[15px] font-bold text-center min-w-[150px]">{MONTH_NAMES[currentMonth.month]} {currentMonth.year}</span>
-                  <button onClick={nextMonth} aria-label="Próximo mês" className="w-9 h-9 flex items-center justify-center text-fg-2 hover:text-ink rounded-full"><ChevronRight size={17} /></button>
-                </div>
-                <button onClick={() => { const n = new Date(); setCurrentMonth({ year: n.getFullYear(), month: n.getMonth() }) }}
-                  className="h-11 px-5 rounded-full bg-surface shadow-card text-[13.5px] font-semibold hover:bg-surface-2">Hoje</button>
-              </div>
-            )}
-          </div>
-
-          {/* filtros: pesquisa, tipo de conteúdo, status e mês */}
-          <div className="mb-4 space-y-2.5">
-            <div className="flex flex-col sm:flex-row gap-2">
-              <div className="relative flex-1">
-                <Search size={14} className="absolute left-3 top-1/2 -translate-y-1/2 text-muted-foreground pointer-events-none" />
-                <input
-                  value={search}
-                  onChange={e => setSearch(e.target.value)}
-                  placeholder="Pesquisar pelo nome ou legenda (em todos os meses)"
-                  className="w-full bg-surface-3/50 border border-transparent rounded-[10px] pl-9 pr-8 h-9 text-sm focus:outline-none focus:bg-surface focus:border-line placeholder:text-muted-foreground"
-                />
-                {searching && (
-                  <button onClick={() => setSearch('')} className="absolute right-2 top-1/2 -translate-y-1/2 p-1 text-muted-foreground hover:text-foreground" aria-label="Limpar pesquisa"><X size={13} /></button>
-                )}
-              </div>
-              <select value={statusFilter} onChange={e => setStatusFilter(e.target.value)}
-                className="bg-surface-3/50 border border-transparent rounded-[10px] px-3 h-9 text-sm focus:outline-none focus:border-line">
-                <option value="">Todos os status</option>
-                {STATUSES.map(st => <option key={st.key} value={st.key}>{st.label}</option>)}
-              </select>
-              {useListMonth && (
-                <select value={listMonth} onChange={e => setListMonth(e.target.value)}
-                  className="bg-surface-3/50 border border-transparent rounded-[10px] px-3 h-9 text-sm focus:outline-none focus:border-line">
-                  <option value="">Todos os meses</option>
-                  {monthOptions.map(k => <option key={k} value={k}>{monthLabel(k)}</option>)}
-                </select>
-              )}
-            </div>
-            <div className="flex items-center gap-1.5 flex-wrap">
-              <button onClick={() => setTypeFilter(null)}
-                className={`text-[12px] font-medium h-7 px-3 rounded-full border transition-colors ${typeFilter === null ? 'bg-ink text-on-ink border-ink' : 'border-transparent bg-surface-3/50 text-fg-3 hover:text-ink'}`}>
-                Todos <span className="opacity-60">{baseForTypes.length}</span>
-              </button>
-              {TYPE_GROUPS.map(g => {
-                const count = typeCounts.find(t => t.key === g.key)?.count ?? 0
-                if (count === 0 && typeFilter !== g.key) return null
-                const active = typeFilter === g.key
-                return (
-                  <button key={g.key || 'none'} onClick={() => setTypeFilter(active ? null : g.key)}
-                    style={active ? { background: g.color, borderColor: g.color, color: 'var(--on-ink)' } : { color: g.color, borderColor: alpha(g.color, '40'), background: alpha(g.color, '14') }}
-                    className="text-[12px] font-medium h-7 px-3 rounded-full border transition-colors">
-                    {g.label} <span className="opacity-70">{count}</span>
-                  </button>
-                )
-              })}
-              {hasFilters && (
-                <button onClick={clearFilters} className="text-xs text-muted-foreground hover:text-foreground ml-auto flex items-center gap-1"><X size={12} /> Limpar filtros</button>
-              )}
-            </div>
-            {searching && viewMode !== 'lista' && (
-              <p className="text-[11px] text-muted-foreground">Pesquisando em todos os meses: o resultado aparece em lista. Apague a pesquisa para voltar ao {viewMode === 'calendario' ? 'calendário' : 'painel de métricas'}.</p>
-            )}
-          </div>
+          </>)}
 
           {/* content area */}
           {loading ? (
