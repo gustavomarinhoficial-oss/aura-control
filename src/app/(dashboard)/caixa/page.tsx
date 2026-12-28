@@ -1,7 +1,10 @@
 'use client'
 
 import { useEffect, useState, useCallback } from 'react'
-import { Plus, X, Trash2, Wallet, TrendingUp, TrendingDown, Target, Pencil, Check, List, PiggyBank } from 'lucide-react'
+import Link from 'next/link'
+import { Plus, X, Trash2, Wallet, TrendingUp, TrendingDown, Target, Pencil, Check, List, PiggyBank, ShieldCheck, Layers, BarChart3, ChevronRight, CalendarDays, Flag, ArrowUp, ArrowDown, ArrowRight, Info } from 'lucide-react'
+import { ResponsiveContainer, AreaChart, Area, XAxis, YAxis, CartesianGrid, Tooltip, PieChart, Pie, Cell } from 'recharts'
+import { btnPrimary } from '@/components/ui/kit'
 import { formatBRL, formatDate } from '@/lib/utils/format'
 import { MoneyInput } from '@/components/ui/MoneyInput'
 
@@ -36,25 +39,22 @@ export default function CaixaPage() {
   const [activeTab, setActiveTab] = useState<'caixa' | 'antecipada'>('caixa')
 
   return (
-    <div className="space-y-6">
-      <div className="flex items-center justify-between flex-wrap gap-3">
-        <div>
-          <h1 className="text-[22px] md:text-[26px] leading-tight font-bold tracking-tight">Reserva financeira</h1>
-          <p className="text-sm text-muted-foreground mt-1">
-            {activeTab === 'antecipada' ? 'Receita adiantada por clientes, separada do caixa da empresa' : 'Dinheiro aplicado (100% do CDI) — um aporte lançado aqui entra sozinho no Financeiro'}
+    <div className="space-y-4">
+      <div className="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
+        <div className="min-w-0">
+          <p className="text-[12px] text-muted-foreground flex items-center gap-1"><Link href="/financeiro" className="hover:text-ink">Financeiro</Link><ChevronRight size={12} /><span className="text-fg-2">Reserva financeira</span></p>
+          <h1 className="text-[23px] md:text-[32px] leading-[1.1] font-extrabold tracking-[-0.025em] text-ink mt-1">{activeTab === 'antecipada' ? 'Receita antecipada' : 'Reserva financeira da empresa'}</h1>
+          <p className="text-[12px] md:text-[13px] text-muted-foreground mt-1">
+            {activeTab === 'antecipada' ? 'Receita adiantada por clientes, separada do caixa da empresa.' : 'Controle, evolução e projeções da reserva da OWL. Um aporte lançado aqui entra sozinho no Financeiro.'}
           </p>
         </div>
-        <div className="flex items-center bg-surface rounded-2xl p-1 gap-1 shadow-card">
-          <button
-            onClick={() => setActiveTab('caixa')}
-            className={`flex items-center gap-1.5 text-xs font-medium px-3 py-1.5 rounded-lg transition-colors ${activeTab === 'caixa' ? 'bg-ink text-on-ink' : 'text-muted-foreground hover:text-foreground'}`}
-          >
-            <List size={13} /> Reserva (CDI)
+        <div className="flex items-center bg-surface rounded-full p-1 gap-1 shadow-card self-start sm:self-auto">
+          <button onClick={() => setActiveTab('caixa')}
+            className={`flex items-center gap-1.5 text-[12px] font-semibold px-3 py-1.5 rounded-full transition-colors ${activeTab === 'caixa' ? 'bg-surface-3 text-ink' : 'text-muted-foreground hover:text-ink'}`}>
+            <List size={13} /> Reserva
           </button>
-          <button
-            onClick={() => setActiveTab('antecipada')}
-            className={`flex items-center gap-1.5 text-xs font-medium px-3 py-1.5 rounded-lg transition-colors ${activeTab === 'antecipada' ? 'bg-ink text-on-ink' : 'text-muted-foreground hover:text-foreground'}`}
-          >
+          <button onClick={() => setActiveTab('antecipada')}
+            className={`flex items-center gap-1.5 text-[12px] font-semibold px-3 py-1.5 rounded-full transition-colors ${activeTab === 'antecipada' ? 'bg-surface-3 text-ink' : 'text-muted-foreground hover:text-ink'}`}>
             <PiggyBank size={13} /> Receita antecipada
           </button>
         </div>
@@ -62,6 +62,15 @@ export default function CaixaPage() {
 
       {activeTab === 'caixa' ? <CaixaTab /> : <AntecipadaTab />}
     </div>
+  )
+}
+
+function Chip({ v }: { v: number | null }) {
+  if (v === null || !Number.isFinite(v)) return null
+  return (
+    <span className={`inline-flex items-center gap-0.5 rounded-full px-1.5 py-[1px] text-[10.5px] font-semibold ${v >= 0 ? 'bg-success/12 text-success' : 'bg-danger/12 text-danger'}`}>
+      {v >= 0 ? <ArrowUp size={10} /> : <ArrowDown size={10} />}{v >= 0 ? '+' : ''}{v.toLocaleString('pt-BR', { maximumFractionDigits: 1 })}%
+    </span>
   )
 }
 
@@ -165,13 +174,42 @@ function CaixaTab() {
   const reservePct = reserveTarget > 0 ? Math.min((balance / reserveTarget) * 100, 100) : 0
   const reserveMet = reserveTarget > 0 && balance >= reserveTarget
 
+  // Evolução: saldo no fim de cada mês (soma acumulada dos movimentos)
+  const [range, setRange] = useState<'6' | '12' | 'all'>('6')
+  const [showAll, setShowAll] = useState(false)
+  const sorted = [...movements].sort((a, b) => a.date.localeCompare(b.date))
+  const monthKeys: string[] = []
+  if (sorted.length) {
+    const [fy, fm] = sorted[0].date.slice(0, 7).split('-').map(Number)
+    const now = new Date()
+    for (let d = new Date(fy, fm - 1, 1); d <= now; d = new Date(d.getFullYear(), d.getMonth() + 1, 1)) monthKeys.push(`${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}`)
+  }
+  const evolution = monthKeys.map(key => {
+    const [y, m] = key.split('-').map(Number)
+    return { key, label: `${new Date(y, m - 1).toLocaleDateString('pt-BR', { month: 'short' }).replace('.', '')}/${String(y).slice(2)}`, saldo: sorted.filter(x => x.date.slice(0, 7) <= key).reduce((s2, x) => s2 + Number(x.amount), 0) }
+  })
+  const series = range === 'all' ? evolution : evolution.slice(-Number(range))
+  const prevMonthBalance = evolution.length >= 2 ? evolution[evolution.length - 2].saldo : null
+  const monthDelta = prevMonthBalance !== null && prevMonthBalance > 0 ? ((balance - prevMonthBalance) / prevMonthBalance) * 100 : null
+  const monthDiff = prevMonthBalance !== null ? balance - prevMonthBalance : null
+  const pctOf = (v: number) => (balance > 0 ? ((v - balance) / balance) * 100 : null)
+
+  // Composição: de onde veio o dinheiro que está na reserva
+  const composition = [
+    { key: 'aporte', label: 'Aportes', value: sumOf(['aporte']), color: 'var(--ink)' },
+    { key: 'reinvestimento', label: 'Distribuição para reinvestir', value: sumOf(['reinvestimento']), color: '#a78bfa' },
+    { key: 'ajuste', label: 'Rendimentos', value: Math.max(0, totalRendimento), color: '#22c55e' },
+  ].filter(c => c.value > 0)
+  const compTotal = composition.reduce((s2, c) => s2 + c.value, 0)
+  const recent = showAll ? movements : movements.slice(0, 5)
+  const fmtDay = (d: string) => new Date(d + 'T12:00:00').toLocaleDateString('pt-BR', { day: '2-digit', month: 'short', year: 'numeric' }).replace('.', '')
+  const card = 'bg-surface rounded-[18px] shadow-card p-4 min-w-0'
+  const iconBox = 'w-10 h-10 rounded-[12px] bg-surface-2 flex items-center justify-center shrink-0 text-fg-2'
+
   return (
-    <div className="space-y-6">
-      <div className="flex justify-end">
-        <button
-          onClick={() => { setShowNew(true); setForm({ ...EMPTY_FORM }); setFormError('') }}
-          className="flex items-center gap-2 bg-ink hover:bg-ink-hover text-on-ink text-sm font-medium px-4 py-2 rounded-lg transition-colors"
-        >
+    <div className="space-y-3 md:space-y-4 pb-20 sm:pb-0">
+      <div className="hidden sm:flex justify-end -mt-1">
+        <button onClick={() => { setShowNew(true); setForm({ ...EMPTY_FORM }); setFormError('') }} className={btnPrimary}>
           <Plus size={14} /> Novo movimento
         </button>
       </div>
@@ -182,134 +220,210 @@ function CaixaTab() {
         </div>
       ) : (
         <>
-          {/* Saldo + meta */}
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-            <div className="bg-surface border-ink/30 rounded-2xl p-5 shadow-card">
-              <div className="flex items-center gap-2 mb-2">
-                <Wallet size={14} className="text-ink" />
-                <span className="text-xs text-muted-foreground font-medium">Saldo atual da reserva</span>
+          <div className="grid grid-cols-2 lg:grid-cols-4 gap-2.5 md:gap-3">
+            {/* Saldo */}
+            <div className={`${card} col-span-2 lg:col-span-1 ring-1 ring-success/25 relative overflow-hidden`}>
+              <div className="flex items-start gap-3 relative z-10">
+                <div className={`${iconBox} !bg-success/12 !text-success`}><ShieldCheck size={18} /></div>
+                <div className="min-w-0">
+                  <p className="text-[12px] font-medium text-fg-2">Saldo atual da reserva</p>
+                  <p data-private="" className="text-[24px] md:text-[24px] font-extrabold tracking-tight leading-tight mt-0.5">{formatBRL(balance)}</p>
+                  <div className="mt-1.5 flex items-center gap-1.5 flex-wrap text-[10.5px] text-muted-foreground">
+                    {monthDiff !== null && monthDiff !== 0 && <span data-private="" className={monthDiff >= 0 ? 'text-success font-semibold' : 'text-danger font-semibold'}>{monthDiff >= 0 ? '+' : ''}{formatBRL(monthDiff)}</span>}
+                    <Chip v={monthDelta} />{prevMonthBalance !== null && <span>vs. mês anterior</span>}
+                  </div>
+                </div>
               </div>
-              <p className="text-3xl font-bold">{formatBRL(balance)}</p>
+              {evolution.length > 1 && (
+                <div className="absolute right-0 bottom-0 w-[45%] h-16 opacity-80 lg:hidden">
+                  <ResponsiveContainer width="100%" height="100%">
+                    <AreaChart data={evolution.slice(-6)} margin={{ top: 4, right: 0, bottom: 0, left: 0 }}>
+                      <defs><linearGradient id="gResSpark" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stopColor="#22c55e" stopOpacity={0.3} /><stop offset="100%" stopColor="#22c55e" stopOpacity={0} /></linearGradient></defs>
+                      <Area type="monotone" dataKey="saldo" stroke="#22c55e" strokeWidth={2} fill="url(#gResSpark)" dot={false} isAnimationActive={false} />
+                    </AreaChart>
+                  </ResponsiveContainer>
+                </div>
+              )}
             </div>
-            <div className="bg-surface rounded-2xl p-5 shadow-card">
-              <div className="flex items-center justify-between mb-2">
-                <div className="flex items-center gap-2">
-                  <Target size={14} className="text-muted-foreground" />
-                  <span className="text-xs text-muted-foreground font-medium">Meta de reserva mínima</span>
-                </div>
-                {!editingTarget && (
-                  <button onClick={() => { setEditingTarget(true); setTargetInput(String(reserveTarget)) }} className="text-muted-foreground hover:text-ink transition-colors">
-                    <Pencil size={12} />
-                  </button>
-                )}
-              </div>
-              {editingTarget ? (
-                <div className="flex gap-2">
-                  <MoneyInput autoFocus value={targetInput} onValueChange={v => setTargetInput(v)}
-                    onKeyDown={e => e.key === 'Enter' && saveTarget()}
-                    className="border border-line flex-1 bg-canvas rounded-lg px-3 py-2 text-sm focus:outline-none focus:border-ink" />
-                  <button onClick={saveTarget} className="bg-ink hover:bg-ink-hover text-on-ink rounded-lg px-3 flex items-center justify-center"><Check size={14} /></button>
-                </div>
-              ) : (
-                <>
-                  <p className="text-3xl font-bold">{formatBRL(reserveTarget)}</p>
-                  {reserveTarget > 0 && (
-                    <div className="mt-2 space-y-1">
-                      <div className="h-1.5 bg-surface-3 rounded-full overflow-hidden">
-                        <div className="h-full rounded-full transition-all" style={{ width: `${reservePct}%`, backgroundColor: reserveMet ? '#22c55e' : 'var(--ink)' }} />
-                      </div>
-                      <p className={`text-[11px] ${reserveMet ? 'text-success' : 'text-muted-foreground'}`}>
-                        {reserveMet ? '✓ meta atingida' : `${Math.round(reservePct)}% da meta`}
-                      </p>
+            {/* Meta */}
+            <div className={card}>
+              <div className="flex items-start gap-3">
+                <div className={`${iconBox} hidden sm:flex`}><Target size={18} /></div>
+                <div className="min-w-0 flex-1">
+                  <div className="flex items-center justify-between gap-2">
+                    <p className="text-[12px] font-medium text-fg-2 truncate">Meta mínima</p>
+                    {!editingTarget && <button onClick={() => { setEditingTarget(true); setTargetInput(String(reserveTarget)) }} aria-label="Editar meta" className="text-fg-3 hover:text-ink"><Pencil size={12} /></button>}
+                  </div>
+                  {editingTarget ? (
+                    <div className="flex gap-1.5 mt-1">
+                      <MoneyInput autoFocus value={targetInput} onValueChange={v => setTargetInput(v)} onKeyDown={e => e.key === 'Enter' && saveTarget()}
+                        className="flex-1 min-w-0 bg-surface-2 rounded-[10px] px-2.5 py-1.5 text-[13px] focus:outline-none" />
+                      <button onClick={saveTarget} className="bg-ink text-on-ink rounded-[10px] px-2.5"><Check size={13} /></button>
                     </div>
-                  )}
-                </>
+                  ) : <p data-private="" className="text-[16px] md:text-[20px] font-extrabold tracking-tight leading-tight mt-0.5 truncate">{formatBRL(reserveTarget)}</p>}
+                </div>
+              </div>
+            </div>
+            {/* Investido */}
+            <div className={card}>
+              <div className="flex items-start gap-3">
+                <div className={`${iconBox} hidden sm:flex`}><Layers size={18} /></div>
+                <div className="min-w-0">
+                  <p className="text-[12px] font-medium text-fg-2 truncate" title="Soma dos aportes que saíram do caixa para render">Total investido</p>
+                  <p data-private="" className="text-[16px] md:text-[20px] font-extrabold tracking-tight leading-tight mt-0.5 truncate">{formatBRL(totalInvestido)}</p>
+                  {totalSaidas !== 0 && <p data-private="" className="text-[10.5px] text-muted-foreground mt-1 truncate">saídas {formatBRL(totalSaidas)}</p>}
+                </div>
+              </div>
+            </div>
+            {/* Rendido */}
+            <div className={`${card} col-span-2 lg:col-span-1`}>
+              <div className="flex items-center gap-3">
+                <div className={iconBox}><BarChart3 size={18} /></div>
+                <div className="min-w-0 flex-1">
+                  <p className="text-[12px] font-medium text-fg-2">Total rendido</p>
+                  <p data-private="" className="text-[20px] font-extrabold tracking-tight leading-tight mt-0.5 text-success">{formatBRL(totalRendimento)}</p>
+                </div>
+                {totalInvestido > 0 && <Chip v={rendimentoPct} />}
+              </div>
+            </div>
+          </div>
+
+          {/* Progresso da meta */}
+          <div className={`${card} flex flex-col md:flex-row md:items-center gap-3 md:gap-6`}>
+            <div className="flex-1 min-w-0">
+              <div className="flex items-center justify-between mb-2.5">
+                <p className="text-[14px] font-bold">Progresso da meta</p>
+                <span className={`text-[13px] font-bold ${reserveMet ? 'text-success' : 'text-ink'}`}>{reserveTarget > 0 ? `${Math.round(reservePct)}%` : '—'}</span>
+              </div>
+              <div className="h-3 rounded-full bg-surface-3 overflow-hidden">
+                <div className="h-full rounded-full bg-success transition-all" style={{ width: `${reservePct}%` }} />
+              </div>
+              <p data-private="" className="text-[11.5px] text-muted-foreground mt-2">{reserveTarget > 0 ? `${formatBRL(balance)} de ${formatBRL(reserveTarget)}` : 'Defina a meta mínima no cartão acima.'}</p>
+            </div>
+            {reserveTarget > 0 && (
+              <div className="md:border-l md:border-line md:pl-6 shrink-0">
+                <p className="text-[11.5px] text-muted-foreground">{reserveMet ? 'Meta atingida' : 'Faltam'}</p>
+                <p data-private="" className={`text-[18px] font-extrabold tracking-tight ${reserveMet ? 'text-success' : ''}`}>{reserveMet ? `+${formatBRL(balance - reserveTarget)}` : formatBRL(reserveTarget - balance)}</p>
+                <p className="text-[11px] text-muted-foreground">{reserveMet ? 'acima da meta mínima' : 'para atingir a meta mínima'}</p>
+              </div>
+            )}
+          </div>
+
+          <div className="grid lg:grid-cols-[minmax(0,5fr)_minmax(0,7fr)] gap-3 md:gap-4">
+            {/* Projeções */}
+            <div className={card}>
+              <p className="text-[14px] font-bold flex items-center gap-1.5 mb-3">Projeções da reserva <span title="Saldo atual + cobranças a receber − despesas a pagar já cadastradas. Para o fim do ano, os meses além dos cadastrados usam a média recente." className="text-fg-3"><Info size={13} /></span></p>
+              <div className="grid grid-cols-2 gap-2.5">
+                {([['Próximos 3 meses', proj3Months, CalendarDays], ['Até o fim do ano', projYearEnd, Flag]] as const).map(([lbl, val, Icon]) => (
+                  <div key={lbl} className="rounded-[14px] bg-surface-2 p-3 min-w-0">
+                    <p className="text-[11.5px] text-fg-2 flex items-center gap-1.5"><Icon size={13} className="shrink-0" /> <span className="truncate">{lbl}</span></p>
+                    <p data-private="" className="text-[15px] md:text-[18px] font-extrabold tracking-tight mt-1 truncate">{formatBRL(val)}</p>
+                    <div className="mt-1"><Chip v={pctOf(val)} /></div>
+                  </div>
+                ))}
+              </div>
+            </div>
+            {/* Evolução */}
+            <div className={card}>
+              <div className="flex items-center justify-between gap-2 mb-2">
+                <p className="text-[14px] font-bold">Evolução da reserva</p>
+                <div className="flex items-center bg-surface-2 rounded-full p-0.5">
+                  {([['6', '6 meses'], ['12', '1 ano'], ['all', 'Tudo']] as const).map(([v, l]) => (
+                    <button key={v} onClick={() => setRange(v)} className={`px-2.5 py-1 rounded-full text-[11px] font-semibold ${range === v ? 'bg-surface-3 text-ink' : 'text-muted-foreground'}`}>{l}</button>
+                  ))}
+                </div>
+              </div>
+              {series.length < 2 ? (
+                <p className="text-[12.5px] text-muted-foreground py-10 text-center">O gráfico aparece com pelo menos dois meses de movimentos.</p>
+              ) : (
+                <div data-private="">
+                  <ResponsiveContainer width="100%" height={170}>
+                    <AreaChart data={series} margin={{ top: 8, right: 10, bottom: 0, left: 0 }}>
+                      <defs><linearGradient id="gRes" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stopColor="#22c55e" stopOpacity={0.3} /><stop offset="100%" stopColor="#22c55e" stopOpacity={0} /></linearGradient></defs>
+                      <CartesianGrid vertical={false} stroke="var(--line)" />
+                      <XAxis dataKey="label" tick={{ fontSize: 11, fill: '#888' }} axisLine={false} tickLine={false} />
+                      <YAxis width={50} tick={{ fontSize: 10, fill: '#888' }} axisLine={false} tickLine={false} tickFormatter={v => `${Math.round(Number(v) / 1000)}K`} />
+                      <Tooltip contentStyle={{ background: 'var(--surface)', border: '1px solid var(--line)', borderRadius: 10, fontSize: 12 }} formatter={(v: unknown) => [formatBRL(Number(v)), 'Saldo']} />
+                      <Area type="monotone" dataKey="saldo" stroke="#22c55e" strokeWidth={2.2} fill="url(#gRes)" dot={{ fill: '#22c55e', r: 3 }} />
+                    </AreaChart>
+                  </ResponsiveContainer>
+                </div>
               )}
             </div>
           </div>
 
-          {/* Investido x rendimento */}
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-            <div className="bg-surface rounded-2xl p-5 shadow-card">
-              <div className="flex items-center gap-2 mb-2">
-                <PiggyBank size={14} className="text-[#e879f9]" />
-                <span className="text-xs text-muted-foreground font-medium">Total investido</span>
+          <div className="grid lg:grid-cols-[minmax(0,7fr)_minmax(0,5fr)] gap-3 md:gap-4">
+            {/* Movimentações */}
+            <div className={card}>
+              <div className="flex items-center justify-between mb-1">
+                <p className="text-[14px] font-bold">Movimentações {showAll ? '' : 'recentes'}</p>
+                {movements.length > 5 && <button onClick={() => setShowAll(v => !v)} className="text-[12px] text-muted-foreground hover:text-ink inline-flex items-center gap-1">{showAll ? 'Mostrar menos' : 'Ver todas'} <ArrowRight size={12} /></button>}
               </div>
-              <p className="text-2xl font-bold text-[#e879f9]">{formatBRL(totalInvestido)}</p>
-              <p className="text-[11px] text-muted-foreground mt-1">Soma dos aportes que saíram do caixa para render</p>
-            </div>
-            <div className="bg-surface rounded-2xl p-5 shadow-card">
-              <div className="flex items-center gap-2 mb-2">
-                <TrendingUp size={14} className="text-success" />
-                <span className="text-xs text-muted-foreground font-medium">Total rendido</span>
-              </div>
-              <p className="text-2xl font-bold text-success">{formatBRL(totalRendimento)}</p>
-              <p className="text-[11px] text-muted-foreground mt-1">
-                Soma dos ajustes{totalInvestido > 0 ? ` · ${rendimentoPct.toLocaleString('pt-BR', { maximumFractionDigits: 2 })}% sobre o investido` : ''}
-                {totalSaidas !== 0 ? ` · retiradas e distribuições: ${formatBRL(totalSaidas)}` : ''}
-              </p>
-            </div>
-          </div>
-
-          {/* Projeção */}
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-            <div className="bg-surface rounded-2xl p-5 shadow-card">
-              <div className="flex items-center gap-2 mb-2">
-                <TrendingUp size={14} className="text-info" />
-                <span className="text-xs text-muted-foreground font-medium">Projeção — próximos 3 meses</span>
-              </div>
-              <p className="text-2xl font-semibold text-info">{formatBRL(proj3Months)}</p>
-              <p className="text-[11px] text-muted-foreground mt-1">Saldo atual + cobranças a receber − despesas a pagar já cadastradas</p>
-            </div>
-            <div className="bg-surface rounded-2xl p-5 shadow-card">
-              <div className="flex items-center gap-2 mb-2">
-                <TrendingUp size={14} className="text-[#34d399]" />
-                <span className="text-xs text-muted-foreground font-medium">Projeção — até o fim do ano</span>
-              </div>
-              <p className="text-2xl font-semibold text-[#34d399]">{formatBRL(projYearEnd)}</p>
-              <p className="text-[11px] text-muted-foreground mt-1">Estimativa — meses além dos já cadastrados usam a média mensal recente</p>
-            </div>
-          </div>
-
-          {/* Histórico */}
-          <div className="bg-surface rounded-2xl overflow-hidden shadow-card">
-            <div className="px-5 py-4 border-b border-line">
-              <h2 className="text-sm font-medium">Movimentações</h2>
-            </div>
-            {movements.length === 0 ? (
-              <div className="flex items-center justify-center h-32 text-sm text-muted-foreground">Nenhum movimento lançado ainda</div>
-            ) : (
-              <div className="divide-y divide-line">
-                {movements.map(m => {
-                  const positive = Number(m.amount) >= 0
-                  return (
-                    <div key={m.id} className="flex items-center justify-between px-5 py-3 gap-3">
-                      <div className="flex items-center gap-3 min-w-0">
-                        {positive ? <TrendingUp size={15} className="text-success shrink-0" /> : <TrendingDown size={15} className="text-danger shrink-0" />}
-                        <div className="min-w-0">
-                          <p className="text-sm font-medium truncate">{TYPE_META[m.type]?.label ?? m.type}</p>
-                          <div className="flex items-center gap-2">
-                            <p className="text-xs text-muted-foreground">{formatDate(m.date)}</p>
-                            {m.note && <p className="text-xs text-muted-foreground truncate">· {m.note}</p>}
-                          </div>
-                        </div>
-                      </div>
-                      <div className="flex items-center gap-3 shrink-0">
-                        <span className={`text-sm font-semibold ${positive ? 'text-success' : 'text-danger'}`}>
-                          {positive ? '+' : ''}{formatBRL(Number(m.amount))}
+              {movements.length === 0 ? (
+                <p className="text-[12.5px] text-muted-foreground py-8 text-center">Nenhum movimento lançado ainda.</p>
+              ) : (
+                <div className="divide-y divide-line">
+                  {recent.map(m => {
+                    const positive = Number(m.amount) >= 0
+                    return (
+                      <div key={m.id} className="group flex items-center gap-3 py-2.5">
+                        <span className={`w-8 h-8 rounded-full flex items-center justify-center shrink-0 ${m.type === 'ajuste' ? 'bg-ink/8 text-ink' : positive ? 'bg-success/12 text-success' : 'bg-danger/12 text-danger'}`}>
+                          {m.type === 'ajuste' ? <TrendingUp size={14} /> : positive ? <ArrowDown size={14} /> : <ArrowUp size={14} />}
                         </span>
-                        <button onClick={() => deleteMovement(m.id)} className="text-muted-foreground hover:text-danger transition-colors">
-                          <Trash2 size={13} />
-                        </button>
+                        <div className="min-w-0 flex-1">
+                          <p className="text-[12.5px] font-semibold truncate">{TYPE_META[m.type]?.label ?? m.type}{m.note ? <span className="font-normal text-muted-foreground"> · {m.note}</span> : null}</p>
+                          <p className="text-[11px] text-muted-foreground">{fmtDay(m.date)}</p>
+                        </div>
+                        <span data-private="" className={`text-[12.5px] font-bold shrink-0 ${positive ? 'text-success' : 'text-danger'}`}>{positive ? '+ ' : '- '}{formatBRL(Math.abs(Number(m.amount)))}</span>
+                        <button onClick={() => deleteMovement(m.id)} aria-label="Apagar movimento" className="text-fg-3 hover:text-danger sm:opacity-0 group-hover:opacity-100 transition-opacity"><Trash2 size={13} /></button>
                       </div>
+                    )
+                  })}
+                </div>
+              )}
+            </div>
+            {/* Composição */}
+            <div className={card}>
+              <p className="text-[14px] font-bold mb-3">Composição da reserva</p>
+              {composition.length === 0 ? (
+                <p className="text-[12.5px] text-muted-foreground py-8 text-center">Sem aportes ainda.</p>
+              ) : (
+                <div className="flex flex-col sm:flex-row items-center gap-4">
+                  <div className="relative w-[150px] h-[150px] shrink-0">
+                    <ResponsiveContainer width="100%" height="100%">
+                      <PieChart>
+                        <Pie data={composition} dataKey="value" nameKey="label" innerRadius={50} outerRadius={72} paddingAngle={2} stroke="none" isAnimationActive={false}>
+                          {composition.map(c => <Cell key={c.key} fill={c.color} />)}
+                        </Pie>
+                      </PieChart>
+                    </ResponsiveContainer>
+                    <div className="absolute inset-0 flex flex-col items-center justify-center pointer-events-none">
+                      <p data-private="" className="text-[14px] font-extrabold tracking-tight">{formatBRL(compTotal)}</p>
+                      <p className="text-[10.5px] text-muted-foreground">entrou</p>
                     </div>
-                  )
-                })}
-              </div>
-            )}
+                  </div>
+                  <div className="flex-1 w-full min-w-0 divide-y divide-line">
+                    {composition.map(c => (
+                      <div key={c.key} className="flex items-center gap-2.5 py-1.5 text-[12.5px]">
+                        <span className="w-2.5 h-2.5 rounded-[3px] shrink-0" style={{ background: c.color }} />
+                        <span className="flex-1 min-w-0 truncate">{c.label}</span>
+                        <span className="text-muted-foreground w-12 text-right">{((c.value / compTotal) * 100).toLocaleString('pt-BR', { maximumFractionDigits: 1 })}%</span>
+                        <span data-private="" className="font-semibold text-right">{formatBRL(c.value)}</span>
+                      </div>
+                    ))}
+                  </div>
+                </div>
+              )}
+            </div>
           </div>
         </>
       )}
+
+      {/* Celular: botão fixo embaixo */}
+      <button onClick={() => { setShowNew(true); setForm({ ...EMPTY_FORM }); setFormError('') }}
+        className="sm:hidden fixed left-4 right-4 bottom-[calc(76px+env(safe-area-inset-bottom))] z-30 h-12 rounded-full bg-ink text-on-ink text-[14px] font-semibold flex items-center justify-center gap-2 shadow-float">
+        <Plus size={16} /> Novo movimento
+      </button>
 
       {showNew && (
         <div className="fixed inset-0 bg-black/40 z-50 flex items-center justify-center p-4 backdrop-blur-sm" onClick={e => { if (e.target === e.currentTarget) setShowNew(false) }}>
