@@ -28,8 +28,8 @@ export function NewClientModal({ onClose, onCreated }: Props) {
   }
 
   return (
-    <div className="fixed inset-0 bg-black/60 flex items-center justify-center z-50 p-4">
-      <div className="bg-surface border border-line rounded-xl w-full max-w-md shadow-card">
+    <div className="fixed inset-0 bg-black/40 flex items-center justify-center z-50 p-4 backdrop-blur-sm">
+      <div className="bg-surface rounded-2xl w-full max-w-md shadow-float">
         <div className="flex items-center justify-between px-6 py-4 border-b border-line">
           <h2 className="text-sm font-semibold">Novo cliente</h2>
           <button onClick={onClose} className="text-muted-foreground hover:text-foreground transition-colors"><X size={16} /></button>
@@ -49,11 +49,11 @@ export function NewClientModal({ onClose, onCreated }: Props) {
               <option value="">Não definido</option>
               {Array.from({ length: 28 }, (_, i) => i + 1).map(d => <option key={d} value={d}>Todo dia {d}</option>)}
             </select>
-            <p className="text-[10px] text-muted-foreground mt-1">Dia do mês em que as cobranças vencem para este cliente.</p>
+            <p className="text-[11px] text-muted-foreground mt-1">Dia do mês em que as cobranças vencem para este cliente.</p>
           </div>
           <div>
             <Field label="Fim do contrato" value={form.contract_end} onChange={v => set('contract_end', v)} type="date" />
-            <p className="text-[10px] text-muted-foreground mt-1">Deixe vazio se o contrato não tem fim. O Hub avisa quando entrar no último mês.</p>
+            <p className="text-[11px] text-muted-foreground mt-1">Deixe vazio se o contrato não tem fim. O Hub avisa quando entrar no último mês.</p>
           </div>
           <div>
             <label className="block text-xs text-muted-foreground mb-1.5">Observações</label>

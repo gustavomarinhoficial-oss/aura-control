@@ -53,7 +53,7 @@ function Chip({ m, color, label, compact = false, onSelect }: { m: Meeting; colo
         <span className="truncate">{m.title}</span>
         {m.meeting_link && <Link2 size={9} className="shrink-0 opacity-70" />}
       </span>
-      {!compact && label && <span className="block truncate text-[10px] opacity-70 mt-0.5">{label}</span>}
+      {!compact && label && <span className="block truncate text-[11px] opacity-70 mt-0.5">{label}</span>}
     </button>
   )
 }
@@ -149,7 +149,7 @@ export function MeetingsCalendar({ meetings, clients, onSelect, onCreateAt }: {
     const untimed = (d: Date) => (byDay.get(dateStr(d)) ?? []).filter(m => !m.start_time)
 
     return (
-      <div className="hidden md:block overflow-hidden rounded-xl border border-line bg-surface shadow-card">
+      <div className="hidden md:block overflow-hidden rounded-2xl bg-surface shadow-card">
         <div className="grid" style={{ gridTemplateColumns: '48px repeat(7, minmax(0, 1fr))' }}>
           {/* cabeçalho dos dias */}
           <div className="border-b border-line" />
@@ -166,13 +166,13 @@ export function MeetingsCalendar({ meetings, clients, onSelect, onCreateAt }: {
                 title="Criar compromisso neste dia"
               >
                 <div className="flex items-baseline gap-1.5">
-                  <span className="text-[11px] uppercase tracking-wider text-muted-foreground">{WEEKDAYS[i]}</span>
+                  <span className="text-[11px] text-muted-foreground font-medium">{WEEKDAYS[i]}</span>
                   <span className={`text-lg font-semibold leading-none ${isToday ? 'text-on-ink bg-ink rounded-full w-7 h-7 inline-flex items-center justify-center text-sm' : ''}`}>{d.getDate()}</span>
                 </div>
                 <div className="mt-1.5 h-1 rounded-full bg-surface-3 overflow-hidden">
                   <div className="h-full rounded-full" style={{ width: `${Math.min(100, (n / 5) * 100)}%`, backgroundColor: busyColor(n) }} />
                 </div>
-                <p className="mt-1 text-[10px]" style={{ color: n === 0 ? '#6b7280' : busyColor(n) }}>{busyLabel(n)}</p>
+                <p className="mt-1 text-[11px]" style={{ color: n === 0 ? '#6b7280' : busyColor(n) }}>{busyLabel(n)}</p>
               </button>
             )
           })}
@@ -180,7 +180,7 @@ export function MeetingsCalendar({ meetings, clients, onSelect, onCreateAt }: {
           {/* sem horário */}
           {weekDays.some(d => untimed(d).length > 0) && (
             <>
-              <div className="border-b border-line text-[10px] text-muted-foreground px-1 pt-2">s/ hora</div>
+              <div className="border-b border-line text-[11px] text-muted-foreground px-1 pt-2">s/ hora</div>
               {weekDays.map(d => (
                 <div key={dateStr(d)} className="border-b border-l border-line p-1 space-y-1 min-h-[28px]">
                   {untimed(d).map(m => chip(m, true))}
@@ -193,7 +193,7 @@ export function MeetingsCalendar({ meetings, clients, onSelect, onCreateAt }: {
           <div>
             {hours.map(h => (
               <div key={h} className="relative" style={{ height: HOUR_PX }}>
-                <span className="absolute right-1.5 -top-1.5 text-[10px] text-muted-foreground">{pad(h)}:00</span>
+                <span className="absolute right-1.5 -top-1.5 text-[11px] text-muted-foreground">{pad(h)}:00</span>
               </div>
             ))}
           </div>
@@ -256,7 +256,7 @@ export function MeetingsCalendar({ meetings, clients, onSelect, onCreateAt }: {
   // ── celular: faixa da semana (dias para tocar) ──
   function renderWeekStrip() {
     return (
-      <div className="md:hidden grid grid-cols-7 gap-1 rounded-xl border border-line bg-surface p-1.5 shadow-card">
+      <div className="md:hidden grid grid-cols-7 gap-1 rounded-2xl bg-surface p-1.5 shadow-card">
         {weekDays.map((d, i) => {
           const ds = dateStr(d)
           const list = (byDay.get(ds) ?? []).filter(m => m.status !== 'cancelada')
@@ -265,7 +265,7 @@ export function MeetingsCalendar({ meetings, clients, onSelect, onCreateAt }: {
           return (
             <button key={ds} type="button" onClick={() => setSelected(ds)}
               className={`flex flex-col items-center gap-1 rounded-lg py-2 transition-colors touch-manipulation ${sel ? 'bg-ink text-on-ink' : 'active:bg-surface-2'}`}>
-              <span className={`text-[10px] uppercase ${sel ? 'text-on-ink/70' : 'text-muted-foreground'}`}>{WEEKDAYS[i]}</span>
+              <span className={`text-[11px] font-medium ${sel ? 'text-on-ink/70' : 'text-muted-foreground'}`}>{WEEKDAYS[i]}</span>
               <span className={`text-base font-semibold leading-none ${!sel && isToday ? 'text-ink underline underline-offset-4' : ''}`}>{d.getDate()}</span>
               <span className="flex gap-0.5 h-1.5">
                 {list.slice(0, 3).map(m => <span key={m.id} className="w-1.5 h-1.5 rounded-full" style={{ backgroundColor: sel ? 'var(--on-ink)' : colorOf(m) }} />)}
@@ -283,11 +283,11 @@ export function MeetingsCalendar({ meetings, clients, onSelect, onCreateAt }: {
     const list = byDay.get(selected) ?? []
     const wd = WEEKDAYS[(d.getDay() + 6) % 7]
     return (
-      <div className="md:hidden rounded-xl border border-line bg-surface overflow-hidden shadow-card">
+      <div className="md:hidden rounded-2xl bg-surface overflow-hidden shadow-card">
         <div className="flex items-center justify-between px-3.5 py-2.5 border-b border-line">
           <p className="text-sm font-medium">
             {wd}, {d.getDate()} de {MONTHS[d.getMonth()].toLowerCase()}
-            {selected === todayStr && <span className="ml-2 text-[10px] text-on-ink bg-ink rounded-full px-1.5 py-0.5 align-middle">hoje</span>}
+            {selected === todayStr && <span className="ml-2 text-[11px] text-on-ink bg-ink rounded-full px-1.5 py-0.5 align-middle">hoje</span>}
           </p>
           <button type="button" onClick={() => onCreateAt(selected, null)} className="flex items-center gap-1 text-xs text-muted-foreground active:text-foreground px-2 py-1 -mr-2">
             <Plus size={13} /> Marcar
@@ -305,7 +305,7 @@ export function MeetingsCalendar({ meetings, clients, onSelect, onCreateAt }: {
             <div key={m.id} className={`flex items-stretch gap-3 px-3.5 py-3 border-b border-line last:border-b-0 ${cancelled ? 'opacity-40' : m.status === 'realizada' ? 'opacity-70' : ''}`}>
               <div className="w-11 shrink-0 text-right">
                 <p className="text-sm font-semibold leading-tight">{m.start_time ? m.start_time.slice(0, 5) : '—'}</p>
-                {m.end_time && <p className="text-[10px] text-muted-foreground">{m.end_time.slice(0, 5)}</p>}
+                {m.end_time && <p className="text-[11px] text-muted-foreground">{m.end_time.slice(0, 5)}</p>}
               </div>
               <span className="w-[3px] rounded-full shrink-0" style={{ backgroundColor: color, opacity: m.type === 'captacao' ? 0.6 : 1 }} />
               <button type="button" onClick={() => onSelect(m)} className="flex-1 min-w-0 text-left">
@@ -337,9 +337,9 @@ export function MeetingsCalendar({ meetings, clients, onSelect, onCreateAt }: {
     const gridStart = startOfWeek(first)
     const cells = Array.from({ length: 42 }, (_, i) => addDays(gridStart, i))
     return (
-      <div className="rounded-xl border border-line bg-surface overflow-hidden shadow-card">
+      <div className="rounded-2xl bg-surface overflow-hidden shadow-card">
         <div className="grid grid-cols-7 border-b border-line">
-          {WEEKDAYS.map(w => <div key={w} className="px-2 py-1.5 text-[10px] uppercase tracking-wider text-muted-foreground">{w}</div>)}
+          {WEEKDAYS.map(w => <div key={w} className="px-2 py-1.5 text-[11px] text-muted-foreground font-medium">{w}</div>)}
         </div>
         <div className="grid grid-cols-7">
           {cells.map(d => {
@@ -364,7 +364,7 @@ export function MeetingsCalendar({ meetings, clients, onSelect, onCreateAt }: {
                 </div>
                 <div className="hidden md:block space-y-0.5">
                   {list.slice(0, 3).map(m => chip(m, true))}
-                  {list.length > 3 && <p className="text-[10px] text-muted-foreground pl-1">+{list.length - 3} mais</p>}
+                  {list.length > 3 && <p className="text-[11px] text-muted-foreground pl-1">+{list.length - 3} mais</p>}
                 </div>
               </div>
             )

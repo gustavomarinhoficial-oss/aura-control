@@ -21,7 +21,7 @@ const fmtSize = (n?: number) => (n ? (n > 1_000_000 ? `${(n / 1_000_000).toFixed
 
 function GuideCard({ g }: { g: Guide }) {
   return (
-    <details open className="rounded-2xl border border-line bg-surface p-4 group shadow-card">
+    <details open className="rounded-2xl bg-surface p-4 group shadow-card">
       <summary className="flex items-center gap-2 cursor-pointer list-none text-sm font-medium text-ink">
         <BookOpen size={15} className="text-warning shrink-0" />
         {g.title}
@@ -209,7 +209,7 @@ export default function OnboardingPage() {
     <div ref={topRef} className="scroll-mt-4">
       <div className="flex items-center gap-2.5">
         <OwlMark size={28} />
-        <p className="text-[10px] tracking-[0.25em] text-ink uppercase font-semibold">OWL Creative Club</p>
+        <p className="text-[11px] text-ink font-semibold">OWL Creative Club</p>
       </div>
     </div>
   )
@@ -220,7 +220,7 @@ export default function OnboardingPage() {
       <div className="min-h-screen bg-chrome text-white">
         <div className="max-w-xl mx-auto px-4 pt-[calc(2rem+env(safe-area-inset-top))] pb-10">
           {Header}
-          <div className="mt-10 rounded-2xl border border-line bg-surface p-8 text-center shadow-card">
+          <div className="mt-10 rounded-2xl bg-surface p-8 text-center shadow-card">
             <CheckCircle2 size={44} className="mx-auto text-[#34d399]" strokeWidth={1.4} />
             <h1 className="mt-4 text-2xl font-bold tracking-tight">Tudo certo{clientName ? `, ${clientName}` : ''}!</h1>
             <p className="mt-2 text-sm text-fg-3 leading-relaxed">
@@ -277,7 +277,7 @@ export default function OnboardingPage() {
 
         {/* seção atual */}
         {section && (
-          <div className="mt-6 rounded-2xl border border-line bg-canvas p-5 sm:p-6">
+          <div className="mt-6 rounded-2xl bg-surface-2/70 p-5 sm:p-6">
             <h2 className="text-lg font-semibold">{section.title}</h2>
             {section.subtitle && <p className="mt-1 text-sm text-fg-3">{section.subtitle}</p>}
 
@@ -369,7 +369,7 @@ export default function OnboardingPage() {
                     {f.type === 'file' && (
                       <div className={`${hasErr ? 'rounded-xl ring-1 ring-danger p-2' : ''}`}>
                         {((v as UploadedFile[] | undefined) ?? []).map(file => (
-                          <div key={file.path} className="flex items-center justify-between gap-3 rounded-xl border border-line bg-surface px-3 py-2 mb-2 text-sm shadow-card">
+                          <div key={file.path} className="flex items-center justify-between gap-3 rounded-2xl bg-surface px-3 py-2 mb-2 text-sm shadow-card">
                             <span className="truncate">{file.name}</span>
                             <span className="flex items-center gap-2 shrink-0 text-xs text-muted-foreground">
                               {fmtSize(file.size)}
@@ -400,7 +400,7 @@ export default function OnboardingPage() {
 
         {/* revisão final */}
         {isReview && (
-          <div className="mt-6 rounded-2xl border border-line bg-canvas p-5 sm:p-6">
+          <div className="mt-6 rounded-2xl bg-surface-2/70 p-5 sm:p-6">
             <h2 className="text-lg font-semibold">Revisar e enviar</h2>
             {missingAll.length === 0 ? (
               <p className="mt-2 text-sm text-fg-3">Tudo preenchido! Se quiser, volte e confira alguma etapa. Quando estiver pronto, é só enviar.</p>

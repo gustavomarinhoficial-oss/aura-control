@@ -128,8 +128,8 @@ export function CreativeForm({ campaignId, clientName, logoUrl, initial, onClose
   const destPlaceholder = form.destination_type === 'whatsapp' ? '21 99999-8888' : form.destination_type === 'instagram' ? '@perfil' : 'https://…'
 
   return (
-    <div className="fixed inset-0 bg-black/60 z-50 flex items-center justify-center p-4" onClick={e => { if (e.target === e.currentTarget && !uploading) onClose() }}>
-      <div className="bg-surface border border-line rounded-xl w-full max-w-4xl max-h-[92vh] overflow-y-auto p-6 shadow-card">
+    <div className="fixed inset-0 bg-black/40 z-50 flex items-center justify-center p-4 backdrop-blur-sm" onClick={e => { if (e.target === e.currentTarget && !uploading) onClose() }}>
+      <div className="bg-surface rounded-2xl w-full max-w-4xl max-h-[92vh] overflow-y-auto p-6 shadow-float">
         <div className="flex items-center justify-between mb-4">
           <h2 className="text-sm font-semibold">{initial ? 'Editar criativo' : 'Novo criativo'}</h2>
           <button onClick={onClose} disabled={!!uploading} className="text-muted-foreground hover:text-foreground disabled:opacity-40"><X size={15} /></button>
@@ -144,7 +144,7 @@ export function CreativeForm({ campaignId, clientName, logoUrl, initial, onClose
             <Field label={`Mídia (vídeo MP4/MOV até ${MAX_VIDEO_MB} MB ou imagens) · ${form.media_urls.length}/${MAX_FILES}`}>
               <div className="space-y-2">
                 {form.media_urls.map((u, i) => (
-                  <div key={u} className="flex items-center gap-2 bg-canvas border border-line rounded-lg px-2.5 py-1.5 text-xs">
+                  <div key={u} className="flex items-center gap-2 bg-surface-2/70 rounded-xl px-2.5 py-1.5 text-xs">
                     {isVideoUrl(u) ? <Film size={13} className="text-[#38bdf8] shrink-0" /> : <ImageIcon size={13} className="text-[#a78bfa] shrink-0" />}
                     <span className="truncate flex-1 text-muted-foreground">{i + 1}. {u.split('/').pop()}</span>
                     <button onClick={() => move(i, -1)} disabled={i === 0} className="p-1 disabled:opacity-30 hover:text-foreground" title="Subir"><ArrowLeft size={12} className="rotate-90" /></button>
@@ -153,7 +153,7 @@ export function CreativeForm({ campaignId, clientName, logoUrl, initial, onClose
                   </div>
                 ))}
                 {uploading ? (
-                  <div className="bg-canvas border border-line rounded-lg px-3 py-2 text-xs space-y-1.5">
+                  <div className="bg-surface-2/70 rounded-xl px-3 py-2 text-xs space-y-1.5">
                     <p className="truncate text-muted-foreground">Enviando {uploading.name}… {uploading.pct}%</p>
                     <div className="h-1.5 bg-surface-3 rounded-full overflow-hidden"><div className="h-full bg-success transition-all" style={{ width: `${uploading.pct}%` }} /></div>
                   </div>

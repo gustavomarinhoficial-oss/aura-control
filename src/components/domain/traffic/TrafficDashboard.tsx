@@ -58,13 +58,13 @@ function BigCard({ icon: Icon, color, label, hint, value, format, delta }: {
   value: number; format: (n: number) => string; delta: React.ReactNode
 }) {
   return (
-    <div className="relative overflow-hidden rounded-2xl border border-line bg-surface p-5 shadow-card">
+    <div className="relative overflow-hidden rounded-2xl bg-surface p-5 shadow-card">
       <div className="pointer-events-none absolute -top-10 -right-10 h-32 w-32 rounded-full blur-3xl opacity-25" style={{ backgroundColor: color }} />
       <div className="flex items-center gap-2 mb-3">
         <span className="flex h-7 w-7 items-center justify-center rounded-lg" style={{ backgroundColor: alpha(color, '22'), color }}>
           <Icon size={15} />
         </span>
-        <p className="text-xs font-medium uppercase tracking-wider text-fg-3">{label}</p>
+        <p className="text-xs font-medium text-fg-3">{label}</p>
       </div>
       <p className="text-3xl sm:text-4xl font-bold tracking-tight tabular-nums" style={{ color }}>
         <AnimatedNumber value={value} format={format} />
@@ -80,10 +80,10 @@ function SmallCard({ icon: Icon, color, label, hint, value, format, delta, sub }
   value: number | null; format: (n: number) => string; delta: React.ReactNode; sub?: string
 }) {
   return (
-    <div className="rounded-2xl border border-line bg-surface p-4 shadow-card">
+    <div className="rounded-2xl bg-surface p-4 shadow-card">
       <div className="flex items-center gap-2 mb-2">
         <Icon size={14} style={{ color }} />
-        <p className="text-[11px] font-medium uppercase tracking-wider text-fg-3">{label}</p>
+        <p className="text-[11px] font-medium text-fg-3">{label}</p>
       </div>
       <p className="text-2xl font-bold tracking-tight tabular-nums text-white">
         {value === null ? '—' : <AnimatedNumber value={value} format={format} />}
@@ -116,10 +116,10 @@ function Funnel({ r }: { r: TrafficReport }) {
   if (steps.length < 2) return null
   const n = steps.length
   return (
-    <div className="rounded-2xl border border-line bg-surface p-5 shadow-card">
+    <div className="rounded-2xl bg-surface p-5 shadow-card">
       <div className="flex items-center gap-2 mb-1">
         <BarChart3 size={14} className="text-fg-3" />
-        <h3 className="text-xs font-medium uppercase tracking-wider text-fg-3">Do anúncio ao resultado</h3>
+        <h3 className="text-xs font-medium text-fg-3">Do anúncio ao resultado</h3>
       </div>
       <p className="text-xs text-muted-foreground mb-5">O caminho que as pessoas percorreram, da primeira vez que viram a campanha até agir.</p>
       <div className="space-y-2.5">
@@ -179,10 +179,10 @@ function Trend({ history, kind = 'period' }: { history: TrafficReport[]; kind?: 
     : 'Passe o dedo ou o mouse sobre o gráfico pra ver o valor de cada ponto.'
 
   return (
-    <div className="rounded-2xl border border-line bg-surface p-5 shadow-card">
+    <div className="rounded-2xl bg-surface p-5 shadow-card">
       <div className="flex items-center justify-between flex-wrap gap-3 mb-4">
         <div>
-          <h3 className="text-xs font-medium uppercase tracking-wider text-fg-3">{title}</h3>
+          <h3 className="text-xs font-medium text-fg-3">{title}</h3>
           <p className="text-xs text-muted-foreground mt-1">{subtitle}</p>
         </div>
         <div className="flex flex-wrap gap-1.5">
@@ -221,7 +221,7 @@ function Trend({ history, kind = 'period' }: { history: TrafficReport[]; kind?: 
                 cursor={{ stroke: 'var(--line-strong)' }}
                 contentStyle={{ background: 'var(--chrome)', border: '1px solid var(--line)', borderRadius: 12, fontSize: 12 }}
                 labelStyle={{ color: 'var(--fg-3)' }}
-                itemStyle={{ color: '#fff' }}
+                itemStyle={{ color: 'var(--ink)' }}
                 labelFormatter={label => (kind === 'period' ? `Período iniciado em ${label}` : kind === 'day' ? `Dia ${label}` : `Mês ${label}`)}
                 formatter={(v) => [metric.fmt(Number(v)), metric.label] as [string, string]}
               />
@@ -261,7 +261,7 @@ function StatusBadge({ c, periodRunning }: { c: TrafficCampaign; periodRunning: 
   if (isLive(c, periodRunning)) {
     return (
       <span
-        className="shrink-0 inline-flex items-center gap-1.5 text-[10px] font-semibold tracking-wide px-2 py-0.5 rounded-full"
+        className="shrink-0 inline-flex items-center gap-1.5 text-[11px] font-semibold tracking-wide px-2 py-0.5 rounded-full"
         style={{ color: '#f87171', backgroundColor: '#ef44441f' }}
       >
         <LiveDot size={6} /> NO AR
@@ -271,7 +271,7 @@ function StatusBadge({ c, periodRunning }: { c: TrafficCampaign; periodRunning: 
   const ended = !!c.end_date
   return (
     <span
-      className="shrink-0 text-[10px] font-medium px-1.5 py-0.5 rounded-full"
+      className="shrink-0 text-[11px] font-medium px-1.5 py-0.5 rounded-full"
       style={ended ? { color: '#fbbf24', backgroundColor: '#fbbf241f' } : { color: 'var(--fg-3)', backgroundColor: '#9ca3af1f' }}
     >
       {ended ? 'Encerrada' : 'Ativa até o fim'}
@@ -302,11 +302,11 @@ function Campaigns({ r, onSelect, custom }: { r: TrafficReport; onSelect: (key: 
   const running = periodStatus(r.period_start, r.period_end) === 'running'
 
   return (
-    <div className="rounded-2xl border border-line bg-surface p-5 shadow-card">
+    <div className="rounded-2xl bg-surface p-5 shadow-card">
       <div className="flex items-center justify-between flex-wrap gap-3 mb-1">
         <div className="flex items-center gap-2">
           <Megaphone size={14} className="text-fg-3" />
-          <h3 className="text-xs font-medium uppercase tracking-wider text-fg-3">Campanhas do período</h3>
+          <h3 className="text-xs font-medium text-fg-3">Campanhas do período</h3>
         </div>
         <div className="flex flex-wrap gap-1.5">
           {options.map(m => (
@@ -441,7 +441,7 @@ export function TrafficDashboard({ report, previous, history, custom = null }: {
 
   if (!report || (custom && report.spend === 0 && report.impressions === 0)) {
     return (
-      <div className="rounded-2xl border border-dashed border-line bg-surface px-6 py-14 text-center shadow-card">
+      <div className="rounded-2xl border-dashed bg-surface px-6 py-14 text-center shadow-card">
         <BarChart3 size={28} className="mx-auto mb-3 text-fg-4" strokeWidth={1.2} />
         <p className="text-sm font-medium text-white">
           {custom ? 'Não houve campanhas rodando nesse período' : 'Ainda não há números para este período'}
@@ -490,10 +490,10 @@ export function TrafficDashboard({ report, previous, history, custom = null }: {
       }}
     >
       {custom && (
-        <div className="rounded-2xl border border-line bg-surface px-4 py-3 shadow-card">
+        <div className="rounded-2xl bg-surface px-4 py-3 shadow-card">
           <div className="flex items-center gap-2 text-xs text-fg-2 flex-wrap">
             {running ? (
-              <span className="shrink-0 inline-flex items-center gap-1.5 text-[10px] font-semibold tracking-wide px-2 py-0.5 rounded-full" style={{ color: '#f87171', backgroundColor: '#ef44441f' }}>
+              <span className="shrink-0 inline-flex items-center gap-1.5 text-[11px] font-semibold tracking-wide px-2 py-0.5 rounded-full" style={{ color: '#f87171', backgroundColor: '#ef44441f' }}>
                 <LiveDot size={6} /> AO VIVO
               </span>
             ) : (
@@ -508,10 +508,10 @@ export function TrafficDashboard({ report, previous, history, custom = null }: {
       )}
 
       {!custom && status !== 'closed' && (
-        <div className="rounded-2xl border border-line bg-surface px-4 py-3 shadow-card">
+        <div className="rounded-2xl bg-surface px-4 py-3 shadow-card">
           <div className="flex items-center gap-2 text-xs text-fg-2">
             {running ? (
-              <span className="shrink-0 inline-flex items-center gap-1.5 text-[10px] font-semibold tracking-wide px-2 py-0.5 rounded-full" style={{ color: '#f87171', backgroundColor: '#ef44441f' }}>
+              <span className="shrink-0 inline-flex items-center gap-1.5 text-[11px] font-semibold tracking-wide px-2 py-0.5 rounded-full" style={{ color: '#f87171', backgroundColor: '#ef44441f' }}>
                 <LiveDot size={6} /> AO VIVO
               </span>
             ) : (
@@ -547,7 +547,7 @@ export function TrafficDashboard({ report, previous, history, custom = null }: {
             { label: otherList.length > 0 && liveList.length > 0 ? 'Encerradas' : '', list: otherList, live: false },
           ].filter(g => g.list.length > 0).map(g => (
             <div key={g.label || 'campanhas'} className="contents">
-              <span className="shrink-0 mx-1 flex items-center gap-1.5 text-[10px] font-semibold uppercase tracking-wider text-fg-4">
+              <span className="shrink-0 mx-1 flex items-center gap-1.5 text-[11px] font-semibold text-fg-4">
                 <span className="h-4 w-px bg-surface-3" />
                 {g.live && <LiveDot size={6} />}
                 {g.label}
@@ -687,7 +687,7 @@ export function TrafficDashboard({ report, previous, history, custom = null }: {
       {!selected && report.analysis && (
         <div className="relative rounded-2xl border border-line bg-gradient-to-br from-surface to-canvas p-5">
           <Quote size={18} className="mb-2 text-fg-4" />
-          <h3 className="text-xs font-medium uppercase tracking-wider text-fg-3 mb-2">Análise do período</h3>
+          <h3 className="text-xs font-medium text-fg-3 mb-2">Análise do período</h3>
           <p className="text-sm leading-relaxed text-fg-2 whitespace-pre-line">{report.analysis}</p>
         </div>
       )}

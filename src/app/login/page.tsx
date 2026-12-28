@@ -36,7 +36,7 @@ export default function LoginPage() {
         <div className="mb-12 flex flex-col items-center text-center">
           <OwlMark size={56} />
           <span className="text-2xl font-black tracking-tight text-foreground leading-none mt-3">OWL Hub</span>
-          <p className="text-[10px] tracking-[0.3em] text-muted-foreground mt-1 uppercase">creative club</p>
+          <p className="text-[11px] text-muted-foreground mt-1 font-medium">creative club</p>
         </div>
 
         <form onSubmit={handleSubmit} className="space-y-4">

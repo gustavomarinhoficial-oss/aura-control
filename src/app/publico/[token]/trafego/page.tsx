@@ -106,13 +106,13 @@ export default function PublicTrafficPage() {
   return (
     <div className="min-h-screen bg-chrome text-white">
       <div className="max-w-4xl mx-auto px-4 pt-[calc(1.5rem+env(safe-area-inset-top))] pb-[calc(2rem+env(safe-area-inset-bottom))]">
-        <p className="text-[10px] tracking-[0.25em] text-ink uppercase font-semibold">Relatório de tráfego pago</p>
+        <p className="text-[11px] text-ink font-semibold">Relatório de tráfego pago</p>
         <h1 className="text-2xl sm:text-3xl font-bold tracking-tight mt-0.5">{data.client.name}</h1>
         {report && <p className="text-sm text-fg-3 mt-1">Período: {periodLabel(report.period_start, report.period_end)}</p>}
 
         {(data.periods.length > 0 || canCustom) && (
           <div className="mt-4">
-            <p className="text-[10px] uppercase tracking-wider text-fg-4 mb-1.5">Período</p>
+            <p className="text-[11px] text-fg-4 mb-1.5 font-medium">Período</p>
             <div className="flex gap-1.5 overflow-x-auto pb-1" style={{ scrollbarWidth: 'none' }}>
               {canCustom && (
                 <button

@@ -159,7 +159,7 @@ export function ActivationPanel({ activation, contacts, clients, members, templa
         <div className="sticky top-0 z-10 bg-canvas border-b border-line px-5 pt-[max(1rem,env(safe-area-inset-top))] pb-3">
           <div className="flex items-start justify-between gap-3">
             <div className="min-w-0">
-              <p className="text-[10px] uppercase tracking-wider text-muted-foreground">Ativação com influenciador</p>
+              <p className="text-[11px] text-muted-foreground font-medium">Ativação com influenciador</p>
               <p className="text-base font-semibold truncate">{a.clients?.name ?? 'Sem cliente'}</p>
               {a.status !== 'andamento' && <p className="text-[11px] text-muted-foreground">{a.status === 'concluida' ? 'Concluída' : 'Cancelada'}</p>}
             </div>
@@ -178,7 +178,7 @@ export function ActivationPanel({ activation, contacts, clients, members, templa
           <div className="rounded-xl p-4 space-y-3" style={{ background: alpha(st.color, '12'), border: `1px solid ${alpha(st.color, '40')}` }}>
             <div className="flex items-start justify-between gap-2">
               <div>
-                <p className="text-[10px] uppercase tracking-wider font-semibold" style={{ color: st.color }}>Etapa {st.n} de 7 · {st.area}</p>
+                <p className="text-[11px] font-semibold" style={{ color: st.color }}>Etapa {st.n} de 7 · {st.area}</p>
                 <p className="text-sm font-semibold">{st.label}</p>
               </div>
               {a.stage_due && (
@@ -245,15 +245,15 @@ export function ActivationPanel({ activation, contacts, clients, members, templa
           {a.stage >= 3 && (budget.budget != null || budget.approved > 0 || budget.closed > 0) && (
             <div className="grid grid-cols-3 gap-2">
               <div className="bg-surface border border-line rounded-lg p-2.5">
-                <p className="text-[10px] text-muted-foreground uppercase tracking-wider">Verba</p>
+                <p className="text-[11px] text-muted-foreground font-medium">Verba</p>
                 <p className="text-sm font-semibold">{budget.budget != null ? formatBRL(budget.budget) : a.budget_open ? 'sem verba' : '—'}</p>
               </div>
               <div className={`bg-surface border rounded-lg p-2.5 ${budget.approvedOver ? 'border-danger/50' : 'border-line'}`}>
-                <p className="text-[10px] text-muted-foreground uppercase tracking-wider">Aprovados ({budget.approved})</p>
+                <p className="text-[11px] text-muted-foreground font-medium">Aprovados ({budget.approved})</p>
                 <p className={`text-sm font-semibold ${budget.approvedOver ? 'text-danger' : ''}`}>{formatBRL(budget.approvedTotal)}</p>
               </div>
               <div className={`bg-surface border rounded-lg p-2.5 ${budget.closedOver ? 'border-danger/50' : 'border-line'}`}>
-                <p className="text-[10px] text-muted-foreground uppercase tracking-wider">Fechado ({budget.closed})</p>
+                <p className="text-[11px] text-muted-foreground font-medium">Fechado ({budget.closed})</p>
                 <p className={`text-sm font-semibold ${budget.closedOver ? 'text-danger' : ''}`}>{formatBRL(budget.closedTotal)}</p>
               </div>
             </div>
@@ -288,13 +288,13 @@ export function ActivationPanel({ activation, contacts, clients, members, templa
                   ['Visualizações', results.views.toLocaleString('pt-BR')],
                   ['Custo por mil visualizações', results.cpm != null ? formatBRL(results.cpm) : '—'],
                 ].map(([t, v]) => (
-                  <div key={t} className="bg-canvas border border-line rounded-lg p-2">
-                    <p className="text-[9px] text-muted-foreground uppercase tracking-wider leading-tight">{t}</p>
+                  <div key={t} className="bg-surface-2/70 rounded-xl p-2">
+                    <p className="text-[10px] text-muted-foreground leading-tight font-medium">{t}</p>
                     <p className="text-sm font-semibold">{v}</p>
                   </div>
                 ))}
               </div>
-              <p className="text-[10px] text-muted-foreground">
+              <p className="text-[11px] text-muted-foreground">
                 {results.published} de {results.count} publicado{results.count > 1 ? 's' : ''} · {results.interactions.toLocaleString('pt-BR')} interações · {results.newFollowers.toLocaleString('pt-BR')} seguidores novos. Entra no relatório de tarefas de sexta.
               </p>
             </div>
@@ -304,7 +304,7 @@ export function ActivationPanel({ activation, contacts, clients, members, templa
           {a.stage >= 3 && finalists.length > 0 && (
             <div className="space-y-2">
               <div className="flex items-center justify-between gap-2">
-                <p className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">Finalistas ({finalists.length})</p>
+                <p className="text-xs font-semibold text-muted-foreground">Finalistas ({finalists.length})</p>
                 {a.sent_to_client_at && <p className="text-[11px] text-muted-foreground">cliente respondeu {answered} de {finalists.length}</p>}
               </div>
               {finalists.map(f => (
@@ -343,7 +343,7 @@ export function ActivationPanel({ activation, contacts, clients, members, templa
                   )}
                 </div>
               )}
-              {a.sent_to_client_at && <p className="text-[10px] text-muted-foreground">No link do cliente desde {brDate(a.sent_to_client_at.slice(0, 10))}, na aba Influenciadores. Você é avisado quando ele responder.</p>}
+              {a.sent_to_client_at && <p className="text-[11px] text-muted-foreground">No link do cliente desde {brDate(a.sent_to_client_at.slice(0, 10))}, na aba Influenciadores. Você é avisado quando ele responder.</p>}
             </div>
           )}
 
@@ -351,7 +351,7 @@ export function ActivationPanel({ activation, contacts, clients, members, templa
           {a.stage >= 2 && (
             <div>
               <div className="flex items-center justify-between mb-2">
-                <p className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">Candidatos ({candidates.length})</p>
+                <p className="text-xs font-semibold text-muted-foreground">Candidatos ({candidates.length})</p>
                 {finalists.length > 0 && (
                   <p className={`text-[11px] ${a.budget && finalistsTotal > a.budget ? 'text-danger' : 'text-muted-foreground'}`}>
                     {finalists.length} finalista{finalists.length > 1 ? 's' : ''}: {formatBRL(finalistsTotal)}{a.budget ? ` de ${formatBRL(a.budget)}` : ''}
@@ -369,7 +369,7 @@ export function ActivationPanel({ activation, contacts, clients, members, templa
                       </button>
                       <button onClick={() => onOpenContact(c)} className="flex-1 min-w-0 text-left">
                         <p className="text-xs font-medium truncate">{c.name}{igHandle(c) && igHandle(c) !== c.name ? <span className="text-muted-foreground font-normal"> · {igHandle(c)}</span> : null}</p>
-                        <p className="text-[10px] truncate"><span style={{ color: s?.color }}>{s?.label}</span>{c.followers ? <span className="text-muted-foreground"> · {formatFollowers(c.followers)} seg.</span> : null}
+                        <p className="text-[11px] truncate"><span style={{ color: s?.color }}>{s?.label}</span>{c.followers ? <span className="text-muted-foreground"> · {formatFollowers(c.followers)} seg.</span> : null}
                           {c.client_decision && <span className={c.client_decision === 'aprovado' ? 'text-success' : 'text-danger'}> · cliente {c.client_decision === 'aprovado' ? 'aprovou' : 'recusou'}</span>}
                         </p>
                       </button>
@@ -391,13 +391,13 @@ export function ActivationPanel({ activation, contacts, clients, members, templa
                   </button>
                 </div>
               )}
-              <p className="text-[10px] text-muted-foreground mt-1.5">Cada candidato vira um contato na tela Contatos (prazo de resposta de 72h). Se o @ já existe na base, os dados dele vêm junto. ⭐ = finalista.</p>
+              <p className="text-[11px] text-muted-foreground mt-1.5">Cada candidato vira um contato na tela Contatos (prazo de resposta de 72h). Se o @ já existe na base, os dados dele vêm junto. ⭐ = finalista.</p>
             </div>
           )}
 
           {/* dados da ativação */}
           <div className="space-y-3">
-            <p className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">Dados da ativação</p>
+            <p className="text-xs font-semibold text-muted-foreground">Dados da ativação</p>
             <div>
               <label className="text-xs text-muted-foreground block mb-1">Cliente</label>
               <select value={form.client_id} onChange={e => setForm(f => ({ ...f, client_id: e.target.value }))} className={input}>
@@ -463,7 +463,7 @@ export function ActivationPanel({ activation, contacts, clients, members, templa
           {/* histórico */}
           {events.length > 0 && (
             <div>
-              <p className="text-xs font-semibold uppercase tracking-wider text-muted-foreground flex items-center gap-1.5 mb-2"><History size={11} /> Histórico</p>
+              <p className="text-xs font-semibold text-muted-foreground flex items-center gap-1.5 mb-2"><History size={11} /> Histórico</p>
               <div className="space-y-1">
                 {events.map(ev => (
                   <p key={ev.id} className="text-[11px] text-muted-foreground">

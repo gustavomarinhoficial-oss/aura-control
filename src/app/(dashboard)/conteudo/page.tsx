@@ -1,5 +1,7 @@
 ﻿'use client'
 
+import { PageHeader, btnPrimary, btnIcon } from '@/components/ui/kit'
+
 import { useEffect, useState, useCallback, useRef, useSyncExternalStore } from 'react'
 import { useRouter } from 'next/navigation'
 import {
@@ -78,7 +80,7 @@ const STATUSES = [
   { key: 'aprovado',              label: 'Aprovado',              color: '#22c55e' },
   { key: 'agendado',              label: 'Agendado',              color: '#06b6d4' },
   // Publicado em branco (não verde) para não confundir com Aprovado
-  { key: 'publicado',             label: 'Publicado ✓',           color: '#f4f4f5' },
+  { key: 'publicado',             label: 'Publicado ✓',           color: 'var(--ink)' },
   { key: 'reprovado',             label: 'Reprovado',             color: '#ef4444' },
 ]
 
@@ -190,12 +192,12 @@ function RescheduleBox({ post, onDone }: { post: ContentPost; onDone: (p: Conten
       ) : (
         <div className="rounded-lg border border-line bg-surface p-3 space-y-2.5">
           <div>
-            <label className="block text-[10px] text-muted-foreground mb-1 uppercase tracking-wider">Nova data</label>
+            <label className="block text-[11px] text-muted-foreground mb-1 font-medium">Nova data</label>
             <input type="date" value={date} onChange={e => setDate(e.target.value)}
               className="w-full bg-surface border border-line rounded-lg px-3 py-2 text-sm focus:outline-none focus:border-ink" />
           </div>
           <div>
-            <label className="block text-[10px] text-muted-foreground mb-1 uppercase tracking-wider">Motivo <span className="normal-case text-muted-foreground/50">(opcional)</span></label>
+            <label className="block text-[11px] text-muted-foreground mb-1 font-medium">Motivo <span className="normal-case text-muted-foreground/50">(opcional)</span></label>
             <div className="flex flex-wrap gap-1.5 mb-1.5">
               {RESCHEDULE_REASONS.map(r => (
                 <button key={r} type="button" onClick={() => setReason(r)}
@@ -538,7 +540,7 @@ function CarouselUpload({ values, onChange }: { values: string[]; onChange: (url
                   </div>
                 )}
                 {i === 0 && values.length > 1 && (
-                  <div className="absolute bottom-0.5 left-0.5 bg-black/70 text-[8px] text-white px-1 rounded pointer-events-none">capa</div>
+                  <div className="absolute bottom-0.5 left-0.5 bg-black/70 text-[9px] text-white px-1 rounded pointer-events-none">capa</div>
                 )}
                 <button
                   onPointerDown={e => e.stopPropagation()}
@@ -554,7 +556,7 @@ function CarouselUpload({ values, onChange }: { values: string[]; onChange: (url
               className="w-20 h-20 border border-dashed border-line hover:border-ink rounded-lg flex flex-col items-center justify-center gap-1 text-muted-foreground hover:text-ink transition-colors shrink-0">
               {uploading
                 ? <div className="w-4 h-4 border-2 border-ink border-t-transparent rounded-full animate-spin" />
-                : <><Plus size={16} /><span className="text-[9px]">Adicionar</span></>}
+                : <><Plus size={16} /><span className="text-[10px]">Adicionar</span></>}
             </button>
           )}
         </div>
@@ -563,10 +565,10 @@ function CarouselUpload({ values, onChange }: { values: string[]; onChange: (url
           className="w-full border border-dashed border-line hover:border-ink rounded-lg py-6 flex flex-col items-center gap-2 text-muted-foreground hover:text-ink transition-colors">
           {uploading
             ? <div className="w-5 h-5 border-2 border-ink border-t-transparent rounded-full animate-spin" />
-            : <><ImageIcon size={20} /><span className="text-xs">Clique para fazer upload</span><span className="text-[10px] opacity-50">Fotos ou vídeos — até {MAX_IMAGES} arquivos (carrossel)</span></>}
+            : <><ImageIcon size={20} /><span className="text-xs">Clique para fazer upload</span><span className="text-[11px] opacity-50">Fotos ou vídeos — até {MAX_IMAGES} arquivos (carrossel)</span></>}
         </button>
       )}
-      {values.length > 1 && <p className="text-[10px] text-ink">⊞ Carrossel · {values.length} arquivos · o primeiro é a capa · arraste pra reordenar</p>}
+      {values.length > 1 && <p className="text-[11px] text-ink">⊞ Carrossel · {values.length} arquivos · o primeiro é a capa · arraste pra reordenar</p>}
       {uploadErr && <p className="text-[11px] text-danger">{uploadErr}</p>}
       {lightboxIndex !== null && (
         <MediaLightbox urls={values} index={lightboxIndex} onIndexChange={setLightboxIndex} onClose={() => setLightboxIndex(null)} />
@@ -665,9 +667,9 @@ function PostPanel({ post, clients, onClose, onSaved, onDeleted }: {
 
   return (
     <div className="fixed inset-0 z-50 h-dvh" onClick={onClose}>
-      <div className="absolute inset-0 bg-black/50" />
+      <div className="absolute inset-0 bg-black/40 backdrop-blur-sm" />
       <div
-        className="absolute right-0 top-0 h-dvh w-full max-w-lg bg-canvas border-l border-line flex flex-col overflow-hidden"
+        className="absolute right-0 top-0 h-dvh w-full max-w-lg bg-canvas md:top-3 md:right-3 md:h-[calc(100dvh-1.5rem)] md:rounded-[22px] shadow-float flex flex-col overflow-hidden animate-in slide-in-from-right-8 fade-in duration-200"
         onClick={e => e.stopPropagation()}
       >
         {/* header */}
@@ -680,8 +682,8 @@ function PostPanel({ post, clients, onClose, onSaved, onDeleted }: {
             </span>
             {saving && <div className="w-3 h-3 border border-ink border-t-transparent rounded-full animate-spin ml-2" />}
           </div>
-          <button onClick={onClose} className="text-muted-foreground hover:text-foreground p-1.5 rounded-lg hover:bg-surface transition-colors">
-            <X size={16} />
+          <button onClick={onClose} aria-label="Fechar" className="w-8 h-8 flex items-center justify-center rounded-full bg-surface-3/60 text-muted-foreground hover:text-ink hover:bg-surface-3">
+            <X size={15} strokeWidth={2.2} />
           </button>
         </div>
 
@@ -696,7 +698,7 @@ function PostPanel({ post, clients, onClose, onSaved, onDeleted }: {
             className="w-full text-lg font-semibold bg-transparent border-b border-line pb-2 focus:outline-none focus:border-ink transition-colors placeholder:text-muted-foreground/30"
           />
           {form.content_type && (
-            <p className="text-[10px] text-muted-foreground -mt-3">
+            <p className="text-[11px] text-muted-foreground -mt-3">
               Vai aparecer pro cliente como: <span className="text-ink">{displayTitle(form.title || 'Título do post', form.content_type)}</span>
             </p>
           )}
@@ -704,7 +706,7 @@ function PostPanel({ post, clients, onClose, onSaved, onDeleted }: {
           {/* aprovação interna: o Gustavo aprova antes de chegar no cliente */}
           {form.status === 'aguardando_interna' && (
             <div className="rounded-lg p-3 space-y-2.5 border bg-[#a855f7]/10 border-[#a855f7]/25">
-              <p className="text-[10px] font-medium uppercase tracking-wider text-[#a855f7]">Aprovação interna</p>
+              <p className="text-[11px] font-medium text-[#a855f7]">Aprovação interna</p>
               {role === 'gustavo' ? (
                 <>
                   <p className="text-xs text-muted-foreground">O cliente ainda não vê este post. Aprovando, ele vai para a aprovação do cliente.</p>
@@ -742,16 +744,16 @@ function PostPanel({ post, clients, onClose, onSaved, onDeleted }: {
           )}
           {form.status !== 'aguardando_interna' && form.internal_note && (
             <div className="rounded-lg p-3 space-y-1 border bg-[#a855f7]/10 border-[#a855f7]/25">
-              <p className="text-[10px] font-medium uppercase tracking-wider text-[#a855f7]">Ajuste pedido pelo Gustavo</p>
+              <p className="text-[11px] font-medium text-[#a855f7]">Ajuste pedido pelo Gustavo</p>
               <p className="text-sm text-foreground whitespace-pre-wrap">{form.internal_note}</p>
-              <p className="text-[10px] text-muted-foreground">Depois de ajustar, mude o status para &quot;Aprovação interna&quot; para ele ver de novo, ou &quot;Aguardando aprovação&quot; para mandar direto ao cliente.</p>
+              <p className="text-[11px] text-muted-foreground">Depois de ajustar, mude o status para &quot;Aprovação interna&quot; para ele ver de novo, ou &quot;Aguardando aprovação&quot; para mandar direto ao cliente.</p>
             </div>
           )}
 
           {/* motivo da reprovação (informado pelo cliente no link público) */}
           {(form.status === 'reprovado' || form.status === 'ajustado') && form.rejection_reason && (
             <div className={`rounded-lg p-3 space-y-2 border ${form.status === 'ajustado' ? 'bg-[#f97316]/10 border-[#f97316]/25' : 'bg-danger/10 border-danger/25'}`}>
-              <p className={`text-[10px] font-medium uppercase tracking-wider ${form.status === 'ajustado' ? 'text-[#f97316]' : 'text-danger'}`}>
+              <p className={`text-[11px] font-medium ${form.status === 'ajustado' ? 'text-[#f97316]' : 'text-danger'}`}>
                 {form.status === 'ajustado' ? 'Já ajustado — o que o cliente pediu' : 'Reprovado pelo cliente — o que alterar'}
               </p>
               <p className="text-sm text-foreground whitespace-pre-wrap">{form.rejection_reason}</p>
@@ -775,7 +777,7 @@ function PostPanel({ post, clients, onClose, onSaved, onDeleted }: {
           <div className="grid grid-cols-2 gap-4">
             {/* plataforma */}
             <div>
-              <label className="block text-[10px] text-muted-foreground mb-1.5 uppercase tracking-wider">Plataforma</label>
+              <label className="block text-[11px] text-muted-foreground mb-1.5 font-medium">Plataforma</label>
               <select
                 value={form.platform}
                 onChange={e => { setForm(f => ({ ...f, platform: e.target.value })); save({ platform: e.target.value }) }}
@@ -786,7 +788,7 @@ function PostPanel({ post, clients, onClose, onSaved, onDeleted }: {
             </div>
             {/* tipo de conteúdo */}
             <div>
-              <label className="block text-[10px] text-muted-foreground mb-1.5 uppercase tracking-wider">Tipo de conteúdo</label>
+              <label className="block text-[11px] text-muted-foreground mb-1.5 font-medium">Tipo de conteúdo</label>
               <select
                 value={form.content_type ?? ''}
                 onChange={e => { const v = e.target.value || null; setForm(f => ({ ...f, content_type: v })); save({ content_type: v }) }}
@@ -798,7 +800,7 @@ function PostPanel({ post, clients, onClose, onSaved, onDeleted }: {
             </div>
             {/* status */}
             <div>
-              <label className="block text-[10px] text-muted-foreground mb-1.5 uppercase tracking-wider">Status</label>
+              <label className="block text-[11px] text-muted-foreground mb-1.5 font-medium">Status</label>
               <select
                 value={form.status}
                 onChange={e => {
@@ -818,7 +820,7 @@ function PostPanel({ post, clients, onClose, onSaved, onDeleted }: {
             </div>
             {/* cliente */}
             <div>
-              <label className="block text-[10px] text-muted-foreground mb-1.5 uppercase tracking-wider">Cliente</label>
+              <label className="block text-[11px] text-muted-foreground mb-1.5 font-medium">Cliente</label>
               <select
                 value={form.client_id ?? ''}
                 onChange={e => { const v = e.target.value || null; setForm(f => ({ ...f, client_id: v })); save({ client_id: v }) }}
@@ -830,7 +832,7 @@ function PostPanel({ post, clients, onClose, onSaved, onDeleted }: {
             </div>
             {/* data agendada */}
             <div>
-              <label className="block text-[10px] text-muted-foreground mb-1.5 uppercase tracking-wider">Data agendada</label>
+              <label className="block text-[11px] text-muted-foreground mb-1.5 font-medium">Data agendada</label>
               <input
                 type="date"
                 value={form.scheduled_date ?? ''}
@@ -846,7 +848,7 @@ function PostPanel({ post, clients, onClose, onSaved, onDeleted }: {
             )}
             {/* horário (opcional) */}
             <div>
-              <label className="block text-[10px] text-muted-foreground mb-1.5 uppercase tracking-wider">Horário <span className="normal-case text-muted-foreground/50">(opcional)</span></label>
+              <label className="block text-[11px] text-muted-foreground mb-1.5 font-medium">Horário <span className="normal-case text-muted-foreground/50">(opcional)</span></label>
               <input
                 type="time"
                 value={form.scheduled_time ?? ''}
@@ -857,7 +859,7 @@ function PostPanel({ post, clients, onClose, onSaved, onDeleted }: {
             </div>
             {/* data publicação */}
             <div>
-              <label className="block text-[10px] text-muted-foreground mb-1.5 uppercase tracking-wider">Data publicação</label>
+              <label className="block text-[11px] text-muted-foreground mb-1.5 font-medium">Data publicação</label>
               <input
                 type="date"
                 value={form.published_at ? form.published_at.split('T')[0] : ''}
@@ -868,7 +870,7 @@ function PostPanel({ post, clients, onClose, onSaved, onDeleted }: {
             </div>
             {/* responsável */}
             <div className="col-span-2">
-              <label className="block text-[10px] text-muted-foreground mb-1.5 uppercase tracking-wider">Responsável</label>
+              <label className="block text-[11px] text-muted-foreground mb-1.5 font-medium">Responsável</label>
               <select
                 value={form.responsible ?? ''}
                 onChange={e => { const v = e.target.value || null; setForm(f => ({ ...f, responsible: v })); save({ responsible: v }) }}
@@ -882,7 +884,7 @@ function PostPanel({ post, clients, onClose, onSaved, onDeleted }: {
 
           {/* imagens / carrossel */}
           <div>
-            <label className="block text-[10px] text-muted-foreground mb-1.5 uppercase tracking-wider">
+            <label className="block text-[11px] text-muted-foreground mb-1.5 font-medium">
               {(form.media_urls?.length ?? 0) > 1 ? `Carrossel (${form.media_urls?.length} imagens)` : 'Imagem do post'}
             </label>
             <CarouselUpload
@@ -897,7 +899,7 @@ function PostPanel({ post, clients, onClose, onSaved, onDeleted }: {
           {/* link do post (depois de publicado) */}
           {(form.status === 'publicado' || form.post_link) && (
             <div>
-              <label className="block text-[10px] text-muted-foreground mb-1.5 uppercase tracking-wider">Link do post</label>
+              <label className="block text-[11px] text-muted-foreground mb-1.5 font-medium">Link do post</label>
               <div className="flex gap-2">
                 <input
                   type="url"
@@ -920,9 +922,9 @@ function PostPanel({ post, clients, onClose, onSaved, onDeleted }: {
           {/* legenda */}
           <div>
             <div className="flex items-center gap-2 mb-1.5">
-              <label className="block text-[10px] text-muted-foreground uppercase tracking-wider">Legenda</label>
+              <label className="block text-[11px] text-muted-foreground font-medium">Legenda</label>
               {post.caption_edited_by_client && (
-                <span className="text-[9px] font-medium px-1.5 py-0.5 rounded-full whitespace-nowrap bg-ink/15 text-ink">
+                <span className="text-[10px] font-medium px-1.5 py-0.5 rounded-full whitespace-nowrap bg-ink/15 text-ink">
                   Ajustada pelo cliente
                 </span>
               )}
@@ -939,7 +941,7 @@ function PostPanel({ post, clients, onClose, onSaved, onDeleted }: {
 
           {/* notas internas */}
           <div>
-            <label className="block text-[10px] text-muted-foreground mb-1.5 uppercase tracking-wider">Notas internas</label>
+            <label className="block text-[11px] text-muted-foreground mb-1.5 font-medium">Notas internas</label>
             <textarea
               value={form.notes ?? ''}
               onChange={e => setForm(f => ({ ...f, notes: e.target.value }))}
@@ -954,12 +956,12 @@ function PostPanel({ post, clients, onClose, onSaved, onDeleted }: {
           <div>
             <div className="flex items-center gap-2 mb-3">
               <BarChart2 size={13} className="text-muted-foreground" />
-              <span className="text-[10px] text-muted-foreground uppercase tracking-wider">Resultados</span>
+              <span className="text-[11px] text-muted-foreground font-medium">Resultados</span>
             </div>
             <div className="grid grid-cols-2 gap-3">
               {resultFields.map(field => (
                 <div key={field.key}>
-                  <label className="block text-[10px] text-muted-foreground mb-1">{field.label}</label>
+                  <label className="block text-[11px] text-muted-foreground mb-1">{field.label}</label>
                   <input
                     type="number"
                     min="0"
@@ -989,13 +991,13 @@ function PostPanel({ post, clients, onClose, onSaved, onDeleted }: {
             <Trash2 size={13} />
             {deleting ? 'Apagando...' : 'Apagar post'}
           </button>
-          {!saving && <span className="text-[10px] text-muted-foreground/40">Auto-salvo</span>}
+          {!saving && <span className="text-[11px] text-muted-foreground/40">Auto-salvo</span>}
         </div>
       </div>
 
       {showPostLinkModal && (
-        <div className="fixed inset-0 z-[60] bg-black/60 flex items-center justify-center p-4" onClick={e => e.stopPropagation()}>
-          <div className="bg-surface border border-line rounded-xl w-full max-w-sm p-6 space-y-4 shadow-card">
+        <div className="fixed inset-0 z-[60] bg-black/40 flex items-center justify-center p-4 backdrop-blur-sm" onClick={e => e.stopPropagation()}>
+          <div className="bg-surface rounded-2xl w-full max-w-sm p-6 space-y-4 shadow-float">
             <div className="flex items-center gap-2">
               <Link2 size={16} className="text-success" />
               <h3 className="text-sm font-semibold">Post publicado — cola o link aqui</h3>
@@ -1094,9 +1096,9 @@ function NewPostModal({ clients, activeClientId, onClose, onCreated }: {
 
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center" onClick={onClose}>
-      <div className="absolute inset-0 bg-black/60" />
+      <div className="absolute inset-0 bg-black/40 backdrop-blur-sm" />
       <div
-        className="relative bg-canvas border border-line rounded-2xl p-6 w-full max-w-md shadow-2xl"
+        className="relative bg-surface-2/70 rounded-2xl p-6 w-full max-w-md shadow-2xl"
         onClick={e => e.stopPropagation()}
       >
         <div className="flex items-center justify-between mb-5">
@@ -1108,7 +1110,7 @@ function NewPostModal({ clients, activeClientId, onClose, onCreated }: {
 
         <div className="space-y-4">
           <div>
-            <label className="block text-[10px] text-muted-foreground mb-1.5 uppercase tracking-wider">Título <span className="text-danger">*</span></label>
+            <label className="block text-[11px] text-muted-foreground mb-1.5 font-medium">Título <span className="text-danger">*</span></label>
             <input
               value={form.title}
               onChange={e => setForm(f => ({ ...f, title: e.target.value }))}
@@ -1120,7 +1122,7 @@ function NewPostModal({ clients, activeClientId, onClose, onCreated }: {
           </div>
           <div className="grid grid-cols-2 gap-4">
             <div>
-              <label className="block text-[10px] text-muted-foreground mb-1.5 uppercase tracking-wider">Cliente <span className="text-danger">*</span></label>
+              <label className="block text-[11px] text-muted-foreground mb-1.5 font-medium">Cliente <span className="text-danger">*</span></label>
               <select
                 value={form.client_id}
                 onChange={e => setForm(f => ({ ...f, client_id: e.target.value }))}
@@ -1132,7 +1134,7 @@ function NewPostModal({ clients, activeClientId, onClose, onCreated }: {
               </select>
             </div>
             <div>
-              <label className="block text-[10px] text-muted-foreground mb-1.5 uppercase tracking-wider">Plataforma</label>
+              <label className="block text-[11px] text-muted-foreground mb-1.5 font-medium">Plataforma</label>
               <select
                 value={form.platform}
                 onChange={e => setForm(f => ({ ...f, platform: e.target.value }))}
@@ -1142,7 +1144,7 @@ function NewPostModal({ clients, activeClientId, onClose, onCreated }: {
               </select>
             </div>
             <div>
-              <label className="block text-[10px] text-muted-foreground mb-1.5 uppercase tracking-wider">Tipo de conteúdo <span className="text-danger">*</span></label>
+              <label className="block text-[11px] text-muted-foreground mb-1.5 font-medium">Tipo de conteúdo <span className="text-danger">*</span></label>
               <select
                 value={form.content_type}
                 onChange={e => setForm(f => ({ ...f, content_type: e.target.value }))}
@@ -1153,7 +1155,7 @@ function NewPostModal({ clients, activeClientId, onClose, onCreated }: {
               </select>
             </div>
             <div>
-              <label className="block text-[10px] text-muted-foreground mb-1.5 uppercase tracking-wider">Status <span className="text-danger">*</span></label>
+              <label className="block text-[11px] text-muted-foreground mb-1.5 font-medium">Status <span className="text-danger">*</span></label>
               <select
                 value={form.status}
                 onChange={e => setForm(f => ({ ...f, status: e.target.value }))}
@@ -1164,7 +1166,7 @@ function NewPostModal({ clients, activeClientId, onClose, onCreated }: {
               </select>
             </div>
             <div>
-              <label className="block text-[10px] text-muted-foreground mb-1.5 uppercase tracking-wider">Responsável</label>
+              <label className="block text-[11px] text-muted-foreground mb-1.5 font-medium">Responsável</label>
               <select
                 value={form.responsible}
                 onChange={e => setForm(f => ({ ...f, responsible: e.target.value }))}
@@ -1177,7 +1179,7 @@ function NewPostModal({ clients, activeClientId, onClose, onCreated }: {
           </div>
           <div className="grid grid-cols-2 gap-4">
             <div>
-              <label className="block text-[10px] text-muted-foreground mb-1.5 uppercase tracking-wider">Data agendada <span className="text-danger">*</span></label>
+              <label className="block text-[11px] text-muted-foreground mb-1.5 font-medium">Data agendada <span className="text-danger">*</span></label>
               <input
                 type="date"
                 value={form.scheduled_date}
@@ -1186,7 +1188,7 @@ function NewPostModal({ clients, activeClientId, onClose, onCreated }: {
               />
             </div>
             <div>
-              <label className="block text-[10px] text-muted-foreground mb-1.5 uppercase tracking-wider">Horário <span className="normal-case text-muted-foreground/50">(opcional)</span></label>
+              <label className="block text-[11px] text-muted-foreground mb-1.5 font-medium">Horário <span className="normal-case text-muted-foreground/50">(opcional)</span></label>
               <input
                 type="time"
                 value={form.scheduled_time}
@@ -1196,14 +1198,14 @@ function NewPostModal({ clients, activeClientId, onClose, onCreated }: {
             </div>
           </div>
           <div>
-            <label className="block text-[10px] text-muted-foreground mb-1.5 uppercase tracking-wider">Imagens do post</label>
+            <label className="block text-[11px] text-muted-foreground mb-1.5 font-medium">Imagens do post</label>
             <CarouselUpload
               values={form.media_urls}
               onChange={urls => setForm(f => ({ ...f, media_urls: urls }))}
             />
           </div>
           <div>
-            <label className="block text-[10px] text-muted-foreground mb-1.5 uppercase tracking-wider">Legenda (opcional)</label>
+            <label className="block text-[11px] text-muted-foreground mb-1.5 font-medium">Legenda (opcional)</label>
             <textarea
               value={form.caption}
               onChange={e => setForm(f => ({ ...f, caption: e.target.value }))}
@@ -1410,13 +1412,13 @@ function ContentCalendar({ posts, month, year, onPostClick, onPostMoved }: {
     const selDate = new Date(year, month, selDay)
     return (
       <div className="space-y-3">
-        <div className="bg-canvas border border-line rounded-2xl overflow-hidden">
+        <div className="bg-surface shadow-card rounded-2xl overflow-hidden">
           <div className="grid grid-cols-7 border-b border-line">
-            {DAY_NAMES.map(d => <div key={d} className="text-center text-[10px] text-muted-foreground uppercase py-2">{d.slice(0, 3)}</div>)}
+            {DAY_NAMES.map(d => <div key={d} className="text-center text-[11px] text-muted-foreground py-2 font-medium">{d.slice(0, 3)}</div>)}
           </div>
           <div className="grid grid-cols-7">
             {cells.map((day, i) => {
-              if (!day) return <div key={i} className="min-h-[54px] bg-chrome border-b border-line" />
+              if (!day) return <div key={i} className="min-h-[54px] bg-surface-2/40 border-b border-line" />
               const list = byDay[day] ?? []
               const sel = day === selDay
               return (
@@ -1427,7 +1429,7 @@ function ContentCalendar({ posts, month, year, onPostClick, onPostMoved }: {
                   }`}>{day}</span>
                   <span className="flex items-center gap-0.5 flex-wrap justify-center px-0.5">
                     {list.slice(0, 4).map(p => <span key={p.id} className="w-1.5 h-1.5 rounded-full" style={{ background: sInfo(p.status).color }} />)}
-                    {list.length > 4 && <span className="text-[8px] text-muted-foreground leading-none">+{list.length - 4}</span>}
+                    {list.length > 4 && <span className="text-[9px] text-muted-foreground leading-none">+{list.length - 4}</span>}
                     {(ghostByDay[day]?.length ?? 0) > 0 && <span className="w-1.5 h-1.5 rounded-full ring-1 ring-warning" />}
                   </span>
                 </button>
@@ -1436,7 +1438,7 @@ function ContentCalendar({ posts, month, year, onPostClick, onPostMoved }: {
           </div>
         </div>
 
-        <div className="bg-canvas border border-line rounded-2xl overflow-hidden">
+        <div className="bg-surface shadow-card rounded-2xl overflow-hidden">
           <p className="px-4 py-3 text-xs font-medium border-b border-line">
             {WEEKDAY_FULL[selDate.getDay()]}, {selDay} de {MONTH_NAMES[month].toLowerCase()}
             <span className="text-muted-foreground font-normal"> · {dayPosts.length} {dayPosts.length === 1 ? 'post' : 'posts'}</span>
@@ -1448,7 +1450,7 @@ function ContentCalendar({ posts, month, year, onPostClick, onPostMoved }: {
             return (
               <button key={post.id} type="button" onClick={() => onPostClick(post)}
                 className="w-full flex items-center gap-3 px-4 py-2.5 border-b border-line last:border-b-0 text-left active:bg-surface touch-manipulation">
-                <div className="w-12 h-12 rounded-lg overflow-hidden bg-surface shrink-0" style={{ borderLeft: `3px solid ${si.color}` }}>
+                <div className="w-12 h-12 rounded-xl overflow-hidden bg-surface-2 shrink-0">
                   {thumb && (isVideoUrl(thumb)
                     ? <video src={post.cover_url ? thumb : videoPosterSrc(thumb)} poster={post.cover_url ?? undefined} className="w-full h-full object-cover pointer-events-none" muted playsInline preload="metadata" />
                     : <img src={toDirectImageUrl(thumb)} alt="" className="w-full h-full object-cover pointer-events-none" onError={e => { (e.currentTarget as HTMLImageElement).style.display = 'none' }} />)}
@@ -1470,21 +1472,21 @@ function ContentCalendar({ posts, month, year, onPostClick, onPostMoved }: {
               className="w-full text-left px-4 py-2.5 border-t border-dashed border-warning/40 bg-warning/5 active:bg-warning/10">
               <p className="text-[11px] font-semibold text-warning">↪ Reagendado p/ {post.scheduled_date ? `${post.scheduled_date.slice(8, 10)}/${post.scheduled_date.slice(5, 7)}` : '—'}</p>
               <p className="text-xs text-muted-foreground line-through truncate">{displayTitle(post.title, post.content_type)}</p>
-              {post.reschedule_reason && <p className="text-[10px] text-muted-foreground/80 truncate">{post.reschedule_reason}</p>}
+              {post.reschedule_reason && <p className="text-[11px] text-muted-foreground/80 truncate">{post.reschedule_reason}</p>}
             </button>
           ))}
         </div>
-        <p className="text-[10px] text-muted-foreground text-center">Para mudar a data, abra o post e use “Reagendar”.</p>
+        <p className="text-[11px] text-muted-foreground text-center">Para mudar a data, abra o post e use “Reagendar”.</p>
       </div>
     )
   }
 
   return (
-    <div className="bg-canvas border border-line rounded-2xl overflow-hidden">
+    <div className="bg-surface shadow-card rounded-2xl overflow-hidden">
       {/* day headers */}
       <div className="grid grid-cols-7 border-b border-line">
         {DAY_NAMES.map(d => (
-          <div key={d} className="text-center text-[10px] text-muted-foreground uppercase tracking-wider py-3">
+          <div key={d} className="text-center text-[11px] text-muted-foreground py-3 font-medium">
             {d}
           </div>
         ))}
@@ -1529,7 +1531,7 @@ function ContentCalendar({ posts, month, year, onPostClick, onPostMoved }: {
                           WebkitTouchCallout: 'none',
                           opacity: activeDrag?.id === post.id ? 0.35 : 1,
                         }}
-                        className={`w-full text-left rounded overflow-hidden hover:opacity-80 transition-opacity cursor-grab active:cursor-grabbing select-none ${
+                        className={`w-full text-left rounded-lg overflow-hidden hover:opacity-80 transition-opacity cursor-grab active:cursor-grabbing select-none ${
                           isToday(day) ? 'ring-1 ring-ink' : ''
                         }`}
                         title={`${displayTitle(post.title, post.content_type)} - ${sInfo(post.status).label}${isToday(day) ? ' - Hoje' : ''}`}
@@ -1546,7 +1548,7 @@ function ContentCalendar({ posts, month, year, onPostClick, onPostMoved }: {
                                   onError={e => { (e.currentTarget as HTMLImageElement).style.display = 'none' }} />
                               )}
                               {count > 1 && (
-                                <span className="absolute bottom-0.5 right-0.5 bg-black/70 text-[8px] text-white px-1 rounded">⊞ {count}</span>
+                                <span className="absolute bottom-0.5 right-0.5 bg-black/70 text-[9px] text-white px-1 rounded">⊞ {count}</span>
                               )}
                             </div>
                           ) : null
@@ -1555,14 +1557,14 @@ function ContentCalendar({ posts, month, year, onPostClick, onPostMoved }: {
                           <div className="flex items-center gap-1 min-w-0 flex-1">
                             <span className="w-1.5 h-1.5 rounded-full shrink-0" style={{ background: sInfo(post.status).color }} />
                             <p
-                              className="text-[10px] truncate leading-tight font-medium"
+                              className="text-[11px] truncate leading-tight font-medium"
                               style={{ color: pColor(post.platform) }}
                             >
                               {displayTitle(post.title, post.content_type)}
                             </p>
                           </div>
                           {post.responsible && (
-                            <span className="text-[8px] text-muted-foreground shrink-0 leading-tight">
+                            <span className="text-[9px] text-muted-foreground shrink-0 leading-tight">
                               {post.responsible.slice(0, 2).toUpperCase()}
                             </span>
                           )}
@@ -1570,7 +1572,7 @@ function ContentCalendar({ posts, month, year, onPostClick, onPostMoved }: {
                       </button>
                     ))}
                     {(byDay[day]?.length ?? 0) > 3 && (
-                      <p className="text-[9px] text-muted-foreground pl-1">
+                      <p className="text-[10px] text-muted-foreground pl-1">
                         +{(byDay[day]?.length ?? 0) - 3} mais
                       </p>
                     )}
@@ -1581,9 +1583,9 @@ function ContentCalendar({ posts, month, year, onPostClick, onPostMoved }: {
                         title={`${displayTitle(post.title, post.content_type)} estava previsto para este dia e foi reagendado para ${post.scheduled_date ? fmtBR(post.scheduled_date) : 'outra data'}${post.reschedule_reason ? ` · Motivo: ${post.reschedule_reason}` : ''}`}
                         className="w-full text-left rounded border border-dashed border-warning/50 bg-warning/5 px-1.5 py-1 hover:bg-warning/10 transition-colors"
                       >
-                        <p className="text-[9px] font-semibold text-warning leading-tight">↪ Reagendado p/ {post.scheduled_date ? `${post.scheduled_date.slice(8, 10)}/${post.scheduled_date.slice(5, 7)}` : '—'}</p>
-                        <p className="text-[9px] text-muted-foreground truncate leading-tight line-through">{displayTitle(post.title, post.content_type)}</p>
-                        {post.reschedule_reason && <p className="text-[8px] text-muted-foreground/80 truncate leading-tight">{post.reschedule_reason}</p>}
+                        <p className="text-[10px] font-semibold text-warning leading-tight">↪ Reagendado p/ {post.scheduled_date ? `${post.scheduled_date.slice(8, 10)}/${post.scheduled_date.slice(5, 7)}` : '—'}</p>
+                        <p className="text-[10px] text-muted-foreground truncate leading-tight line-through">{displayTitle(post.title, post.content_type)}</p>
+                        {post.reschedule_reason && <p className="text-[9px] text-muted-foreground/80 truncate leading-tight">{post.reschedule_reason}</p>}
                       </button>
                     ))}
                   </div>
@@ -1608,7 +1610,7 @@ function ContentCalendar({ posts, month, year, onPostClick, onPostMoved }: {
           }}
           className="bg-canvas border border-ink rounded-lg px-2.5 py-2 shadow-2xl opacity-95"
         >
-          <p className="text-[10px] font-medium truncate" style={{ color: pColor(activeDrag.platform) }}>{activeDrag.title}</p>
+          <p className="text-[11px] font-medium truncate" style={{ color: pColor(activeDrag.platform) }}>{activeDrag.title}</p>
         </div>
       )}
     </div>
@@ -1628,7 +1630,7 @@ function ContentList({ posts, showClient, onPostClick, expandPast = false }: {
 
   if (posts.length === 0) {
     return (
-      <div className="bg-canvas border border-line rounded-2xl flex items-center justify-center h-40">
+      <div className="bg-surface shadow-card rounded-2xl flex items-center justify-center h-40">
         <p className="text-sm text-muted-foreground">Nenhum post encontrado</p>
       </div>
     )
@@ -1654,13 +1656,13 @@ function ContentList({ posts, showClient, onPostClick, expandPast = false }: {
       <button
         key={post.id}
         onClick={() => onPostClick(post)}
-        className={`w-full px-5 py-4 hover:bg-surface transition-colors text-left flex items-center gap-4 ${
+        className={`w-full px-5 py-4 hover:bg-surface-2/50 transition-colors text-left flex items-center gap-4 ${
           highlightToday ? 'bg-ink/[0.07] border-l-2 border-l-ink' : ''
         }`}
       >
         {/* plataforma */}
         <span
-          className="shrink-0 text-[10px] font-semibold px-2 py-0.5 rounded-full whitespace-nowrap"
+          className="shrink-0 text-[11px] font-semibold px-2 py-0.5 rounded-full whitespace-nowrap"
           style={{ background: alpha(pColor(post.platform), '28'), color: pColor(post.platform) }}
         >
           {pLabel(post.platform)}
@@ -1670,20 +1672,20 @@ function ContentList({ posts, showClient, onPostClick, expandPast = false }: {
         <div className="flex-1 min-w-0">
           <div className="flex items-center gap-2">
             {highlightToday && (
-              <span className="shrink-0 text-[9px] font-bold uppercase tracking-wider px-1.5 py-0.5 rounded bg-ink text-on-ink">
+              <span className="shrink-0 text-[10px] font-bold px-1.5 py-0.5 rounded bg-ink text-on-ink">
                 Hoje
               </span>
             )}
             <p className="text-sm font-medium truncate">{displayTitle(post.title, post.content_type)}</p>
             {showClient && post.clients && (
-              <span className="text-[10px] text-muted-foreground/60 shrink-0">{post.clients.name}</span>
+              <span className="text-[11px] text-muted-foreground/60 shrink-0">{post.clients.name}</span>
             )}
           </div>
           {post.caption && (
             <p className="text-xs text-muted-foreground truncate mt-0.5">{post.caption}</p>
           )}
           {topResults.length > 0 && (
-            <p className="text-[10px] text-success mt-0.5">
+            <p className="text-[11px] text-success mt-0.5">
               {topResults.map(([k, v]) => {
                 const label = rf.find(f => f.key === k)?.label ?? k
                 return `${v.toLocaleString('pt-BR')} ${label.toLowerCase()}`
@@ -1694,7 +1696,7 @@ function ContentList({ posts, showClient, onPostClick, expandPast = false }: {
 
         {/* responsável */}
         {post.responsible && (
-          <span className="hidden sm:inline shrink-0 text-[10px] text-muted-foreground bg-surface px-2 py-0.5 rounded-full whitespace-nowrap">
+          <span className="hidden sm:inline shrink-0 text-[11px] text-muted-foreground bg-surface px-2 py-0.5 rounded-full whitespace-nowrap">
             {post.responsible}
           </span>
         )}
@@ -1702,18 +1704,18 @@ function ContentList({ posts, showClient, onPostClick, expandPast = false }: {
         {/* status */}
         <div className="shrink-0 flex flex-col items-end gap-1">
           <span
-            className="text-[10px] font-medium px-2 py-0.5 rounded-full whitespace-nowrap"
+            className="text-[11px] font-medium px-2 py-0.5 rounded-full whitespace-nowrap"
             style={{ background: alpha(si.color, '22'), color: si.color }}
           >
             {si.label}
           </span>
           {post.caption_edited_by_client && (
-            <span className="text-[9px] font-medium px-2 py-0.5 rounded-full whitespace-nowrap bg-ink/15 text-ink">
+            <span className="text-[10px] font-medium px-2 py-0.5 rounded-full whitespace-nowrap bg-ink/15 text-ink">
               Legenda ajustada
             </span>
           )}
           {post.original_scheduled_date && post.original_scheduled_date !== post.scheduled_date && (
-            <span title={post.reschedule_reason ?? undefined} className="text-[9px] font-medium px-2 py-0.5 rounded-full whitespace-nowrap bg-warning/15 text-warning">
+            <span title={post.reschedule_reason ?? undefined} className="text-[10px] font-medium px-2 py-0.5 rounded-full whitespace-nowrap bg-warning/15 text-warning">
               Reagendado · era {post.original_scheduled_date.slice(8, 10)}/{post.original_scheduled_date.slice(5, 7)}
             </span>
           )}
@@ -1721,7 +1723,7 @@ function ContentList({ posts, showClient, onPostClick, expandPast = false }: {
 
         {/* data */}
         <span className="shrink-0 text-xs text-muted-foreground w-[95px] text-right">
-          {date ? formatDate(date) : '—'}{post.scheduled_time && <span className="block text-[10px] opacity-70">{post.scheduled_time.slice(0, 5)}</span>}
+          {date ? formatDate(date) : '—'}{post.scheduled_time && <span className="block text-[11px] opacity-70">{post.scheduled_time.slice(0, 5)}</span>}
         </span>
 
       </button>
@@ -1729,7 +1731,7 @@ function ContentList({ posts, showClient, onPostClick, expandPast = false }: {
   }
 
   return (
-    <div className="bg-canvas border border-line rounded-2xl overflow-hidden">
+    <div className="bg-surface shadow-card rounded-2xl overflow-hidden">
       <div className="divide-y divide-line">
         {todayPosts.map(post => renderRow(post, true))}
         {futurePosts.map(post => renderRow(post, false))}
@@ -1739,7 +1741,7 @@ function ContentList({ posts, showClient, onPostClick, expandPast = false }: {
         <div className="border-t border-line">
           <button
             onClick={() => setShowPast(v => !v)}
-            className="w-full px-5 py-3 text-xs font-medium text-muted-foreground hover:text-foreground hover:bg-surface transition-colors flex items-center justify-center gap-1.5"
+            className="w-full px-5 py-3 text-xs font-medium text-muted-foreground hover:text-foreground hover:bg-surface-2/50 transition-colors flex items-center justify-center gap-1.5"
           >
             {showPast ? 'Ocultar anteriores' : `Ver anteriores (${pastPosts.length})`}
             <ChevronDown size={14} className={`transition-transform ${showPast ? 'rotate-180' : ''}`} />
@@ -1802,11 +1804,11 @@ function MetricasView({ posts, month, year }: { posts: ContentPost[]; month: num
           { label: 'Taxa de engajamento',value: cur.rate.toFixed(2) + '%',                  color: '#f59e0b',
             sub: prev.rate > 0 ? (rateDiff >= 0 ? '+' : '') + rateDiff.toFixed(2) + '% vs mês ant.' : undefined },
         ].map(k => (
-          <div key={k.label} className="bg-canvas border border-line rounded-xl p-4">
+          <div key={k.label} className="bg-surface-2/70 rounded-xl p-4">
             <p className="text-[11px] text-muted-foreground mb-1">{k.label}</p>
             <p className="text-2xl font-bold" style={{ color: k.color }}>{k.value}</p>
             {'sub' in k && k.sub && (
-              <p className={`text-[10px] mt-1 ${rateDiff >= 0 ? 'text-success' : 'text-danger'}`}>{k.sub}</p>
+              <p className={`text-[11px] mt-1 ${rateDiff >= 0 ? 'text-success' : 'text-danger'}`}>{k.sub}</p>
             )}
           </div>
         ))}
@@ -1815,7 +1817,7 @@ function MetricasView({ posts, month, year }: { posts: ContentPost[]; month: num
       {/* Charts row */}
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-5">
         {/* Engagement rate trend */}
-        <div className="bg-canvas border border-line rounded-2xl p-5">
+        <div className="bg-surface-2/70 rounded-2xl p-5">
           <div className="flex items-center gap-2 mb-4">
             <TrendingUp size={13} className="text-ink" />
             <h3 className="text-sm font-medium">Taxa de engajamento â€" 6 meses</h3>
@@ -1847,7 +1849,7 @@ function MetricasView({ posts, month, year }: { posts: ContentPost[]; month: num
         </div>
 
         {/* Curtidas bar chart */}
-        <div className="bg-canvas border border-line rounded-2xl p-5">
+        <div className="bg-surface-2/70 rounded-2xl p-5">
           <div className="flex items-center gap-2 mb-4">
             <BarChart2 size={13} className="text-[#e1306c]" />
             <h3 className="text-sm font-medium">Curtidas â€" 6 meses</h3>
@@ -1875,7 +1877,7 @@ function MetricasView({ posts, month, year }: { posts: ContentPost[]; month: num
       </div>
 
       {/* Posts table */}
-      <div className="bg-canvas border border-line rounded-2xl overflow-hidden">
+      <div className="bg-surface-2/70 rounded-2xl overflow-hidden">
         <div className="px-5 py-4 border-b border-line flex items-center justify-between">
           <h3 className="text-sm font-medium">Posts publicados neste mês</h3>
           <span className="text-xs text-muted-foreground">{cur.total} post{cur.total !== 1 ? 's' : ''}</span>
@@ -1894,7 +1896,7 @@ function MetricasView({ posts, month, year }: { posts: ContentPost[]; month: num
               const rate = al > 0 ? ((c + co + sa) / al * 100).toFixed(1) : null
               return (
                 <div key={post.id} className="px-5 py-3 flex items-center gap-3">
-                  <span className="text-[10px] font-semibold px-2 py-0.5 rounded-full shrink-0"
+                  <span className="text-[11px] font-semibold px-2 py-0.5 rounded-full shrink-0"
                     style={{ background: alpha(pColor(post.platform), '28'), color: pColor(post.platform) }}>
                     {pLabel(post.platform)}
                   </span>
@@ -1985,8 +1987,8 @@ function ShareModal({ client, onClose }: { client: Client; onClose: () => void }
   }
 
   return (
-    <div className="fixed inset-0 bg-black/60 z-50 flex items-center justify-center p-4" onClick={e => { if (e.target === e.currentTarget) onClose() }}>
-      <div className="bg-surface border border-line rounded-xl w-full max-w-md p-6 space-y-4 shadow-card">
+    <div className="fixed inset-0 bg-black/40 z-50 flex items-center justify-center p-4 backdrop-blur-sm" onClick={e => { if (e.target === e.currentTarget) onClose() }}>
+      <div className="bg-surface rounded-2xl w-full max-w-md p-6 space-y-4 shadow-float">
         <div className="flex items-center justify-between">
           <div className="flex items-center gap-2">
             <Share2 size={15} className="text-ink" />
@@ -1997,7 +1999,7 @@ function ShareModal({ client, onClose }: { client: Client; onClose: () => void }
         <p className="text-xs text-muted-foreground">
           Link público, sem login. Mostra só o calendário de conteúdo de <strong>{client.name}</strong> — o cliente pode ver e aprovar/reprovar cada post.
         </p>
-        <div className="bg-canvas border border-line rounded-lg px-3 py-2.5 space-y-2">
+        <div className="bg-surface-2/70 rounded-xl px-3 py-2.5 space-y-2">
           <p className="text-xs text-muted-foreground">
             Cliente vê até <strong className="text-foreground">{currentLabel}</strong>. Meses seguintes liberam sozinhos perto do fim do mês.
           </p>
@@ -2011,7 +2013,7 @@ function ShareModal({ client, onClose }: { client: Client; onClose: () => void }
             </button>
           )}
         </div>
-        <label className="flex items-center justify-between gap-3 bg-canvas border border-line rounded-lg px-3 py-2.5 cursor-pointer">
+        <label className="flex items-center justify-between gap-3 bg-surface-2/70 rounded-xl px-3 py-2.5 cursor-pointer">
           <span className="text-xs">
             <span className="text-foreground font-medium">Compartilhar cronograma</span>
             <span className="block text-muted-foreground mt-0.5">Nesse mesmo link, o cliente também vê os projetos em andamento e o checklist de cada um.</span>
@@ -2027,7 +2029,7 @@ function ShareModal({ client, onClose }: { client: Client; onClose: () => void }
         {loading ? (
           <div className="h-10 bg-canvas rounded-lg animate-pulse" />
         ) : (
-          <div className="bg-canvas border border-line rounded-lg px-3 py-2.5 text-xs text-foreground break-all">{url}</div>
+          <div className="bg-surface-2/70 rounded-xl px-3 py-2.5 text-xs text-foreground break-all">{url}</div>
         )}
         <div className="flex gap-2">
           <button
@@ -2245,86 +2247,65 @@ export default function ConteudoPage() {
           <VideoPackageCounter />
 
           {/* header */}
-          <div className="flex items-center justify-between mb-6">
-            <div>
-              <h1 className="text-2xl font-bold tracking-tight">Central de Conteúdo</h1>
-              <p className="text-sm text-muted-foreground mt-0.5">
-                {isAllClients ? 'Todos os clientes' : activeClientObj?.name ?? ''}
-              </p>
-            </div>
-            <div className="flex items-center gap-2">
+          <PageHeader
+            title="Conteúdo"
+            subtitle={isAllClients ? 'Todos os clientes' : activeClientObj?.name ?? ''}
+            actions={<>
               {!isAllClients && activeClientObj && (
                 <>
-                  <button
-                    onClick={() => router.push(`/clientes/${activeClientObj.id}/hub`)}
-                    className="flex items-center gap-2 border border-line hover:bg-surface text-sm px-4 py-2.5 rounded-xl transition-colors font-medium text-muted-foreground hover:text-foreground"
-                  >
-                    <Sparkles size={15} />
-                    <span className="hidden sm:inline">Hub da marca</span>
+                  <button onClick={() => router.push(`/clientes/${activeClientObj.id}/hub`)} className={btnIcon} title="Hub da marca" aria-label="Hub da marca">
+                    <Sparkles size={16} strokeWidth={1.8} />
                   </button>
                   <button
                     onClick={() => toggleApproval(activeClientObj)}
                     title={activeClientObj.content_approval_enabled ? 'Cliente pode aprovar/reprovar posts — clique pra desativar' : 'Cliente não pode aprovar/reprovar posts — clique pra ativar'}
-                    className={`flex items-center gap-2 border text-sm px-4 py-2.5 rounded-xl transition-colors font-medium ${
-                      activeClientObj.content_approval_enabled
-                        ? 'border-success/30 bg-success/10 text-success hover:bg-success/20'
-                        : 'border-line text-muted-foreground hover:bg-surface hover:text-foreground'
+                    className={`inline-flex items-center gap-1.5 h-9 px-3.5 rounded-full text-[13px] font-medium ${
+                      activeClientObj.content_approval_enabled ? 'bg-success/12 text-success hover:bg-success/20' : 'bg-surface-3/60 text-fg-3 hover:bg-surface-3'
                     }`}
                   >
                     {activeClientObj.content_approval_enabled ? <ShieldCheck size={15} /> : <ShieldOff size={15} />}
-                    <span className="hidden sm:inline">Aprovação {activeClientObj.content_approval_enabled ? 'ativada' : 'desativada'}</span>
+                    <span className="hidden sm:inline">Aprovação {activeClientObj.content_approval_enabled ? 'ligada' : 'desligada'}</span>
                   </button>
-                  <button
-                    onClick={() => setShowShare(true)}
-                    className="flex items-center gap-2 border border-line hover:bg-surface text-sm px-4 py-2.5 rounded-xl transition-colors font-medium text-muted-foreground hover:text-foreground"
-                  >
-                    <Share2 size={15} />
-                    <span className="hidden sm:inline">Compartilhar</span>
+                  <button onClick={() => setShowShare(true)} className={btnIcon} title="Compartilhar link com o cliente" aria-label="Compartilhar">
+                    <Share2 size={16} strokeWidth={1.8} />
                   </button>
                 </>
               )}
-              <button
-                onClick={() => setShowNew(true)}
-                className="flex items-center gap-2 bg-ink hover:bg-ink-hover text-on-ink text-sm px-4 py-2.5 rounded-xl transition-colors font-medium"
-              >
-                <Plus size={16} />
-                Novo Post
+              <button onClick={() => setShowNew(true)} className={`${btnPrimary} flex-1 sm:flex-none`}>
+                <Plus size={16} strokeWidth={2.4} />
+                Novo post
               </button>
-            </div>
-          </div>
+            </>}
+          />
 
           {/* client tabs */}
-          <div className="flex items-center gap-2 mb-6">
+          <div className="flex items-center gap-2 mt-5 mb-5">
             <select
               value={activeClient}
               onChange={e => setActiveClient(e.target.value)}
-              className="shrink-0 bg-surface border border-line rounded-lg pl-3 pr-8 py-1.5 text-sm focus:outline-none focus:border-ink transition-colors max-w-[180px]"
+              className="flex-1 md:flex-none min-w-0 bg-surface shadow-card rounded-full pl-3.5 pr-8 h-9 md:h-8 text-[13px] font-medium focus:outline-none md:max-w-[170px]"
             >
               <option value="todos">Todos os clientes</option>
               {tabClients.map(c => <option key={c.id} value={c.id}>{c.name}{c.status === 'encerrado' ? ' (encerrada)' : ''}</option>)}
             </select>
             <button
               onClick={() => scrollClientTabs(-1)}
-              className="shrink-0 p-1.5 rounded-lg border border-line text-muted-foreground hover:text-foreground hover:bg-surface transition-colors"
+              className="hidden md:flex shrink-0 w-8 h-8 items-center justify-center rounded-full text-muted-foreground hover:text-ink hover:bg-surface-3/60"
               aria-label="Rolar clientes para a esquerda"
             >
               <ChevronLeft size={14} />
             </button>
-            <div ref={clientTabsRef} className="flex items-center gap-1 overflow-x-auto pb-1 scroll-smooth" style={{ scrollbarWidth: 'none' }}>
+            <div ref={clientTabsRef} className="hidden md:flex items-center gap-1.5 overflow-x-auto no-scrollbar scroll-smooth py-1 px-0.5 min-w-0">
               {/* Todos */}
               <button
                 onClick={() => setActiveClient('todos')}
-                className={`flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-sm whitespace-nowrap transition-colors shrink-0 ${
-                  isAllClients
-                    ? 'bg-ink/15 text-ink font-medium'
-                    : 'text-muted-foreground hover:text-foreground hover:bg-surface'
+                className={`flex items-center gap-1.5 h-8 px-3 rounded-full text-[13px] whitespace-nowrap shrink-0 ${
+                  isAllClients ? 'bg-ink text-on-ink font-semibold' : 'text-fg-3 hover:text-ink hover:bg-surface-3/60'
                 }`}
               >
                 Todos
                 {isAllClients && (
-                  <span className="text-[10px] bg-ink/20 text-ink px-1.5 py-0.5 rounded-full">
-                    {kpis.total}
-                  </span>
+                  <span className="text-[11px] tabular-nums opacity-70">{kpis.total}</span>
                 )}
               </button>
               {/* one tab per client */}
@@ -2337,19 +2318,13 @@ export default function ConteudoPage() {
                   <button
                     key={client.id}
                     onClick={() => setActiveClient(client.id)}
-                    className={`flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-sm whitespace-nowrap transition-colors shrink-0 ${
-                      isActive
-                        ? 'bg-ink/15 text-ink font-medium'
-                        : 'text-muted-foreground hover:text-foreground hover:bg-surface'
+                    className={`flex items-center gap-1.5 h-8 px-3 rounded-full text-[13px] whitespace-nowrap shrink-0 ${
+                      isActive ? 'bg-ink text-on-ink font-semibold' : 'text-fg-3 hover:text-ink hover:bg-surface-3/60'
                     }`}
                   >
                     <span className={client.status === 'encerrado' ? 'line-through opacity-60' : ''}>{client.name}</span>
                     {(isActive || isAllClients) && count > 0 && (
-                      <span className={`text-[10px] px-1.5 py-0.5 rounded-full ${
-                        isActive ? 'bg-ink/20 text-ink' : 'bg-surface-3 text-muted-foreground'
-                      }`}>
-                        {count}
-                      </span>
+                      <span className="text-[11px] tabular-nums opacity-60">{count}</span>
                     )}
                   </button>
                 )
@@ -2358,7 +2333,7 @@ export default function ConteudoPage() {
             {endedClients.length > 0 && (
               <button
                 onClick={() => { setShowEnded(v => !v); if (showEnded && endedIds.has(activeClient)) setActiveClient('todos') }}
-                className={`shrink-0 text-[11px] px-2 py-1.5 rounded-lg border transition-colors whitespace-nowrap ${showEnded ? 'border-ink/30 text-foreground' : 'border-line text-muted-foreground hover:text-foreground'}`}
+                className={`shrink-0 text-[12px] h-8 px-3 rounded-full whitespace-nowrap ${showEnded ? 'bg-surface-3 text-ink' : 'text-muted-foreground hover:text-ink hover:bg-surface-3/60'}`}
                 title="Empresas que encerraram: ficam fora do Conteúdo, mas o histórico continua aqui"
               >
                 {showEnded ? 'Esconder encerradas' : `Encerradas (${endedClients.length})`}
@@ -2366,7 +2341,7 @@ export default function ConteudoPage() {
             )}
             <button
               onClick={() => scrollClientTabs(1)}
-              className="shrink-0 p-1.5 rounded-lg border border-line text-muted-foreground hover:text-foreground hover:bg-surface transition-colors"
+              className="hidden md:flex shrink-0 w-8 h-8 items-center justify-center rounded-full text-muted-foreground hover:text-ink hover:bg-surface-3/60"
               aria-label="Rolar clientes para a direita"
             >
               <ChevronRight size={14} />
@@ -2380,15 +2355,15 @@ export default function ConteudoPage() {
             if (!late.length || statusFilter === 'aprovado') return null
             return (
               <button onClick={() => { setStatusFilter('aprovado'); setViewMode('lista') }}
-                className="w-full mb-4 flex items-center gap-3 rounded-xl border border-success/30 bg-success/10 px-4 py-3 text-left hover:bg-success/15 transition-colors">
-                <Check size={18} className="text-success shrink-0" />
+                className="w-full mb-3 flex items-center gap-3 rounded-2xl bg-surface shadow-card px-4 py-3 text-left hover:bg-surface-2/40">
+                <span className="w-8 h-8 rounded-full bg-success/15 flex items-center justify-center shrink-0"><Check size={16} className="text-success" /></span>
                 <div className="min-w-0 flex-1">
                   <p className="text-sm font-medium text-foreground">
                     {late.length} post{late.length > 1 ? 's' : ''} aprovado{late.length > 1 ? 's' : ''} com a data já passada
                   </p>
                   <p className="text-xs text-muted-foreground">Se já foi{late.length > 1 ? 'ram' : ''} ao ar, falta marcar como publicado.</p>
                 </div>
-                <span className="text-xs text-success shrink-0">Ver</span>
+                <span className="text-[13px] font-medium text-success shrink-0">Ver</span>
               </button>
             )
           })()}
@@ -2399,8 +2374,8 @@ export default function ConteudoPage() {
             for (const p of pendingInternal) { const n = p.clients?.name ?? 'OWL'; byClient.set(n, (byClient.get(n) ?? 0) + 1) }
             return (
               <button onClick={showInternal}
-                className="w-full mb-4 flex items-center gap-3 rounded-xl border border-[#a855f7]/30 bg-[#a855f7]/10 px-4 py-3 text-left hover:bg-[#a855f7]/15 transition-colors">
-                <ShieldCheck size={18} className="text-[#a855f7] shrink-0" />
+                className="w-full mb-3 flex items-center gap-3 rounded-2xl bg-surface shadow-card px-4 py-3 text-left hover:bg-surface-2/40">
+                <span className="w-8 h-8 rounded-full bg-[#a855f7]/15 flex items-center justify-center shrink-0"><ShieldCheck size={16} className="text-[#a855f7]" /></span>
                 <div className="min-w-0 flex-1">
                   <p className="text-sm font-medium text-foreground">
                     {pendingInternal.length} post{pendingInternal.length > 1 ? 's' : ''} na aprovação interna
@@ -2409,30 +2384,30 @@ export default function ConteudoPage() {
                     {[...byClient.entries()].map(([n, c]) => `${n} ${c}`).join(' · ')}
                   </p>
                 </div>
-                <span className="text-xs text-[#a855f7] shrink-0">Revisar</span>
+                <span className="text-[13px] font-medium text-[#a855f7] shrink-0">Revisar</span>
               </button>
             )
           })()}
 
           {/* KPI cards */}
-          <div className="grid grid-cols-3 md:grid-cols-5 gap-2 md:gap-4 mb-4 md:mb-6">
+          <div className="grid grid-cols-3 md:grid-cols-5 gap-2 md:gap-3 mt-2 mb-4 md:mb-6">
             {[
               { label: 'Total de posts',      value: kpis.total,      color: 'var(--ink)' },
-              { label: 'Publicados',           value: kpis.publicado,  color: '#f4f4f5' },
+              { label: 'Publicados',           value: kpis.publicado,  color: 'var(--success)' },
               { label: 'Agendados',            value: kpis.agendado,   color: '#06b6d4' },
               { label: 'Aprovados',            value: kpis.aprovado,   color: '#22c55e' },
               { label: 'Aguard. aprovação',    value: kpis.aguardando, color: '#3b82f6' },
             ].map(card => (
-              <div key={card.label} className="bg-canvas border border-line rounded-xl p-2.5 md:p-4">
-                <p className="text-[10px] md:text-[11px] text-muted-foreground mb-0.5 md:mb-1 truncate">{card.label}</p>
-                <p className="text-lg md:text-2xl font-bold" style={{ color: card.color }}>{card.value}</p>
+              <div key={card.label} className="bg-surface shadow-card rounded-2xl p-3 md:p-4 min-w-0">
+                <p className="text-[11px] md:text-[12px] font-medium text-muted-foreground truncate">{card.label}</p>
+                <p className="text-[18px] md:text-[22px] font-semibold tracking-tight tabular-nums mt-0.5" style={{ color: card.color }}>{card.value}</p>
               </div>
             ))}
           </div>
 
           {/* meta mensal de conteúdo */}
           {monthQuota !== null && monthQuota > 0 && (
-            <div className="bg-canvas border border-line rounded-xl p-4 mb-6">
+            <div className="bg-surface shadow-card rounded-2xl p-4 mb-6">
               <p className="text-[11px] text-muted-foreground mb-3">
                 Meta de {MONTH_NAMES[currentMonth.month]} — {monthQuota} posts
               </p>
@@ -2465,7 +2440,7 @@ export default function ConteudoPage() {
 
           {/* cliente sem meta definida: só o total e a divisão por tipo */}
           {!isAllClients && !(monthQuota !== null && monthQuota > 0) && (
-            <div className="bg-canvas border border-line rounded-xl p-4 mb-6">
+            <div className="bg-surface shadow-card rounded-2xl p-4 mb-6">
               <div className="flex items-center justify-between mb-2">
                 <p className="text-[11px] text-muted-foreground">Criados em {MONTH_NAMES[currentMonth.month]}</p>
                 <span className="text-sm font-semibold text-ink">{monthCreated}</span>
@@ -2476,7 +2451,7 @@ export default function ConteudoPage() {
 
           {/* todas as empresas: o mês de cada uma */}
           {isAllClients && monthByClient.length > 0 && (
-            <div className="bg-canvas border border-line rounded-xl p-4 mb-4 md:mb-6">
+            <div className="bg-surface shadow-card rounded-2xl p-4 mb-4 md:mb-6">
               <button type="button" onClick={() => setByClientOpen(v => !v)} className="w-full flex items-center justify-between md:mb-3 md:pointer-events-none text-left">
                 <p className="text-[11px] text-muted-foreground flex items-center gap-1">
                   <ChevronRight size={12} className={`md:hidden transition-transform ${byClientOpen ? 'rotate-90' : ''}`} />
@@ -2505,13 +2480,11 @@ export default function ConteudoPage() {
 
           {/* toolbar */}
           <div className="flex items-center justify-between mb-4">
-            <div className="flex items-center bg-canvas border border-line rounded-lg p-1 gap-1">
+            <div className="flex items-center bg-surface-3/60 rounded-[11px] p-[3px] gap-0.5">
               <button
                 onClick={() => setViewMode('calendario')}
-                className={`flex items-center gap-1.5 px-2.5 py-1.5 rounded-md text-sm transition-colors ${
-                  viewMode === 'calendario'
-                    ? 'bg-ink/15 text-ink'
-                    : 'text-muted-foreground hover:text-foreground'
+                className={`flex items-center gap-1.5 h-7 px-3 rounded-[8px] text-[12px] font-medium ${
+                  viewMode === 'calendario' ? 'bg-surface text-ink shadow-card' : 'text-fg-3 hover:text-ink'
                 }`}
               >
                 <CalendarDays size={14} />
@@ -2519,10 +2492,8 @@ export default function ConteudoPage() {
               </button>
               <button
                 onClick={() => setViewMode('lista')}
-                className={`flex items-center gap-1.5 px-2.5 py-1.5 rounded-md text-sm transition-colors ${
-                  viewMode === 'lista'
-                    ? 'bg-ink/15 text-ink'
-                    : 'text-muted-foreground hover:text-foreground'
+                className={`flex items-center gap-1.5 h-7 px-3 rounded-[8px] text-[12px] font-medium ${
+                  viewMode === 'lista' ? 'bg-surface text-ink shadow-card' : 'text-fg-3 hover:text-ink'
                 }`}
               >
                 <List size={14} />
@@ -2530,10 +2501,8 @@ export default function ConteudoPage() {
               </button>
               <button
                 onClick={() => setViewMode('metricas')}
-                className={`flex items-center gap-1.5 px-2.5 py-1.5 rounded-md text-sm transition-colors ${
-                  viewMode === 'metricas'
-                    ? 'bg-ink/15 text-ink'
-                    : 'text-muted-foreground hover:text-foreground'
+                className={`flex items-center gap-1.5 h-7 px-3 rounded-[8px] text-[12px] font-medium ${
+                  viewMode === 'metricas' ? 'bg-surface text-ink shadow-card' : 'text-fg-3 hover:text-ink'
                 }`}
               >
                 <TrendingUp size={14} />
@@ -2545,16 +2514,16 @@ export default function ConteudoPage() {
               <div className="flex items-center gap-1.5">
                 <button
                   onClick={prevMonth}
-                  className="p-1.5 text-muted-foreground hover:text-foreground hover:bg-surface rounded-lg transition-colors"
+                  className="w-8 h-8 flex items-center justify-center text-muted-foreground hover:text-ink hover:bg-surface-3/60 rounded-full"
                 >
                   <ChevronLeft size={16} />
                 </button>
-                <span className="text-sm font-medium text-center min-w-[100px] sm:w-[160px]">
+                <span className="text-[14px] font-semibold text-center min-w-[110px] sm:w-[150px]">
                   {MONTH_NAMES[currentMonth.month]} {currentMonth.year}
                 </span>
                 <button
                   onClick={nextMonth}
-                  className="p-1.5 text-muted-foreground hover:text-foreground hover:bg-surface rounded-lg transition-colors"
+                  className="w-8 h-8 flex items-center justify-center text-muted-foreground hover:text-ink hover:bg-surface-3/60 rounded-full"
                 >
                   <ChevronRight size={16} />
                 </button>
@@ -2563,7 +2532,7 @@ export default function ConteudoPage() {
           </div>
 
           {/* filtros: pesquisa, tipo de conteúdo, status e mês */}
-          <div className="bg-canvas border border-line rounded-xl p-3 mb-4 space-y-3">
+          <div className="mb-4 space-y-2.5">
             <div className="flex flex-col sm:flex-row gap-2">
               <div className="relative flex-1">
                 <Search size={14} className="absolute left-3 top-1/2 -translate-y-1/2 text-muted-foreground pointer-events-none" />
@@ -2571,20 +2540,20 @@ export default function ConteudoPage() {
                   value={search}
                   onChange={e => setSearch(e.target.value)}
                   placeholder="Pesquisar pelo nome ou legenda (em todos os meses)"
-                  className="w-full bg-chrome border border-line rounded-lg pl-9 pr-8 py-2 text-sm focus:outline-none focus:border-ink transition-colors placeholder:text-muted-foreground/60"
+                  className="w-full bg-surface-3/50 border border-transparent rounded-[10px] pl-9 pr-8 h-9 text-sm focus:outline-none focus:bg-surface focus:border-line placeholder:text-muted-foreground"
                 />
                 {searching && (
                   <button onClick={() => setSearch('')} className="absolute right-2 top-1/2 -translate-y-1/2 p-1 text-muted-foreground hover:text-foreground" aria-label="Limpar pesquisa"><X size={13} /></button>
                 )}
               </div>
               <select value={statusFilter} onChange={e => setStatusFilter(e.target.value)}
-                className="bg-chrome border border-line rounded-lg px-3 py-2 text-sm focus:outline-none focus:border-ink">
+                className="bg-surface-3/50 border border-transparent rounded-[10px] px-3 h-9 text-sm focus:outline-none focus:border-line">
                 <option value="">Todos os status</option>
                 {STATUSES.map(st => <option key={st.key} value={st.key}>{st.label}</option>)}
               </select>
               {useListMonth && (
                 <select value={listMonth} onChange={e => setListMonth(e.target.value)}
-                  className="bg-chrome border border-line rounded-lg px-3 py-2 text-sm focus:outline-none focus:border-ink">
+                  className="bg-surface-3/50 border border-transparent rounded-[10px] px-3 h-9 text-sm focus:outline-none focus:border-line">
                   <option value="">Todos os meses</option>
                   {monthOptions.map(k => <option key={k} value={k}>{monthLabel(k)}</option>)}
                 </select>
@@ -2592,7 +2561,7 @@ export default function ConteudoPage() {
             </div>
             <div className="flex items-center gap-1.5 flex-wrap">
               <button onClick={() => setTypeFilter(null)}
-                className={`text-xs font-medium px-2.5 py-1 rounded-full border transition-colors ${typeFilter === null ? 'bg-ink text-on-ink border-ink' : 'border-line text-muted-foreground hover:text-foreground'}`}>
+                className={`text-[12px] font-medium h-7 px-3 rounded-full border transition-colors ${typeFilter === null ? 'bg-ink text-on-ink border-ink' : 'border-transparent bg-surface-3/50 text-fg-3 hover:text-ink'}`}>
                 Todos <span className="opacity-60">{baseForTypes.length}</span>
               </button>
               {TYPE_GROUPS.map(g => {
@@ -2602,7 +2571,7 @@ export default function ConteudoPage() {
                 return (
                   <button key={g.key || 'none'} onClick={() => setTypeFilter(active ? null : g.key)}
                     style={active ? { background: g.color, borderColor: g.color, color: 'var(--on-ink)' } : { color: g.color, borderColor: alpha(g.color, '40'), background: alpha(g.color, '14') }}
-                    className="text-xs font-medium px-2.5 py-1 rounded-full border transition-colors">
+                    className="text-[12px] font-medium h-7 px-3 rounded-full border transition-colors">
                     {g.label} <span className="opacity-70">{count}</span>
                   </button>
                 )

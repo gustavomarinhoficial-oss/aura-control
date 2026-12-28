@@ -121,8 +121,8 @@ function PayChargeModal({ charge, onClose, onPaid }: { charge: ChargeWithStatus;
   }
 
   return (
-    <div className="fixed inset-0 bg-black/60 flex items-center justify-center z-50 p-4" onClick={e => { if (e.target === e.currentTarget) onClose() }}>
-      <div className="bg-surface border border-line rounded-xl w-full max-w-sm p-5 sm:p-6 space-y-4 max-h-[88dvh] overflow-y-auto overscroll-contain shadow-card">
+    <div className="fixed inset-0 bg-black/40 flex items-center justify-center z-50 p-4 backdrop-blur-sm" onClick={e => { if (e.target === e.currentTarget) onClose() }}>
+      <div className="bg-surface rounded-2xl w-full max-w-sm p-5 sm:p-6 space-y-4 max-h-[88dvh] overflow-y-auto overscroll-contain shadow-float">
         <div className="flex items-center justify-between">
           <h2 className="text-sm font-semibold">Marcar como pago</h2>
           <button onClick={onClose} className="text-muted-foreground hover:text-foreground transition-colors"><X size={16} /></button>
@@ -178,8 +178,8 @@ function DeleteChargeModal({ charge, onClose, onDeleted }: {
   }
 
   return (
-    <div className="fixed inset-0 bg-black/60 flex items-center justify-center z-50 p-4" onClick={e => { if (e.target === e.currentTarget) onClose() }}>
-      <div className="bg-surface border border-line rounded-xl w-full max-w-sm p-5 sm:p-6 space-y-4 max-h-[88dvh] overflow-y-auto overscroll-contain shadow-card">
+    <div className="fixed inset-0 bg-black/40 flex items-center justify-center z-50 p-4 backdrop-blur-sm" onClick={e => { if (e.target === e.currentTarget) onClose() }}>
+      <div className="bg-surface rounded-2xl w-full max-w-sm p-5 sm:p-6 space-y-4 max-h-[88dvh] overflow-y-auto overscroll-contain shadow-float">
         <div className="flex items-center justify-between">
           <h2 className="text-sm font-semibold">Apagar cobrança</h2>
           <button onClick={onClose} className="text-muted-foreground hover:text-foreground transition-colors"><X size={16} /></button>
@@ -220,14 +220,14 @@ function WhatsAppModal({ charge, onClose }: { charge: ChargeWithStatus; onClose:
   }
 
   return (
-    <div className="fixed inset-0 bg-black/60 z-50 flex items-center justify-center p-4" onClick={e => { if (e.target === e.currentTarget) onClose() }}>
-      <div className="bg-surface border border-line rounded-xl w-full max-w-lg p-5 sm:p-6 space-y-4 max-h-[88dvh] overflow-y-auto overscroll-contain shadow-card">
+    <div className="fixed inset-0 bg-black/40 z-50 flex items-center justify-center p-4 backdrop-blur-sm" onClick={e => { if (e.target === e.currentTarget) onClose() }}>
+      <div className="bg-surface rounded-2xl w-full max-w-lg p-5 sm:p-6 space-y-4 max-h-[88dvh] overflow-y-auto overscroll-contain shadow-float">
         <div className="flex items-center justify-between">
           <div className="flex items-center gap-2"><MessageCircle size={15} className="text-[#25d366]" /><h2 className="text-sm font-semibold">Mensagem de cobrança</h2></div>
           <button onClick={onClose} className="text-muted-foreground hover:text-foreground"><X size={15} /></button>
         </div>
         {!pixKey && <div className="flex items-start gap-2 bg-warning/10 border border-warning/20 rounded-lg px-3 py-2.5"><span className="text-warning text-xs">⚠️ Chave PIX não configurada. Acesse <strong>Configurações</strong>.</span></div>}
-        <div className="bg-canvas border border-line rounded-xl p-4"><pre className="text-xs text-foreground whitespace-pre-wrap font-sans leading-relaxed">{msg}</pre></div>
+        <div className="bg-surface-2/70 rounded-xl p-4"><pre className="text-xs text-foreground whitespace-pre-wrap font-sans leading-relaxed">{msg}</pre></div>
         <div className="flex gap-2">
           <button onClick={copyMsg} className={`flex-1 flex items-center justify-center gap-2 text-sm py-2.5 rounded-lg border transition-all ${copied ? 'border-success/40 text-success bg-success/5' : 'border-line hover:bg-surface-2'}`}>
             {copied ? <><Check size={13} /> Copiado!</> : <><Copy size={13} /> Copiar</>}
@@ -236,7 +236,7 @@ function WhatsAppModal({ charge, onClose }: { charge: ChargeWithStatus; onClose:
             <MessageCircle size={13} />{phone ? 'Abrir WhatsApp' : 'WhatsApp Web'}
           </button>
         </div>
-        {!phone && <p className="text-[10px] text-muted-foreground text-center">Sem telefone cadastrado — WhatsApp abrirá sem destinatário.</p>}
+        {!phone && <p className="text-[11px] text-muted-foreground text-center">Sem telefone cadastrado — WhatsApp abrirá sem destinatário.</p>}
       </div>
     </div>
   )
@@ -329,8 +329,8 @@ function ExpenseModal({ initial, prefill, onClose, onSaved, defaultUnit }: {
   }
 
   return (
-    <div className="fixed inset-0 bg-black/60 z-50 flex items-center justify-center p-4" onClick={e => { if (e.target === e.currentTarget) onClose() }}>
-      <div className="bg-surface border border-line rounded-xl w-full max-w-md p-5 sm:p-6 space-y-4 max-h-[88dvh] overflow-y-auto overscroll-contain shadow-card">
+    <div className="fixed inset-0 bg-black/40 z-50 flex items-center justify-center p-4 backdrop-blur-sm" onClick={e => { if (e.target === e.currentTarget) onClose() }}>
+      <div className="bg-surface rounded-2xl w-full max-w-md p-5 sm:p-6 space-y-4 max-h-[88dvh] overflow-y-auto overscroll-contain shadow-float">
         <div className="flex items-center justify-between">
           <h2 className="text-sm font-semibold">{initial ? 'Editar despesa' : prefill ? 'Repetir despesa' : 'Nova despesa'}</h2>
           <button onClick={onClose} className="text-muted-foreground hover:text-foreground"><X size={15} /></button>
@@ -692,7 +692,7 @@ export default function FinanceiroPage() {
       {/* Header */}
       <div className="flex items-center justify-between flex-wrap gap-3">
         <div>
-          <h1 className="text-[22px] sm:text-[26px] md:text-[30px] leading-tight font-bold tracking-tight">Financeiro{unitFilter !== 'tudo' && <span style={{ color: BUSINESS_UNITS[unitFilter].color }}> · {BUSINESS_UNITS[unitFilter].label}</span>}</h1>
+          <h1 className="text-[22px] md:text-[26px] leading-tight font-bold tracking-tight">Financeiro{unitFilter !== 'tudo' && <span style={{ color: BUSINESS_UNITS[unitFilter].color }}> · {BUSINESS_UNITS[unitFilter].label}</span>}</h1>
           <p className="text-sm text-muted-foreground mt-1 capitalize">{monthName}</p>
         </div>
         <div className="flex items-center gap-2 flex-wrap w-full sm:w-auto">
@@ -729,10 +729,10 @@ export default function FinanceiroPage() {
             const info = BUSINESS_UNITS[f.unit]
             return (
               <button key={f.unit} type="button" onClick={() => setUnitFilter(f.unit)}
-                className="text-left bg-surface border rounded-xl p-3.5 sm:p-4 transition-colors hover:bg-surface-2 min-w-[72%] sm:min-w-0 snap-start shrink-0 sm:shrink shadow-card"
+                className="text-left bg-surface rounded-2xl p-3.5 sm:p-4 transition-colors hover:bg-surface-2 min-w-[72%] sm:min-w-0 snap-start shrink-0 sm:shrink shadow-card"
                 style={{ borderColor: alpha(info.color, '30') }}>
                 <div className="flex items-center justify-between gap-2">
-                  <p className="text-xs font-semibold uppercase tracking-wider" style={{ color: info.color }}>{info.label}</p>
+                  <p className="text-xs font-semibold" style={{ color: info.color }}>{info.label}</p>
                   <p className="text-[11px] text-muted-foreground">{f.share.toFixed(0)}% do faturamento</p>
                 </div>
                 <p className="text-lg font-semibold mt-2">{formatBRL(f.recebido)}</p>
@@ -759,7 +759,7 @@ export default function FinanceiroPage() {
       <div className={`bg-surface border rounded-xl p-4 sm:p-5 ${sobraPrevista >= 0 ? 'border-success/25' : 'border-danger/30'}`}>
         <div className="flex flex-col sm:flex-row sm:items-end sm:justify-between gap-2">
           <div>
-            <p className="text-[10px] sm:text-xs text-muted-foreground uppercase tracking-wider">Sobra do mês (previsto)</p>
+            <p className="text-[11px] sm:text-xs text-muted-foreground font-medium">Sobra do mês (previsto)</p>
             <p className={`text-2xl sm:text-3xl font-semibold mt-1 ${sobraPrevista >= 0 ? 'text-success' : 'text-danger'}`}>{formatBRL(sobraPrevista)}</p>
           </div>
           <p className="text-[11px] sm:text-xs text-muted-foreground leading-snug sm:text-right">
@@ -772,64 +772,64 @@ export default function FinanceiroPage() {
       {/* KPI cards */}
       <div className="grid grid-cols-2 lg:grid-cols-4 gap-2.5 sm:gap-4">
         <AvailableCashCard workspace="owl" />
-        <div className="bg-surface border border-line rounded-xl p-3.5 sm:p-5 shadow-card">
+        <div className="bg-surface rounded-2xl p-3.5 sm:p-5 shadow-card">
           <div className="flex items-center gap-1.5 sm:gap-2 mb-2 sm:mb-3">
             <ArrowUpCircle size={13} className="text-success" />
-            <p className="text-[10px] sm:text-xs text-muted-foreground uppercase tracking-wider truncate">Faturamento</p>
+            <p className="text-[11px] sm:text-xs text-muted-foreground truncate font-medium">Faturamento</p>
           </div>
           <p className="text-base sm:text-xl font-semibold text-success">{formatBRL(receita)}</p>
-          <p className="text-[10px] sm:text-[11px] text-muted-foreground mt-1 leading-snug">
+          <p className="text-[11px] sm:text-[11px] text-muted-foreground mt-1 leading-snug">
             {formatBRL(aReceber + inadimplente)} a receber
             {inadimplente > 0 && <span className="block text-warning">inclui {formatBRL(inadimplente)} em atraso</span>}
           </p>
         </div>
-        <div className="bg-surface border border-line rounded-xl p-3.5 sm:p-5 shadow-card">
+        <div className="bg-surface rounded-2xl p-3.5 sm:p-5 shadow-card">
           <div className="flex items-center gap-1.5 sm:gap-2 mb-2 sm:mb-3">
             <ArrowDownCircle size={13} className="text-danger" />
-            <p className="text-[10px] sm:text-xs text-muted-foreground uppercase tracking-wider truncate">Despesas</p>
+            <p className="text-[11px] sm:text-xs text-muted-foreground truncate font-medium">Despesas</p>
           </div>
           <p className="text-base sm:text-xl font-semibold text-danger">{formatBRL(despesaTotal)}</p>
-          <p className="text-[10px] sm:text-[11px] text-muted-foreground mt-1 leading-snug">{formatBRL(despesaPendente)} pendente</p>
+          <p className="text-[11px] sm:text-[11px] text-muted-foreground mt-1 leading-snug">{formatBRL(despesaPendente)} pendente</p>
         </div>
         <div className={`bg-surface border rounded-xl p-3.5 sm:p-5 ${lucro >= 0 ? 'border-line' : 'border-danger/20'}`}>
           <div className="flex items-center gap-1.5 sm:gap-2 mb-2 sm:mb-3">
             <Wallet size={13} className="text-ink" />
-            <p className="text-[10px] sm:text-xs text-muted-foreground uppercase tracking-wider truncate">Lucro</p>
+            <p className="text-[11px] sm:text-xs text-muted-foreground truncate font-medium">Lucro</p>
           </div>
           <p className={`text-base sm:text-xl font-semibold ${lucro >= 0 ? 'text-ink' : 'text-danger'}`}>{formatBRL(lucro)}</p>
-          <p className="text-[10px] sm:text-[11px] text-muted-foreground mt-1 leading-snug">receita − despesas (antes do pró-labore)</p>
+          <p className="text-[11px] sm:text-[11px] text-muted-foreground mt-1 leading-snug">receita − despesas (antes do pró-labore)</p>
         </div>
         <div className={`bg-surface border rounded-xl p-3.5 sm:p-5 ${margemLucro >= 0 ? 'border-line' : 'border-danger/20'}`}>
           <div className="flex items-center gap-1.5 sm:gap-2 mb-2 sm:mb-3">
             <TrendingUp size={13} className={margemLucro >= 0 ? 'text-ink' : 'text-danger'} />
-            <p className="text-[10px] sm:text-xs text-muted-foreground uppercase tracking-wider truncate">Margem de lucro</p>
+            <p className="text-[11px] sm:text-xs text-muted-foreground truncate font-medium">Margem de lucro</p>
           </div>
           <p className={`text-base sm:text-xl font-semibold ${margemLucro >= 0 ? 'text-ink' : 'text-danger'}`}>{margemLucro.toFixed(1)}%</p>
-          <p className="text-[10px] sm:text-[11px] text-muted-foreground mt-1 leading-snug">lucro ÷ faturamento (antes do pró-labore)</p>
+          <p className="text-[11px] sm:text-[11px] text-muted-foreground mt-1 leading-snug">lucro ÷ faturamento (antes do pró-labore)</p>
         </div>
         <div className={`bg-surface border rounded-xl p-3.5 sm:p-5 ${margemAposPro >= 0 ? 'border-line' : 'border-danger/20'}`}>
           <div className="flex items-center gap-1.5 sm:gap-2 mb-2 sm:mb-3">
             <TrendingUp size={13} className={margemAposPro >= 0 ? 'text-ink' : 'text-danger'} />
-            <p className="text-[10px] sm:text-xs text-muted-foreground uppercase tracking-wider truncate">Margem após pró-labore</p>
+            <p className="text-[11px] sm:text-xs text-muted-foreground truncate font-medium">Margem após pró-labore</p>
           </div>
           <p className={`text-base sm:text-xl font-semibold ${margemAposPro >= 0 ? 'text-ink' : 'text-danger'}`}>{margemAposPro.toFixed(1)}%</p>
-          <p className="text-[10px] sm:text-[11px] text-muted-foreground mt-1 leading-snug">fica hoje (só o já recebido e pago): {formatBRL(sobraAposPro)}</p>
+          <p className="text-[11px] sm:text-[11px] text-muted-foreground mt-1 leading-snug">fica hoje (só o já recebido e pago): {formatBRL(sobraAposPro)}</p>
         </div>
         <div className={`bg-surface border rounded-xl p-3.5 sm:p-5 ${sobraAposPro >= 0 ? 'border-line' : 'border-danger/20'}`}>
           <div className="flex items-center gap-1.5 sm:gap-2 mb-2 sm:mb-3">
             <Wallet size={13} className="text-ink" />
-            <p className="text-[10px] sm:text-xs text-muted-foreground uppercase tracking-wider truncate">Pró-labore</p>
+            <p className="text-[11px] sm:text-xs text-muted-foreground truncate font-medium">Pró-labore</p>
           </div>
           <p className="text-base sm:text-xl font-semibold text-ink">{formatBRL(proTotal)}</p>
-          <p className="text-[10px] sm:text-[11px] text-muted-foreground mt-1 leading-snug">{formatBRL(proPendente)} pendente · sobra {formatBRL(sobraAposPro)}</p>
+          <p className="text-[11px] sm:text-[11px] text-muted-foreground mt-1 leading-snug">{formatBRL(proPendente)} pendente · sobra {formatBRL(sobraAposPro)}</p>
         </div>
         <div className={`bg-surface border rounded-xl p-3.5 sm:p-5 ${inadimplente > 0 ? 'border-danger/20' : 'border-line'}`}>
           <div className="flex items-center gap-1.5 sm:gap-2 mb-2 sm:mb-3">
             <AlertCircle size={13} className={inadimplente > 0 ? 'text-danger' : 'text-muted-foreground'} />
-            <p className="text-[10px] sm:text-xs text-muted-foreground uppercase tracking-wider truncate">Inadimplente</p>
+            <p className="text-[11px] sm:text-xs text-muted-foreground truncate font-medium">Inadimplente</p>
           </div>
           <p className={`text-base sm:text-xl font-semibold ${inadimplente > 0 ? 'text-danger' : 'text-muted-foreground'}`}>{formatBRL(inadimplente)}</p>
-          <p className="text-[10px] sm:text-[11px] text-muted-foreground mt-1 leading-snug">{withStatus.filter(c => c.status === 'atrasado').length} cobrança(s) em atraso</p>
+          <p className="text-[11px] sm:text-[11px] text-muted-foreground mt-1 leading-snug">{withStatus.filter(c => c.status === 'atrasado').length} cobrança(s) em atraso</p>
         </div>
       </div>
 
@@ -857,7 +857,7 @@ export default function FinanceiroPage() {
           />
 
           {/* Gráfico comparativo 6 meses */}
-          <div className="bg-surface border border-line rounded-xl p-5 shadow-card">
+          <div className="bg-surface rounded-2xl p-5 shadow-card">
             <div className="flex items-center gap-2 mb-5">
               <TrendingUp size={14} className="text-ink" />
               <h2 className="text-sm font-medium">Receita vs Despesas — últimos 6 meses</h2>
@@ -896,7 +896,7 @@ export default function FinanceiroPage() {
 
           {/* Fluxo de caixa */}
           {historico.length > 0 && (
-            <div className="bg-surface border border-line rounded-xl p-5 shadow-card">
+            <div className="bg-surface rounded-2xl p-5 shadow-card">
               <div className="flex items-center gap-2 mb-5">
                 <Wallet size={14} className="text-ink" />
                 <h2 className="text-sm font-medium">Lucro líquido — últimos 6 meses</h2>
@@ -924,29 +924,29 @@ export default function FinanceiroPage() {
 
           {/* Comparativo por mês */}
           {historico.length > 0 && (
-            <div className="bg-surface border border-line rounded-xl divide-y divide-line shadow-card">
+            <div className="bg-surface rounded-2xl divide-y divide-line shadow-card">
               {historico.slice().reverse().map(h => (
                 <div key={h.key} className="px-5 py-4 flex items-center gap-4">
                   <span className="text-sm text-muted-foreground capitalize w-20">{h.label}</span>
                   <div className="flex-1 grid grid-cols-2 sm:grid-cols-5 gap-4 text-sm">
                     <div>
-                      <p className="text-[10px] text-muted-foreground mb-0.5">Receita</p>
+                      <p className="text-[11px] text-muted-foreground mb-0.5">Receita</p>
                       <p className="font-medium text-success">{formatBRL(h.revenue)}</p>
                     </div>
                     <div>
-                      <p className="text-[10px] text-muted-foreground mb-0.5">Despesas</p>
+                      <p className="text-[11px] text-muted-foreground mb-0.5">Despesas</p>
                       <p className="font-medium text-danger">{formatBRL(h.expenses)}</p>
                     </div>
                     <div>
-                      <p className="text-[10px] text-muted-foreground mb-0.5">Pró-labore</p>
+                      <p className="text-[11px] text-muted-foreground mb-0.5">Pró-labore</p>
                       <p className="font-medium text-ink">{formatBRL(h.prolabore ?? 0)}</p>
                     </div>
                     <div>
-                      <p className="text-[10px] text-muted-foreground mb-0.5">Reinvestimento</p>
+                      <p className="text-[11px] text-muted-foreground mb-0.5">Reinvestimento</p>
                       <p className="font-medium text-[#38bdf8]">{formatBRL(h.reinvestimento ?? 0)}</p>
                     </div>
                     <div>
-                      <p className="text-[10px] text-muted-foreground mb-0.5">Lucro</p>
+                      <p className="text-[11px] text-muted-foreground mb-0.5">Lucro</p>
                       <p className={`font-medium ${h.profit >= 0 ? 'text-ink' : 'text-danger'}`}>{formatBRL(h.profit)}</p>
                     </div>
                   </div>
@@ -957,7 +957,7 @@ export default function FinanceiroPage() {
 
           {/* Despesas por categoria */}
           {byCategory.length > 0 && (
-            <div className="bg-surface border border-line rounded-xl p-5 space-y-4 shadow-card">
+            <div className="bg-surface rounded-2xl p-5 space-y-4 shadow-card">
               <div className="flex items-center gap-2">
                 <Tag size={13} className="text-muted-foreground" />
                 <h2 className="text-sm font-medium">Despesas por categoria — {monthName}</h2>
@@ -990,7 +990,7 @@ export default function FinanceiroPage() {
       {/* ── Tab: Receitas ─────────────────────────────────────────────────── */}
       {tab === 'receitas' && <StatusFilter value={statusFilter} onChange={setStatusFilter} counts={chargeCounts} />}
       {tab === 'receitas' && (
-        <div className="bg-surface border border-line rounded-xl overflow-hidden shadow-card">
+        <div className="bg-surface rounded-2xl overflow-hidden shadow-card">
           {loading ? (
             <div className="flex items-center justify-center h-40"><div className="w-5 h-5 border-2 border-ink border-t-transparent rounded-full animate-spin" /></div>
           ) : chargesListed.length === 0 ? (
@@ -1012,7 +1012,7 @@ export default function FinanceiroPage() {
                       <AmountColumns row={c} struck={c.status === 'anulado'} onEditActual={() => setHoldTarget({ kind: 'charge', id: c.id, title: `${c.clients?.name ?? ''} — ${c.description}`, mode: 'valor_real', initial: actualInitial(c) })} />
                       <p className="text-xs text-muted-foreground mt-0.5">{formatDate(c.due_date)}</p>
                       {c.original_due_date && c.original_due_date !== c.due_date && (
-                        <p className="text-[10px] text-warning mt-0.5">reagendada · oficial {formatDate(c.original_due_date)}</p>
+                        <p className="text-[11px] text-warning mt-0.5">reagendada · oficial {formatDate(c.original_due_date)}</p>
                       )}
                     </div>
                   </div>
@@ -1071,10 +1071,10 @@ export default function FinanceiroPage() {
           <FreelancerPackages onExpenseLaunched={load} />
           <StatusFilter value={statusFilter} onChange={setStatusFilter} counts={expCounts} />
           {expListed.length === 0 && !loading && statusFilter !== 'todos' && (
-            <div className="bg-surface border border-line rounded-xl flex items-center justify-center h-24 text-sm text-muted-foreground shadow-card">Nada com esse status neste mês</div>
+            <div className="bg-surface rounded-2xl flex items-center justify-center h-24 text-sm text-muted-foreground shadow-card">Nada com esse status neste mês</div>
           )}
           {expensesShown.length === 0 && !loading && (
-            <div className="bg-surface border border-line rounded-xl flex flex-col items-center justify-center h-40 gap-3 text-sm text-muted-foreground shadow-card">
+            <div className="bg-surface rounded-2xl flex flex-col items-center justify-center h-40 gap-3 text-sm text-muted-foreground shadow-card">
               <ArrowDownCircle size={24} className="opacity-30" />
               Nenhuma despesa neste mês
               <button onClick={() => setShowNewExpense(true)} className="flex items-center gap-1 text-xs text-ink hover:text-ink transition-colors">
@@ -1084,8 +1084,8 @@ export default function FinanceiroPage() {
           )}
           {expGroups.filter(g => g.list.length > 0).map(group => (
             <div key={group.title} className="space-y-2">
-              <p className="text-xs uppercase tracking-wider text-muted-foreground px-1">{group.title}</p>
-            <div className="bg-surface border border-line rounded-xl overflow-hidden shadow-card">
+              <p className="text-xs text-muted-foreground px-1 font-medium">{group.title}</p>
+            <div className="bg-surface rounded-2xl overflow-hidden shadow-card">
               <div className="divide-y divide-line">
                 {group.list.map(e => {
                   const catInfo = EXPENSE_CATEGORIES[e.category] ?? EXPENSE_CATEGORIES.outro
@@ -1159,7 +1159,7 @@ export default function FinanceiroPage() {
                 { label: 'Despesas pendentes', value: despesaPendente, color: 'text-warning' },
                 { label: 'Pró-labore (pago)', value: proPago, color: 'text-ink' },
               ].map(({ label, value, color }) => (
-                <div key={label} className="bg-surface border border-line rounded-xl p-4 shadow-card">
+                <div key={label} className="bg-surface rounded-2xl p-4 shadow-card">
                   <p className="text-xs text-muted-foreground mb-2">{label}</p>
                   <p className={`text-lg font-semibold ${color}`}>{formatBRL(value)}</p>
                 </div>
@@ -1175,7 +1175,7 @@ export default function FinanceiroPage() {
           <p className="text-xs text-muted-foreground">Cobranças e despesas com vencimento nos próximos 14 dias</p>
 
           {vencimentosCharges.length === 0 && vencimentosExp.length === 0 && (
-            <div className="bg-surface border border-line rounded-xl flex items-center justify-center h-40 text-sm text-muted-foreground shadow-card">
+            <div className="bg-surface rounded-2xl flex items-center justify-center h-40 text-sm text-muted-foreground shadow-card">
               <div className="flex flex-col items-center gap-2">
                 <Clock size={24} className="opacity-30" />
                 Nenhum vencimento nos próximos 14 dias
@@ -1184,7 +1184,7 @@ export default function FinanceiroPage() {
           )}
 
           {vencimentosCharges.length > 0 && (
-            <div className="bg-surface border border-line rounded-xl overflow-hidden shadow-card">
+            <div className="bg-surface rounded-2xl overflow-hidden shadow-card">
               <div className="px-5 py-3 border-b border-line flex items-center gap-2">
                 <ArrowUpCircle size={13} className="text-success" />
                 <span className="text-xs font-medium text-success">Receitas a receber</span>
@@ -1207,7 +1207,7 @@ export default function FinanceiroPage() {
           )}
 
           {vencimentosExp.length > 0 && (
-            <div className="bg-surface border border-line rounded-xl overflow-hidden shadow-card">
+            <div className="bg-surface rounded-2xl overflow-hidden shadow-card">
               <div className="px-5 py-3 border-b border-line flex items-center gap-2">
                 <ArrowDownCircle size={13} className="text-danger" />
                 <span className="text-xs font-medium text-danger">Despesas a pagar</span>
@@ -1219,7 +1219,7 @@ export default function FinanceiroPage() {
                     <div key={e.id} className="px-5 py-3 flex items-center justify-between">
                       <div>
                         <p className="text-sm font-medium">{e.description}</p>
-                        <span className="text-[10px] px-1.5 py-0.5 rounded-full" style={{ background: alpha(catInfo.color, '20'), color: catInfo.color }}>{catInfo.label}</span>
+                        <span className="text-[11px] px-1.5 py-0.5 rounded-full" style={{ background: alpha(catInfo.color, '20'), color: catInfo.color }}>{catInfo.label}</span>
                       </div>
                       <div className="text-right">
                         <p className="text-sm font-medium">{formatBRL(effAmount(e))}</p>

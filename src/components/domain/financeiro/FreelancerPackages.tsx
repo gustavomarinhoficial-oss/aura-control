@@ -76,7 +76,7 @@ export function FreelancerPackages({ onExpenseLaunched }: { onExpenseLaunched: (
   const totalDelivered = packages.reduce((s, p) => s + p.videos.length, 0)
 
   return (
-    <div className="bg-surface border border-line rounded-xl p-5 space-y-4 shadow-card">
+    <div className="bg-surface rounded-2xl p-5 space-y-4 shadow-card">
       <div className="flex items-center justify-between gap-3 flex-wrap">
         <div className="flex items-center gap-2">
           <Film size={15} className="text-ink" />

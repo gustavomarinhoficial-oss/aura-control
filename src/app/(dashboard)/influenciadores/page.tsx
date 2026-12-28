@@ -297,14 +297,14 @@ export default function InfluenciadoresPage() {
             <div className="flex items-center gap-2">
               <div className="w-2 h-2 rounded-full shrink-0" style={{ backgroundColor: s.color }} />
               <span className="text-xs font-semibold">{s.label}</span>
-              <span className="text-[10px] text-muted-foreground bg-canvas px-1.5 py-0.5 rounded-full">{cards.length}</span>
+              <span className="text-[11px] text-muted-foreground bg-canvas px-1.5 py-0.5 rounded-full">{cards.length}</span>
             </div>
             <button onClick={() => { setAddingStatus(s.key); setNewForm({ ...EMPTY_FORM, client_id: activeClient !== 'todas' ? activeClient : '' }) }}
               className="text-muted-foreground hover:text-foreground transition-colors">
               <Plus size={13} />
             </button>
           </div>
-          {val > 0 && <p className="text-[10px] font-medium pl-4" style={{ color: s.color }}>{formatBRL(val)}</p>}
+          {val > 0 && <p className="text-[11px] font-medium pl-4" style={{ color: s.color }}>{formatBRL(val)}</p>}
         </div>
 
         {/* Form rápido de adição */}
@@ -330,9 +330,9 @@ export default function InfluenciadoresPage() {
               className="w-full bg-canvas border border-line rounded-lg px-2.5 py-1.5 text-xs focus:outline-none focus:border-ink placeholder:text-muted-foreground" />
             <div className="flex gap-1.5">
               <button onClick={() => setAddingStatus(null)}
-                className="flex-1 text-[10px] border border-line py-1.5 rounded-lg hover:bg-surface-2 transition-colors">Cancelar</button>
+                className="flex-1 text-[11px] border border-line py-1.5 rounded-lg hover:bg-surface-2 transition-colors">Cancelar</button>
               <button onClick={() => addInfluencer(s.key)} disabled={addSaving || !newForm.name.trim()}
-                className="flex-1 text-[10px] bg-ink hover:bg-ink-hover text-on-ink py-1.5 rounded-lg transition-colors disabled:opacity-40">
+                className="flex-1 text-[11px] bg-ink hover:bg-ink-hover text-on-ink py-1.5 rounded-lg transition-colors disabled:opacity-40">
                 {addSaving ? '...' : 'Adicionar'}
               </button>
             </div>
@@ -364,11 +364,11 @@ export default function InfluenciadoresPage() {
                 </div>
               </div>
               {(igHandle(row) || row.followers) && (
-                <p className="text-[10px] text-muted-foreground truncate mb-0.5">{[igHandle(row), formatFollowers(row.followers) && `${formatFollowers(row.followers)} seg.`].filter(Boolean).join(' · ')}</p>
+                <p className="text-[11px] text-muted-foreground truncate mb-0.5">{[igHandle(row), formatFollowers(row.followers) && `${formatFollowers(row.followers)} seg.`].filter(Boolean).join(' · ')}</p>
               )}
-              {row.clients?.name && <p className="text-[10px] text-muted-foreground truncate mb-1">Pra {row.clients.name}</p>}
+              {row.clients?.name && <p className="text-[11px] text-muted-foreground truncate mb-1">Pra {row.clients.name}</p>}
               {row.status === 'a_contatar' && row.response_due && (
-                <p className={`text-[9px] mb-1 ${isOverdue(row, today) ? 'text-danger' : row.response_due <= addDays(today, 1) ? 'text-warning' : 'text-muted-foreground'}`}>
+                <p className={`text-[10px] mb-1 ${isOverdue(row, today) ? 'text-danger' : row.response_due <= addDays(today, 1) ? 'text-warning' : 'text-muted-foreground'}`}>
                   {isOverdue(row, today) ? '⏰ prazo de resposta vencido' : `⏳ responde até ${brDate(row.response_due)}`}
                 </p>
               )}
@@ -377,18 +377,18 @@ export default function InfluenciadoresPage() {
                   <p className="text-[11px] font-semibold" style={{ color: s.color }}>{formatBRL(row.value)}</p>
                 )}
                 {row.niche && (
-                  <span className="text-[9px] bg-surface border border-line px-1.5 py-0.5 rounded-full text-muted-foreground">{row.niche}</span>
+                  <span className="text-[10px] bg-surface border border-line px-1.5 py-0.5 rounded-full text-muted-foreground">{row.niche}</span>
                 )}
               </div>
               {row.responsible && (
-                <p className="text-[9px] text-muted-foreground truncate mb-1">👤 {row.responsible}</p>
+                <p className="text-[10px] text-muted-foreground truncate mb-1">👤 {row.responsible}</p>
               )}
-              {row.notes && <p className="text-[9px] text-muted-foreground line-clamp-2 leading-relaxed">{row.notes}</p>}
+              {row.notes && <p className="text-[10px] text-muted-foreground line-clamp-2 leading-relaxed">{row.notes}</p>}
             </div>
           ))}
           {cards.length === 0 && !isAdding && (
             <div className="text-center py-6">
-              <p className="text-[10px] text-muted-foreground">Nenhum influenciador</p>
+              <p className="text-[11px] text-muted-foreground">Nenhum influenciador</p>
             </div>
           )}
         </div>
@@ -401,7 +401,7 @@ export default function InfluenciadoresPage() {
       {/* Header */}
       <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between mb-4 shrink-0">
         <div>
-          <h1 className="text-[22px] sm:text-[26px] md:text-[30px] leading-tight font-bold tracking-tight">Influenciadores</h1>
+          <h1 className="text-[22px] md:text-[26px] leading-tight font-bold tracking-tight">Influenciadores</h1>
           <p className="text-sm text-muted-foreground mt-0.5">
             {filteredInfluencers.length} no radar · fechado {formatBRL(fechadoTotal)}
           </p>
@@ -470,7 +470,7 @@ export default function InfluenciadoresPage() {
         >
           <p className="text-xs font-semibold truncate">{activeDrag.name}</p>
           {activeDrag.value && (
-            <p className="text-[10px] text-ink mt-0.5">{formatBRL(activeDrag.value)}</p>
+            <p className="text-[11px] text-ink mt-0.5">{formatBRL(activeDrag.value)}</p>
           )}
         </div>
       )}
@@ -637,7 +637,7 @@ export default function InfluenciadoresPage() {
                       className={`w-full bg-surface border rounded-lg px-3 py-2 text-sm focus:outline-none focus:border-ink text-foreground ${selected.status === 'a_contatar' && editForm.response_due && editForm.response_due < today ? 'border-danger/50' : 'border-line'}`} />
                   </div>
                 </div>
-                <p className="text-[10px] text-muted-foreground -mt-1">Prazo padrão: 72h depois do pedido. Passou sem resposta, vira &quot;Sem resposta&quot; sozinho e a Mariana é avisada.</p>
+                <p className="text-[11px] text-muted-foreground -mt-1">Prazo padrão: 72h depois do pedido. Passou sem resposta, vira &quot;Sem resposta&quot; sozinho e a Mariana é avisada.</p>
 
                 <div>
                   <label className="text-xs text-muted-foreground flex items-center gap-1.5 mb-1.5"><Paperclip size={10} /> Mídia kit</label>
@@ -674,7 +674,7 @@ export default function InfluenciadoresPage() {
                         <button key={h.id} onClick={() => openEdit(h)} className="w-full text-left flex items-center justify-between gap-2 bg-surface border border-line hover:border-line-strong rounded-lg px-3 py-2">
                           <div className="min-w-0">
                             <p className="text-xs truncate">{h.clients?.name ?? 'Sem cliente'}</p>
-                            <p className="text-[10px] truncate" style={{ color: st?.color }}>{st?.label} · {brDate((h.requested_at ?? h.created_at).slice(0, 10))}/{(h.requested_at ?? h.created_at).slice(2, 4)}</p>
+                            <p className="text-[11px] truncate" style={{ color: st?.color }}>{st?.label} · {brDate((h.requested_at ?? h.created_at).slice(0, 10))}/{(h.requested_at ?? h.created_at).slice(2, 4)}</p>
                           </div>
                           {h.value ? <span className="text-xs font-semibold shrink-0">{formatBRL(h.value)}</span> : null}
                         </button>

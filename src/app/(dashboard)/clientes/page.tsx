@@ -67,7 +67,7 @@ export default function ClientesPage() {
     <div className="space-y-6">
       <div className="flex items-center justify-between">
         <div>
-          <h1 className="text-[22px] sm:text-[26px] md:text-[30px] leading-tight font-bold tracking-tight">Clientes</h1>
+          <h1 className="text-[22px] md:text-[26px] leading-tight font-bold tracking-tight">Clientes</h1>
           <p className="text-sm text-muted-foreground mt-1">{clients.filter(c => c.status === 'ativo').length} ativos</p>
         </div>
         {!hideFinance && (
@@ -107,8 +107,8 @@ export default function ClientesPage() {
       </div>
 
       {contractsToRenew.length > 0 && (
-        <div className="bg-surface border border-danger/30 rounded-xl p-4 shadow-card">
-          <p className="text-xs font-semibold text-danger uppercase tracking-wider mb-3">
+        <div className="bg-surface border-danger/30 rounded-2xl p-4 shadow-card">
+          <p className="text-xs font-semibold text-danger mb-3">
             {contractsToRenew.length} contrato{contractsToRenew.length !== 1 ? 's' : ''} para renovar
           </p>
           <div className="space-y-2">
@@ -129,7 +129,7 @@ export default function ClientesPage() {
             <div className="w-5 h-5 border-2 border-ink border-t-transparent rounded-full animate-spin" />
           </div>
         ) : filtered.length === 0 ? (
-          <div className="flex items-center justify-center h-40 text-sm text-muted-foreground bg-surface border border-line rounded-xl shadow-card">
+          <div className="flex items-center justify-center h-40 text-sm text-muted-foreground bg-surface rounded-2xl shadow-card">
             {search || filterStatus !== 'atuais' ? 'Nenhum cliente encontrado' : 'Nenhum cliente cadastrado ainda'}
           </div>
         ) : filtered.map(c => (
@@ -144,14 +144,14 @@ export default function ClientesPage() {
             <div className="flex-1 min-w-0">
               <p className="text-sm font-semibold truncate">{c.name}</p>
               <div className="flex items-center gap-2 mt-0.5">
-                <span className={`text-[10px] font-medium px-1.5 py-0.5 rounded-full ${statusColor[c.status]}`}>
+                <span className={`text-[11px] font-medium px-1.5 py-0.5 rounded-full ${statusColor[c.status]}`}>
                   {statusLabel[c.status]}
                 </span>
                 {!hideFinance && clientMRR(c) > 0 && (
-                  <span className="text-[10px] text-muted-foreground">{formatBRL(clientMRR(c))}/mês</span>
+                  <span className="text-[11px] text-muted-foreground">{formatBRL(clientMRR(c))}/mês</span>
                 )}
                 {!hideFinance && activeServices(c) > 0 && (
-                  <span className="text-[10px] text-muted-foreground">{activeServices(c)} serv.</span>
+                  <span className="text-[11px] text-muted-foreground">{activeServices(c)} serv.</span>
                 )}
               </div>
               {c.status === 'ativo' && <div className="mt-1"><ContractBadge end={effectiveContractEnd(c, c.services)} /></div>}
@@ -162,7 +162,7 @@ export default function ClientesPage() {
       </div>
 
       {/* ── Desktop: tabela ── */}
-      <div className="hidden md:block bg-surface border border-line rounded-xl overflow-hidden shadow-card">
+      <div className="hidden md:block bg-surface rounded-2xl overflow-hidden shadow-card">
         {loading ? (
           <div className="flex items-center justify-center h-40">
             <div className="w-5 h-5 border-2 border-ink border-t-transparent rounded-full animate-spin" />

@@ -121,7 +121,7 @@ export function AdPreview({ creative, clientName, logoUrl }: { creative: Creativ
           {media.map((_, i) => <span key={i} className={`w-1.5 h-1.5 rounded-full ${i === index ? 'bg-[#0095f6]' : 'bg-surface-3'}`} />)}
         </div>
       )}
-      <p className="px-3 py-1.5 text-[10px] text-muted-foreground bg-black border-t border-line">{PLACEMENTS[creative.placement] ?? creative.placement}</p>
+      <p className="px-3 py-1.5 text-[11px] text-muted-foreground bg-black border-t border-line">{PLACEMENTS[creative.placement] ?? creative.placement}</p>
     </div>
   )
 }

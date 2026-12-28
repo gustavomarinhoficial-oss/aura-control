@@ -8,7 +8,7 @@ export function UnitPicker({ value, onChange }: { value: string; onChange: (v: B
   return (
     <div>
       <label className="block text-xs text-muted-foreground mb-1.5">Frente</label>
-      <div className="grid grid-cols-3 gap-1 bg-canvas border border-line rounded-lg p-1">
+      <div className="grid grid-cols-3 gap-1 bg-surface-2/70 rounded-xl p-1">
         {UNIT_KEYS.map(u => {
           const info = BUSINESS_UNITS[u]
           const on = value === u
@@ -30,7 +30,7 @@ export function UnitBadge({ unit }: { unit: BusinessUnit }) {
   if (unit === 'brands') return null
   const info = BUSINESS_UNITS[unit]
   return (
-    <span className="text-[10px] font-medium px-1.5 py-0.5 rounded-full shrink-0" style={{ background: alpha(info.color, '20'), color: info.color }}>
+    <span className="text-[11px] font-medium px-1.5 py-0.5 rounded-full shrink-0" style={{ background: alpha(info.color, '20'), color: info.color }}>
       {info.short}
     </span>
   )

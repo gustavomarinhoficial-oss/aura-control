@@ -43,7 +43,7 @@ export function VideoPackageCounter() {
         const complete = p.delivered >= p.total_videos
         const pct = Math.min(100, Math.round((p.delivered / p.total_videos) * 100))
         return (
-          <div key={p.id} className="bg-surface border border-line rounded-xl p-4 space-y-3 shadow-card">
+          <div key={p.id} className="bg-surface rounded-2xl p-4 space-y-3 shadow-card">
             <div className="flex items-center justify-between gap-3">
               <div className="flex items-center gap-2 min-w-0">
                 <Film size={14} className="shrink-0" />

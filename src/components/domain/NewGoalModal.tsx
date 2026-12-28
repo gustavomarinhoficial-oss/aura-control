@@ -34,8 +34,8 @@ export function NewGoalModal({ onClose, onCreated }: Props) {
   })
 
   return (
-    <div className="fixed inset-0 bg-black/60 flex items-center justify-center z-50 p-4">
-      <div className="bg-surface border border-line rounded-xl w-full max-w-sm shadow-card">
+    <div className="fixed inset-0 bg-black/40 flex items-center justify-center z-50 p-4 backdrop-blur-sm">
+      <div className="bg-surface rounded-2xl w-full max-w-sm shadow-float">
         <div className="flex items-center justify-between px-6 py-4 border-b border-line">
           <h2 className="text-sm font-semibold">Nova meta</h2>
           <button onClick={onClose} className="text-muted-foreground hover:text-foreground transition-colors"><X size={16} /></button>

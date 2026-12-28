@@ -137,7 +137,7 @@ export function Sidebar() {
         <OwlMark size={28} />
         <div className="leading-none">
           <span className="text-[15px] font-semibold tracking-tight text-ink">OWL Hub</span>
-          <p className="text-[10px] text-muted-foreground mt-1">Creative Club</p>
+          <p className="text-[11px] text-muted-foreground mt-1">Creative Club</p>
         </div>
       </div>
 

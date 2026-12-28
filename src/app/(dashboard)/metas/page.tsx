@@ -25,7 +25,7 @@ function DeadlineBadge({ deadline }: { deadline: string | null }) {
   const urgent = days >= 0 && days <= 7
   const color = overdue ? 'text-danger bg-danger/10' : urgent ? 'text-warning bg-warning/10' : 'text-muted-foreground bg-surface-3'
   const label = overdue ? `${Math.abs(days)}d atrasada` : days === 0 ? 'Hoje' : `${days}d restantes`
-  return <span className={`text-[10px] font-medium px-2 py-0.5 rounded-full ${color}`}>{label}</span>
+  return <span className={`text-[11px] font-medium px-2 py-0.5 rounded-full ${color}`}>{label}</span>
 }
 
 interface GoalWithProgress extends Goal {
@@ -123,7 +123,7 @@ export default function MetasPage() {
     <div className="space-y-6">
       <div className="flex items-center justify-between">
         <div>
-          <h1 className="text-[22px] sm:text-[26px] md:text-[30px] leading-tight font-bold tracking-tight">Metas</h1>
+          <h1 className="text-[22px] md:text-[26px] leading-tight font-bold tracking-tight">Metas</h1>
           <p className="text-sm text-muted-foreground mt-1">
             {(isJulia ? goals.filter(g => g.type === 'custom' && g.title) : goals).length} meta
             {(isJulia ? goals.filter(g => g.type === 'custom' && g.title) : goals).length !== 1 ? 's' : ''} cadastrada
@@ -164,7 +164,7 @@ export default function MetasPage() {
             const done = p >= 100
 
             return (
-              <div key={g.id} className="group bg-surface border border-line rounded-xl p-6 space-y-4 shadow-card">
+              <div key={g.id} className="group bg-surface rounded-2xl p-6 space-y-4 shadow-card">
                 {/* Header */}
                 <div className="flex items-start justify-between gap-3">
                   <div className="flex-1 min-w-0">
@@ -178,18 +178,18 @@ export default function MetasPage() {
                     </div>
                     <div className="flex items-center gap-2 mt-1 flex-wrap">
                       {!isAuto && g.clients && (
-                        <span className="text-[10px] text-ink bg-ink/10 px-2 py-0.5 rounded-full">
+                        <span className="text-[11px] text-ink bg-ink/10 px-2 py-0.5 rounded-full">
                           {g.clients.name}
                         </span>
                       )}
                       {isAuto && (
-                        <span className="text-[10px] text-muted-foreground bg-surface-3 px-2 py-0.5 rounded-full capitalize">
+                        <span className="text-[11px] text-muted-foreground bg-surface-3 px-2 py-0.5 rounded-full capitalize">
                           {getPeriodLabel(g.period)}
                         </span>
                       )}
                       <DeadlineBadge deadline={g.deadline} />
                       {done && (
-                        <span className="text-[10px] font-medium px-2 py-0.5 rounded-full text-success bg-success/10">
+                        <span className="text-[11px] font-medium px-2 py-0.5 rounded-full text-success bg-success/10">
                           Concluída!
                         </span>
                       )}
@@ -325,8 +325,8 @@ function NewGoalModal({ clients, onlyCustom, onClose, onCreated }: { clients: Cl
   }
 
   return (
-    <div className="fixed inset-0 bg-black/60 flex items-center justify-center z-50 p-4">
-      <div className="bg-surface border border-line rounded-xl w-full max-w-sm shadow-card">
+    <div className="fixed inset-0 bg-black/40 flex items-center justify-center z-50 p-4 backdrop-blur-sm">
+      <div className="bg-surface rounded-2xl w-full max-w-sm shadow-float">
         <div className="flex items-center justify-between px-6 py-4 border-b border-line">
           <h2 className="text-sm font-semibold">Nova meta</h2>
           <button onClick={onClose} className="text-muted-foreground hover:text-foreground transition-colors"><X size={16} /></button>

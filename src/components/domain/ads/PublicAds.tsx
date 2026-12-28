@@ -57,7 +57,7 @@ function CampaignBlock({ campaign, index, total, token, clientName, logoUrl, can
     <section className="rounded-2xl border border-line bg-chrome overflow-hidden" style={{ borderTopColor: st.color, borderTopWidth: 3 }}>
       <div className="bg-surface border-b border-line p-4 space-y-4">
         <div className="flex items-center justify-between gap-3">
-          <p className="flex items-center gap-1.5 text-[10px] font-semibold uppercase tracking-[0.12em] text-muted-foreground">
+          <p className="flex items-center gap-1.5 text-[11px] font-semibold text-muted-foreground">
             <Megaphone size={12} /> Campanha {total > 1 ? `${index + 1} de ${total}` : ''}
           </p>
           <span className="text-[11px] font-medium px-2 py-0.5 rounded-full shrink-0" style={{ background: alpha(st.color, '22'), color: st.color }}>{st.label}</span>
@@ -67,7 +67,7 @@ function CampaignBlock({ campaign, index, total, token, clientName, logoUrl, can
         <div className="rounded-xl bg-success/10 border border-success/30 px-4 py-3 flex items-center gap-3">
           <Wallet size={20} className="text-success shrink-0" />
           <div className="min-w-0">
-            <p className="text-[10px] font-semibold uppercase tracking-[0.12em] text-success">{daily ? 'Verba diária' : 'Verba total da campanha'}</p>
+            <p className="text-[11px] font-semibold text-success">{daily ? 'Verba diária' : 'Verba total da campanha'}</p>
             <p className="text-2xl font-bold text-white leading-tight">
               {campaign.budget_amount == null ? '—' : campaign.budget_amount.toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' })}
               {daily && campaign.budget_amount != null && <span className="text-sm font-medium text-fg-3"> /dia</span>}
@@ -94,7 +94,7 @@ function CampaignBlock({ campaign, index, total, token, clientName, logoUrl, can
           <p className="text-xs text-muted-foreground">Os criativos desta campanha ainda estão sendo preparados.</p>
         ) : (
           <>
-            <p className="text-[10px] font-semibold uppercase tracking-[0.12em] text-muted-foreground">
+            <p className="text-[11px] font-semibold text-muted-foreground">
               Anúncios desta campanha ({campaign.creatives.length})
             </p>
             <div className="space-y-6">
@@ -163,13 +163,13 @@ function CreativeReview({ creative, token, clientName, logoUrl, canReview, onUpd
             {creative.approval_status === 'aprovado' ? 'Aprovado' : 'Aprovar'}
           </button>
           <button onClick={() => setAsking(true)} disabled={saving}
-            className="flex items-center justify-center gap-1.5 text-sm font-medium py-2.5 rounded-xl bg-surface border border-line text-white disabled:opacity-40 shadow-card">
+            className="flex items-center justify-center gap-1.5 text-sm font-medium py-2.5 rounded-2xl bg-surface text-white disabled:opacity-40 shadow-card">
             <Edit2 size={14} /> Pedir ajuste
           </button>
         </div>
       )}
       {canReview && asking && (
-        <div className="bg-surface border border-line rounded-xl p-3 space-y-2 shadow-card">
+        <div className="bg-surface rounded-2xl p-3 space-y-2 shadow-card">
           <textarea autoFocus value={comment} onChange={e => setComment(e.target.value)} rows={3}
             placeholder="O que precisa mudar? Ex.: trocar a música, mudar o texto, outro horário…"
             className="w-full bg-chrome border border-line rounded-lg px-3 py-2 text-sm focus:outline-none focus:border-ink" />

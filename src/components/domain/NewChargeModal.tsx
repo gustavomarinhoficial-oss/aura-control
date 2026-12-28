@@ -61,19 +61,19 @@ export function NewChargeModal({ onClose, onCreated, defaultMonth, initial, defa
   }
 
   return (
-    <div className="fixed inset-0 bg-black/60 flex items-center justify-center z-50 p-4">
-      <div className="bg-surface border border-line rounded-xl w-full max-w-md max-h-[88dvh] overflow-y-auto overscroll-contain shadow-card">
+    <div className="fixed inset-0 bg-black/40 flex items-center justify-center z-50 p-4 backdrop-blur-sm">
+      <div className="bg-surface rounded-2xl w-full max-w-md max-h-[88dvh] overflow-y-auto overscroll-contain shadow-float">
         <div className="flex items-center justify-between px-6 py-4 border-b border-line">
           <h2 className="text-sm font-semibold">{initial ? 'Editar cobrança' : 'Nova cobrança'}</h2>
           <button onClick={onClose} className="text-muted-foreground hover:text-foreground transition-colors"><X size={16} /></button>
         </div>
         <form onSubmit={handleSubmit} className="p-6 space-y-4">
           <UnitPicker value={form.business_unit} onChange={v => set('business_unit', v)} />
-          {form.business_unit === 'creators' && <p className="text-[10px] text-muted-foreground -mt-2">Lance só a comissão da OWL (a marca paga o creator direto). Se a marca não for cliente, deixe sem cliente e escreva marca e creator na descrição.</p>}
+          {form.business_unit === 'creators' && <p className="text-[11px] text-muted-foreground -mt-2">Lance só a comissão da OWL (a marca paga o creator direto). Se a marca não for cliente, deixe sem cliente e escreva marca e creator na descrição.</p>}
           {initial ? (
             <div>
               <label className="block text-xs text-muted-foreground mb-1.5">Cliente</label>
-              <p className="text-sm text-foreground bg-canvas border border-line rounded-lg px-3 py-2.5">{initial.clients?.name ?? 'Sem cliente'}</p>
+              <p className="text-sm text-foreground bg-surface-2/70 rounded-xl px-3 py-2.5">{initial.clients?.name ?? 'Sem cliente'}</p>
             </div>
           ) : (
             <div>
@@ -91,14 +91,14 @@ export function NewChargeModal({ onClose, onCreated, defaultMonth, initial, defa
           <Field label="Descrição *" value={form.description} onChange={v => set('description', v)} placeholder={form.business_unit === 'creators' ? 'Ex: Comissão @creator × Marca — campanha de Natal' : form.business_unit === 'films' ? 'Ex: Cobertura do evento X — 14/12' : 'Ex: Gestão de tráfego — Agosto'} />
           <div>
             <label className="block text-xs text-muted-foreground mb-1.5">Valor (R$) *</label>
-            <MoneyInput value={form.amount} onValueChange={v => set('amount', v)} className="w-full bg-canvas border border-line rounded-lg px-3 py-2.5 text-sm text-foreground focus:outline-none focus:border-ink transition-colors" />
+            <MoneyInput value={form.amount} onValueChange={v => set('amount', v)} className="border border-line w-full bg-canvas rounded-lg px-3 py-2.5 text-sm text-foreground focus:outline-none focus:border-ink transition-colors" />
           </div>
           <Field label="Vencimento *" value={form.due_date} onChange={v => set('due_date', v)} type="date" />
           {form.due_date && weekendToMonday(form.due_date) !== form.due_date && (
             <p className="text-[11px] text-warning -mt-2">Cai no fim de semana: vai para segunda, {weekendToMonday(form.due_date).split('-').reverse().join('/')}.</p>
           )}
           {initial && (
-            <p className="text-[10px] text-muted-foreground -mt-2">
+            <p className="text-[11px] text-muted-foreground -mt-2">
               Mudar a data vale só para esta cobrança. O dia oficial continua o do painel do cliente
               {initial.original_due_date ? ` (oficial: ${initial.original_due_date.split('-').reverse().join('/')})` : ''}.
               Se o cliente só atrasou, deixe a data e informe o dia real em “Marcar pago”.

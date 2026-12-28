@@ -129,11 +129,11 @@ export default function ConfiguracoesPage() {
   return (
     <div className="space-y-8 max-w-lg">
       <div>
-        <h1 className="text-[22px] sm:text-[26px] md:text-[30px] leading-tight font-bold tracking-tight">Configurações</h1>
+        <h1 className="text-[22px] md:text-[26px] leading-tight font-bold tracking-tight">Configurações</h1>
         <p className="text-sm text-muted-foreground mt-1">Equipe, empresas e preferências</p>
       </div>
 
-      <div className="flex items-center bg-surface border border-line rounded-xl p-1 gap-1 w-fit shadow-card">
+      <div className="flex items-center bg-surface rounded-2xl p-1 gap-1 w-fit shadow-card">
         {([['equipe', 'Equipe e empresas'], ['geral', 'Geral']] as const).map(([key, label]) => (
           <button
             key={key}
@@ -150,7 +150,7 @@ export default function ConfiguracoesPage() {
       {tab === 'geral' && <>
 
       {/* PIX e Agência */}
-      <section className="bg-surface border border-line rounded-xl p-5 shadow-card">
+      <section className="bg-surface rounded-2xl p-5 shadow-card">
         <div className="flex items-center gap-2 mb-5">
           <Key size={14} className="text-ink" />
           <h2 className="text-sm font-medium">Dados para cobrança via WhatsApp</h2>
@@ -175,7 +175,7 @@ export default function ConfiguracoesPage() {
               placeholder="CPF, CNPJ, e-mail, telefone ou chave aleatória"
               className="w-full bg-canvas border border-line rounded-lg px-3 py-2 text-sm text-foreground placeholder:text-muted-foreground focus:outline-none focus:border-ink transition-colors"
             />
-            <p className="text-[10px] text-muted-foreground mt-1">Usada no texto de cobrança gerado automaticamente para os clientes.</p>
+            <p className="text-[11px] text-muted-foreground mt-1">Usada no texto de cobrança gerado automaticamente para os clientes.</p>
           </div>
           <button
             onClick={savePixSettings}
@@ -191,7 +191,7 @@ export default function ConfiguracoesPage() {
       </section>
 
       {/* Dados iniciais */}
-      <section className="bg-surface border border-danger/20 rounded-xl p-5 shadow-card">
+      <section className="bg-surface border-danger/20 rounded-2xl p-5 shadow-card">
         <div className="flex items-center gap-2 mb-4">
           <AlertTriangle size={14} className="text-danger" />
           <h2 className="text-sm font-medium">Limpeza de dados</h2>
@@ -218,7 +218,7 @@ export default function ConfiguracoesPage() {
 
       {/* Alertas */}
       {alertSettings && (
-        <section className="bg-surface border border-line rounded-xl p-5 space-y-5 shadow-card">
+        <section className="bg-surface rounded-2xl p-5 space-y-5 shadow-card">
           <div className="flex items-center justify-between">
             <div className="flex items-center gap-2">
               <Bell size={14} className="text-ink" />
@@ -247,7 +247,7 @@ export default function ConfiguracoesPage() {
           )}
 
           {/* Horários fixos */}
-          <div className="bg-canvas border border-line rounded-lg px-4 py-3 space-y-1.5">
+          <div className="bg-surface-2/70 rounded-xl px-4 py-3 space-y-1.5">
             <p className="text-xs text-muted-foreground mb-2">Alertas automáticos diários (horário de Brasília)</p>
             <div className="flex items-center gap-2">
               <span className="text-base">☀️</span>
@@ -276,7 +276,7 @@ export default function ConfiguracoesPage() {
             {alertSettings.email_enabled && (
               <div className="space-y-2 pl-5">
                 {alertSettings.email_addresses.map(email => (
-                  <div key={email} className="flex items-center justify-between bg-canvas border border-line rounded-lg px-3 py-2">
+                  <div key={email} className="flex items-center justify-between bg-surface-2/70 rounded-xl px-3 py-2">
                     <span className="text-sm">{email}</span>
                     <button onClick={() => updateAlert('email_addresses', alertSettings.email_addresses.filter(e => e !== email))} className="text-muted-foreground hover:text-red-400 transition-colors"><Trash2 size={12} /></button>
                   </div>
@@ -287,7 +287,7 @@ export default function ConfiguracoesPage() {
                     className="flex-1 bg-canvas border border-line rounded-lg px-3 py-2 text-sm focus:outline-none focus:border-ink placeholder:text-muted-foreground" />
                   <button onClick={addEmail} className="px-3 py-2 bg-ink/20 text-ink border border-ink/30 rounded-lg hover:bg-ink/30 transition-colors"><Plus size={13} /></button>
                 </div>
-                <p className="text-[10px] text-muted-foreground">Requer <code className="bg-surface px-1 rounded">RESEND_API_KEY</code> no .env.local e no Vercel. Crie sua conta grátis em <strong>resend.com</strong></p>
+                <p className="text-[11px] text-muted-foreground">Requer <code className="bg-surface px-1 rounded">RESEND_API_KEY</code> no .env.local e no Vercel. Crie sua conta grátis em <strong>resend.com</strong></p>
               </div>
             )}
           </div>
@@ -298,7 +298,7 @@ export default function ConfiguracoesPage() {
               <div className="flex items-center gap-2">
                 <MessageCircle size={13} className="text-ink" />
                 <span className="text-sm font-medium">WhatsApp</span>
-                <span className="text-[10px] bg-ink/20 text-ink px-1.5 py-0.5 rounded-full">via Whapi.cloud · grátis</span>
+                <span className="text-[11px] bg-ink/20 text-ink px-1.5 py-0.5 rounded-full">via Whapi.cloud · grátis</span>
               </div>
               <button onClick={() => updateAlert('whatsapp_enabled', !alertSettings.whatsapp_enabled)}
                 className={`relative inline-flex h-5 w-9 items-center rounded-full transition-colors ${alertSettings.whatsapp_enabled ? 'bg-ink' : 'bg-surface-3'}`}>
@@ -313,7 +313,7 @@ export default function ConfiguracoesPage() {
                   <p className="text-xs text-muted-foreground">Mensagens enviadas pelo WhatsApp conectado à sua conta Whapi.cloud. Requer <code className="bg-surface px-1 rounded">WHAPI_TOKEN</code> configurado no Vercel.</p>
                 </div>
                 {alertSettings.whatsapp_numbers.map((n, i) => (
-                  <div key={i} className="flex items-center justify-between bg-canvas border border-line rounded-lg px-3 py-2">
+                  <div key={i} className="flex items-center justify-between bg-surface-2/70 rounded-xl px-3 py-2">
                     <div>
                       <p className="text-sm">{n.name}</p>
                       <p className="text-xs text-muted-foreground">+{n.phone}</p>
@@ -326,7 +326,7 @@ export default function ConfiguracoesPage() {
                     <Plus size={11} /> Adicionar número
                   </button>
                 ) : (
-                  <div className="space-y-2 bg-canvas border border-line rounded-lg p-3">
+                  <div className="space-y-2 bg-surface-2/70 rounded-xl p-3">
                     <input placeholder="Nome (ex: Gustavo)" value={newWaName} onChange={e => setNewWaName(e.target.value)}
                       className="w-full bg-surface border border-line rounded-lg px-3 py-2 text-sm focus:outline-none focus:border-ink placeholder:text-muted-foreground" />
                     <input placeholder="Número com DDD (ex: 11999999999)" value={newWaPhone} onChange={e => setNewWaPhone(e.target.value)}

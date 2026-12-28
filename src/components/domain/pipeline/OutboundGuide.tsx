@@ -54,7 +54,7 @@ function StepRow({ step, label, state, contactName, phone, myName }: {
       <button onClick={() => setOpen(v => !v)} className="w-full flex items-center gap-2.5 px-3 py-2 text-left">
         {state === 'done' ? <CircleCheck size={13} className="text-success shrink-0" /> : <ch.icon size={13} style={{ color: ch.color }} className="shrink-0" />}
         <div className="flex-1 min-w-0">
-          <p className="text-[10px] text-muted-foreground">{label}</p>
+          <p className="text-[11px] text-muted-foreground">{label}</p>
           <p className={`text-xs font-medium ${state === 'done' ? 'line-through' : ''}`}>{step.title}</p>
         </div>
         {step.text && (open ? <ChevronDown size={13} className="text-muted-foreground" /> : <ChevronRight size={13} className="text-muted-foreground" />)}
@@ -112,7 +112,7 @@ export function OutboundGuide({ stage, contactName, phone, myName, step, started
                   <ch.icon size={14} style={{ color: ch.color }} />
                 </span>
                 <div className="min-w-0">
-                  <p className="text-[10px] text-muted-foreground">Passo {cur.idx + 1} de {cur.total} · {ch.label}</p>
+                  <p className="text-[11px] text-muted-foreground">Passo {cur.idx + 1} de {cur.total} · {ch.label}</p>
                   <p className="text-sm font-semibold leading-tight">{s.title}</p>
                 </div>
               </div>
@@ -156,7 +156,7 @@ export function OutboundGuide({ stage, contactName, phone, myName, step, started
 
       {pb.extras && pb.extras.length > 0 && (
         <div className="space-y-1.5">
-          <p className="text-[10px] uppercase tracking-wide text-muted-foreground">Scripts de apoio</p>
+          <p className="text-[11px] text-muted-foreground font-medium">Scripts de apoio</p>
           {pb.extras.map((s, i) => <StepRow key={i} step={s} label="Se precisar" contactName={contactName} phone={phone} myName={myName} />)}
         </div>
       )}

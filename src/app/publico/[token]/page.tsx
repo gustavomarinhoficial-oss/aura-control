@@ -74,7 +74,7 @@ const STATUS_LABEL: Record<string, { label: string; color: string }> = {
   ajustado:              { label: 'Ajustado — revise novamente', color: '#f97316' },
   aprovado:              { label: 'Aprovado',               color: '#22c55e' },
   agendado:              { label: 'Agendado',               color: '#06b6d4' },
-  publicado:             { label: 'Publicado ✓',            color: '#f4f4f5' },
+  publicado:             { label: 'Publicado ✓',            color: 'var(--ink)' },
   reprovado:             { label: 'Reprovado',              color: '#ef4444' },
 }
 const CONTENT_TYPE_LABEL: Record<string, string> = {
@@ -298,7 +298,7 @@ function RejectModal({ onConfirm, onClose, saving }: { onConfirm: (reason: strin
   }
 
   return (
-    <div className="fixed inset-0 z-[70] bg-black/70 flex items-end sm:items-center justify-center" onClick={onClose}>
+    <div className="fixed inset-0 z-[70] bg-black/40 flex items-end sm:items-center justify-center backdrop-blur-sm" onClick={onClose}>
       <div className="bg-surface border border-line rounded-t-2xl sm:rounded-2xl w-full sm:max-w-sm p-5 space-y-3 pb-[calc(1.25rem+env(safe-area-inset-bottom))]" onClick={e => e.stopPropagation()}>
         <div className="flex items-center gap-2">
           <AlertCircle size={16} className="text-danger" />
@@ -384,7 +384,7 @@ function PostCard({ post, onApprove, onReject, onCaptionSave, acting, canReview 
   }
 
   return (
-    <div className="bg-surface border border-line rounded-2xl overflow-hidden shadow-card">
+    <div className="bg-surface rounded-2xl overflow-hidden shadow-card">
       {media.length > 0 && (
         <MediaCarousel media={media} title={post.title} coverUrl={post.cover_url ?? null} onOpen={setLightboxIndex} />
       )}
@@ -479,7 +479,7 @@ function PostCard({ post, onApprove, onReject, onCaptionSave, acting, canReview 
           const tone = isAdjusted ? '#f97316' : '#ef4444'
           return (
             <div className="rounded-lg p-2.5 space-y-2" style={{ background: alpha(tone, '1a'), border: `1px solid ${alpha(tone, '33')}` }}>
-              <p className="text-[10px] font-medium uppercase tracking-wider mb-0.5" style={{ color: tone }}>
+              <p className="text-[11px] font-medium mb-0.5" style={{ color: tone }}>
                 {isAdjusted ? 'Já ajustamos — o que você pediu' : 'Seu motivo'}
               </p>
               <p className="text-xs text-ink whitespace-pre-wrap">{post.rejection_reason}</p>
@@ -589,7 +589,7 @@ function CalendarView({ posts, onApprove, onReject, onCaptionSave, actingId, can
 
   return (
     <div className="space-y-4">
-      <div className="bg-surface border border-line rounded-2xl overflow-hidden shadow-card">
+      <div className="bg-surface rounded-2xl overflow-hidden shadow-card">
         <div className="flex items-center justify-between px-3 py-3 border-b border-line">
           <button onClick={prevMonth} className="w-8 h-8 flex items-center justify-center rounded-lg hover:bg-surface-2 text-fg-3 hover:text-white transition-colors">
             <ChevronLeft size={16} />
@@ -601,7 +601,7 @@ function CalendarView({ posts, onApprove, onReject, onCaptionSave, actingId, can
         </div>
         <div className="grid grid-cols-7 border-b border-line">
           {DAY_NAMES.map((d, i) => (
-            <div key={i} className="text-center text-[10px] text-muted-foreground font-medium py-2">{d}</div>
+            <div key={i} className="text-center text-[11px] text-muted-foreground font-medium py-2">{d}</div>
           ))}
         </div>
         <div className="grid grid-cols-7">
@@ -667,10 +667,10 @@ function ScheduleProjectCard({ project }: { project: ScheduleProject }) {
   const pct = total > 0 ? Math.round((done / total) * 100) : 0
 
   return (
-    <div className="bg-surface border border-line rounded-2xl p-4 space-y-3 shadow-card">
+    <div className="bg-surface rounded-2xl p-4 space-y-3 shadow-card">
       <p className="text-sm font-semibold leading-snug">{project.title}</p>
 
-      <p className="text-[10px] text-fg-4">Atualizado em {formatDateShort(project.updated_at.split('T')[0])}</p>
+      <p className="text-[11px] text-fg-4">Atualizado em {formatDateShort(project.updated_at.split('T')[0])}</p>
 
       {project.description && (
         <p className="text-xs text-fg-3 leading-relaxed whitespace-pre-wrap">{project.description}</p>
@@ -686,7 +686,7 @@ function ScheduleProjectCard({ project }: { project: ScheduleProject }) {
       {project.responsaveis.length > 0 && (
         <div className="flex flex-wrap gap-1.5">
           {project.responsaveis.map(r => (
-            <span key={r} className="text-[10px] text-ink bg-ink/10 px-2 py-0.5 rounded-full">{r}</span>
+            <span key={r} className="text-[11px] text-ink bg-ink/10 px-2 py-0.5 rounded-full">{r}</span>
           ))}
         </div>
       )}
@@ -708,7 +708,7 @@ function ScheduleProjectCard({ project }: { project: ScheduleProject }) {
                   {item.done ? <CheckSquare size={14} className="text-success shrink-0" /> : <Square size={14} className="text-fg-4 shrink-0" />}
                   <span className={`flex-1 text-xs ${item.done ? 'text-muted-foreground line-through' : 'text-ink'}`}>{item.title}</span>
                   {item.date && (
-                    <span className="shrink-0 text-[10px] text-muted-foreground">{formatDateShort(item.date)}</span>
+                    <span className="shrink-0 text-[11px] text-muted-foreground">{formatDateShort(item.date)}</span>
                   )}
                 </div>
               ))}
@@ -743,11 +743,11 @@ function ScheduleView({ projects, loading }: { projects: ScheduleProject[]; load
         const st = PROJECT_STATUS_LABEL[statusKey]
         const colProjects = projects.filter(p => p.status === statusKey)
         return (
-          <div key={statusKey} className="bg-canvas border border-line rounded-2xl p-3">
+          <div key={statusKey} className="bg-surface-2/70 rounded-2xl p-3">
             <div className="flex items-center gap-2 px-1 pb-3">
               <div className="w-2 h-2 rounded-full shrink-0" style={{ background: st.color }} />
               <span className="text-xs font-semibold">{st.label}</span>
-              <span className="text-[10px] text-muted-foreground bg-surface px-1.5 py-0.5 rounded-full">{colProjects.length}</span>
+              <span className="text-[11px] text-muted-foreground bg-surface px-1.5 py-0.5 rounded-full">{colProjects.length}</span>
             </div>
             <div className="space-y-3">
               {colProjects.map(p => <ScheduleProjectCard key={p.id} project={p} />)}
@@ -895,7 +895,7 @@ export default function PublicCalendarPage() {
           <div className="flex items-center gap-3 min-w-0">
             <ClientAvatar name={client.name} logoUrl={client.logo_url} size={48} className="border border-line" />
             <div className="min-w-0">
-              <p className="text-[10px] tracking-[0.25em] text-ink uppercase font-semibold">Calendário de conteúdo</p>
+              <p className="text-[11px] text-ink font-semibold">Calendário de conteúdo</p>
               <h1 className="text-2xl font-bold tracking-tight mt-0.5 truncate">{client.name}</h1>
             </div>
           </div>
@@ -919,7 +919,7 @@ export default function PublicCalendarPage() {
         </p>
 
         {(canViewSchedule || ads.length > 0 || infActs.length > 0) && (
-          <div className="flex items-center bg-surface border border-line rounded-xl p-1 gap-1 mb-5 w-fit shadow-card">
+          <div className="flex items-center bg-surface rounded-2xl p-1 gap-1 mb-5 w-fit shadow-card">
             <button
               onClick={() => setActiveSection('conteudo')}
               className={`flex items-center gap-1.5 text-xs font-medium px-3 py-1.5 rounded-lg transition-colors ${activeSection === 'conteudo' ? 'bg-ink text-on-ink' : 'text-muted-foreground hover:text-white'}`}
@@ -970,7 +970,7 @@ export default function PublicCalendarPage() {
           <ScheduleView projects={projects} loading={loadingProjects} />
         ) : (
         <>
-        <div className="flex items-center bg-surface border border-line rounded-xl p-1 gap-1 mb-5 w-fit shadow-card">
+        <div className="flex items-center bg-surface rounded-2xl p-1 gap-1 mb-5 w-fit shadow-card">
           <button
             onClick={() => setViewMode('lista')}
             className={`flex items-center gap-1.5 text-xs font-medium px-3 py-1.5 rounded-lg transition-colors ${viewMode === 'lista' ? 'bg-surface-3 text-white' : 'text-muted-foreground hover:text-white'}`}
@@ -1059,7 +1059,7 @@ export default function PublicCalendarPage() {
         </>
         )}
 
-        <p className="text-center text-[10px] text-fg-4 mt-10">OWL Hub</p>
+        <p className="text-center text-[11px] text-fg-4 mt-10">OWL Hub</p>
       </div>
 
       {rejectingId && (

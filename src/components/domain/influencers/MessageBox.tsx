@@ -28,7 +28,7 @@ export function MessageBox({ title, text }: { title: string; text: string }) {
           ? <mark key={i} className="bg-warning/20 text-warning rounded px-0.5">{p.text}</mark>
           : <span key={i}>{p.text}</span>)}
       </p>
-      {missing > 0 && <p className="px-3 pb-2 text-[10px] text-warning">{missing} campo{missing > 1 ? 's' : ''} em amarelo para preencher antes de enviar.</p>}
+      {missing > 0 && <p className="px-3 pb-2 text-[11px] text-warning">{missing} campo{missing > 1 ? 's' : ''} em amarelo para preencher antes de enviar.</p>}
     </div>
   )
 }

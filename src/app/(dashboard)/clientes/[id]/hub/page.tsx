@@ -69,10 +69,10 @@ function nextMonthValue() {
 
 function Card({ icon: Icon, title, children }: { icon: React.ElementType; title: string; children: React.ReactNode }) {
   return (
-    <div className="bg-surface border border-line rounded-xl p-5 space-y-4 shadow-card">
+    <div className="bg-surface rounded-2xl p-5 space-y-4 shadow-card">
       <div className="flex items-center gap-2">
         <Icon size={14} className="text-muted-foreground" />
-        <h3 className="text-xs font-medium text-muted-foreground uppercase tracking-wider">{title}</h3>
+        <h3 className="text-xs font-medium text-muted-foreground">{title}</h3>
       </div>
       {children}
     </div>
@@ -84,7 +84,7 @@ function Field({ label, value, onChange, onBlur, placeholder, rows = 3 }: {
 }) {
   return (
     <div>
-      <label className="block text-[10px] text-muted-foreground mb-1.5">{label}</label>
+      <label className="block text-[11px] text-muted-foreground mb-1.5">{label}</label>
       <textarea
         value={value}
         onChange={e => onChange(e.target.value)}
@@ -102,7 +102,7 @@ function LineField({ label, value, onChange, onBlur, placeholder }: {
 }) {
   return (
     <div>
-      <label className="block text-[10px] text-muted-foreground mb-1.5">{label}</label>
+      <label className="block text-[11px] text-muted-foreground mb-1.5">{label}</label>
       <input
         value={value}
         onChange={e => onChange(e.target.value)}
@@ -210,15 +210,15 @@ export default function ClientHubPage() {
       </div>
 
       {/* Gerador de esqueleto */}
-      <div className="bg-surface border border-line rounded-xl p-5 space-y-4 shadow-card">
+      <div className="bg-surface rounded-2xl p-5 space-y-4 shadow-card">
         <div className="flex items-center gap-2">
           <Wand2 size={14} className="text-ink" />
-          <h3 className="text-xs font-medium text-ink uppercase tracking-wider">Gerador de esqueleto de calendário</h3>
+          <h3 className="text-xs font-medium text-ink">Gerador de esqueleto de calendário</h3>
         </div>
 
         <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
           <div>
-            <label className="block text-[10px] text-muted-foreground mb-1.5">Mês</label>
+            <label className="block text-[11px] text-muted-foreground mb-1.5">Mês</label>
             <input
               type="month"
               value={genMonth}
@@ -228,7 +228,7 @@ export default function ClientHubPage() {
           </div>
           {(Object.keys(CONTENT_TYPE_META) as Array<keyof typeof CONTENT_TYPE_META>).map(key => (
             <div key={key}>
-              <label className="block text-[10px] text-muted-foreground mb-1.5">{CONTENT_TYPE_META[key]}</label>
+              <label className="block text-[11px] text-muted-foreground mb-1.5">{CONTENT_TYPE_META[key]}</label>
               <input
                 type="number"
                 min={0}
@@ -241,7 +241,7 @@ export default function ClientHubPage() {
         </div>
 
         <div>
-          <label className="block text-[10px] text-muted-foreground mb-1.5">Dias da semana permitidos</label>
+          <label className="block text-[11px] text-muted-foreground mb-1.5">Dias da semana permitidos</label>
           <div className="flex gap-1.5 flex-wrap">
             {WEEKDAY_LABELS.map((label, day) => (
               <button
@@ -262,7 +262,7 @@ export default function ClientHubPage() {
 
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
           <div>
-            <label className="block text-[10px] text-muted-foreground mb-1.5">Foco do mês (promoção, campanha, lançamento...)</label>
+            <label className="block text-[11px] text-muted-foreground mb-1.5">Foco do mês (promoção, campanha, lançamento...)</label>
             <input
               value={genFocus}
               onChange={e => setGenFocus(e.target.value)}
@@ -271,7 +271,7 @@ export default function ClientHubPage() {
             />
           </div>
           <div>
-            <label className="block text-[10px] text-muted-foreground mb-1.5">O que evitar esse mês</label>
+            <label className="block text-[11px] text-muted-foreground mb-1.5">O que evitar esse mês</label>
             <input
               value={genAvoid}
               onChange={e => setGenAvoid(e.target.value)}
@@ -342,7 +342,7 @@ export default function ClientHubPage() {
         <Field label="Promoções recorrentes" value={data.recurring_promos} onChange={v => set('recurring_promos', v)} onBlur={() => save()} placeholder="Ex: happy hour toda quinta, combo de fim de semana..." rows={2} />
         <div>
           <div className="flex items-center justify-between mb-2">
-            <label className="block text-[10px] text-muted-foreground">Responsáveis no local</label>
+            <label className="block text-[11px] text-muted-foreground">Responsáveis no local</label>
             <button
               onClick={() => set('responsible_contacts', [...data.responsible_contacts, { name: '', role: '', contact: '' }])}
               className="flex items-center gap-1 text-xs text-ink"
@@ -486,7 +486,7 @@ export default function ClientHubPage() {
         {data.passwords.length === 0 && <p className="text-xs text-muted-foreground/60">Nenhum acesso cadastrado</p>}
         <div className="space-y-3">
           {data.passwords.map((pw, i) => (
-            <div key={i} className="bg-canvas border border-line rounded-lg p-3 space-y-2">
+            <div key={i} className="bg-surface-2/70 rounded-xl p-3 space-y-2">
               <div className="flex items-center gap-2">
                 <input
                   value={pw.label}
@@ -504,7 +504,7 @@ export default function ClientHubPage() {
               </div>
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
                 <div className="min-w-0">
-                  <label className="block text-[10px] text-muted-foreground mb-1">Usuário / Email</label>
+                  <label className="block text-[11px] text-muted-foreground mb-1">Usuário / Email</label>
                   <div className="flex items-center gap-1">
                     <input
                       value={pw.username}
@@ -517,7 +517,7 @@ export default function ClientHubPage() {
                   </div>
                 </div>
                 <div className="min-w-0">
-                  <label className="block text-[10px] text-muted-foreground mb-1">Senha</label>
+                  <label className="block text-[11px] text-muted-foreground mb-1">Senha</label>
                   <div className="flex items-center gap-1">
                     <input
                       type={revealedPasswords.has(i) ? 'text' : 'password'}
@@ -538,7 +538,7 @@ export default function ClientHubPage() {
                 </div>
               </div>
               <div className="min-w-0">
-                <label className="block text-[10px] text-muted-foreground mb-1">URL (opcional)</label>
+                <label className="block text-[11px] text-muted-foreground mb-1">URL (opcional)</label>
                 <div className="flex items-center gap-1">
                   <input
                     value={pw.url}

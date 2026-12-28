@@ -135,7 +135,7 @@ export function ClientSheet({ clientId, onClose, onRefresh }: Props) {
   const mrr = client.services.filter(s => s.type === 'recorrente' && s.active).reduce((sum, s) => sum + Number(s.amount), 0)
 
   return (
-    <div className="fixed inset-0 bg-black/60 z-50 flex justify-end" onClick={e => { if (e.target === e.currentTarget) onClose() }}>
+    <div className="fixed inset-0 bg-black/40 z-50 flex justify-end backdrop-blur-sm" onClick={e => { if (e.target === e.currentTarget) onClose() }}>
       <div ref={sheetRef} className="w-full max-w-md bg-canvas border-l border-line flex flex-col h-full overflow-y-auto">
         <div className="flex items-center justify-between px-6 py-5 border-b border-line sticky top-0 bg-canvas z-10">
           <div>
@@ -149,7 +149,7 @@ export function ClientSheet({ clientId, onClose, onRefresh }: Props) {
           {/* Dados do cliente */}
           <section>
             <div className="flex items-center justify-between mb-4">
-              <h3 className="text-xs font-medium text-muted-foreground uppercase tracking-wider">Dados</h3>
+              <h3 className="text-xs font-medium text-muted-foreground">Dados</h3>
               {!editing
                 ? <button onClick={() => setEditing(true)} className="text-xs text-ink hover:text-ink transition-colors">Editar</button>
                 : <div className="flex gap-3">
@@ -211,7 +211,7 @@ export function ClientSheet({ clientId, onClose, onRefresh }: Props) {
           {/* Serviços */}
           <section>
             <div className="flex items-center justify-between mb-4">
-              <h3 className="text-xs font-medium text-muted-foreground uppercase tracking-wider">Serviços</h3>
+              <h3 className="text-xs font-medium text-muted-foreground">Serviços</h3>
               <button
                 onClick={() => setShowNewService(v => !v)}
                 className="flex items-center gap-1 text-xs text-ink hover:text-ink transition-colors"
@@ -243,12 +243,12 @@ export function ClientSheet({ clientId, onClose, onRefresh }: Props) {
                   )}
                 </div>
                 <div>
-                  <label className="block text-[10px] text-muted-foreground mb-1">Valor (R$)</label>
+                  <label className="block text-[11px] text-muted-foreground mb-1">Valor (R$)</label>
                   <MoneyInput value={newService.amount} onValueChange={v => setNewService(s => ({ ...s, amount: v }))} className="w-full bg-canvas border border-line rounded-lg px-2 py-1.5 text-sm focus:outline-none focus:border-ink transition-colors" />
                 </div>
                 <EditField label="Início" value={newService.started_at} onChange={v => setNewService(s => ({ ...s, started_at: v }))} type="date" />
                 {newService.type === 'recorrente' && client.billing_day && (
-                  <p className="text-[10px] text-muted-foreground">Cobranças geradas no dia <span className="text-foreground font-medium">{client.billing_day}</span> de cada mês (vencimento do cliente).</p>
+                  <p className="text-[11px] text-muted-foreground">Cobranças geradas no dia <span className="text-foreground font-medium">{client.billing_day}</span> de cada mês (vencimento do cliente).</p>
                 )}
                 {newService.type === 'recorrente' && (
                   <div>
@@ -259,7 +259,7 @@ export function ClientSheet({ clientId, onClose, onRefresh }: Props) {
                       onChange={e => setNewService(s => ({ ...s, first_charge_date: e.target.value }))}
                       className="w-full bg-canvas border border-line rounded-lg px-3 py-2 text-sm text-foreground focus:outline-none focus:border-ink transition-colors"
                     />
-                    <p className="text-[10px] text-muted-foreground mt-1">Se o cliente entrou no meio do mês e só vai pagar mais pra frente, defina aqui. Nenhuma cobrança é gerada antes dessa data.</p>
+                    <p className="text-[11px] text-muted-foreground mt-1">Se o cliente entrou no meio do mês e só vai pagar mais pra frente, defina aqui. Nenhuma cobrança é gerada antes dessa data.</p>
                   </div>
                 )}
                 <div>
@@ -270,7 +270,7 @@ export function ClientSheet({ clientId, onClose, onRefresh }: Props) {
                     onChange={e => setNewService(s => ({ ...s, contract_end: e.target.value }))}
                     className="w-full bg-canvas border border-line rounded-lg px-3 py-2 text-sm text-foreground focus:outline-none focus:border-ink transition-colors"
                   />
-                  <p className="text-[10px] text-muted-foreground mt-1">Se vazio, o serviço continua até ser encerrado manualmente.</p>
+                  <p className="text-[11px] text-muted-foreground mt-1">Se vazio, o serviço continua até ser encerrado manualmente.</p>
                 </div>
 
                 {serviceError && (
@@ -307,7 +307,7 @@ export function ClientSheet({ clientId, onClose, onRefresh }: Props) {
                     {editingService === s.id ? (
                       <div className="p-3 space-y-2.5">
                         <div>
-                          <label className="block text-[10px] text-muted-foreground mb-1">Nome</label>
+                          <label className="block text-[11px] text-muted-foreground mb-1">Nome</label>
                           <input
                             type="text"
                             value={editServiceForm.name}
@@ -317,7 +317,7 @@ export function ClientSheet({ clientId, onClose, onRefresh }: Props) {
                         </div>
                         <div className="grid grid-cols-2 gap-2">
                           <div>
-                            <label className="block text-[10px] text-muted-foreground mb-1">Valor (R$)</label>
+                            <label className="block text-[11px] text-muted-foreground mb-1">Valor (R$)</label>
                             <MoneyInput
                              
                               value={editServiceForm.amount}
@@ -327,7 +327,7 @@ export function ClientSheet({ clientId, onClose, onRefresh }: Props) {
                           </div>
                           {s.type === 'recorrente' && (
                             <div>
-                              <label className="block text-[10px] text-muted-foreground mb-1">Recorrência</label>
+                              <label className="block text-[11px] text-muted-foreground mb-1">Recorrência</label>
                               <select
                                 value={editServiceForm.recurrence}
                                 onChange={e => setEditServiceForm(f => ({ ...f, recurrence: e.target.value }))}
@@ -341,7 +341,7 @@ export function ClientSheet({ clientId, onClose, onRefresh }: Props) {
                           )}
                         </div>
                         <div>
-                          <label className="block text-[10px] text-muted-foreground mb-1">Término do contrato <span className="text-fg-4">(opcional)</span></label>
+                          <label className="block text-[11px] text-muted-foreground mb-1">Término do contrato <span className="text-fg-4">(opcional)</span></label>
                           <input
                             type="date"
                             value={editServiceForm.contract_end}
@@ -351,14 +351,14 @@ export function ClientSheet({ clientId, onClose, onRefresh }: Props) {
                         </div>
                         {s.type === 'recorrente' && (
                           <div>
-                            <label className="block text-[10px] text-muted-foreground mb-1">Cobrar a partir de <span className="text-fg-4">(opcional)</span></label>
+                            <label className="block text-[11px] text-muted-foreground mb-1">Cobrar a partir de <span className="text-fg-4">(opcional)</span></label>
                             <input
                               type="date"
                               value={editServiceForm.first_charge_date}
                               onChange={e => setEditServiceForm(f => ({ ...f, first_charge_date: e.target.value }))}
                               className="w-full bg-canvas border border-line rounded-lg px-2 py-1.5 text-sm focus:outline-none focus:border-ink transition-colors"
                             />
-                            <p className="text-[10px] text-muted-foreground mt-1">Cobranças pendentes antes dessa data são removidas.</p>
+                            <p className="text-[11px] text-muted-foreground mt-1">Cobranças pendentes antes dessa data são removidas.</p>
                           </div>
                         )}
                         <div className="flex gap-2 pt-1">
@@ -390,14 +390,14 @@ export function ClientSheet({ clientId, onClose, onRefresh }: Props) {
                             const isExpired = daysLeft < 0
                             const isSoon = daysLeft >= 0 && daysLeft <= 30
                             return (
-                              <span className={`flex items-center gap-1 text-[10px] mt-0.5 ${isExpired ? 'text-danger' : isSoon ? 'text-warning' : 'text-muted-foreground'}`}>
+                              <span className={`flex items-center gap-1 text-[11px] mt-0.5 ${isExpired ? 'text-danger' : isSoon ? 'text-warning' : 'text-muted-foreground'}`}>
                                 <Clock size={9} />
                                 {isExpired ? `Vencido há ${Math.abs(daysLeft)}d` : isSoon ? `Renova em ${daysLeft}d` : `Até ${formatDate(s.contract_end)}`}
                               </span>
                             )
                           })()}
                           {s.first_charge_date && s.first_charge_date > new Date().toISOString().split('T')[0] && (
-                            <span className="flex items-center gap-1 text-[10px] mt-0.5 text-ink">
+                            <span className="flex items-center gap-1 text-[11px] mt-0.5 text-ink">
                               <Clock size={9} /> Primeira cobrança em {formatDate(s.first_charge_date)}
                             </span>
                           )}
@@ -421,7 +421,7 @@ export function ClientSheet({ clientId, onClose, onRefresh }: Props) {
           {/* Histórico de status */}
           {client.status_history.length > 0 && (
             <section>
-              <h3 className="text-xs font-medium text-muted-foreground uppercase tracking-wider mb-4">Histórico de status</h3>
+              <h3 className="text-xs font-medium text-muted-foreground mb-4">Histórico de status</h3>
               <div className="space-y-2">
                 {client.status_history.map(h => (
                   <div key={h.id} className="text-xs text-muted-foreground flex gap-2">

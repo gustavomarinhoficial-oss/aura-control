@@ -380,7 +380,7 @@ export default function PipelinePage() {
       {/* Header */}
       <div className="flex items-center justify-between mb-5 shrink-0">
         <div>
-          <h1 className="text-[22px] sm:text-[26px] md:text-[30px] leading-tight font-bold tracking-tight">Pipeline de Leads</h1>
+          <h1 className="text-[22px] md:text-[26px] leading-tight font-bold tracking-tight">Pipeline de Leads</h1>
           <p className="text-sm text-muted-foreground mt-0.5">
             {funnelLeads.filter(l => l.stage !== 'perdido').length} leads · potencial {formatBRL(grandTotal)}
           </p>
@@ -401,7 +401,7 @@ export default function PipelinePage() {
             return (
               <button key={f.key} onClick={() => setFunnel(f.key)}
                 className={`px-3 py-1.5 text-xs font-medium rounded-md transition-colors whitespace-nowrap ${funnel === f.key ? 'bg-surface-3 text-foreground' : 'text-muted-foreground hover:text-foreground'}`}>
-                {f.label} <span className="text-[10px] text-muted-foreground ml-0.5">{n}</span>
+                {f.label} <span className="text-[11px] text-muted-foreground ml-0.5">{n}</span>
               </button>
             )
           })}
@@ -442,14 +442,14 @@ export default function PipelinePage() {
                     <div className="flex items-center gap-2 min-w-0">
                       <div className="w-2 h-2 rounded-full shrink-0" style={{ backgroundColor: s.color }} />
                       <span className="text-xs font-semibold leading-tight">{s.label}</span>
-                      <span className="text-[10px] text-muted-foreground bg-canvas px-1.5 py-0.5 rounded-full">{cards.length}</span>
+                      <span className="text-[11px] text-muted-foreground bg-canvas px-1.5 py-0.5 rounded-full">{cards.length}</span>
                     </div>
                     <button onClick={() => { setAddingStage(s.key); setNewForm({ ...EMPTY_FORM }) }}
                       className="text-muted-foreground hover:text-foreground transition-colors">
                       <Plus size={13} />
                     </button>
                   </div>
-                  {val > 0 && <p className="text-[10px] font-medium pl-4" style={{ color: s.color }}>{formatBRL(val)}</p>}
+                  {val > 0 && <p className="text-[11px] font-medium pl-4" style={{ color: s.color }}>{formatBRL(val)}</p>}
                 </div>
 
                 {/* Form rápido de adição */}
@@ -470,9 +470,9 @@ export default function PipelinePage() {
                       className="w-full bg-canvas border border-line rounded-lg px-2.5 py-1.5 text-xs focus:outline-none focus:border-ink placeholder:text-muted-foreground" />
                     <div className="flex gap-1.5">
                       <button onClick={() => setAddingStage(null)}
-                        className="flex-1 text-[10px] border border-line py-1.5 rounded-lg hover:bg-surface-2 transition-colors">Cancelar</button>
+                        className="flex-1 text-[11px] border border-line py-1.5 rounded-lg hover:bg-surface-2 transition-colors">Cancelar</button>
                       <button onClick={() => addLead(s.key)} disabled={addSaving || !newForm.company_name.trim()}
-                        className="flex-1 text-[10px] bg-ink hover:bg-ink-hover text-on-ink py-1.5 rounded-lg transition-colors disabled:opacity-40">
+                        className="flex-1 text-[11px] bg-ink hover:bg-ink-hover text-on-ink py-1.5 rounded-lg transition-colors disabled:opacity-40">
                         {addSaving ? '...' : 'Adicionar'}
                       </button>
                     </div>
@@ -494,41 +494,41 @@ export default function PipelinePage() {
                         <p className="text-xs font-semibold leading-snug line-clamp-2">{lead.company_name}</p>
                         <Pencil size={10} className="shrink-0 text-muted-foreground opacity-0 group-hover:opacity-100 transition-opacity mt-0.5" />
                       </div>
-                      {lead.contact_name && <p className="text-[10px] text-muted-foreground truncate mb-1">{lead.contact_name}</p>}
+                      {lead.contact_name && <p className="text-[11px] text-muted-foreground truncate mb-1">{lead.contact_name}</p>}
                       <div className="flex items-center gap-2 flex-wrap mb-1">
                         {lead.estimated_value && (
                           <p className="text-[11px] font-semibold" style={{ color: s.color }}>{formatBRL(lead.estimated_value)}</p>
                         )}
                         {lead.origem && (
-                          <span className="text-[9px] bg-surface border border-line px-1.5 py-0.5 rounded-full text-muted-foreground">{lead.origem}</span>
+                          <span className="text-[10px] bg-surface border border-line px-1.5 py-0.5 rounded-full text-muted-foreground">{lead.origem}</span>
                         )}
                       </div>
                       {lead.responsavel && (
-                        <p className="text-[9px] text-muted-foreground truncate mb-1">👤 {lead.responsavel}</p>
+                        <p className="text-[10px] text-muted-foreground truncate mb-1">👤 {lead.responsavel}</p>
                       )}
-                      {lead.notes && <p className="text-[9px] text-muted-foreground line-clamp-2 leading-relaxed">{lead.notes}</p>}
+                      {lead.notes && <p className="text-[10px] text-muted-foreground line-clamp-2 leading-relaxed">{lead.notes}</p>}
                       {funnel === 'outbound' && (() => {
                         const cs = currentStep(lead.stage, lead.cadence_step, lead.cadence_started_at)
                         if (!cs) return null
                         return (
-                          <p className={`mt-1.5 text-[10px] font-medium leading-snug rounded-md px-1.5 py-1 ${cs.done ? 'bg-success/10 text-success' : cs.late ? 'bg-danger/15 text-danger' : 'bg-ink/5 text-fg-2'}`}>
+                          <p className={`mt-1.5 text-[11px] font-medium leading-snug rounded-md px-1.5 py-1 ${cs.done ? 'bg-success/10 text-success' : cs.late ? 'bg-danger/15 text-danger' : 'bg-ink/5 text-fg-2'}`}>
                             {cs.done ? '✓ Passos concluídos' : `▸ ${cs.step.title}${cs.due ? ` · ${cs.late ? 'atrasado' : dueLabel(cs.due)}` : ''}`}
                           </p>
                         )
                       })()}
                       <div className="flex items-center justify-between mt-1.5">
                         {lead.last_contact_at
-                          ? <span className="text-[9px] text-muted-foreground">Contato: {formatDate(lead.last_contact_at)}</span>
+                          ? <span className="text-[10px] text-muted-foreground">Contato: {formatDate(lead.last_contact_at)}</span>
                           : <span />}
                         {convertedId === lead.id && (
-                          <span className="text-[9px] text-green-400 flex items-center gap-0.5"><Check size={9} /> Criado</span>
+                          <span className="text-[10px] text-green-400 flex items-center gap-0.5"><Check size={9} /> Criado</span>
                         )}
                       </div>
                     </div>
                   ))}
                   {cards.length === 0 && !isAdding && (
                     <div className={`text-center ${end ? 'py-2 col-span-full' : 'py-6'}`}>
-                      <p className="text-[10px] text-muted-foreground">Nenhum lead</p>
+                      <p className="text-[11px] text-muted-foreground">Nenhum lead</p>
                     </div>
                   )}
                 </div>
@@ -554,10 +554,10 @@ export default function PipelinePage() {
         >
           <p className="text-xs font-semibold truncate">{activeDrag.company_name}</p>
           {activeDrag.estimated_value && (
-            <p className="text-[10px] text-ink mt-0.5">{formatBRL(activeDrag.estimated_value)}</p>
+            <p className="text-[11px] text-ink mt-0.5">{formatBRL(activeDrag.estimated_value)}</p>
           )}
           {activeDrag.contact_name && (
-            <p className="text-[10px] text-muted-foreground mt-0.5 truncate">{activeDrag.contact_name}</p>
+            <p className="text-[11px] text-muted-foreground mt-0.5 truncate">{activeDrag.contact_name}</p>
           )}
         </div>
       )}
@@ -604,7 +604,7 @@ export default function PipelinePage() {
                 <div className="flex flex-wrap gap-1.5">
                   {FUNNELS.map(f => (
                     <button key={f.key} onClick={() => leadFunnel(selected) !== f.key && changeFunnel(selected, f.key)}
-                      className={`text-[10px] px-2.5 py-1 rounded-full border transition-all ${leadFunnel(selected) === f.key ? 'border-ink text-foreground bg-ink/10' : 'border-line text-muted-foreground hover:text-foreground'}`}>
+                      className={`text-[11px] px-2.5 py-1 rounded-full border transition-all ${leadFunnel(selected) === f.key ? 'border-ink text-foreground bg-ink/10' : 'border-line text-muted-foreground hover:text-foreground'}`}>
                       {f.label}
                     </button>
                   ))}
@@ -711,8 +711,8 @@ export default function PipelinePage() {
 
       {/* Moveu no Outbound: o que fazer agora */}
       {guide && (
-        <div className="fixed inset-0 z-[60] bg-black/60 flex items-center justify-center p-4" onClick={() => setGuide(null)}>
-          <div className="bg-canvas border border-line rounded-xl w-full max-w-lg max-h-[85vh] overflow-y-auto p-5 space-y-3" onClick={e => e.stopPropagation()}>
+        <div className="fixed inset-0 z-[60] bg-black/40 flex items-center justify-center p-4 backdrop-blur-sm" onClick={() => setGuide(null)}>
+          <div className="bg-surface-2/70 rounded-xl w-full max-w-lg max-h-[85vh] overflow-y-auto p-5 space-y-3" onClick={e => e.stopPropagation()}>
             <div className="flex items-start justify-between gap-3">
               <div>
                 <p className="text-[11px] text-muted-foreground">{guide.lead.company_name} foi para</p>

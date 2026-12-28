@@ -104,7 +104,7 @@ function MembersSection() {
   }
 
   return (
-    <section className="bg-surface border border-line rounded-xl p-5 shadow-card">
+    <section className="bg-surface rounded-2xl p-5 shadow-card">
       <div className="flex items-center gap-2 mb-1">
         <Users size={14} className="text-ink" />
         <h2 className="text-sm font-medium">Equipe do Hub</h2>
@@ -216,7 +216,7 @@ function CompaniesSection() {
   }
 
   return (
-    <section className="bg-surface border border-line rounded-xl p-5 shadow-card">
+    <section className="bg-surface rounded-2xl p-5 shadow-card">
       <div className="flex items-center gap-2 mb-1">
         <Building2 size={14} className="text-ink" />
         <h2 className="text-sm font-medium">Empresas</h2>
@@ -230,7 +230,7 @@ function CompaniesSection() {
           {companies.length === 0 && <p className="text-xs text-muted-foreground">Nenhuma empresa cadastrada.</p>}
           {companies.map(c => (
             <div key={c.id} className="flex items-center gap-3 py-3 border-b border-line last:border-0">
-              <div className="w-10 h-10 rounded-lg bg-canvas border border-line flex items-center justify-center overflow-hidden shrink-0">
+              <div className="w-10 h-10 rounded-xl bg-surface-2/70 flex items-center justify-center overflow-hidden shrink-0">
                 {c.logo_url
                   // eslint-disable-next-line @next/next/no-img-element
                   ? <img src={c.logo_url} alt="" className="w-full h-full object-contain" />
@@ -238,7 +238,7 @@ function CompaniesSection() {
               </div>
               <div className="flex-1 min-w-0">
                 <p className="text-sm truncate">{c.name}</p>
-                {c.status !== 'ativo' && <p className="text-[10px] text-muted-foreground capitalize">{c.status}</p>}
+                {c.status !== 'ativo' && <p className="text-[11px] text-muted-foreground capitalize">{c.status}</p>}
               </div>
               <PhotoButton kind="logo" onUploaded={url => setLogo(c.id, url)} className="flex items-center gap-1.5 text-xs border border-line hover:border-ink rounded-lg px-3 py-1.5 transition-colors">
                 <Camera size={12} /> {c.logo_url ? 'Trocar' : 'Colocar logo'}

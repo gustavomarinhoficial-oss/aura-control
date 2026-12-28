@@ -50,8 +50,8 @@ export function CeoBriefingHeader() {
   return (
     <div className="space-y-4">
       <div>
-        <h1 className="text-[22px] sm:text-[26px] md:text-[30px] leading-tight font-bold tracking-tight">{greeting()}, {name} 👋</h1>
-        <p className="text-sm text-muted-foreground mt-1">
+        <h1 className="text-[24px] md:text-[28px] leading-[1.15] font-bold tracking-tight">{greeting()}, {name} 👋</h1>
+        <p className="text-[13px] text-muted-foreground mt-1 first-letter:uppercase">
           {new Date().toLocaleDateString('pt-BR', { weekday: 'long', day: 'numeric', month: 'long' })}
         </p>
       </div>
@@ -59,18 +59,18 @@ export function CeoBriefingHeader() {
       {/* A "Recomendação do Omar pra hoje" saiu a pedido do Gustavo (28/12/2026); ficam só os números do dia */}
       <>
           {briefing && (briefing.data.stats ?? []).length > 0 && (
-            <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
+            <div className="grid grid-cols-3 gap-2 sm:gap-4">
               {briefing.data.stats.map((s, i) => (
-                <Link key={i} href={s.href} className="bg-surface border border-line hover:border-line-strong rounded-xl p-4 transition-colors shadow-card">
-                  <p className="text-xs text-muted-foreground mb-1.5">{s.label}</p>
-                  <p className="text-lg font-semibold">{s.value}</p>
+                <Link key={i} href={s.href} className="bg-surface rounded-2xl p-3 sm:p-4 shadow-card hover:bg-surface-2/40 min-w-0">
+                  <p className="text-[11px] sm:text-[13px] font-medium text-muted-foreground leading-tight line-clamp-2">{s.label}</p>
+                  <p className="text-[16px] sm:text-[20px] font-semibold tracking-tight tabular-nums mt-1 truncate">{s.value}</p>
                 </Link>
               ))}
             </div>
           )}
 
           {(briefing?.data.alerts ?? []).map((a, i) => (
-            <p key={i} className="text-xs text-muted-foreground">{a}.</p>
+            <p key={i} className="text-[13px] text-muted-foreground px-1">{a}.</p>
           ))}
         </>
     </div>

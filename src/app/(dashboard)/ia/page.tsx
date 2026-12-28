@@ -74,7 +74,7 @@ function ResourceCard({ item, onClick, onToggleFeatured }: {
   return (
     <div
       onClick={onClick}
-      className="group relative bg-canvas border border-line rounded-2xl p-5 cursor-pointer transition-all duration-200 hover:border-line hover:bg-surface hover:-translate-y-0.5"
+      className="group relative bg-surface-2/70 rounded-2xl p-5 cursor-pointer transition-all duration-200 hover:border-line hover:bg-surface hover:-translate-y-0.5"
       style={{ boxShadow: `0 0 0 0 ${alpha(cat.color, '00')}`, transition: 'box-shadow 0.2s, transform 0.15s, border-color 0.15s, background-color 0.15s' }}
       onMouseEnter={e => { (e.currentTarget as HTMLDivElement).style.boxShadow = `0 0 20px -4px ${alpha(cat.color, '30')}` }}
       onMouseLeave={e => { (e.currentTarget as HTMLDivElement).style.boxShadow = 'none' }}
@@ -87,7 +87,7 @@ function ResourceCard({ item, onClick, onToggleFeatured }: {
           </div>
           <div className="min-w-0">
             <p className="text-sm font-semibold leading-tight truncate">{item.title}</p>
-            <span className="text-[10px] font-medium" style={{ color: cat.color }}>{cat.label}</span>
+            <span className="text-[11px] font-medium" style={{ color: cat.color }}>{cat.label}</span>
           </div>
         </div>
 
@@ -129,9 +129,9 @@ function ResourceCard({ item, onClick, onToggleFeatured }: {
       {item.tags.length > 0 && (
         <div className="flex flex-wrap gap-1 mb-3">
           {item.tags.slice(0, 4).map(tag => (
-            <span key={tag} className="text-[10px] px-2 py-0.5 rounded-full bg-surface text-muted-foreground">{tag}</span>
+            <span key={tag} className="text-[11px] px-2 py-0.5 rounded-full bg-surface text-muted-foreground">{tag}</span>
           ))}
-          {item.tags.length > 4 && <span className="text-[10px] px-2 py-0.5 rounded-full bg-surface text-muted-foreground">+{item.tags.length - 4}</span>}
+          {item.tags.length > 4 && <span className="text-[11px] px-2 py-0.5 rounded-full bg-surface text-muted-foreground">+{item.tags.length - 4}</span>}
         </div>
       )}
 
@@ -140,19 +140,19 @@ function ResourceCard({ item, onClick, onToggleFeatured }: {
         <div className="flex items-center gap-2">
           {item.author && (
             <div className="flex items-center gap-1">
-              <div className="w-4 h-4 rounded-full bg-ink/30 flex items-center justify-center text-[8px] font-bold text-ink">
+              <div className="w-4 h-4 rounded-full bg-ink/30 flex items-center justify-center text-[9px] font-bold text-ink">
                 {item.author[0]?.toUpperCase()}
               </div>
-              <span className="text-[10px] text-muted-foreground">{item.author}</span>
+              <span className="text-[11px] text-muted-foreground">{item.author}</span>
             </div>
           )}
           {item.file_name && (
-            <span className="flex items-center gap-0.5 text-[10px] text-[#34d399]">
+            <span className="flex items-center gap-0.5 text-[11px] text-[#34d399]">
               <Paperclip size={9} /> {item.file_name}
             </span>
           )}
         </div>
-        <div className="flex items-center gap-2 text-[10px] text-muted-foreground">
+        <div className="flex items-center gap-2 text-[11px] text-muted-foreground">
           {item.uses_count > 0 && (
             <span className="flex items-center gap-0.5"><TrendingUp size={9} /> {item.uses_count}</span>
           )}
@@ -254,8 +254,8 @@ function ResourcePanel({ item, onClose, onUpdate, onDelete }: {
           {/* Prompt / Conteúdo */}
           {item.content && (
             <div>
-              <p className="text-[10px] text-muted-foreground uppercase tracking-wider mb-2">Conteúdo / Prompt</p>
-              <div className="bg-canvas border border-line rounded-xl p-4">
+              <p className="text-[11px] text-muted-foreground mb-2 font-medium">Conteúdo / Prompt</p>
+              <div className="bg-surface-2/70 rounded-xl p-4">
                 <p className="text-sm font-mono leading-relaxed whitespace-pre-wrap text-foreground/90">{item.content}</p>
               </div>
             </div>
@@ -264,9 +264,9 @@ function ResourcePanel({ item, onClose, onUpdate, onDelete }: {
           {/* Link externo */}
           {item.link && (
             <div>
-              <p className="text-[10px] text-muted-foreground uppercase tracking-wider mb-2">Link</p>
+              <p className="text-[11px] text-muted-foreground mb-2 font-medium">Link</p>
               <a href={item.link} target="_blank" rel="noreferrer"
-                className="flex items-center gap-2 bg-canvas border border-line rounded-xl px-4 py-3 text-sm text-info hover:border-info/30 transition-colors group">
+                className="flex items-center gap-2 bg-surface-2/70 rounded-xl px-4 py-3 text-sm text-info hover:border-info/30 transition-colors group">
                 <ExternalLink size={14} />
                 <span className="truncate flex-1">{item.link}</span>
                 <ChevronRight size={13} className="shrink-0 opacity-0 group-hover:opacity-100 transition-opacity" />
@@ -277,17 +277,17 @@ function ResourcePanel({ item, onClose, onUpdate, onDelete }: {
           {/* Arquivo anexo */}
           {item.file_name && (
             <div>
-              <p className="text-[10px] text-muted-foreground uppercase tracking-wider mb-2 flex items-center gap-1"><Paperclip size={9} /> Arquivo anexo</p>
+              <p className="text-[11px] text-muted-foreground mb-2 flex items-center gap-1 font-medium"><Paperclip size={9} /> Arquivo anexo</p>
               <button
                 onClick={downloadFile}
-                className="w-full flex items-center gap-3 bg-canvas border border-line hover:border-[#34d399]/30 rounded-xl px-4 py-3 transition-colors group"
+                className="w-full flex items-center gap-3 bg-surface-2/70 hover:border-[#34d399]/30 rounded-xl px-4 py-3 transition-colors group"
               >
                 <div className="w-8 h-8 rounded-lg bg-[#34d399]/10 flex items-center justify-center shrink-0">
                   <Download size={14} className="text-[#34d399]" />
                 </div>
                 <div className="flex-1 min-w-0 text-left">
                   <p className="text-sm font-medium truncate text-foreground">{item.file_name}</p>
-                  <p className="text-[10px] text-muted-foreground">Clique para baixar</p>
+                  <p className="text-[11px] text-muted-foreground">Clique para baixar</p>
                 </div>
               </button>
             </div>
@@ -296,7 +296,7 @@ function ResourcePanel({ item, onClose, onUpdate, onDelete }: {
           {/* Tags */}
           {item.tags.length > 0 && (
             <div>
-              <p className="text-[10px] text-muted-foreground uppercase tracking-wider mb-2 flex items-center gap-1"><Tag size={9} /> Tags</p>
+              <p className="text-[11px] text-muted-foreground mb-2 flex items-center gap-1 font-medium"><Tag size={9} /> Tags</p>
               <div className="flex flex-wrap gap-1.5">
                 {item.tags.map(tag => (
                   <span key={tag} className="text-xs px-2.5 py-1 rounded-full bg-surface border border-line text-muted-foreground">{tag}</span>
@@ -308,18 +308,18 @@ function ResourcePanel({ item, onClose, onUpdate, onDelete }: {
           {/* Meta */}
           <div className="grid grid-cols-2 gap-3">
             {item.author && (
-              <div className="bg-canvas border border-line rounded-xl p-3">
-                <p className="text-[10px] text-muted-foreground mb-1">Adicionado por</p>
+              <div className="bg-surface-2/70 rounded-xl p-3">
+                <p className="text-[11px] text-muted-foreground mb-1">Adicionado por</p>
                 <p className="text-sm font-medium">{item.author}</p>
               </div>
             )}
-            <div className="bg-canvas border border-line rounded-xl p-3">
-              <p className="text-[10px] text-muted-foreground mb-1 flex items-center gap-1"><Clock size={9} /> Adicionado</p>
+            <div className="bg-surface-2/70 rounded-xl p-3">
+              <p className="text-[11px] text-muted-foreground mb-1 flex items-center gap-1"><Clock size={9} /> Adicionado</p>
               <p className="text-sm font-medium">{timeAgo(item.created_at)}</p>
             </div>
             {item.uses_count > 0 && (
-              <div className="bg-canvas border border-line rounded-xl p-3">
-                <p className="text-[10px] text-muted-foreground mb-1 flex items-center gap-1"><TrendingUp size={9} /> Usos</p>
+              <div className="bg-surface-2/70 rounded-xl p-3">
+                <p className="text-[11px] text-muted-foreground mb-1 flex items-center gap-1"><TrendingUp size={9} /> Usos</p>
                 <p className="text-sm font-medium">{item.uses_count}×</p>
               </div>
             )}
@@ -443,7 +443,7 @@ function EditItemModal({ item, onClose, onSaved }: {
         <div className="p-6 space-y-4 max-h-[70vh] overflow-y-auto">
           {/* Categoria */}
           <div>
-            <p className="text-[11px] text-muted-foreground uppercase tracking-wider mb-2">Categoria</p>
+            <p className="text-[11px] text-muted-foreground mb-2 font-medium">Categoria</p>
             <div className="grid grid-cols-4 gap-1.5">
               {CATEGORIES.map(cat => {
                 const CIcon = cat.icon
@@ -453,7 +453,7 @@ function EditItemModal({ item, onClose, onSaved }: {
                     className="flex flex-col items-center gap-1 py-2.5 px-2 rounded-xl border text-center transition-all"
                     style={{ borderColor: active ? alpha(cat.color, '60') : '#1f1f1f', background: active ? cat.bg : 'transparent' }}>
                     <CIcon size={14} style={{ color: active ? cat.color : '#555' }} strokeWidth={1.8} />
-                    <span className="text-[10px]" style={{ color: active ? cat.color : '#555' }}>{cat.label}</span>
+                    <span className="text-[11px]" style={{ color: active ? cat.color : '#555' }}>{cat.label}</span>
                   </button>
                 )
               })}
@@ -462,8 +462,8 @@ function EditItemModal({ item, onClose, onSaved }: {
 
           {/* Título */}
           <div>
-            <p className="text-[11px] text-muted-foreground uppercase tracking-wider mb-1.5">Título *</p>
-            <div className="flex items-center gap-2 bg-canvas border border-line rounded-xl px-3 py-2.5 focus-within:border-ink/50">
+            <p className="text-[11px] text-muted-foreground mb-1.5 font-medium">Título *</p>
+            <div className="flex items-center gap-2 bg-surface-2/70 rounded-xl px-3 py-2.5 focus-within:border-ink/50">
               <SelIcon size={14} style={{ color: selectedCat.color }} strokeWidth={1.8} />
               <input autoFocus value={form.title} onChange={e => set('title', e.target.value)}
                 placeholder="Nome do recurso" required
@@ -473,7 +473,7 @@ function EditItemModal({ item, onClose, onSaved }: {
 
           {/* Descrição */}
           <div>
-            <p className="text-[11px] text-muted-foreground uppercase tracking-wider mb-1.5">Descrição</p>
+            <p className="text-[11px] text-muted-foreground mb-1.5 font-medium">Descrição</p>
             <textarea value={form.description} onChange={e => set('description', e.target.value)}
               rows={2} placeholder="Para que serve, como usar..."
               className="w-full bg-canvas border border-line rounded-xl px-3 py-2.5 text-sm focus:outline-none focus:border-ink/50 placeholder:text-muted-foreground resize-none" />
@@ -481,7 +481,7 @@ function EditItemModal({ item, onClose, onSaved }: {
 
           {/* Conteúdo */}
           <div>
-            <p className="text-[11px] text-muted-foreground uppercase tracking-wider mb-1.5">
+            <p className="text-[11px] text-muted-foreground mb-1.5 font-medium">
               {form.category === 'prompt' || form.category === 'template' ? 'Prompt / Template' : 'Conteúdo / Instruções'}
             </p>
             <textarea value={form.content} onChange={e => set('content', e.target.value)}
@@ -491,7 +491,7 @@ function EditItemModal({ item, onClose, onSaved }: {
 
           {/* Link */}
           <div>
-            <p className="text-[11px] text-muted-foreground uppercase tracking-wider mb-1.5">Link externo</p>
+            <p className="text-[11px] text-muted-foreground mb-1.5 font-medium">Link externo</p>
             <input type="url" value={form.link} onChange={e => set('link', e.target.value)}
               placeholder="https://..."
               className="w-full bg-canvas border border-line rounded-xl px-3 py-2.5 text-sm focus:outline-none focus:border-ink/50 placeholder:text-muted-foreground" />
@@ -500,13 +500,13 @@ function EditItemModal({ item, onClose, onSaved }: {
           {/* Tags + Autor */}
           <div className="grid grid-cols-2 gap-3">
             <div>
-              <p className="text-[11px] text-muted-foreground uppercase tracking-wider mb-1.5">Tags</p>
+              <p className="text-[11px] text-muted-foreground mb-1.5 font-medium">Tags</p>
               <input value={form.tags} onChange={e => set('tags', e.target.value)}
                 placeholder="copywriting, social"
                 className="w-full bg-canvas border border-line rounded-xl px-3 py-2.5 text-sm focus:outline-none focus:border-ink/50 placeholder:text-muted-foreground" />
             </div>
             <div>
-              <p className="text-[11px] text-muted-foreground uppercase tracking-wider mb-1.5">Adicionado por</p>
+              <p className="text-[11px] text-muted-foreground mb-1.5 font-medium">Adicionado por</p>
               <input value={form.author} onChange={e => set('author', e.target.value)}
                 placeholder="Seu nome"
                 className="w-full bg-canvas border border-line rounded-xl px-3 py-2.5 text-sm focus:outline-none focus:border-ink/50 placeholder:text-muted-foreground" />
@@ -515,7 +515,7 @@ function EditItemModal({ item, onClose, onSaved }: {
 
           {/* Arquivo */}
           <div>
-            <p className="text-[11px] text-muted-foreground uppercase tracking-wider mb-1.5">Arquivo anexo <span className="normal-case">(opcional)</span></p>
+            <p className="text-[11px] text-muted-foreground mb-1.5 font-medium">Arquivo anexo <span className="normal-case">(opcional)</span></p>
             <input ref={fileRef} type="file" className="hidden"
               onChange={e => { setSelectedFile(e.target.files?.[0] ?? null); setRemovingFile(false) }} />
             {selectedFile ? (
@@ -526,7 +526,7 @@ function EditItemModal({ item, onClose, onSaved }: {
                   className="text-muted-foreground hover:text-foreground transition-colors"><X size={13} /></button>
               </div>
             ) : currentFileName && !removingFile ? (
-              <div className="flex items-center gap-3 bg-canvas border border-line rounded-xl px-3 py-2.5">
+              <div className="flex items-center gap-3 bg-surface-2/70 rounded-xl px-3 py-2.5">
                 <Paperclip size={13} className="text-[#34d399] shrink-0" />
                 <span className="flex-1 text-sm truncate">{currentFileName}</span>
                 <button type="button" onClick={() => setRemovingFile(true)}
@@ -628,7 +628,7 @@ function NewItemModal({ authorName, workspace, onClose, onCreated }: {
         <div className="p-6 space-y-4 max-h-[70vh] overflow-y-auto">
           {/* Categoria */}
           <div>
-            <p className="text-[11px] text-muted-foreground uppercase tracking-wider mb-2">Categoria</p>
+            <p className="text-[11px] text-muted-foreground mb-2 font-medium">Categoria</p>
             <div className="grid grid-cols-4 gap-1.5">
               {CATEGORIES.map(cat => {
                 const CIcon = cat.icon
@@ -641,7 +641,7 @@ function NewItemModal({ authorName, workspace, onClose, onCreated }: {
                       background: active ? cat.bg : 'transparent',
                     }}>
                     <CIcon size={14} style={{ color: active ? cat.color : '#555' }} strokeWidth={1.8} />
-                    <span className="text-[10px]" style={{ color: active ? cat.color : '#555' }}>{cat.label}</span>
+                    <span className="text-[11px]" style={{ color: active ? cat.color : '#555' }}>{cat.label}</span>
                   </button>
                 )
               })}
@@ -650,8 +650,8 @@ function NewItemModal({ authorName, workspace, onClose, onCreated }: {
 
           {/* Título */}
           <div>
-            <p className="text-[11px] text-muted-foreground uppercase tracking-wider mb-1.5">Título *</p>
-            <div className="flex items-center gap-2 bg-canvas border border-line rounded-xl px-3 py-2.5 focus-within:border-ink/50">
+            <p className="text-[11px] text-muted-foreground mb-1.5 font-medium">Título *</p>
+            <div className="flex items-center gap-2 bg-surface-2/70 rounded-xl px-3 py-2.5 focus-within:border-ink/50">
               <SelIcon size={14} style={{ color: selectedCat.color }} strokeWidth={1.8} />
               <input autoFocus value={form.title} onChange={e => set('title', e.target.value)}
                 placeholder="Nome do recurso" required
@@ -661,7 +661,7 @@ function NewItemModal({ authorName, workspace, onClose, onCreated }: {
 
           {/* Descrição */}
           <div>
-            <p className="text-[11px] text-muted-foreground uppercase tracking-wider mb-1.5">Descrição</p>
+            <p className="text-[11px] text-muted-foreground mb-1.5 font-medium">Descrição</p>
             <textarea value={form.description} onChange={e => set('description', e.target.value)}
               rows={2} placeholder="Para que serve, como usar..."
               className="w-full bg-canvas border border-line rounded-xl px-3 py-2.5 text-sm focus:outline-none focus:border-ink/50 placeholder:text-muted-foreground resize-none" />
@@ -669,7 +669,7 @@ function NewItemModal({ authorName, workspace, onClose, onCreated }: {
 
           {/* Conteúdo / Prompt */}
           <div>
-            <p className="text-[11px] text-muted-foreground uppercase tracking-wider mb-1.5">
+            <p className="text-[11px] text-muted-foreground mb-1.5 font-medium">
               {form.category === 'prompt' || form.category === 'template' ? 'Prompt / Template' : 'Conteúdo / Instruções'}
             </p>
             <textarea value={form.content} onChange={e => set('content', e.target.value)}
@@ -679,7 +679,7 @@ function NewItemModal({ authorName, workspace, onClose, onCreated }: {
 
           {/* Link */}
           <div>
-            <p className="text-[11px] text-muted-foreground uppercase tracking-wider mb-1.5">Link externo</p>
+            <p className="text-[11px] text-muted-foreground mb-1.5 font-medium">Link externo</p>
             <input type="url" value={form.link} onChange={e => set('link', e.target.value)}
               placeholder="https://chatgpt.com/g/... ou Make, Zapier, etc."
               className="w-full bg-canvas border border-line rounded-xl px-3 py-2.5 text-sm focus:outline-none focus:border-ink/50 placeholder:text-muted-foreground" />
@@ -688,14 +688,14 @@ function NewItemModal({ authorName, workspace, onClose, onCreated }: {
           {/* Tags + Autor */}
           <div className="grid grid-cols-2 gap-3">
             <div>
-              <p className="text-[11px] text-muted-foreground uppercase tracking-wider mb-1.5">Tags</p>
+              <p className="text-[11px] text-muted-foreground mb-1.5 font-medium">Tags</p>
               <input value={form.tags} onChange={e => set('tags', e.target.value)}
                 placeholder="copywriting, social, ads"
                 className="w-full bg-canvas border border-line rounded-xl px-3 py-2.5 text-sm focus:outline-none focus:border-ink/50 placeholder:text-muted-foreground" />
-              <p className="text-[9px] text-muted-foreground mt-1">separadas por vírgula</p>
+              <p className="text-[10px] text-muted-foreground mt-1">separadas por vírgula</p>
             </div>
             <div>
-              <p className="text-[11px] text-muted-foreground uppercase tracking-wider mb-1.5">Adicionado por</p>
+              <p className="text-[11px] text-muted-foreground mb-1.5 font-medium">Adicionado por</p>
               <input value={form.author} onChange={e => set('author', e.target.value)}
                 placeholder="Seu nome"
                 className="w-full bg-canvas border border-line rounded-xl px-3 py-2.5 text-sm focus:outline-none focus:border-ink/50 placeholder:text-muted-foreground" />
@@ -704,7 +704,7 @@ function NewItemModal({ authorName, workspace, onClose, onCreated }: {
 
           {/* Arquivo anexo */}
           <div>
-            <p className="text-[11px] text-muted-foreground uppercase tracking-wider mb-1.5">Arquivo anexo <span className="normal-case">(opcional)</span></p>
+            <p className="text-[11px] text-muted-foreground mb-1.5 font-medium">Arquivo anexo <span className="normal-case">(opcional)</span></p>
             <input ref={fileRef} type="file" className="hidden"
               onChange={e => setSelectedFile(e.target.files?.[0] ?? null)} />
             {selectedFile ? (
@@ -718,7 +718,7 @@ function NewItemModal({ authorName, workspace, onClose, onCreated }: {
               </div>
             ) : (
               <button type="button" onClick={() => fileRef.current?.click()}
-                className="w-full flex items-center gap-2 bg-canvas border border-dashed border-line hover:border-[#34d399]/30 rounded-xl px-3 py-2.5 text-sm text-muted-foreground hover:text-foreground transition-colors">
+                className="w-full flex items-center gap-2 bg-surface-2/70 border-dashed hover:border-[#34d399]/30 rounded-xl px-3 py-2.5 text-sm text-muted-foreground hover:text-foreground transition-colors">
                 <Paperclip size={13} />
                 Selecionar arquivo (CSV, PDF, imagem...)
               </button>
@@ -814,7 +814,7 @@ export function IaView({ workspace = 'owl' }: { workspace?: 'owl' | 'fdmc' } = {
               <div className="w-8 h-8 rounded-xl bg-gradient-to-br from-ink to-[#f472b6] flex items-center justify-center">
                 <Brain size={16} className="text-white" strokeWidth={1.8} />
               </div>
-              <h1 className="text-[22px] sm:text-[26px] md:text-[30px] leading-tight font-bold tracking-tight">{workspace === 'fdmc' ? 'Central de IA — FDMC' : 'Central de IA'}</h1>
+              <h1 className="text-[22px] md:text-[26px] leading-tight font-bold tracking-tight">{workspace === 'fdmc' ? 'Central de IA — FDMC' : 'Central de IA'}</h1>
             </div>
             <p className="text-sm text-muted-foreground">Prompts, GPTs, automações e tudo que a equipe descobre.</p>
           </div>
@@ -870,14 +870,14 @@ export function IaView({ workspace = 'owl' }: { workspace?: 'owl' | 'fdmc' } = {
                         const CIcon = cat.icon
                         return (
                           <div key={item.id} onClick={() => setSelected(item)}
-                            className="flex items-center gap-3 bg-canvas border border-line rounded-xl px-4 py-3 cursor-pointer hover:border-line transition-colors group">
+                            className="flex items-center gap-3 bg-surface-2/70 rounded-xl px-4 py-3 cursor-pointer hover:border-line transition-colors group">
                             <span className="text-[11px] text-muted-foreground w-4">{i + 1}</span>
                             <div className="w-7 h-7 rounded-lg flex items-center justify-center shrink-0" style={{ background: cat.bg }}>
                               <CIcon size={13} style={{ color: cat.color }} strokeWidth={1.8} />
                             </div>
                             <div className="flex-1 min-w-0">
                               <p className="text-sm font-medium truncate">{item.title}</p>
-                              <p className="text-[10px] text-muted-foreground">{item.uses_count} uso{item.uses_count !== 1 ? 's' : ''}</p>
+                              <p className="text-[11px] text-muted-foreground">{item.uses_count} uso{item.uses_count !== 1 ? 's' : ''}</p>
                             </div>
                             <ChevronRight size={13} className="text-muted-foreground opacity-0 group-hover:opacity-100 transition-opacity" />
                           </div>
@@ -899,15 +899,15 @@ export function IaView({ workspace = 'owl' }: { workspace?: 'owl' | 'fdmc' } = {
                         const CIcon = cat.icon
                         return (
                           <div key={item.id} onClick={() => setSelected(item)}
-                            className="flex items-center gap-3 bg-canvas border border-line rounded-xl px-4 py-3 cursor-pointer hover:border-line transition-colors group">
+                            className="flex items-center gap-3 bg-surface-2/70 rounded-xl px-4 py-3 cursor-pointer hover:border-line transition-colors group">
                             <div className="w-7 h-7 rounded-lg flex items-center justify-center shrink-0" style={{ background: cat.bg }}>
                               <CIcon size={13} style={{ color: cat.color }} strokeWidth={1.8} />
                             </div>
                             <div className="flex-1 min-w-0">
                               <p className="text-sm font-medium truncate">{item.title}</p>
-                              <p className="text-[10px] text-muted-foreground">{timeAgo(item.created_at)} · {cat.label}</p>
+                              <p className="text-[11px] text-muted-foreground">{timeAgo(item.created_at)} · {cat.label}</p>
                             </div>
-                            {item.author && <span className="text-[10px] text-muted-foreground shrink-0">{item.author}</span>}
+                            {item.author && <span className="text-[11px] text-muted-foreground shrink-0">{item.author}</span>}
                             <ChevronRight size={13} className="text-muted-foreground opacity-0 group-hover:opacity-100 transition-opacity" />
                           </div>
                         )
@@ -956,7 +956,7 @@ export function IaView({ workspace = 'owl' }: { workspace?: 'owl' | 'fdmc' } = {
           </div>
         ) : filtered.length === 0 ? (
           <div className="flex flex-col items-center justify-center h-48 text-center">
-            <div className="w-14 h-14 rounded-2xl bg-canvas border border-line flex items-center justify-center mb-3">
+            <div className="w-14 h-14 rounded-2xl bg-surface-2/70 flex items-center justify-center mb-3">
               <Brain size={22} className="text-muted-foreground" strokeWidth={1.5} />
             </div>
             <p className="text-sm font-medium mb-1">

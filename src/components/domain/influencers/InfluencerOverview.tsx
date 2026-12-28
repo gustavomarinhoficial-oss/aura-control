@@ -61,10 +61,10 @@ export function InfluencerOverview({ rows, activations, today, onOpen, onOpenAct
     <div className="space-y-5 pb-6">
       <div className="grid grid-cols-2 sm:grid-cols-3 xl:grid-cols-6 gap-2.5 sm:gap-4">
         {cards.map(c => (
-          <div key={c.label} className="bg-surface border border-line rounded-xl p-3.5 sm:p-4 shadow-card">
+          <div key={c.label} className="bg-surface rounded-2xl p-3.5 sm:p-4 shadow-card">
             <div className="flex items-center gap-1.5 mb-2">
               <c.icon size={13} style={{ color: c.color }} />
-              <p className="text-[10px] sm:text-xs text-muted-foreground uppercase tracking-wider truncate">{c.label}</p>
+              <p className="text-[11px] sm:text-xs text-muted-foreground truncate font-medium">{c.label}</p>
             </div>
             <p className="text-xl font-semibold" style={{ color: c.value ? c.color : undefined }}>{c.value}</p>
             {c.sub && <p className="text-[11px] text-muted-foreground mt-0.5">{c.sub}</p>}
@@ -74,7 +74,7 @@ export function InfluencerOverview({ rows, activations, today, onOpen, onOpenAct
 
       <div>
         <div className="flex items-center justify-between gap-2 mb-2">
-          <p className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">Ativações por etapa</p>
+          <p className="text-xs font-semibold text-muted-foreground">Ativações por etapa</p>
           <div className="flex gap-1.5">
             <button onClick={onTemplates} className="flex items-center gap-1 text-xs border border-line px-2.5 py-1.5 rounded-lg text-muted-foreground hover:text-foreground"><MessageSquareText size={12} /> Mensagens-padrão</button>
             <button onClick={onNewActivation} className="flex items-center gap-1 text-xs bg-ink text-on-ink px-2.5 py-1.5 rounded-lg hover:bg-ink-hover"><Plus size={12} /> Nova ativação</button>
@@ -86,8 +86,8 @@ export function InfluencerOverview({ rows, activations, today, onOpen, onOpenAct
       <div>
         <div className="flex items-center gap-2 mb-2">
           <Clock size={13} className="text-warning" />
-          <p className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">Precisa de atenção hoje</p>
-          <span className="text-[10px] bg-surface border border-line px-1.5 py-0.5 rounded-full text-muted-foreground">{attention.length + lateActs.length + clientWaiting.length}</span>
+          <p className="text-xs font-semibold text-muted-foreground">Precisa de atenção hoje</p>
+          <span className="text-[11px] bg-surface border border-line px-1.5 py-0.5 rounded-full text-muted-foreground">{attention.length + lateActs.length + clientWaiting.length}</span>
         </div>
         {clientWaiting.length > 0 && (
           <div className="space-y-1.5 mb-1.5">
@@ -116,7 +116,7 @@ export function InfluencerOverview({ rows, activations, today, onOpen, onOpenAct
           </div>
         )}
         {attention.length === 0 && lateActs.length === 0 && clientWaiting.length === 0 ? (
-          <p className="text-sm text-muted-foreground bg-canvas border border-line rounded-lg px-3 py-4 text-center">Nada pendente por hoje.</p>
+          <p className="text-sm text-muted-foreground bg-surface-2/70 rounded-xl px-3 py-4 text-center">Nada pendente por hoje.</p>
         ) : attention.length === 0 ? null : (
           <div className="space-y-1.5">
             {attention.map(({ r, hint, act }, i) => <ContactLine key={`${r.id}-${i}`} row={r} today={today} hint={hint} onOpen={act ? openRow : onOpen} />)}

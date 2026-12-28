@@ -52,7 +52,7 @@ export function DiagnosticoTab({ clientId }: { clientId: string }) {
   if (loading) return <div className="flex justify-center h-32 items-center"><Loader2 className="animate-spin" size={20} /></div>
   if (error || !data) {
     return (
-      <div className="bg-surface border border-line rounded-xl p-6 text-sm text-danger shadow-card">
+      <div className="bg-surface rounded-2xl p-6 text-sm text-danger shadow-card">
         {error || 'Erro'}
         <p className="text-xs text-muted-foreground mt-1">Se for a primeira vez, confirme que a migração 041 foi executada.</p>
       </div>
@@ -97,7 +97,7 @@ export function DiagnosticoTab({ clientId }: { clientId: string }) {
 
   return (
     <div className="space-y-4">
-      <div className="bg-surface border border-line rounded-xl p-5 space-y-3 shadow-card">
+      <div className="bg-surface rounded-2xl p-5 space-y-3 shadow-card">
         <div className="flex items-center justify-between gap-3 flex-wrap">
           <div>
             <p className="text-sm font-medium">Formulário de onboarding</p>
@@ -139,7 +139,7 @@ export function DiagnosticoTab({ clientId }: { clientId: string }) {
           </div>
 
           {sections.map(s => (
-            <div key={s.id} className="bg-surface border border-line rounded-xl overflow-hidden shadow-card">
+            <div key={s.id} className="bg-surface rounded-2xl overflow-hidden shadow-card">
               <p className="px-5 py-3 text-sm font-semibold border-b border-line">{s.title}</p>
               <div className="divide-y divide-line">
                 {s.entries.map(e => (

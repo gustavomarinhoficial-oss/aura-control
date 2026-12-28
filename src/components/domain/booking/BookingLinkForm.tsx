@@ -126,7 +126,7 @@ export function BookingLinkForm({ clients, members, initial, defaultMembers, onC
   }
 
   return (
-    <div className="fixed inset-0 bg-black/60 z-50 flex items-end sm:items-center justify-center sm:p-4">
+    <div className="fixed inset-0 bg-black/40 z-50 flex items-end sm:items-center justify-center sm:p-4 backdrop-blur-sm">
       <div className="bg-surface border border-line rounded-t-2xl sm:rounded-xl w-full max-w-2xl max-h-[92dvh] flex flex-col">
         <div className="flex items-center justify-between px-5 py-4 border-b border-line">
           <h2 className="text-base font-semibold">{initial ? 'Editar link de agendamento' : 'Novo link de agendamento'}</h2>
@@ -264,7 +264,7 @@ export function BookingLinkForm({ clients, members, initial, defaultMembers, onC
 
           <div>
             <Label>O que o cliente pode escolher</Label>
-            <div className="grid grid-cols-2 gap-1 p-1 rounded-lg bg-canvas border border-line">
+            <div className="grid grid-cols-2 gap-1 p-1 rounded-xl bg-surface-2/70">
               {([['semanal', 'Todos os horários livres'], ['escolhidos', 'Só os que eu escolher']] as const).map(([v, l]) => (
                 <button key={v} type="button" onClick={() => set('mode', v)} className={`text-xs sm:text-sm py-2 rounded-md transition-colors ${form.mode === v ? 'bg-ink text-on-ink font-medium' : 'text-muted-foreground'}`}>{l}</button>
               ))}

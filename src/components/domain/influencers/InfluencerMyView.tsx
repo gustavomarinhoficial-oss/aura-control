@@ -54,7 +54,7 @@ export function InfluencerMyView({ rows, activations, people, person, me, onPers
               {member && (member.avatar_url
                 // eslint-disable-next-line @next/next/no-img-element
                 ? <img src={member.avatar_url} alt="" className="w-4 h-4 rounded-full object-cover" />
-                : <span className="w-4 h-4 rounded-full text-[8px] flex items-center justify-center font-semibold text-white" style={{ backgroundColor: member.color ?? '#444' }}>{member.initials ?? member.name[0]}</span>)}
+                : <span className="w-4 h-4 rounded-full text-[9px] flex items-center justify-center font-semibold text-white" style={{ backgroundColor: member.color ?? '#444' }}>{member.initials ?? member.name[0]}</span>)}
               {p === 'todos' ? 'Todos' : me?.name === p ? `${p} (você)` : p}
             </button>
           )
@@ -74,7 +74,7 @@ export function InfluencerMyView({ rows, activations, people, person, me, onPers
                 <p className="text-[11px] text-muted-foreground truncate">{[isAll ? a.stage_owner : null, a.objective].filter(Boolean).join(' · ') || st.todo[0]}</p>
               </div>
               {a.stage_due && (
-                <span className={`text-[10px] shrink-0 flex items-center gap-1 ${late ? 'text-danger' : 'text-muted-foreground'}`}>
+                <span className={`text-[11px] shrink-0 flex items-center gap-1 ${late ? 'text-danger' : 'text-muted-foreground'}`}>
                   {late && <AlertCircle size={10} />}{late ? 'vencido' : `prazo ${brDate(a.stage_due)}`}
                 </span>
               )}
@@ -95,7 +95,7 @@ export function InfluencerMyView({ rows, activations, people, person, me, onPers
 
       {showTracking && (
         <div>
-          <p className="text-xs font-semibold uppercase tracking-wider text-muted-foreground mb-2">Acompanhamento de contatos</p>
+          <p className="text-xs font-semibold text-muted-foreground mb-2">Acompanhamento de contatos</p>
           <div className="grid grid-cols-1 md:grid-cols-4 gap-3">
             {TRACKING_GROUPS.map(g => {
               const list = rows.filter(r => g.statuses.includes(r.status))
@@ -104,7 +104,7 @@ export function InfluencerMyView({ rows, activations, people, person, me, onPers
                   <div className="flex items-center gap-2 px-1 pb-1">
                     <span className="w-2 h-2 rounded-full" style={{ backgroundColor: g.color }} />
                     <span className="text-xs font-semibold">{g.label}</span>
-                    <span className="text-[10px] text-muted-foreground bg-canvas px-1.5 py-0.5 rounded-full">{list.length}</span>
+                    <span className="text-[11px] text-muted-foreground bg-canvas px-1.5 py-0.5 rounded-full">{list.length}</span>
                   </div>
                   <div className="space-y-1.5 max-h-[420px] overflow-y-auto">
                     {list.map(r => <ContactLine key={r.id} row={r} today={today} onOpen={onOpen} />)}
@@ -124,11 +124,11 @@ function Section({ title, count, empty, children }: { title: string; count: numb
   return (
     <div>
       <div className="flex items-center gap-2 mb-2">
-        <p className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">{title}</p>
-        <span className="text-[10px] bg-surface border border-line px-1.5 py-0.5 rounded-full text-muted-foreground">{count}</span>
+        <p className="text-xs font-semibold text-muted-foreground">{title}</p>
+        <span className="text-[11px] bg-surface border border-line px-1.5 py-0.5 rounded-full text-muted-foreground">{count}</span>
       </div>
       {count === 0 && empty
-        ? <p className="text-sm text-muted-foreground bg-canvas border border-line rounded-lg px-3 py-4 text-center">{empty}</p>
+        ? <p className="text-sm text-muted-foreground bg-surface-2/70 rounded-xl px-3 py-4 text-center">{empty}</p>
         : <div className="space-y-1.5">{children}</div>}
     </div>
   )

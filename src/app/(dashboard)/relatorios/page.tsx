@@ -43,12 +43,12 @@ interface Report {
 function StatDelta({ label, atual, anterior }: { label: string; atual: number; anterior: number }) {
   const diff = atual - anterior
   return (
-    <div className="bg-canvas border border-line rounded-lg p-3">
-      <p className="text-[10px] text-muted-foreground mb-1">{label}</p>
+    <div className="bg-surface-2/70 rounded-xl p-3">
+      <p className="text-[11px] text-muted-foreground mb-1">{label}</p>
       <div className="flex items-baseline gap-1.5">
         <p className="text-lg font-semibold">{atual}</p>
         {anterior > 0 || atual > 0 ? (
-          <span className={`text-[10px] ${diff > 0 ? 'text-success' : diff < 0 ? 'text-danger' : 'text-muted-foreground'}`}>
+          <span className={`text-[11px] ${diff > 0 ? 'text-success' : diff < 0 ? 'text-danger' : 'text-muted-foreground'}`}>
             {diff > 0 ? '+' : ''}{diff} vs sem. anterior
           </span>
         ) : null}
@@ -107,10 +107,10 @@ export default function RelatoriosPage() {
     return (
       <div className="space-y-6">
         <div>
-          <h1 className="text-[22px] sm:text-[26px] md:text-[30px] leading-tight font-bold tracking-tight">Relatórios</h1>
+          <h1 className="text-[22px] md:text-[26px] leading-tight font-bold tracking-tight">Relatórios</h1>
           <p className="text-sm text-muted-foreground mt-1">Análise semanal gerada pelo Omar</p>
         </div>
-        <div className="flex flex-col items-center justify-center h-48 gap-3 text-center bg-surface border border-line rounded-xl shadow-card">
+        <div className="flex flex-col items-center justify-center h-48 gap-3 text-center bg-surface rounded-2xl shadow-card">
           <FileBarChart size={28} className="text-muted-foreground" strokeWidth={1} />
           <div>
             <p className="text-sm font-medium">Nenhum relatório ainda</p>
@@ -128,7 +128,7 @@ export default function RelatoriosPage() {
     <div className="space-y-6">
       <div className="flex items-center justify-between flex-wrap gap-3">
         <div>
-          <h1 className="text-[22px] sm:text-[26px] md:text-[30px] leading-tight font-bold tracking-tight">Relatórios</h1>
+          <h1 className="text-[22px] md:text-[26px] leading-tight font-bold tracking-tight">Relatórios</h1>
           <p className="text-sm text-muted-foreground mt-1">Análise semanal gerada pelo Omar</p>
         </div>
 
@@ -180,7 +180,7 @@ export default function RelatoriosPage() {
           <div className="w-5 h-5 border-2 border-ink border-t-transparent rounded-full animate-spin" />
         </div>
       ) : !activeReport ? (
-        <div className="flex flex-col items-center justify-center h-40 gap-2 text-center bg-surface border border-line rounded-xl shadow-card">
+        <div className="flex flex-col items-center justify-center h-40 gap-2 text-center bg-surface rounded-2xl shadow-card">
           <p className="text-sm text-muted-foreground">Sem relatório desse cliente pra essa semana</p>
         </div>
       ) : (
@@ -202,20 +202,20 @@ export default function RelatoriosPage() {
                 <StatDelta label="Novos leads" atual={(activeReport.data as CompanyData).novos_leads_semana} anterior={0} />
               </div>
 
-              <div className="bg-surface border border-line rounded-xl p-4 shadow-card">
+              <div className="bg-surface rounded-2xl p-4 shadow-card">
                 <p className="text-xs text-muted-foreground mb-1">MRR atual</p>
                 <p className="text-xl font-semibold">{formatBRL((activeReport.data as CompanyData).mrr)}</p>
               </div>
 
               {(activeReport.data as CompanyData).clientes_precisam_atencao.length > 0 && (
-                <div className="bg-surface border border-line rounded-xl p-5 shadow-card">
+                <div className="bg-surface rounded-2xl p-5 shadow-card">
                   <div className="flex items-center gap-2 mb-3">
                     <Users size={13} className="text-warning" />
                     <h3 className="text-sm font-medium">Clientes que precisam de atenção</h3>
                   </div>
                   <div className="space-y-2">
                     {(activeReport.data as CompanyData).clientes_precisam_atencao.map((c, i) => (
-                      <div key={i} className="flex items-center justify-between text-sm bg-canvas border border-line rounded-lg px-3 py-2">
+                      <div key={i} className="flex items-center justify-between text-sm bg-surface-2/70 rounded-xl px-3 py-2">
                         <span className="font-medium">{c.cliente}</span>
                         <span className="text-xs text-muted-foreground">
                           {c.tarefas_atrasadas > 0 && `${c.tarefas_atrasadas} tarefa${c.tarefas_atrasadas !== 1 ? 's' : ''} atrasada${c.tarefas_atrasadas !== 1 ? 's' : ''}`}

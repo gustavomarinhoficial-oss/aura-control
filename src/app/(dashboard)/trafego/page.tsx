@@ -178,7 +178,7 @@ export default function TrafegoPage() {
       <TokenWarning />
       <div className="flex items-start justify-between flex-wrap gap-3">
         <div>
-          <h1 className="text-[22px] sm:text-[26px] md:text-[30px] leading-tight font-bold tracking-tight">Tráfego pago</h1>
+          <h1 className="text-[22px] md:text-[26px] leading-tight font-bold tracking-tight">Tráfego pago</h1>
           <p className="text-sm text-muted-foreground mt-1">Números das campanhas e a página que o cliente vê</p>
         </div>
         <div className="flex items-center gap-2 flex-wrap">
@@ -231,7 +231,7 @@ export default function TrafegoPage() {
       )}
 
       {customData && (
-        <div className="flex items-center gap-3 flex-wrap rounded-xl border border-line bg-surface px-4 py-2.5 text-xs shadow-card">
+        <div className="flex items-center gap-3 flex-wrap rounded-2xl bg-surface px-4 py-2.5 text-xs shadow-card">
           <CalendarRange size={13} className="text-warning shrink-0" />
           <span className="text-muted-foreground">
             Você está vendo um período escolhido no calendário (números direto da Meta, não salvos).
@@ -297,7 +297,7 @@ export default function TrafegoPage() {
       )}
 
       {client && (
-        <div className="flex items-center gap-2 flex-wrap bg-surface border border-line rounded-xl px-4 py-3 shadow-card">
+        <div className="flex items-center gap-2 flex-wrap bg-surface rounded-2xl px-4 py-3 shadow-card">
           <span className="text-xs text-muted-foreground">Conta de anúncios da Meta</span>
           <input
             value={accountDraft ?? client.meta_ad_account_id ?? ''}
@@ -331,7 +331,7 @@ export default function TrafegoPage() {
           <div className="w-5 h-5 border-2 border-ink border-t-transparent rounded-full animate-spin" />
         </div>
       ) : !client ? (
-        <div className="flex flex-col items-center justify-center h-48 gap-3 text-center bg-surface border border-line rounded-xl shadow-card">
+        <div className="flex flex-col items-center justify-center h-48 gap-3 text-center bg-surface rounded-2xl shadow-card">
           <BarChart3 size={28} className="text-muted-foreground" strokeWidth={1} />
           <p className="text-sm font-medium">Nenhum cliente ativo</p>
         </div>
@@ -493,8 +493,8 @@ function ReportModal({ clientId, initial, defaults, onClose, onSaved }: {
   ]
 
   return (
-    <div className="fixed inset-0 bg-black/60 z-50 flex items-center justify-center p-4" onClick={e => { if (e.target === e.currentTarget) onClose() }}>
-      <div className="bg-surface border border-line rounded-xl w-full max-w-2xl max-h-[90vh] overflow-y-auto p-6 space-y-5 shadow-card">
+    <div className="fixed inset-0 bg-black/40 z-50 flex items-center justify-center p-4 backdrop-blur-sm" onClick={e => { if (e.target === e.currentTarget) onClose() }}>
+      <div className="bg-surface rounded-2xl w-full max-w-2xl max-h-[90vh] overflow-y-auto p-6 space-y-5 shadow-float">
         <div className="flex items-center justify-between">
           <h2 className="text-sm font-semibold">{initial ? 'Editar período' : 'Novo período'}</h2>
           <button onClick={onClose} className="text-muted-foreground hover:text-foreground"><X size={16} /></button>
@@ -502,11 +502,11 @@ function ReportModal({ clientId, initial, defaults, onClose, onSaved }: {
 
         <div className="grid grid-cols-2 gap-3">
           <div>
-            <label className="block text-[10px] text-muted-foreground mb-1.5">Início do período</label>
+            <label className="block text-[11px] text-muted-foreground mb-1.5">Início do período</label>
             <input type="date" value={periodStart} onChange={e => setPeriodStart(e.target.value)} className={inputCls} />
           </div>
           <div>
-            <label className="block text-[10px] text-muted-foreground mb-1.5">Fim do período</label>
+            <label className="block text-[11px] text-muted-foreground mb-1.5">Fim do período</label>
             <input type="date" value={periodEnd} onChange={e => setPeriodEnd(e.target.value)} className={inputCls} />
           </div>
         </div>
@@ -538,7 +538,7 @@ function ReportModal({ clientId, initial, defaults, onClose, onSaved }: {
         <div className="grid grid-cols-2 sm:grid-cols-3 gap-3">
           {totalFields.map(f => (
             <div key={f.key}>
-              <label className="block text-[10px] text-muted-foreground mb-1.5">{f.label}</label>
+              <label className="block text-[11px] text-muted-foreground mb-1.5">{f.label}</label>
               <input
                 value={totals[f.key]}
                 onChange={e => setTotals(t => ({ ...t, [f.key]: e.target.value }))}
@@ -549,14 +549,14 @@ function ReportModal({ clientId, initial, defaults, onClose, onSaved }: {
             </div>
           ))}
           <div>
-            <label className="block text-[10px] text-muted-foreground mb-1.5">O que são os &quot;resultados&quot;?</label>
+            <label className="block text-[11px] text-muted-foreground mb-1.5">O que são os &quot;resultados&quot;?</label>
             <input value={resultLabel} onChange={e => setResultLabel(e.target.value)} placeholder="Ex: Conversas iniciadas" className={inputCls} />
           </div>
         </div>
 
         <div>
           <div className="flex items-center justify-between mb-2">
-            <label className="text-[10px] text-muted-foreground">Campanhas (opcional)</label>
+            <label className="text-[11px] text-muted-foreground">Campanhas (opcional)</label>
             <button
               onClick={() => setCampaigns(cs => [...cs, { id: '', name: '', spend: '', impressions: '', reach: '', link_clicks: '', results: '', start_date: '', end_date: '', note: '' }])}
               className="flex items-center gap-1 text-xs text-ink"
@@ -567,7 +567,7 @@ function ReportModal({ clientId, initial, defaults, onClose, onSaved }: {
           {campaigns.length === 0 && <p className="text-xs text-muted-foreground/60">Sem detalhamento por campanha — o cliente vê só os totais do mês.</p>}
           <div className="space-y-2">
             {campaigns.map((c, i) => (
-              <div key={i} className="bg-canvas border border-line rounded-lg p-3 space-y-2">
+              <div key={i} className="bg-surface-2/70 rounded-xl p-3 space-y-2">
                 <div className="flex items-center gap-2">
                   <input value={c.name} onChange={e => setCampaign(i, { name: e.target.value })} placeholder="Nome da campanha" className={`${inputCls} flex-1`} />
                   <button onClick={() => setCampaigns(cs => cs.filter((_, j) => j !== i))} className="text-muted-foreground hover:text-danger transition-colors p-1">
@@ -579,18 +579,18 @@ function ReportModal({ clientId, initial, defaults, onClose, onSaved }: {
                     ['spend', 'Valor R$'], ['impressions', 'Impressões'], ['reach', 'Alcance'], ['link_clicks', 'Cliques'], ['results', 'Resultados'],
                   ] as const).map(([k, label]) => (
                     <div key={k}>
-                      <label className="block text-[9px] text-muted-foreground mb-1">{label}</label>
+                      <label className="block text-[10px] text-muted-foreground mb-1">{label}</label>
                       <input value={c[k]} onChange={e => setCampaign(i, { [k]: e.target.value })} inputMode="decimal" className={`${inputCls} px-2 py-1.5 text-xs`} />
                     </div>
                   ))}
                 </div>
                 <div className="grid grid-cols-2 gap-2">
                   <div>
-                    <label className="block text-[9px] text-muted-foreground mb-1">Começou a rodar em</label>
+                    <label className="block text-[10px] text-muted-foreground mb-1">Começou a rodar em</label>
                     <input type="date" value={c.start_date} onChange={e => setCampaign(i, { start_date: e.target.value })} className={`${inputCls} px-2 py-1.5 text-xs`} />
                   </div>
                   <div>
-                    <label className="block text-[9px] text-muted-foreground mb-1">Encerrou em (vazio = no ar)</label>
+                    <label className="block text-[10px] text-muted-foreground mb-1">Encerrou em (vazio = no ar)</label>
                     <input type="date" value={c.end_date} onChange={e => setCampaign(i, { end_date: e.target.value })} className={`${inputCls} px-2 py-1.5 text-xs`} />
                   </div>
                 </div>
@@ -611,7 +611,7 @@ function ReportModal({ clientId, initial, defaults, onClose, onSaved }: {
         </div>
 
         <div>
-          <label className="block text-[10px] text-muted-foreground mb-1.5">Análise do mês (aparece pro cliente)</label>
+          <label className="block text-[11px] text-muted-foreground mb-1.5">Análise do mês (aparece pro cliente)</label>
           <textarea
             value={analysis}
             onChange={e => setAnalysis(e.target.value)}

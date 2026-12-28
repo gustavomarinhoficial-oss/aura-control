@@ -55,7 +55,7 @@ export default function CriativosPage() {
     <div className="space-y-6">
       <div className="flex items-center justify-between flex-wrap gap-3">
         <div>
-          <h1 className="text-[22px] sm:text-[26px] md:text-[30px] leading-tight font-bold tracking-tight">Criativos de Tráfego</h1>
+          <h1 className="text-[22px] md:text-[26px] leading-tight font-bold tracking-tight">Criativos de Tráfego</h1>
           <p className="text-sm text-muted-foreground mt-1">Campanhas de anúncios e os criativos que o cliente aprova pelo link (aba Anúncios).</p>
         </div>
         <button onClick={() => setCreating(true)} className="flex items-center gap-1.5 text-sm font-medium px-3.5 py-2 rounded-lg bg-ink text-on-ink">
@@ -81,7 +81,7 @@ export default function CriativosPage() {
       ) : error ? (
         <div className="bg-danger/10 border border-danger/25 text-danger text-sm rounded-xl px-4 py-3">{error}</div>
       ) : groups.length === 0 ? (
-        <div className="bg-surface border border-line rounded-xl flex flex-col items-center justify-center gap-2 h-48 text-sm text-muted-foreground shadow-card">
+        <div className="bg-surface rounded-2xl flex flex-col items-center justify-center gap-2 h-48 text-sm text-muted-foreground shadow-card">
           <Megaphone size={24} className="opacity-30" />
           Nenhuma campanha {clientFilter ? 'para este cliente' : 'ainda'}.
         </div>
@@ -89,8 +89,8 @@ export default function CriativosPage() {
         <div className="space-y-6">
           {groups.map(([clientId, g]) => (
             <section key={clientId} className="space-y-2.5">
-              <h2 className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">{g.name}</h2>
-              <div className="bg-surface border border-line rounded-xl divide-y divide-line shadow-card">
+              <h2 className="text-xs font-semibold text-muted-foreground">{g.name}</h2>
+              <div className="bg-surface rounded-2xl divide-y divide-line shadow-card">
                 {g.items.map(r => <CampaignRow key={r.id} row={r} />)}
               </div>
             </section>

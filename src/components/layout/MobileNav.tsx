@@ -183,7 +183,7 @@ export function MobileNav() {
               }`}
             >
               <Icon size={24} strokeWidth={active ? 2.2 : 1.6} />
-              <span className={`text-[10px] ${active ? 'font-semibold' : 'font-medium'}`}>{label}</span>
+              <span className={`text-[11px] ${active ? 'font-semibold' : 'font-medium'}`}>{label}</span>
             </Link>
           )
         })}
@@ -195,7 +195,7 @@ export function MobileNav() {
           }`}
         >
           <MoreHorizontal size={24} strokeWidth={open || isMoreActive ? 2.2 : 1.6} />
-          <span className={`text-[10px] ${open || isMoreActive ? 'font-semibold' : 'font-medium'}`}>Mais</span>
+          <span className={`text-[11px] ${open || isMoreActive ? 'font-semibold' : 'font-medium'}`}>Mais</span>
         </button>
       </nav>
     </>

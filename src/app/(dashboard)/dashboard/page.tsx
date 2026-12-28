@@ -6,6 +6,7 @@ import { formatBRL, formatDate } from '@/lib/utils/format'
 import { LineChart, Line, XAxis, YAxis, Tooltip, ResponsiveContainer, Area, AreaChart, BarChart, Bar, CartesianGrid } from 'recharts'
 import { Users, TrendingUp, DollarSign, AlertCircle, ArrowUpRight, CheckSquare, Bell, Clock, X, Kanban, Pencil, Check, CalendarDays, Layers, ImageIcon, AlertTriangle, Eye, EyeOff, Download, Sun } from 'lucide-react'
 import Link from 'next/link'
+import { Section, Panel, GroupedList } from '@/components/ui/kit'
 import { createClient } from '@/lib/supabase/client'
 import { getRole, type Role } from '@/lib/roles'
 import { CeoBriefingHeader } from '@/components/domain/CeoBriefingHeader'
@@ -130,7 +131,7 @@ function TodayPostsCard({ posts }: { posts: ContentPost[] }) {
               const accent = post.clients ? clientColor(post.clients.name) : '#6b7280'
               const platformColor = PLATFORM_COLOR[post.platform] ?? '#6b7280'
               return (
-                <div key={post.id} className="flex items-center gap-3 bg-canvas border border-line rounded-xl p-3">
+                <div key={post.id} className="flex items-center gap-3 bg-surface-2/70 rounded-xl p-3">
                   {media ? (
                     video ? (
                       <video src={videoPosterSrc(media)} className="w-12 h-12 rounded-lg object-cover shrink-0" muted playsInline preload="metadata" />
@@ -145,14 +146,14 @@ function TodayPostsCard({ posts }: { posts: ContentPost[] }) {
                   <div className="flex-1 min-w-0">
                     <div className="flex items-center gap-1.5 flex-wrap mb-0.5">
                       {post.scheduled_time && (
-                        <span className="text-[10px] font-semibold text-ink">{post.scheduled_time.slice(0, 5)}</span>
+                        <span className="text-[11px] font-semibold text-ink">{post.scheduled_time.slice(0, 5)}</span>
                       )}
                       {post.clients && (
-                        <span className="text-[10px] px-1.5 py-0.5 rounded-full" style={{ background: alpha(accent, '22'), color: accent }}>
+                        <span className="text-[11px] px-1.5 py-0.5 rounded-full" style={{ background: alpha(accent, '22'), color: accent }}>
                           {post.clients.name}
                         </span>
                       )}
-                      <span className="text-[10px]" style={{ color: platformColor }}>
+                      <span className="text-[11px]" style={{ color: platformColor }}>
                         {PLATFORM_LABEL[post.platform] ?? post.platform}
                       </span>
                     </div>
@@ -205,49 +206,42 @@ function KpiCard({ label, value, numericValue, sub, icon: Icon, highlight, accen
   const barColor = overGoal ? '#22c55e' : pct && pct >= 70 ? '#f59e0b' : 'var(--ink)'
 
   return (
-    <div className={`relative bg-surface border rounded-xl p-5 overflow-hidden transition-all group hover:border-line-strong ${
-      accent ? 'border-ink/30' : highlight ? 'border-danger/20' : 'border-line'
-    }`}>
-      {accent && <div className="absolute inset-0 bg-gradient-to-br from-ink/5 to-transparent pointer-events-none" />}
-      <div className="flex items-center justify-between mb-4">
-        <span className="text-xs text-muted-foreground uppercase tracking-wider">{label}</span>
-        <div className="flex items-center gap-1.5">
-          <button onClick={() => { setEditing(true); setInput(goal ? String(goal) : '') }}
-            className="opacity-100 md:opacity-0 md:group-hover:opacity-100 transition-opacity text-muted-foreground hover:text-ink p-1 rounded" title="Definir meta">
-            <Pencil size={11} />
-          </button>
-          <div className={`w-7 h-7 rounded-lg flex items-center justify-center ${
-            highlight ? 'bg-danger/10' : accent ? 'bg-ink/10' : 'bg-surface-3'
-          }`}>
-            <Icon size={13} className={highlight ? 'text-danger' : accent ? 'text-ink' : 'text-muted-foreground'} strokeWidth={1.5} />
-          </div>
-        </div>
+    <div className="relative bg-surface rounded-2xl shadow-card p-4 md:p-5 overflow-hidden group min-w-0">
+      <div className="flex items-center justify-between gap-2">
+        <span className="flex items-center gap-1.5 text-[13px] font-medium text-muted-foreground min-w-0">
+          <Icon size={14} strokeWidth={1.8} className={`shrink-0 ${highlight ? 'text-danger' : ''}`} />
+          <span className="truncate">{label}</span>
+        </span>
+        <button onClick={() => { setEditing(true); setInput(goal ? String(goal) : '') }}
+          className="opacity-100 md:opacity-0 md:group-hover:opacity-100 transition-opacity text-fg-4 hover:text-ink p-1 -m-1 rounded" title="Definir meta">
+          <Pencil size={12} />
+        </button>
       </div>
-      <p className={`text-2xl font-semibold tracking-tight ${highlight ? 'text-danger' : 'text-foreground'} ${hide ? 'blur-sm select-none' : ''}`}>{value}</p>
+      <p className={`text-[20px] md:text-[22px] leading-tight font-semibold tracking-tight tabular-nums mt-1.5 truncate ${highlight ? 'text-danger' : accent ? 'text-ink' : 'text-ink'} ${hide ? 'blur-sm select-none' : ''}`}>{value}</p>
       {goal ? (
-        <div className="mt-1 space-y-1.5">
-          <div className="flex items-center justify-between">
-            <p className={`text-xs ${overGoal ? 'text-success' : 'text-muted-foreground'} ${hide ? 'blur-sm select-none' : ''}`}>
+        <div className="mt-2 space-y-1.5">
+          <div className="flex items-center justify-between gap-2">
+            <p className={`text-[12px] ${overGoal ? 'text-success' : 'text-muted-foreground'} ${hide ? 'blur-sm select-none' : ''}`}>
               {overGoal ? '✓ meta atingida' : `${Math.round(pct ?? 0)}% de ${isCurrency ? formatBRL(goal) : goal}`}
             </p>
-            <button onClick={clearGoal} className="text-[9px] text-muted-foreground hover:text-foreground opacity-100 md:opacity-0 md:group-hover:opacity-100 transition-opacity">limpar</button>
+            <button onClick={clearGoal} className="text-[11px] text-muted-foreground hover:text-ink opacity-100 md:opacity-0 md:group-hover:opacity-100 transition-opacity">limpar</button>
           </div>
-          <div className="h-1 bg-surface-3 rounded-full overflow-hidden">
+          <div className="h-1.5 bg-surface-3 rounded-full overflow-hidden">
             <div className="h-full rounded-full transition-all duration-500" style={{ width: `${pct}%`, backgroundColor: barColor }} />
           </div>
         </div>
-      ) : sub && <p className={`text-xs text-muted-foreground mt-1 ${hide ? 'blur-sm select-none' : ''}`}>{sub}</p>}
+      ) : sub && <p className={`text-[12px] text-muted-foreground mt-1 truncate ${hide ? 'blur-sm select-none' : ''}`}>{sub}</p>}
       {editing && (
-        <div className="absolute inset-0 bg-surface rounded-xl p-4 flex flex-col justify-center z-10" onClick={e => e.stopPropagation()}>
-          <p className="text-xs text-muted-foreground mb-2">Meta para <strong className="text-foreground">{label}</strong></p>
+        <div className="absolute inset-0 bg-surface rounded-2xl p-4 flex flex-col justify-center z-10" onClick={e => e.stopPropagation()}>
+          <p className="text-[12px] text-muted-foreground mb-2">Meta para <strong className="text-ink">{label}</strong></p>
           <input autoFocus type="number" placeholder={isCurrency ? 'Ex: 30000' : 'Ex: 10'} value={input}
             onChange={e => setInput(e.target.value)}
             onKeyDown={e => { if (e.key === 'Enter') saveGoal(); if (e.key === 'Escape') setEditing(false) }}
-            className="w-full bg-canvas border border-line rounded-lg px-3 py-2 text-sm focus:outline-none focus:border-ink mb-2 placeholder:text-muted-foreground" />
+            className="w-full bg-canvas border border-line rounded-[10px] px-3 py-2 text-sm focus:outline-none focus:border-ink mb-2 placeholder:text-muted-foreground" />
           <div className="flex gap-2">
-            <button onClick={() => setEditing(false)} className="flex-1 text-xs border border-line py-1.5 rounded-lg hover:bg-surface-2 transition-colors">Cancelar</button>
-            <button onClick={saveGoal} className="flex-1 text-xs bg-ink hover:bg-ink-hover text-on-ink py-1.5 rounded-lg transition-colors flex items-center justify-center gap-1">
-              <Check size={11} /> Salvar
+            <button onClick={() => setEditing(false)} className="flex-1 text-[13px] font-medium bg-surface-3/60 hover:bg-surface-3 py-2 rounded-full">Cancelar</button>
+            <button onClick={saveGoal} className="flex-1 text-[13px] font-semibold bg-ink hover:bg-ink-hover text-on-ink py-2 rounded-full flex items-center justify-center gap-1">
+              <Check size={12} /> Salvar
             </button>
           </div>
         </div>
@@ -321,7 +315,7 @@ function GustavoDashboard() {
   if (loading) return <div className="flex items-center justify-center h-64"><div className="w-5 h-5 border-2 border-ink border-t-transparent rounded-full animate-spin" /></div>
 
   if (loadError) return (
-    <div className="flex flex-col items-center justify-center h-64 gap-3 text-center bg-surface border border-danger/30 rounded-xl shadow-card">
+    <div className="flex flex-col items-center justify-center h-64 gap-3 text-center bg-surface border-danger/30 rounded-2xl shadow-card">
       <AlertCircle size={24} className="text-danger" strokeWidth={1.5} />
       <div>
         <p className="text-sm font-medium">Não deu pra carregar o dashboard</p>
@@ -341,189 +335,159 @@ function GustavoDashboard() {
   const pipelineTotal = activeLeads.reduce((s, l) => s + (l.estimated_value ?? 0), 0)
   const hotTotal      = hotLeads.reduce((s, l) => s + (l.estimated_value ?? 0), 0)
 
-  return (
-    <div className="space-y-8">
-      {totalAlerts > 0 && !dismissed && (
-        <div className="bg-surface border border-warning/30 rounded-xl p-4 shadow-card">
-          <div className="flex items-center justify-between mb-3">
-            <div className="flex items-center gap-2">
-              <Bell size={13} className="text-warning" />
-              <span className="text-sm font-medium text-warning">{totalAlerts} {totalAlerts === 1 ? 'alerta' : 'alertas'} de atenção</span>
-            </div>
-            <button onClick={() => setDismissed(true)} className="text-muted-foreground hover:text-foreground transition-colors"><X size={14} /></button>
-          </div>
-          <div className="space-y-1.5">
-            {alerts.overdue.map(c => (
-              <div key={c.id} className="flex items-center justify-between text-xs gap-3">
-                <div className="flex items-center gap-2 min-w-0">
-                  <span className="w-1.5 h-1.5 rounded-full bg-danger shrink-0" />
-                  <span className="text-danger font-medium shrink-0">Atrasado</span>
-                  <span className="text-muted-foreground truncate">{c.clients?.name} · {c.description}</span>
-                </div>
-                <span className={`text-danger shrink-0 font-medium ${hideNums ? 'blur-sm select-none' : ''}`}>{formatBRL(c.amount)}</span>
-              </div>
-            ))}
-            {alerts.upcoming.map(c => (
-              <div key={c.id} className="flex items-center justify-between text-xs gap-3">
-                <div className="flex items-center gap-2 min-w-0">
-                  <span className="w-1.5 h-1.5 rounded-full bg-warning shrink-0" />
-                  <span className="text-warning font-medium shrink-0">Vence em breve</span>
-                  <span className="text-muted-foreground truncate">{c.clients?.name} · {c.description} · {formatDate(c.due_date)}</span>
-                </div>
-                <span className={`text-foreground shrink-0 font-medium ${hideNums ? 'blur-sm select-none' : ''}`}>{formatBRL(c.amount)}</span>
-              </div>
-            ))}
-            {alerts.renewals.map(s => (
-              <div key={s.id} className="flex items-center gap-2 text-xs">
-                <Clock size={11} className={`shrink-0 ${s.level === 'soon' ? 'text-warning' : 'text-danger'}`} />
-                <span className={`font-medium shrink-0 ${s.level === 'soon' ? 'text-warning' : 'text-danger'}`}>{s.level === 'ended' ? 'Contrato vencido' : s.level === 'soon' ? 'Renovar' : 'Último mês'}</span>
-                <span className="text-muted-foreground truncate">{s.clients?.name} · {s.name}</span>
-              </div>
-            ))}
-            {editorialAlerts.map(ea => {
-              const isUrgent = ea.daysLeft <= 5
-              const isMedium = ea.daysLeft <= 15
-              const color = isUrgent ? 'text-danger' : isMedium ? 'text-warning' : 'text-ink'
-              const dot = isUrgent ? 'bg-danger' : isMedium ? 'bg-warning' : 'bg-ink'
-              const label = ea.daysLeft < 0 ? 'Editorial expirado' : `Editorial ${ea.daysLeft}d`
-              return (
-                <Link key={ea.id} href={`/clientes/${ea.client_id}?tab=editorial`} className="flex items-center gap-2 text-xs hover:opacity-80 transition-opacity">
-                  <span className={`w-1.5 h-1.5 rounded-full shrink-0 ${dot}`} />
-                  <span className={`font-medium shrink-0 ${color}`}>{label}</span>
-                  <span className="text-muted-foreground truncate">{ea.clientName} · vence {formatDate(ea.valid_until)}</span>
-                </Link>
-              )
-            })}
-          </div>
-        </div>
-      )}
+  const alertRows: { key: string; dot: string; label: string; labelColor: string; text: string; amount?: number; href?: string }[] = [
+    ...alerts.overdue.map(c => ({ key: 'o' + c.id, dot: 'bg-danger', label: 'Atrasado', labelColor: 'text-danger', text: `${c.clients?.name ?? ''} · ${c.description}`, amount: c.amount, href: '/financeiro' })),
+    ...alerts.upcoming.map(c => ({ key: 'u' + c.id, dot: 'bg-warning', label: 'Vence em breve', labelColor: 'text-warning', text: `${c.clients?.name ?? ''} · ${c.description} · ${formatDate(c.due_date)}`, amount: c.amount, href: '/financeiro' })),
+    ...alerts.renewals.map(r => ({ key: 'r' + r.id, dot: r.level === 'soon' ? 'bg-warning' : 'bg-danger', label: r.level === 'ended' ? 'Contrato vencido' : r.level === 'soon' ? 'Renovar' : 'Último mês', labelColor: r.level === 'soon' ? 'text-warning' : 'text-danger', text: `${r.clients?.name ?? ''} · ${r.name}` })),
+    ...editorialAlerts.map(ea => ({ key: 'e' + ea.id, dot: ea.daysLeft <= 5 ? 'bg-danger' : ea.daysLeft <= 15 ? 'bg-warning' : 'bg-fg-4', label: ea.daysLeft < 0 ? 'Editorial expirado' : `Editorial em ${ea.daysLeft}d`, labelColor: ea.daysLeft <= 5 ? 'text-danger' : ea.daysLeft <= 15 ? 'text-warning' : 'text-ink', text: `${ea.clientName} · vence ${formatDate(ea.valid_until)}`, href: `/clientes/${ea.client_id}?tab=editorial` })),
+  ]
+  const blur = hideNums ? 'blur-sm select-none' : ''
 
+  return (
+    <div className="space-y-8 md:space-y-10">
       <div className="flex items-start justify-between gap-4">
-        <div className="flex-1">
+        <div className="flex-1 min-w-0">
           <CeoBriefingHeader />
         </div>
         <button
           onClick={toggleHide}
           title={hideNums ? 'Mostrar valores' : 'Ocultar valores'}
-          className="flex items-center gap-1.5 px-3 py-2 rounded-lg text-sm text-muted-foreground hover:text-foreground hover:bg-surface transition-colors shrink-0"
+          aria-label={hideNums ? 'Mostrar valores' : 'Ocultar valores'}
+          className="w-10 h-10 flex items-center justify-center rounded-full bg-surface-3/60 text-ink hover:bg-surface-3 shrink-0"
         >
-          {hideNums ? <EyeOff size={15} strokeWidth={1.5} /> : <Eye size={15} strokeWidth={1.5} />}
-          <span className="text-xs hidden sm:inline">{hideNums ? 'Mostrar' : 'Ocultar'}</span>
+          {hideNums ? <EyeOff size={17} strokeWidth={1.8} /> : <Eye size={17} strokeWidth={1.8} />}
         </button>
       </div>
 
-      <TodayMeetingsCard />
-
-      <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
-        <KpiCard label="Clientes ativos" value={String(data.activeClients)} numericValue={data.activeClients} sub="na carteira" icon={Users} goalKey="activeClients" hide={hideNums} />
-        <KpiCard label="MRR" value={formatBRL(data.mrr)} numericValue={data.mrr} sub="receita recorrente" icon={TrendingUp} accent goalKey="mrr" isCurrency hide={hideNums} />
-        <KpiCard label="Ticket médio" value={data.activeClients > 0 ? formatBRL(data.mrr / data.activeClients) : '—'} numericValue={data.activeClients > 0 ? data.mrr / data.activeClients : 0} sub="por cliente ativo" icon={TrendingUp} goalKey="ticketMedio" isCurrency hide={hideNums} />
-        <KpiCard label="Receita do mês" value={formatBRL(data.receivedMonth)} numericValue={data.receivedMonth} sub={`${pctReceived}% de ${formatBRL(data.estimatedMonth)}`} icon={DollarSign} goalKey="receivedMonth" isCurrency hide={hideNums} />
-        <KpiCard label="Churn de clientes" value={String(data.clientChurn)} numericValue={data.clientChurn} sub={data.clientChurn === 0 ? 'nenhum cancelamento este mês' : `cancelamento${data.clientChurn !== 1 ? 's' : ''} este mês`} icon={Users} highlight={data.clientChurn > 0} goalKey="clientChurn" hide={hideNums} />
-        <KpiCard label="Churn de MRR" value={data.mrrChurn > 0 ? formatBRL(data.mrrChurn) : 'R$ 0'} numericValue={data.mrrChurn} sub={data.mrrChurn === 0 ? 'sem perda de receita' : 'receita perdida este mês'} icon={DollarSign} highlight={data.mrrChurn > 0} goalKey="mrrChurn" isCurrency hide={hideNums} />
-        <KpiCard label="Inadimplentes" value={String(data.overdueCount)} numericValue={data.overdueCount} sub="cobranças em atraso" icon={AlertCircle} highlight={data.overdueCount > 0} goalKey="overdue" hide={hideNums} />
-        <KpiCard label="Pipeline ativo" value={formatBRL(pipelineTotal)} numericValue={pipelineTotal} sub={`${activeLeads.length} lead${activeLeads.length !== 1 ? 's' : ''} em aberto`} icon={Kanban} accent={pipelineTotal > 0} goalKey="pipeline" isCurrency hide={hideNums} />
-      </div>
-
-      {pipelineTotal > 0 && (
-        <div className="bg-surface border border-ink/20 rounded-xl p-5 hover:border-ink/40 transition-colors shadow-card">
-          <div className="flex items-center justify-between mb-4">
-            <div className="flex items-center gap-2"><Kanban size={14} className="text-ink" /><h2 className="text-sm font-medium">Receita potencial</h2></div>
-            <Link href="/pipeline" className="text-xs text-ink hover:text-ink transition-colors flex items-center gap-1">Ver pipeline <ArrowUpRight size={10} /></Link>
-          </div>
-          <div className="grid grid-cols-1 sm:grid-cols-3 gap-4 mb-5">
-            <div className="bg-canvas border border-line rounded-lg p-3"><p className="text-[10px] text-muted-foreground mb-1">MRR atual</p><p className={`text-lg font-semibold ${hideNums ? 'blur-sm select-none' : ''}`}>{formatBRL(data.mrr)}</p></div>
-            <div className="bg-canvas border border-[#f97316]/30 rounded-lg p-3"><p className="text-[10px] text-muted-foreground mb-1">Quase fechando</p><p className={`text-lg font-semibold text-[#f97316] ${hideNums ? 'blur-sm select-none' : ''}`}>{formatBRL(hotTotal)}</p><p className={`text-[9px] text-muted-foreground ${hideNums ? 'blur-sm select-none' : ''}`}>{hotLeads.length} lead{hotLeads.length !== 1 ? 's' : ''}</p></div>
-            <div className="bg-canvas border border-ink/30 rounded-lg p-3 relative overflow-hidden"><div className="absolute inset-0 bg-gradient-to-br from-ink/10 to-transparent pointer-events-none" /><p className="text-[10px] text-muted-foreground mb-1">Se tudo fechar</p><p className={`text-lg font-semibold text-ink ${hideNums ? 'blur-sm select-none' : ''}`}>{formatBRL(data.mrr + pipelineTotal)}</p><p className={`text-[9px] text-ink ${hideNums ? 'blur-sm select-none' : ''}`}>+{formatBRL(pipelineTotal)}</p></div>
-          </div>
-          <div className="space-y-2">
-            {Object.entries(STAGE_META).map(([key, meta]) => {
-              const sl = activeLeads.filter(l => l.stage === key)
-              const sv = sl.reduce((s, l) => s + (l.estimated_value ?? 0), 0)
-              if (sl.length === 0) return null
-              const pct = pipelineTotal > 0 ? (sv / pipelineTotal) * 100 : 0
-              return (
-                <div key={key} className="flex items-center gap-3">
-                  <div className="w-[100px] shrink-0"><span className="text-[10px] text-muted-foreground">{meta.label}</span></div>
-                  <div className="flex-1 h-1.5 bg-surface-3 rounded-full overflow-hidden"><div className="h-full rounded-full transition-all" style={{ width: `${pct}%`, backgroundColor: meta.color }} /></div>
-                  <div className="flex items-center gap-2 shrink-0">
-                    <span className={`text-[10px] font-medium w-[70px] text-right ${hideNums ? 'blur-sm select-none' : ''}`} style={{ color: meta.color }}>{formatBRL(sv)}</span>
-                    <span className={`text-[9px] text-muted-foreground w-[50px] ${hideNums ? 'blur-sm select-none' : ''}`}>{sl.length} lead{sl.length !== 1 ? 's' : ''}</span>
+      {totalAlerts > 0 && !dismissed && (
+        <Section title={<span className="inline-flex items-center gap-2"><Bell size={16} className="text-warning" />Atenção <span className="text-[13px] font-medium text-muted-foreground">{totalAlerts}</span></span>} action={{ label: 'Dispensar', onClick: () => setDismissed(true) }}>
+          <GroupedList>
+            {alertRows.map(r => {
+              const inner = (
+                <>
+                  <span className={`w-2 h-2 rounded-full shrink-0 ${r.dot}`} />
+                  <div className="min-w-0 flex-1">
+                    <p className={`text-[13px] font-semibold ${r.labelColor}`}>{r.label}</p>
+                    <p className="text-[13px] text-muted-foreground truncate">{r.text}</p>
                   </div>
-                </div>
+                  {r.amount !== undefined && <span className={`text-[14px] font-semibold tabular-nums shrink-0 ${r.labelColor === 'text-danger' ? 'text-danger' : 'text-ink'} ${blur}`}>{formatBRL(r.amount)}</span>}
+                </>
               )
+              return r.href
+                ? <Link key={r.key} href={r.href} className="flex items-center gap-3 px-4 py-3 hover:bg-surface-2/60">{inner}</Link>
+                : <div key={r.key} className="flex items-center gap-3 px-4 py-3">{inner}</div>
             })}
-          </div>
-        </div>
+          </GroupedList>
+        </Section>
       )}
 
-      <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
-        <div className="lg:col-span-2 bg-surface border border-line rounded-xl p-5 hover:border-line-strong transition-colors shadow-card">
-          <div className="flex items-center justify-between mb-6">
-            <h2 className="text-sm font-medium">Receita — últimos 6 meses</h2>
-            {hasChartData && <span className={`text-xs text-ink bg-ink/10 px-2 py-0.5 rounded-full ${hideNums ? 'blur-sm select-none' : ''}`}>{formatBRL(data.chartData.reduce((s, d) => s + d.value, 0))} total</span>}
-          </div>
-          {!hasChartData ? (
-            <div className="flex items-center justify-center h-40 text-sm text-muted-foreground">Nenhum pagamento registrado ainda</div>
-          ) : (
-            <ResponsiveContainer width="100%" height={160}>
-              <AreaChart data={data.chartData}>
-                <defs><linearGradient id="pg" x1="0" y1="0" x2="0" y2="1"><stop offset="5%" stopColor="var(--ink)" stopOpacity={0.2} /><stop offset="95%" stopColor="var(--ink)" stopOpacity={0} /></linearGradient></defs>
-                <XAxis dataKey="month" tick={{ fontSize: 11, fill: '#888' }} axisLine={false} tickLine={false} />
-                <YAxis hide />
-                <Tooltip contentStyle={{ background: 'var(--surface)', border: '1px solid var(--line)', borderRadius: 8, fontSize: 12 }} formatter={(v) => [formatBRL(Number(v)), 'Receita']} />
-                <Area type="monotone" dataKey="value" stroke="var(--ink)" strokeWidth={2} fill="url(#pg)" dot={{ fill: 'var(--ink)', r: 3, strokeWidth: 0 }} activeDot={{ r: 5, fill: 'var(--ink)' }} />
-              </AreaChart>
-            </ResponsiveContainer>
-          )}
+      <TodayMeetingsCard />
+
+      <Section title="Visão geral">
+        <div className="grid grid-cols-2 lg:grid-cols-4 gap-3 md:gap-4">
+          <KpiCard label="Clientes ativos" value={String(data.activeClients)} numericValue={data.activeClients} sub="na carteira" icon={Users} goalKey="activeClients" hide={hideNums} />
+          <KpiCard label="MRR" value={formatBRL(data.mrr)} numericValue={data.mrr} sub="receita recorrente" icon={TrendingUp} accent goalKey="mrr" isCurrency hide={hideNums} />
+          <KpiCard label="Ticket médio" value={data.activeClients > 0 ? formatBRL(data.mrr / data.activeClients) : '—'} numericValue={data.activeClients > 0 ? data.mrr / data.activeClients : 0} sub="por cliente ativo" icon={TrendingUp} goalKey="ticketMedio" isCurrency hide={hideNums} />
+          <KpiCard label="Receita do mês" value={formatBRL(data.receivedMonth)} numericValue={data.receivedMonth} sub={`${pctReceived}% de ${formatBRL(data.estimatedMonth)}`} icon={DollarSign} goalKey="receivedMonth" isCurrency hide={hideNums} />
+          <KpiCard label="Churn de clientes" value={String(data.clientChurn)} numericValue={data.clientChurn} sub={data.clientChurn === 0 ? 'nenhum cancelamento' : `cancelamento${data.clientChurn !== 1 ? 's' : ''} este mês`} icon={Users} highlight={data.clientChurn > 0} goalKey="clientChurn" hide={hideNums} />
+          <KpiCard label="Churn de MRR" value={data.mrrChurn > 0 ? formatBRL(data.mrrChurn) : 'R$ 0'} numericValue={data.mrrChurn} sub={data.mrrChurn === 0 ? 'sem perda de receita' : 'receita perdida este mês'} icon={DollarSign} highlight={data.mrrChurn > 0} goalKey="mrrChurn" isCurrency hide={hideNums} />
+          <KpiCard label="Inadimplentes" value={String(data.overdueCount)} numericValue={data.overdueCount} sub="cobranças em atraso" icon={AlertCircle} highlight={data.overdueCount > 0} goalKey="overdue" hide={hideNums} />
+          <KpiCard label="Pipeline ativo" value={formatBRL(pipelineTotal)} numericValue={pipelineTotal} sub={`${activeLeads.length} lead${activeLeads.length !== 1 ? 's' : ''} em aberto`} icon={Kanban} accent={pipelineTotal > 0} goalKey="pipeline" isCurrency hide={hideNums} />
         </div>
-        <div className="bg-surface border border-line rounded-xl p-5 hover:border-line-strong transition-colors shadow-card">
-          <div className="flex items-center justify-between mb-4">
-            <h2 className="text-sm font-medium">Vencendo em 7 dias</h2>
-            {data.upcoming.length > 0 && <Link href="/financeiro" className="text-xs text-ink hover:text-ink transition-colors flex items-center gap-1">Ver todos <ArrowUpRight size={10} /></Link>}
-          </div>
+      </Section>
+
+      {pipelineTotal > 0 && (
+        <Section title="Receita potencial" action={{ label: 'Ver pipeline', href: '/pipeline' }}>
+          <Panel>
+            <div className="grid grid-cols-3 gap-2 md:gap-4 mb-5">
+              <div><p className="text-[12px] text-muted-foreground">MRR atual</p><p className={`text-[17px] md:text-[22px] font-semibold tracking-tight tabular-nums mt-0.5 ${blur}`}>{formatBRL(data.mrr)}</p></div>
+              <div><p className="text-[12px] text-muted-foreground">Quase fechando</p><p className={`text-[17px] md:text-[22px] font-semibold tracking-tight tabular-nums mt-0.5 text-[#f97316] ${blur}`}>{formatBRL(hotTotal)}</p><p className={`text-[11px] text-muted-foreground ${blur}`}>{hotLeads.length} lead{hotLeads.length !== 1 ? 's' : ''}</p></div>
+              <div><p className="text-[12px] text-muted-foreground">Se tudo fechar</p><p className={`text-[17px] md:text-[22px] font-semibold tracking-tight tabular-nums mt-0.5 ${blur}`}>{formatBRL(data.mrr + pipelineTotal)}</p><p className={`text-[11px] text-success ${blur}`}>+{formatBRL(pipelineTotal)}</p></div>
+            </div>
+            <div className="space-y-2.5">
+              {Object.entries(STAGE_META).map(([key, meta]) => {
+                const sl = activeLeads.filter(l => l.stage === key)
+                const sv = sl.reduce((s, l) => s + (l.estimated_value ?? 0), 0)
+                if (sl.length === 0) return null
+                const pct = pipelineTotal > 0 ? (sv / pipelineTotal) * 100 : 0
+                return (
+                  <div key={key} className="flex items-center gap-3">
+                    <span className="w-[92px] md:w-[110px] shrink-0 text-[12px] text-muted-foreground truncate">{meta.label}</span>
+                    <div className="flex-1 h-2 bg-surface-3 rounded-full overflow-hidden"><div className="h-full rounded-full transition-all" style={{ width: `${pct}%`, backgroundColor: meta.color }} /></div>
+                    <span className={`text-[12px] font-semibold tabular-nums w-[84px] text-right shrink-0 ${blur}`}>{formatBRL(sv)}</span>
+                    <span className={`hidden sm:inline text-[11px] text-muted-foreground w-[52px] shrink-0 ${blur}`}>{sl.length} lead{sl.length !== 1 ? 's' : ''}</span>
+                  </div>
+                )
+              })}
+            </div>
+          </Panel>
+        </Section>
+      )}
+
+      <div className="grid grid-cols-1 lg:grid-cols-3 gap-8 lg:gap-6">
+        <Section title="Receita" className="lg:col-span-2">
+          <Panel>
+            <div className="flex items-baseline justify-between mb-4">
+              <p className="text-[13px] text-muted-foreground">Últimos 6 meses</p>
+              {hasChartData && <span className={`text-[13px] font-semibold tabular-nums ${blur}`}>{formatBRL(data.chartData.reduce((s, d) => s + d.value, 0))}</span>}
+            </div>
+            {!hasChartData ? (
+              <div className="flex items-center justify-center h-40 text-sm text-muted-foreground">Nenhum pagamento registrado ainda</div>
+            ) : (
+              <ResponsiveContainer width="100%" height={180}>
+                <AreaChart data={data.chartData}>
+                  <defs><linearGradient id="pg" x1="0" y1="0" x2="0" y2="1"><stop offset="5%" stopColor="var(--ink)" stopOpacity={0.18} /><stop offset="95%" stopColor="var(--ink)" stopOpacity={0} /></linearGradient></defs>
+                  <XAxis dataKey="month" tick={{ fontSize: 12, fill: 'var(--muted-foreground)' }} axisLine={false} tickLine={false} />
+                  <YAxis hide />
+                  <Tooltip contentStyle={{ background: 'var(--surface)', border: 'none', boxShadow: 'var(--elev-2)', borderRadius: 12, fontSize: 12, color: 'var(--ink)' }} formatter={(v) => [formatBRL(Number(v)), 'Receita']} />
+                  <Area type="monotone" dataKey="value" stroke="var(--ink)" strokeWidth={2} fill="url(#pg)" dot={{ fill: 'var(--ink)', r: 3, strokeWidth: 0 }} activeDot={{ r: 5, fill: 'var(--ink)' }} />
+                </AreaChart>
+              </ResponsiveContainer>
+            )}
+          </Panel>
+        </Section>
+        <Section title="Vencendo em 7 dias" action={data.upcoming.length > 0 ? { label: 'Ver todos', href: '/financeiro' } : undefined}>
           {data.upcoming.length === 0 ? (
-            <p className="text-sm text-muted-foreground text-center py-8">Nenhuma cobrança próxima</p>
+            <Panel><p className="text-sm text-muted-foreground text-center py-8">Nenhuma cobrança próxima</p></Panel>
           ) : (
-            <div className="space-y-3">
+            <GroupedList>
               {data.upcoming.map(c => (
-                <div key={c.id} className="flex items-start justify-between gap-2 py-2 border-b border-line last:border-0 last:pb-0">
-                  <div className="min-w-0"><p className="text-sm font-medium truncate">{c.clients?.name ?? '—'}</p><p className="text-xs text-muted-foreground truncate">{c.description}</p><p className="text-xs text-muted-foreground">{formatDate(c.due_date)}</p></div>
-                  <span className={`text-sm font-semibold whitespace-nowrap ${hideNums ? 'blur-sm select-none' : ''}`}>{formatBRL(c.amount)}</span>
+                <div key={c.id} className="flex items-center justify-between gap-3 px-4 py-3">
+                  <div className="min-w-0">
+                    <p className="text-[13px] font-medium truncate">{c.clients?.name ?? '—'}</p>
+                    <p className="text-[12px] text-muted-foreground truncate">{c.description} · {formatDate(c.due_date)}</p>
+                  </div>
+                  <span className={`text-[14px] font-semibold tabular-nums whitespace-nowrap ${blur}`}>{formatBRL(c.amount)}</span>
                 </div>
               ))}
-            </div>
+            </GroupedList>
           )}
-        </div>
+        </Section>
       </div>
 
       {tasks.length > 0 && (
-        <div className="bg-surface border border-line rounded-xl p-5 shadow-card">
-          <div className="flex items-center justify-between mb-4">
-            <div className="flex items-center gap-2"><CheckSquare size={14} className="text-ink" /><h2 className="text-sm font-medium">Tarefas abertas</h2><span className="text-[11px] bg-ink/10 text-ink px-1.5 py-0.5 rounded-full">{tasks.length}</span></div>
-            <Link href="/tarefas" className="text-xs text-ink hover:text-ink transition-colors flex items-center gap-1">Ver todas <ArrowUpRight size={10} /></Link>
-          </div>
-          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-2">
+        <Section title={<span>Tarefas abertas <span className="text-[13px] font-medium text-muted-foreground ml-1">{tasks.length}</span></span>} action={{ label: 'Ver todas', href: '/tarefas' }}>
+          <GroupedList>
             {tasks.map(task => {
               const today = new Date().toISOString().split('T')[0]
               const isOverdue = task.due_date && task.due_date < today
-              const pColor = task.priority === 'alta' ? 'bg-danger/10 text-danger' : task.priority === 'media' ? 'bg-warning/10 text-warning' : 'bg-surface-3 text-muted-foreground'
+              const pColor = task.priority === 'alta' ? 'text-danger' : task.priority === 'media' ? 'text-warning' : 'text-muted-foreground'
               return (
-                <div key={task.id} className="flex items-start gap-3 bg-canvas border border-line rounded-lg px-4 py-3">
-                  <div className={`w-1.5 h-1.5 rounded-full mt-1.5 shrink-0 ${task.status === 'em_andamento' ? 'bg-warning' : 'bg-surface-3'}`} />
+                <Link key={task.id} href="/tarefas" className="flex items-center gap-3 px-4 py-3 hover:bg-surface-2/60">
+                  <span className={`w-2 h-2 rounded-full shrink-0 ${task.status === 'em_andamento' ? 'bg-warning' : 'bg-surface-3'}`} />
                   <div className="min-w-0 flex-1">
-                    <p className="text-xs font-medium truncate">{task.title}</p>
-                    <div className="flex items-center gap-2 mt-1">
-                      {task.clients && <span className="text-[10px] text-ink">{task.clients.name}</span>}
-                      <span className={`text-[10px] px-1.5 py-0.5 rounded-full ${pColor}`}>{task.priority}</span>
-                      {task.due_date && <span className={`text-[10px] ${isOverdue ? 'text-danger' : 'text-muted-foreground'}`}>{formatDate(task.due_date)}</span>}
-                    </div>
+                    <p className="text-[13px] font-medium truncate">{task.title}</p>
+                    <p className="text-[12px] text-muted-foreground truncate">
+                      {task.clients?.name && <>{task.clients.name} · </>}
+                      <span className={pColor}>{task.priority}</span>
+                      {task.due_date && <> · <span className={isOverdue ? 'text-danger' : ''}>{formatDate(task.due_date)}</span></>}
+                    </p>
                   </div>
-                </div>
+                </Link>
               )
             })}
-          </div>
-        </div>
+          </GroupedList>
+        </Section>
       )}
     </div>
   )
@@ -585,9 +549,9 @@ function GabrielDashboard() {
           { label: 'Publicados este mês',   value: String(published.length), color: '#22c55e', icon: CheckSquare },
           { label: 'Projetos em aprovação', value: String(inApproval.length),color: 'var(--ink)', icon: Layers },
         ].map(k => (
-          <div key={k.label} className="bg-surface border border-line rounded-xl p-5 shadow-card">
+          <div key={k.label} className="bg-surface rounded-2xl p-5 shadow-card">
             <div className="flex items-center justify-between mb-3">
-              <span className="text-[10px] text-muted-foreground uppercase tracking-wider">{k.label}</span>
+              <span className="text-[11px] text-muted-foreground font-medium">{k.label}</span>
               <div className="w-7 h-7 rounded-lg flex items-center justify-center bg-surface-3">
                 <k.icon size={13} className="text-muted-foreground" strokeWidth={1.5} />
               </div>
@@ -599,12 +563,12 @@ function GabrielDashboard() {
 
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
         {/* Aguardando aprovação */}
-        <div className="bg-surface border border-warning/20 rounded-xl p-5 shadow-card">
+        <div className="bg-surface border-warning/20 rounded-2xl p-5 shadow-card">
           <div className="flex items-center justify-between mb-4">
             <div className="flex items-center gap-2">
               <Bell size={13} className="text-warning" />
               <h2 className="text-sm font-medium">Aguardando aprovação</h2>
-              {awaiting.length > 0 && <span className="text-[10px] bg-warning/10 text-warning px-1.5 py-0.5 rounded-full">{awaiting.length}</span>}
+              {awaiting.length > 0 && <span className="text-[11px] bg-warning/10 text-warning px-1.5 py-0.5 rounded-full">{awaiting.length}</span>}
             </div>
             <Link href="/conteudo" className="text-xs text-muted-foreground hover:text-foreground transition-colors flex items-center gap-1">Ver todos <ArrowUpRight size={10} /></Link>
           </div>
@@ -615,7 +579,7 @@ function GabrielDashboard() {
               {awaiting.slice(0, 6).map(post => {
                 const color = PLATFORM_COLOR[post.platform] ?? '#6b7280'
                 return (
-                  <div key={post.id} className="flex items-center gap-3 bg-canvas border border-line rounded-lg p-3 hover:border-line-strong transition-colors">
+                  <div key={post.id} className="flex items-center gap-3 bg-surface-2/70 rounded-xl p-3 hover:border-line-strong transition-colors">
                     {post.media_url ? (
                       <img src={post.media_url} alt="" className="w-10 h-10 rounded-lg object-cover shrink-0" onError={e => { (e.currentTarget as HTMLImageElement).style.display = 'none' }} />
                     ) : (
@@ -626,12 +590,12 @@ function GabrielDashboard() {
                     <div className="flex-1 min-w-0">
                       <p className="text-sm font-medium truncate">{post.title}</p>
                       <div className="flex items-center gap-2 mt-0.5">
-                        <span className="text-[10px] font-medium" style={{ color }}>{PLATFORM_LABEL[post.platform] ?? post.platform}</span>
-                        {post.clients && <span className="text-[10px] text-muted-foreground">{post.clients.name}</span>}
+                        <span className="text-[11px] font-medium" style={{ color }}>{PLATFORM_LABEL[post.platform] ?? post.platform}</span>
+                        {post.clients && <span className="text-[11px] text-muted-foreground">{post.clients.name}</span>}
                       </div>
                     </div>
                     {post.scheduled_date && (
-                      <span className="text-[10px] text-muted-foreground shrink-0">{formatDate(post.scheduled_date)}</span>
+                      <span className="text-[11px] text-muted-foreground shrink-0">{formatDate(post.scheduled_date)}</span>
                     )}
                   </div>
                 )
@@ -641,7 +605,7 @@ function GabrielDashboard() {
         </div>
 
         {/* Agenda próximos 14 dias */}
-        <div className="bg-surface border border-line rounded-xl p-5 shadow-card">
+        <div className="bg-surface rounded-2xl p-5 shadow-card">
           <div className="flex items-center justify-between mb-4">
             <div className="flex items-center gap-2">
               <CalendarDays size={13} className="text-[#34d399]" />
@@ -661,11 +625,11 @@ function GabrielDashboard() {
                     <div className="flex-1 min-w-0">
                       <p className="text-xs font-medium truncate">{post.title}</p>
                       <div className="flex items-center gap-2">
-                        <span className="text-[10px]" style={{ color }}>{PLATFORM_LABEL[post.platform] ?? post.platform}</span>
-                        {post.clients && <span className="text-[10px] text-muted-foreground">{post.clients.name}</span>}
+                        <span className="text-[11px]" style={{ color }}>{PLATFORM_LABEL[post.platform] ?? post.platform}</span>
+                        {post.clients && <span className="text-[11px] text-muted-foreground">{post.clients.name}</span>}
                       </div>
                     </div>
-                    <span className="text-[10px] text-muted-foreground shrink-0">{post.scheduled_date ? formatDate(post.scheduled_date) : '—'}</span>
+                    <span className="text-[11px] text-muted-foreground shrink-0">{post.scheduled_date ? formatDate(post.scheduled_date) : '—'}</span>
                   </div>
                 )
               })}
@@ -676,9 +640,9 @@ function GabrielDashboard() {
 
       {/* Projetos em aprovação */}
       {inApproval.length > 0 && (
-        <div className="bg-surface border border-ink/20 rounded-xl p-5 shadow-card">
+        <div className="bg-surface border-ink/20 rounded-2xl p-5 shadow-card">
           <div className="flex items-center justify-between mb-4">
-            <div className="flex items-center gap-2"><Layers size={13} className="text-ink" /><h2 className="text-sm font-medium">Projetos aguardando aprovação</h2><span className="text-[10px] bg-ink/10 text-ink px-1.5 py-0.5 rounded-full">{inApproval.length}</span></div>
+            <div className="flex items-center gap-2"><Layers size={13} className="text-ink" /><h2 className="text-sm font-medium">Projetos aguardando aprovação</h2><span className="text-[11px] bg-ink/10 text-ink px-1.5 py-0.5 rounded-full">{inApproval.length}</span></div>
             <Link href="/projetos" className="text-xs text-muted-foreground hover:text-foreground transition-colors flex items-center gap-1">Ver todos <ArrowUpRight size={10} /></Link>
           </div>
           <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-3">
@@ -686,11 +650,11 @@ function GabrielDashboard() {
               const done  = proj.checklist.filter(i => i.done).length
               const total = proj.checklist.length
               return (
-                <div key={proj.id} className="bg-canvas border border-line rounded-lg p-4">
+                <div key={proj.id} className="bg-surface-2/70 rounded-xl p-4">
                   <p className="text-sm font-medium truncate mb-1">{proj.title}</p>
-                  {proj.clients && <p className="text-[10px] text-muted-foreground mb-2">{proj.clients.name}</p>}
+                  {proj.clients && <p className="text-[11px] text-muted-foreground mb-2">{proj.clients.name}</p>}
                   {total > 0 && <div className="h-1 bg-surface-3 rounded-full overflow-hidden"><div className="h-full bg-ink rounded-full" style={{ width: `${Math.round((done/total)*100)}%` }} /></div>}
-                  {proj.deadline && <p className="text-[10px] text-muted-foreground mt-1.5">Prazo: {formatDate(proj.deadline)}</p>}
+                  {proj.deadline && <p className="text-[11px] text-muted-foreground mt-1.5">Prazo: {formatDate(proj.deadline)}</p>}
                 </div>
               )
             })}
@@ -754,7 +718,7 @@ function EngajamentoClientes({ posts, clients }: { posts: ContentPost[]; clients
   const hasAnyData = clientMetrics.length > 0
 
   return (
-    <div className="bg-surface border border-[#34d399]/20 rounded-xl p-5 shadow-card">
+    <div className="bg-surface border-[#34d399]/20 rounded-2xl p-5 shadow-card">
       <div className="flex items-center justify-between mb-5">
         <div className="flex items-center gap-2">
           <TrendingUp size={13} className="text-[#34d399]" />
@@ -777,14 +741,14 @@ function EngajamentoClientes({ posts, clients }: { posts: ContentPost[]; clients
               const barPct = maxRate > 0 ? (c.cur.rate / maxRate) * 100 : 0
               const medal  = idx === 0 ? '🥇' : idx === 1 ? '🥈' : idx === 2 ? '🥉' : null
               return (
-                <div key={c.id} className="bg-canvas border border-line rounded-lg p-4 hover:border-line-strong transition-colors">
+                <div key={c.id} className="bg-surface-2/70 rounded-xl p-4 hover:border-line-strong transition-colors">
                   <div className="flex items-center justify-between mb-2">
                     <div className="flex items-center gap-2 min-w-0">
                       {medal && <span className="text-sm shrink-0">{medal}</span>}
                       <p className="text-sm font-medium truncate">{c.name}</p>
                     </div>
                     <div className="flex items-center gap-3 shrink-0 ml-3">
-                      <span className="text-[10px] text-muted-foreground">{c.cur.total} post{c.cur.total !== 1 ? 's' : ''}</span>
+                      <span className="text-[11px] text-muted-foreground">{c.cur.total} post{c.cur.total !== 1 ? 's' : ''}</span>
                       <span className="text-base font-bold text-[#34d399]">
                         {c.cur.rate > 0 ? c.cur.rate.toFixed(2) + '%' : '—'}
                       </span>
@@ -801,7 +765,7 @@ function EngajamentoClientes({ posts, clients }: { posts: ContentPost[]; clients
                     />
                   </div>
                   {c.cur.alcance > 0 && (
-                    <div className="flex items-center gap-3 mt-2 text-[10px] text-muted-foreground">
+                    <div className="flex items-center gap-3 mt-2 text-[11px] text-muted-foreground">
                       <span>♥ {c.cur.curtidas.toLocaleString('pt-BR')}</span>
                       <span>👁 {c.cur.alcance.toLocaleString('pt-BR')}</span>
                       {c.cur.comentarios > 0 && <span>💬 {c.cur.comentarios.toLocaleString('pt-BR')}</span>}
@@ -814,7 +778,7 @@ function EngajamentoClientes({ posts, clients }: { posts: ContentPost[]; clients
 
           {/* Gráfico tendência média */}
           <div>
-            <p className="text-[10px] text-muted-foreground uppercase tracking-wider mb-3">Tendência — taxa média todos clientes</p>
+            <p className="text-[11px] text-muted-foreground mb-3 font-medium">Tendência — taxa média todos clientes</p>
             <ResponsiveContainer width="100%" height={200}>
               <BarChart data={chartData} margin={{ top: 5, right: 5, left: -20, bottom: 0 }}>
                 <CartesianGrid strokeDasharray="3 3" stroke="#1f1f1f" vertical={false} />
@@ -885,8 +849,8 @@ function ThomasDashboard() {
           { label: 'Clientes ativos',       value: String(clientStatus.ativo),      color: '#60a5fa' },
           { label: 'Tarefas abertas',       value: String(tasks.length),            color: 'var(--ink)' },
         ].map(k => (
-          <div key={k.label} className="bg-surface border border-line rounded-xl p-5 shadow-card">
-            <p className="text-[10px] text-muted-foreground uppercase tracking-wider mb-3">{k.label}</p>
+          <div key={k.label} className="bg-surface rounded-2xl p-5 shadow-card">
+            <p className="text-[11px] text-muted-foreground mb-3 font-medium">{k.label}</p>
             <p className="text-2xl font-semibold" style={{ color: k.color }}>{k.value}</p>
           </div>
         ))}
@@ -899,7 +863,7 @@ function ThomasDashboard() {
             <div className="flex items-center gap-2">
               <AlertTriangle size={13} className={overdue.length > 0 ? 'text-danger' : 'text-muted-foreground'} />
               <h2 className="text-sm font-medium">Projetos atrasados</h2>
-              {overdue.length > 0 && <span className="text-[10px] bg-danger/10 text-danger px-1.5 py-0.5 rounded-full">{overdue.length}</span>}
+              {overdue.length > 0 && <span className="text-[11px] bg-danger/10 text-danger px-1.5 py-0.5 rounded-full">{overdue.length}</span>}
             </div>
             <Link href="/projetos" className="text-xs text-muted-foreground hover:text-foreground transition-colors flex items-center gap-1">Ver todos <ArrowUpRight size={10} /></Link>
           </div>
@@ -910,13 +874,13 @@ function ThomasDashboard() {
               {overdue.map(proj => {
                 const days = Math.abs(Math.ceil((new Date(proj.deadline!).getTime() - Date.now()) / 86400000))
                 return (
-                  <div key={proj.id} className="flex items-center gap-3 bg-canvas border border-line rounded-lg px-4 py-3">
+                  <div key={proj.id} className="flex items-center gap-3 bg-surface-2/70 rounded-xl px-4 py-3">
                     <div className="w-1.5 h-1.5 rounded-full bg-danger shrink-0" />
                     <div className="flex-1 min-w-0">
                       <p className="text-sm font-medium truncate">{proj.title}</p>
-                      {proj.clients && <p className="text-[10px] text-muted-foreground">{proj.clients.name}</p>}
+                      {proj.clients && <p className="text-[11px] text-muted-foreground">{proj.clients.name}</p>}
                     </div>
-                    <span className="text-[10px] text-danger shrink-0">{days}d atraso</span>
+                    <span className="text-[11px] text-danger shrink-0">{days}d atraso</span>
                   </div>
                 )
               })}
@@ -930,7 +894,7 @@ function ThomasDashboard() {
             <div className="flex items-center gap-2">
               <Clock size={13} className={thisWeek.length > 0 ? 'text-warning' : 'text-muted-foreground'} />
               <h2 className="text-sm font-medium">Prazos esta semana</h2>
-              {thisWeek.length > 0 && <span className="text-[10px] bg-warning/10 text-warning px-1.5 py-0.5 rounded-full">{thisWeek.length}</span>}
+              {thisWeek.length > 0 && <span className="text-[11px] bg-warning/10 text-warning px-1.5 py-0.5 rounded-full">{thisWeek.length}</span>}
             </div>
           </div>
           {thisWeek.length === 0 ? (
@@ -940,13 +904,13 @@ function ThomasDashboard() {
               {thisWeek.sort((a, b) => (a.deadline ?? '').localeCompare(b.deadline ?? '')).map(proj => {
                 const daysLeft = Math.ceil((new Date(proj.deadline!).getTime() - Date.now()) / 86400000)
                 return (
-                  <div key={proj.id} className="flex items-center gap-3 bg-canvas border border-line rounded-lg px-4 py-3">
+                  <div key={proj.id} className="flex items-center gap-3 bg-surface-2/70 rounded-xl px-4 py-3">
                     <div className="w-1.5 h-1.5 rounded-full bg-warning shrink-0" />
                     <div className="flex-1 min-w-0">
                       <p className="text-sm font-medium truncate">{proj.title}</p>
-                      {proj.clients && <p className="text-[10px] text-muted-foreground">{proj.clients.name}</p>}
+                      {proj.clients && <p className="text-[11px] text-muted-foreground">{proj.clients.name}</p>}
                     </div>
-                    <span className="text-[10px] text-warning shrink-0">
+                    <span className="text-[11px] text-warning shrink-0">
                       {daysLeft === 0 ? 'hoje' : `${daysLeft}d`}
                     </span>
                   </div>
@@ -958,7 +922,7 @@ function ThomasDashboard() {
       </div>
 
       {/* Status de clientes */}
-      <div className="bg-surface border border-line rounded-xl p-5 shadow-card">
+      <div className="bg-surface rounded-2xl p-5 shadow-card">
         <div className="flex items-center justify-between mb-4">
           <div className="flex items-center gap-2"><Users size={13} className="text-info" /><h2 className="text-sm font-medium">Carteira de clientes</h2></div>
           <Link href="/clientes" className="text-xs text-muted-foreground hover:text-foreground transition-colors flex items-center gap-1">Ver todos <ArrowUpRight size={10} /></Link>
@@ -970,9 +934,9 @@ function ThomasDashboard() {
             { label: 'Pausados', value: clientStatus.pausado, color: '#6b7280' },
             { label: 'Inativos', value: clientStatus.inativo, color: '#ef4444' },
           ].map(s => (
-            <div key={s.label} className="bg-canvas border border-line rounded-lg p-3 text-center">
+            <div key={s.label} className="bg-surface-2/70 rounded-xl p-3 text-center">
               <p className="text-2xl font-bold" style={{ color: s.color }}>{s.value}</p>
-              <p className="text-[10px] text-muted-foreground mt-1">{s.label}</p>
+              <p className="text-[11px] text-muted-foreground mt-1">{s.label}</p>
             </div>
           ))}
         </div>
@@ -980,7 +944,7 @@ function ThomasDashboard() {
 
       {/* Tarefas */}
       {tasks.length > 0 && (
-        <div className="bg-surface border border-line rounded-xl p-5 shadow-card">
+        <div className="bg-surface rounded-2xl p-5 shadow-card">
           <div className="flex items-center justify-between mb-4">
             <div className="flex items-center gap-2"><CheckSquare size={14} className="text-ink" /><h2 className="text-sm font-medium">Tarefas abertas</h2><span className="text-[11px] bg-ink/10 text-ink px-1.5 py-0.5 rounded-full">{tasks.length}</span></div>
             <Link href="/tarefas" className="text-xs text-ink hover:text-ink transition-colors flex items-center gap-1">Ver todas <ArrowUpRight size={10} /></Link>
@@ -990,14 +954,14 @@ function ThomasDashboard() {
               const isOverdue = task.due_date && task.due_date < today
               const pColor = task.priority === 'alta' ? 'bg-danger/10 text-danger' : task.priority === 'media' ? 'bg-warning/10 text-warning' : 'bg-surface-3 text-muted-foreground'
               return (
-                <div key={task.id} className="flex items-start gap-3 bg-canvas border border-line rounded-lg px-4 py-3">
+                <div key={task.id} className="flex items-start gap-3 bg-surface-2/70 rounded-xl px-4 py-3">
                   <div className={`w-1.5 h-1.5 rounded-full mt-1.5 shrink-0 ${task.status === 'em_andamento' ? 'bg-warning' : 'bg-surface-3'}`} />
                   <div className="min-w-0 flex-1">
                     <p className="text-xs font-medium truncate">{task.title}</p>
                     <div className="flex items-center gap-2 mt-1">
-                      {task.clients && <span className="text-[10px] text-ink">{task.clients.name}</span>}
-                      <span className={`text-[10px] px-1.5 py-0.5 rounded-full ${pColor}`}>{task.priority}</span>
-                      {task.due_date && <span className={`text-[10px] ${isOverdue ? 'text-danger' : 'text-muted-foreground'}`}>{formatDate(task.due_date)}</span>}
+                      {task.clients && <span className="text-[11px] text-ink">{task.clients.name}</span>}
+                      <span className={`text-[11px] px-1.5 py-0.5 rounded-full ${pColor}`}>{task.priority}</span>
+                      {task.due_date && <span className={`text-[11px] ${isOverdue ? 'text-danger' : 'text-muted-foreground'}`}>{formatDate(task.due_date)}</span>}
                     </div>
                   </div>
                 </div>
@@ -1066,8 +1030,8 @@ function JuliaDashboard() {
       {/* KPIs */}
       <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
         {kpis.map(k => (
-          <div key={k.label} className="bg-surface border border-line rounded-xl p-5 shadow-card">
-            <p className="text-[10px] text-muted-foreground uppercase tracking-wider mb-3">{k.label}</p>
+          <div key={k.label} className="bg-surface rounded-2xl p-5 shadow-card">
+            <p className="text-[11px] text-muted-foreground mb-3 font-medium">{k.label}</p>
             <p className="text-2xl font-semibold" style={{ color: k.color }}>{k.value}</p>
           </div>
         ))}
@@ -1075,13 +1039,13 @@ function JuliaDashboard() {
 
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
         {/* Próximos posts agendados */}
-        <div className="bg-surface border border-ink/20 rounded-xl p-5 shadow-card">
+        <div className="bg-surface border-ink/20 rounded-2xl p-5 shadow-card">
           <div className="flex items-center justify-between mb-4">
             <div className="flex items-center gap-2">
               <CalendarDays size={13} className="text-ink" />
               <h2 className="text-sm font-medium">Próximos posts</h2>
               {agendados.length > 0 && (
-                <span className="text-[10px] bg-ink/10 text-ink px-1.5 py-0.5 rounded-full">{agendados.length}</span>
+                <span className="text-[11px] bg-ink/10 text-ink px-1.5 py-0.5 rounded-full">{agendados.length}</span>
               )}
             </div>
             <Link href="/conteudo" className="text-xs text-ink hover:text-ink transition-colors flex items-center gap-1">
@@ -1098,19 +1062,19 @@ function JuliaDashboard() {
                   : null
                 const platformColor = PLATFORM_COLOR[post.platform] ?? '#6b7280'
                 return (
-                  <div key={post.id} className="flex items-center gap-3 bg-canvas border border-line rounded-lg px-4 py-3">
+                  <div key={post.id} className="flex items-center gap-3 bg-surface-2/70 rounded-xl px-4 py-3">
                     <div className="w-1.5 h-1.5 rounded-full shrink-0" style={{ backgroundColor: platformColor }} />
                     <div className="flex-1 min-w-0">
                       <p className="text-xs font-medium truncate">{post.title}</p>
                       <div className="flex items-center gap-2 mt-0.5">
-                        {post.clients && <span className="text-[10px] text-muted-foreground">{post.clients.name}</span>}
-                        <span className="text-[10px]" style={{ color: platformColor }}>
+                        {post.clients && <span className="text-[11px] text-muted-foreground">{post.clients.name}</span>}
+                        <span className="text-[11px]" style={{ color: platformColor }}>
                           {PLATFORM_LABEL[post.platform] ?? post.platform}
                         </span>
                       </div>
                     </div>
                     {daysLeft !== null && (
-                      <span className={`text-[10px] shrink-0 ${daysLeft === 0 ? 'text-warning font-medium' : daysLeft <= 2 ? 'text-[#f97316]' : 'text-muted-foreground'}`}>
+                      <span className={`text-[11px] shrink-0 ${daysLeft === 0 ? 'text-warning font-medium' : daysLeft <= 2 ? 'text-[#f97316]' : 'text-muted-foreground'}`}>
                         {daysLeft === 0 ? 'hoje' : `${daysLeft}d`}
                       </span>
                     )}
@@ -1128,7 +1092,7 @@ function JuliaDashboard() {
               <CheckSquare size={13} className={overdueTask.length > 0 ? 'text-danger' : 'text-[#f472b6]'} />
               <h2 className="text-sm font-medium">Suas tarefas</h2>
               {tasks.length > 0 && (
-                <span className={`text-[10px] px-1.5 py-0.5 rounded-full ${overdueTask.length > 0 ? 'bg-danger/10 text-danger' : 'bg-[#f472b6]/10 text-[#f472b6]'}`}>
+                <span className={`text-[11px] px-1.5 py-0.5 rounded-full ${overdueTask.length > 0 ? 'bg-danger/10 text-danger' : 'bg-[#f472b6]/10 text-[#f472b6]'}`}>
                   {tasks.length}
                 </span>
               )}
@@ -1146,7 +1110,7 @@ function JuliaDashboard() {
                 const isUrgent  = !isOverdue && task.due_date && task.due_date <= weekEnd
                 const memberColor = task.assignees?.[0]?.color ?? '#6b7280'
                 return (
-                  <div key={task.id} className="flex items-center gap-3 bg-canvas border border-line rounded-lg px-4 py-3">
+                  <div key={task.id} className="flex items-center gap-3 bg-surface-2/70 rounded-xl px-4 py-3">
                     <div
                       className="w-1.5 h-1.5 rounded-full shrink-0"
                       style={{ backgroundColor: isOverdue ? '#ef4444' : isUrgent ? '#f59e0b' : '#3a3a3a' }}
@@ -1155,10 +1119,10 @@ function JuliaDashboard() {
                       <p className="text-xs font-medium truncate">{task.title}</p>
                       <div className="flex items-center gap-2 mt-0.5">
                         {task.assignees && task.assignees.length > 0 && (
-                          <span className="text-[10px]" style={{ color: memberColor }}>{task.assignees.map(a => a.name).join(', ')}</span>
+                          <span className="text-[11px]" style={{ color: memberColor }}>{task.assignees.map(a => a.name).join(', ')}</span>
                         )}
                         {task.due_date && (
-                          <span className={`text-[10px] ${isOverdue ? 'text-danger' : 'text-muted-foreground'}`}>
+                          <span className={`text-[11px] ${isOverdue ? 'text-danger' : 'text-muted-foreground'}`}>
                             {isOverdue ? `${Math.abs(Math.ceil((new Date(task.due_date).getTime() - Date.now()) / 86400000))}d atrasada` : formatDate(task.due_date)}
                           </span>
                         )}
@@ -1225,7 +1189,7 @@ function MarianaDashboard() {
   return (
     <div className="space-y-8">
       <div>
-        <h1 className="text-[22px] sm:text-[26px] md:text-[30px] leading-tight font-bold tracking-tight">
+        <h1 className="text-[22px] md:text-[26px] leading-tight font-bold tracking-tight">
           {new Date().getHours() < 12 ? 'Bom dia' : new Date().getHours() < 18 ? 'Boa tarde' : 'Boa noite'}, Mariana 👋
         </h1>
         <p className="text-sm text-muted-foreground mt-1">
@@ -1238,8 +1202,8 @@ function MarianaDashboard() {
       {/* KPIs */}
       <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
         {kpis.map(k => (
-          <div key={k.label} className="bg-surface border border-line rounded-xl p-5 shadow-card">
-            <p className="text-[10px] text-muted-foreground uppercase tracking-wider mb-3">{k.label}</p>
+          <div key={k.label} className="bg-surface rounded-2xl p-5 shadow-card">
+            <p className="text-[11px] text-muted-foreground mb-3 font-medium">{k.label}</p>
             <p className="text-2xl font-semibold" style={{ color: k.color }}>{k.value}</p>
           </div>
         ))}
@@ -1247,13 +1211,13 @@ function MarianaDashboard() {
 
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
         {/* Próximas reuniões */}
-        <div className="bg-surface border border-[#22d3ee]/20 rounded-xl p-5 shadow-card">
+        <div className="bg-surface border-[#22d3ee]/20 rounded-2xl p-5 shadow-card">
           <div className="flex items-center justify-between mb-4">
             <div className="flex items-center gap-2">
               <CalendarDays size={13} className="text-[#22d3ee]" />
               <h2 className="text-sm font-medium">Próximas reuniões</h2>
               {reunioesSemana.length > 0 && (
-                <span className="text-[10px] bg-[#22d3ee]/10 text-[#22d3ee] px-1.5 py-0.5 rounded-full">{reunioesSemana.length}</span>
+                <span className="text-[11px] bg-[#22d3ee]/10 text-[#22d3ee] px-1.5 py-0.5 rounded-full">{reunioesSemana.length}</span>
               )}
             </div>
             <Link href="/reunioes" className="text-xs text-[#22d3ee] hover:opacity-80 transition-opacity flex items-center gap-1">
@@ -1267,16 +1231,16 @@ function MarianaDashboard() {
               {proximasReunioes.map(meeting => {
                 const isToday = meeting.meeting_date === today
                 return (
-                  <div key={meeting.id} className="flex items-center gap-3 bg-canvas border border-line rounded-lg px-4 py-3">
+                  <div key={meeting.id} className="flex items-center gap-3 bg-surface-2/70 rounded-xl px-4 py-3">
                     <div className={`w-1.5 h-1.5 rounded-full shrink-0 ${isToday ? 'bg-[#22d3ee]' : 'bg-surface-3'}`} />
                     <div className="flex-1 min-w-0">
                       <p className="text-xs font-medium truncate">{meeting.title}</p>
                       <div className="flex items-center gap-2 mt-0.5">
-                        {meeting.clients && <span className="text-[10px] text-muted-foreground">{meeting.clients.name}</span>}
-                        {meeting.start_time && <span className="text-[10px] text-muted-foreground">{meeting.start_time.slice(0, 5)}</span>}
+                        {meeting.clients && <span className="text-[11px] text-muted-foreground">{meeting.clients.name}</span>}
+                        {meeting.start_time && <span className="text-[11px] text-muted-foreground">{meeting.start_time.slice(0, 5)}</span>}
                       </div>
                     </div>
-                    <span className={`text-[10px] shrink-0 ${isToday ? 'text-[#22d3ee] font-medium' : 'text-muted-foreground'}`}>
+                    <span className={`text-[11px] shrink-0 ${isToday ? 'text-[#22d3ee] font-medium' : 'text-muted-foreground'}`}>
                       {isToday ? 'hoje' : formatDate(meeting.meeting_date)}
                     </span>
                   </div>
@@ -1293,7 +1257,7 @@ function MarianaDashboard() {
               <CheckSquare size={13} className={tarefasAtrasadas.length > 0 ? 'text-danger' : 'text-ink'} />
               <h2 className="text-sm font-medium">Tarefas abertas</h2>
               {tasks.length > 0 && (
-                <span className={`text-[10px] px-1.5 py-0.5 rounded-full ${tarefasAtrasadas.length > 0 ? 'bg-danger/10 text-danger' : 'bg-ink/10 text-ink'}`}>
+                <span className={`text-[11px] px-1.5 py-0.5 rounded-full ${tarefasAtrasadas.length > 0 ? 'bg-danger/10 text-danger' : 'bg-ink/10 text-ink'}`}>
                   {tasks.length}
                 </span>
               )}
@@ -1309,19 +1273,19 @@ function MarianaDashboard() {
               {tarefasOrdenadas.map(task => {
                 const isOverdue = task.due_date && task.due_date < today
                 return (
-                  <div key={task.id} className="flex items-center gap-3 bg-canvas border border-line rounded-lg px-4 py-3">
+                  <div key={task.id} className="flex items-center gap-3 bg-surface-2/70 rounded-xl px-4 py-3">
                     <div className={`w-1.5 h-1.5 rounded-full shrink-0 ${isOverdue ? 'bg-danger' : 'bg-surface-3'}`} />
                     <div className="flex-1 min-w-0">
                       <p className="text-xs font-medium truncate">{task.title}</p>
                       <div className="flex items-center gap-2 mt-0.5">
                         {task.assignees && task.assignees.length > 0 && (
-                          <span className="text-[10px] text-muted-foreground">{task.assignees.map(a => a.name).join(', ')}</span>
+                          <span className="text-[11px] text-muted-foreground">{task.assignees.map(a => a.name).join(', ')}</span>
                         )}
-                        {task.clients && <span className="text-[10px] text-muted-foreground">{task.clients.name}</span>}
+                        {task.clients && <span className="text-[11px] text-muted-foreground">{task.clients.name}</span>}
                       </div>
                     </div>
                     {task.due_date && (
-                      <span className={`text-[10px] shrink-0 ${isOverdue ? 'text-danger' : 'text-muted-foreground'}`}>
+                      <span className={`text-[11px] shrink-0 ${isOverdue ? 'text-danger' : 'text-muted-foreground'}`}>
                         {formatDate(task.due_date)}
                       </span>
                     )}

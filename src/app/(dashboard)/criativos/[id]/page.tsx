@@ -84,7 +84,7 @@ export default function CampaignPage() {
       <Link href="/criativos" className="text-xs text-muted-foreground hover:text-foreground flex items-center gap-1 w-fit"><ArrowLeft size={13} /> Criativos de Tráfego</Link>
 
       {/* cabeçalho da campanha */}
-      <div className="bg-surface border border-line rounded-xl p-5 space-y-4 shadow-card">
+      <div className="bg-surface rounded-2xl p-5 space-y-4 shadow-card">
         <div className="flex items-start justify-between gap-4 flex-wrap">
           <div className="min-w-0">
             <p className="text-xs text-muted-foreground">{client?.name}</p>
@@ -136,13 +136,13 @@ export default function CampaignPage() {
       </div>
 
       {creatives.length === 0 ? (
-        <div className="bg-surface border border-line rounded-xl h-40 flex items-center justify-center text-sm text-muted-foreground shadow-card">Nenhum criativo nesta campanha ainda.</div>
+        <div className="bg-surface rounded-2xl h-40 flex items-center justify-center text-sm text-muted-foreground shadow-card">Nenhum criativo nesta campanha ainda.</div>
       ) : (
         <div className="grid gap-5 sm:grid-cols-2 xl:grid-cols-3">
           {creatives.map(c => {
             const a = APPROVAL_STATUS[c.approval_status]
             return (
-              <div key={c.id} className="bg-surface border border-line rounded-xl p-3 space-y-3 shadow-card">
+              <div key={c.id} className="bg-surface rounded-2xl p-3 space-y-3 shadow-card">
                 <div className="flex items-center justify-between gap-2">
                   <p className="text-sm font-medium truncate">{c.name}</p>
                   <div className="flex items-center gap-1 shrink-0">

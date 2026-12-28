@@ -84,11 +84,11 @@ function ProjectCard({
       <div className="flex items-center gap-2 mb-3">
         <div className="w-2 h-2 rounded-full shrink-0" style={{ background: accent }} />
         {project.clients ? (
-          <span className="text-[10px] text-muted-foreground truncate">{project.clients.name}</span>
+          <span className="text-[11px] text-muted-foreground truncate">{project.clients.name}</span>
         ) : project.leads ? (
-          <span className="text-[10px] text-warning truncate">(Lead) {project.leads.company_name}</span>
+          <span className="text-[11px] text-warning truncate">(Lead) {project.leads.company_name}</span>
         ) : (
-          <span className="text-[10px] text-muted-foreground/40 italic">Sem cliente</span>
+          <span className="text-[11px] text-muted-foreground/40 italic">Sem cliente</span>
         )}
         <GripVertical size={12} className="ml-auto text-muted-foreground/20 group-hover:text-muted-foreground/60 transition-colors" />
       </div>
@@ -100,8 +100,8 @@ function ProjectCard({
       {total > 0 && (
         <div className="mb-3">
           <div className="flex items-center justify-between mb-1">
-            <span className="text-[10px] text-muted-foreground">{done}/{total} tarefas</span>
-            <span className="text-[10px] text-muted-foreground">{pct}%</span>
+            <span className="text-[11px] text-muted-foreground">{done}/{total} tarefas</span>
+            <span className="text-[11px] text-muted-foreground">{pct}%</span>
           </div>
           <div className="h-1 bg-surface-3 rounded-full overflow-hidden">
             <div className="h-full rounded-full transition-all" style={{ width: `${pct}%`, background: pct === 100 ? '#22c55e' : accent }} />
@@ -112,7 +112,7 @@ function ProjectCard({
       {/* footer */}
       <div className="flex items-center gap-2 flex-wrap">
         {project.deadline && (
-          <span className={`flex items-center gap-1 text-[10px] px-1.5 py-0.5 rounded-full ${
+          <span className={`flex items-center gap-1 text-[11px] px-1.5 py-0.5 rounded-full ${
             isOverdue ? 'text-danger bg-danger/10' :
             daysLeft !== null && daysLeft <= 3 ? 'text-warning bg-warning/10' :
             'text-muted-foreground bg-surface-3'
@@ -122,12 +122,12 @@ function ProjectCard({
           </span>
         )}
         {project.responsaveis.slice(0, 3).map((r, i) => (
-          <span key={i} className="text-[10px] bg-surface-3 text-muted-foreground px-1.5 py-0.5 rounded-full truncate max-w-[80px]">
+          <span key={i} className="text-[11px] bg-surface-3 text-muted-foreground px-1.5 py-0.5 rounded-full truncate max-w-[80px]">
             {r}
           </span>
         ))}
         {project.responsaveis.length > 3 && (
-          <span className="text-[10px] text-muted-foreground">+{project.responsaveis.length - 3}</span>
+          <span className="text-[11px] text-muted-foreground">+{project.responsaveis.length - 3}</span>
         )}
       </div>
     </div>
@@ -264,7 +264,7 @@ function DetailPanel({
           {/* meta fields */}
           <div className="grid grid-cols-2 gap-4">
             <div>
-              <label className="block text-[10px] text-muted-foreground mb-1.5 uppercase tracking-wider">Responsável</label>
+              <label className="block text-[11px] text-muted-foreground mb-1.5 font-medium">Responsável</label>
               <select
                 value={form.owner ?? ''}
                 onChange={e => { setForm(f => ({ ...f, owner: e.target.value || null })); save({ owner: e.target.value || null }) }}
@@ -275,7 +275,7 @@ function DetailPanel({
               </select>
             </div>
             <div>
-              <label className="block text-[10px] text-muted-foreground mb-1.5 uppercase tracking-wider">Status</label>
+              <label className="block text-[11px] text-muted-foreground mb-1.5 font-medium">Status</label>
               <select
                 value={form.status}
                 onChange={e => { setForm(f => ({ ...f, status: e.target.value })); save({ status: e.target.value }) }}
@@ -285,7 +285,7 @@ function DetailPanel({
               </select>
             </div>
             <div>
-              <label className="block text-[10px] text-muted-foreground mb-1.5 uppercase tracking-wider">Cliente</label>
+              <label className="block text-[11px] text-muted-foreground mb-1.5 font-medium">Cliente</label>
               <select
                 value={form.lead_id ? leadOptionValue(form.lead_id) : (form.client_id ?? '')}
                 onChange={e => {
@@ -305,7 +305,7 @@ function DetailPanel({
               </select>
             </div>
             <div>
-              <label className="block text-[10px] text-muted-foreground mb-1.5 uppercase tracking-wider">Prazo</label>
+              <label className="block text-[11px] text-muted-foreground mb-1.5 font-medium">Prazo</label>
               <input
                 type="date"
                 value={form.deadline ?? ''}
@@ -318,7 +318,7 @@ function DetailPanel({
 
           {/* descrição */}
           <div>
-            <label className="block text-[10px] text-muted-foreground mb-1.5 uppercase tracking-wider">Descrição</label>
+            <label className="block text-[11px] text-muted-foreground mb-1.5 font-medium">Descrição</label>
             <textarea
               value={form.description ?? ''}
               onChange={e => setForm(f => ({ ...f, description: e.target.value }))}
@@ -331,7 +331,7 @@ function DetailPanel({
 
           {/* responsáveis */}
           <div>
-            <label className="block text-[10px] text-muted-foreground mb-2 uppercase tracking-wider">
+            <label className="block text-[11px] text-muted-foreground mb-2 font-medium">
               Responsáveis
             </label>
             <div className="flex flex-wrap gap-2 mb-2">
@@ -362,11 +362,11 @@ function DetailPanel({
           {/* checklist */}
           <div>
             <div className="flex items-center justify-between mb-2">
-              <label className="text-[10px] text-muted-foreground uppercase tracking-wider">
+              <label className="text-[11px] text-muted-foreground font-medium">
                 Checklist
               </label>
               {total > 0 && (
-                <span className="text-[10px] text-muted-foreground">{done}/{total} concluídas</span>
+                <span className="text-[11px] text-muted-foreground">{done}/{total} concluídas</span>
               )}
             </div>
             {total > 0 && (
@@ -479,8 +479,8 @@ function ScheduleShareModal({ client, onClose, onToggled }: {
   }
 
   return (
-    <div className="fixed inset-0 bg-black/60 z-50 flex items-center justify-center p-4" onClick={e => { if (e.target === e.currentTarget) onClose() }}>
-      <div className="bg-surface border border-line rounded-xl w-full max-w-md p-6 space-y-4 shadow-card">
+    <div className="fixed inset-0 bg-black/40 z-50 flex items-center justify-center p-4 backdrop-blur-sm" onClick={e => { if (e.target === e.currentTarget) onClose() }}>
+      <div className="bg-surface rounded-2xl w-full max-w-md p-6 space-y-4 shadow-float">
         <div className="flex items-center justify-between">
           <div className="flex items-center gap-2">
             <Share2 size={15} className="text-ink" />
@@ -491,7 +491,7 @@ function ScheduleShareModal({ client, onClose, onToggled }: {
         <p className="text-xs text-muted-foreground">
           Link público, sem login. Mostra os projetos e o checklist de <strong>{client.name}</strong> — dá pra acompanhar o andamento em tempo real.
         </p>
-        <label className="flex items-center justify-between gap-3 bg-canvas border border-line rounded-lg px-3 py-2.5 cursor-pointer">
+        <label className="flex items-center justify-between gap-3 bg-surface-2/70 rounded-xl px-3 py-2.5 cursor-pointer">
           <span className="text-xs">
             <span className="text-foreground font-medium">Compartilhar com o cliente</span>
             <span className="block text-muted-foreground mt-0.5">Sem isso, o link abre mas a aba de cronograma fica escondida pro cliente.</span>
@@ -507,7 +507,7 @@ function ScheduleShareModal({ client, onClose, onToggled }: {
         {loading ? (
           <div className="h-10 bg-canvas rounded-lg animate-pulse" />
         ) : (
-          <div className="bg-canvas border border-line rounded-lg px-3 py-2.5 text-xs text-foreground break-all">{url}</div>
+          <div className="bg-surface-2/70 rounded-xl px-3 py-2.5 text-xs text-foreground break-all">{url}</div>
         )}
         <div className="flex gap-2">
           <button
@@ -559,8 +559,8 @@ function NewProjectModal({ clients, leads, onClose, onCreated }: {
   }
 
   return (
-    <div className="fixed inset-0 bg-black/60 z-50 flex items-center justify-center p-4" onClick={e => { if (e.target === e.currentTarget) onClose() }}>
-      <div className="bg-surface border border-line rounded-xl w-full max-w-md p-6 space-y-4 shadow-card">
+    <div className="fixed inset-0 bg-black/40 z-50 flex items-center justify-center p-4 backdrop-blur-sm" onClick={e => { if (e.target === e.currentTarget) onClose() }}>
+      <div className="bg-surface rounded-2xl w-full max-w-md p-6 space-y-4 shadow-float">
         <div className="flex items-center justify-between">
           <h2 className="text-sm font-semibold">Novo projeto</h2>
           <button onClick={onClose} className="text-muted-foreground hover:text-foreground"><X size={15} /></button>
@@ -810,7 +810,7 @@ export default function ProjetosPage() {
       <div className="border-b border-line bg-chrome shrink-0">
         <div className="flex items-center justify-between px-4 md:px-6 pt-5 pb-4 gap-3 flex-wrap">
           <div>
-            <h1 className="text-[22px] sm:text-[26px] md:text-[30px] leading-tight font-bold tracking-tight">Cronograma</h1>
+            <h1 className="text-[22px] md:text-[26px] leading-tight font-bold tracking-tight">Cronograma</h1>
             <p className="text-xs text-muted-foreground mt-0.5">{total} ativos · {done} concluídos{overdue > 0 ? ` · ${overdue} atrasados` : ''}</p>
           </div>
           <div className="flex items-center gap-2">
@@ -856,7 +856,7 @@ export default function ProjetosPage() {
             >
               {label}
               {key !== 'todos' && (
-                <span className={`ml-2 text-[10px] px-1.5 py-0.5 rounded-full ${
+                <span className={`ml-2 text-[11px] px-1.5 py-0.5 rounded-full ${
                   activeOwner === key ? 'bg-ink/20 text-ink' : 'bg-surface text-muted-foreground'
                 }`}>
                   {projects.filter(p => p.owner === key && p.status !== 'arquivo').length}
@@ -900,7 +900,7 @@ export default function ProjetosPage() {
         >
           <p className="text-sm font-medium truncate">{activeDrag.title}</p>
           {activeDrag.clients && (
-            <p className="text-[10px] text-muted-foreground mt-1 truncate">{activeDrag.clients.name}</p>
+            <p className="text-[11px] text-muted-foreground mt-1 truncate">{activeDrag.clients.name}</p>
           )}
         </div>
       )}

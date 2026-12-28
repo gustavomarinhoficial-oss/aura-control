@@ -82,17 +82,17 @@ export function AssetsTab({ onChanged }: { onChanged?: () => void }) {
   return (
     <div className="space-y-4">
       <div className="grid grid-cols-2 md:grid-cols-3 gap-3">
-        <div className="bg-surface border border-ink/30 rounded-xl p-4 shadow-card">
-          <p className="text-[11px] text-muted-foreground uppercase tracking-wider mb-1">Valor do patrimônio</p>
+        <div className="bg-surface border-ink/30 rounded-2xl p-4 shadow-card">
+          <p className="text-[11px] text-muted-foreground mb-1 font-medium">Valor do patrimônio</p>
           <p className="text-2xl font-bold">{formatBRL(totals.value)}</p>
           <p className="text-[11px] text-muted-foreground mt-0.5">bens ativos (sem vendidos/perdidos)</p>
         </div>
-        <div className="bg-surface border border-line rounded-xl p-4 shadow-card">
-          <p className="text-[11px] text-muted-foreground uppercase tracking-wider mb-1">Itens</p>
+        <div className="bg-surface rounded-2xl p-4 shadow-card">
+          <p className="text-[11px] text-muted-foreground mb-1 font-medium">Itens</p>
           <p className="text-2xl font-bold">{totals.count}</p>
         </div>
-        <div className="bg-surface border border-line rounded-xl p-4 col-span-2 md:col-span-1 shadow-card">
-          <p className="text-[11px] text-muted-foreground uppercase tracking-wider mb-1">Parcelas a pagar</p>
+        <div className="bg-surface rounded-2xl p-4 col-span-2 md:col-span-1 shadow-card">
+          <p className="text-[11px] text-muted-foreground mb-1 font-medium">Parcelas a pagar</p>
           <p className="text-2xl font-bold text-warning">{formatBRL(totals.pendingInstallments)}</p>
           <p className="text-[11px] text-muted-foreground mt-0.5">ainda em aberto no Financeiro</p>
         </div>
@@ -117,7 +117,7 @@ export function AssetsTab({ onChanged }: { onChanged?: () => void }) {
 
       {error && <p className="text-xs text-danger flex items-center gap-1"><AlertCircle size={12} />{error}</p>}
 
-      <div className="bg-surface border border-line rounded-xl overflow-hidden shadow-card">
+      <div className="bg-surface rounded-2xl overflow-hidden shadow-card">
         {loading ? (
           <div className="flex items-center justify-center h-32"><div className="w-5 h-5 border-2 border-ink border-t-transparent rounded-full animate-spin" /></div>
         ) : filtered.length === 0 ? (
@@ -132,7 +132,7 @@ export function AssetsTab({ onChanged }: { onChanged?: () => void }) {
               const cond = CONDITIONS[a.condition] ?? CONDITIONS.em_uso
               return (
                 <div key={a.id} className="p-4 flex items-start gap-3">
-                  <div className="w-9 h-9 rounded-lg bg-canvas border border-line flex items-center justify-center shrink-0">
+                  <div className="w-9 h-9 rounded-xl bg-surface-2/70 flex items-center justify-center shrink-0">
                     <cat.icon size={15} className="text-muted-foreground" />
                   </div>
                   <div className="flex-1 min-w-0">
@@ -249,8 +249,8 @@ function AssetModal({ initial, onClose, onSaved }: { initial: Asset | null; onCl
   }
 
   return (
-    <div className="fixed inset-0 bg-black/60 z-50 flex items-center justify-center p-4" onClick={e => { if (e.target === e.currentTarget) onClose() }}>
-      <div className="bg-surface border border-line rounded-xl w-full max-w-lg max-h-[90vh] overflow-y-auto p-6 space-y-4 shadow-card">
+    <div className="fixed inset-0 bg-black/40 z-50 flex items-center justify-center p-4 backdrop-blur-sm" onClick={e => { if (e.target === e.currentTarget) onClose() }}>
+      <div className="bg-surface rounded-2xl w-full max-w-lg max-h-[90vh] overflow-y-auto p-6 space-y-4 shadow-float">
         <div className="flex items-center justify-between">
           <h2 className="text-sm font-semibold">{initial ? 'Editar bem' : 'Novo bem'}</h2>
           <button onClick={onClose} className="text-muted-foreground hover:text-foreground"><X size={15} /></button>

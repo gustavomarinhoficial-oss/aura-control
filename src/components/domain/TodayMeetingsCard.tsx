@@ -27,7 +27,7 @@ export function TodayMeetingsCard() {
   if (loading || mine.length === 0) return null
 
   return (
-    <div className="bg-surface border border-line rounded-xl p-4 shadow-card">
+    <div className="bg-surface rounded-2xl p-4 shadow-card">
       <Link href="/reunioes" className="flex items-center gap-2 mb-3 hover:opacity-80 transition-opacity">
         <CalendarClock size={14} className="text-ink" />
         <h2 className="text-sm font-medium">Reunião hoje</h2>

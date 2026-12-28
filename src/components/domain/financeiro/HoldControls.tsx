@@ -56,11 +56,11 @@ export function AmountColumns({ row, onEditActual, struck }: { row: HoldFields; 
   return (
     <div className={`flex items-start gap-3 justify-end ${struck ? 'opacity-50 line-through' : ''}`}>
       <div className="text-right">
-        <p className="text-[10px] text-muted-foreground leading-none mb-0.5">Previsto</p>
+        <p className="text-[11px] text-muted-foreground leading-none mb-0.5">Previsto</p>
         <p className={`text-sm font-semibold ${real ? 'text-muted-foreground' : ''}`}>{formatBRL(Number(row.amount))}</p>
       </div>
       <button type="button" onClick={onEditActual} disabled={!onEditActual} className="text-right group/real" title="Valor real (opcional): quando preenchido, os totais usam ele">
-        <p className="text-[10px] text-muted-foreground leading-none mb-0.5">Real</p>
+        <p className="text-[11px] text-muted-foreground leading-none mb-0.5">Real</p>
         <p className={`text-sm font-semibold ${real ? 'text-foreground' : 'text-muted-foreground/50 group-hover/real:text-muted-foreground'}`}>{real ? formatBRL(Number(row.actual_amount)) : '—'}</p>
       </button>
     </div>
@@ -118,7 +118,7 @@ export function HoldDialog({ mode, title, initialValue, onClose, onConfirm }: {
   }
   const heading = mode === 'em_espera' ? 'Colocar em espera' : mode === 'anulado' ? 'Anular lançamento' : 'Valor real'
   return (
-    <div className="fixed inset-0 bg-black/60 z-50 flex items-end sm:items-center justify-center sm:p-4" onClick={onClose}>
+    <div className="fixed inset-0 bg-black/40 z-50 flex items-end sm:items-center justify-center sm:p-4 backdrop-blur-sm" onClick={onClose}>
       <form onSubmit={submit} onClick={e => e.stopPropagation()}
         className="bg-surface border border-line rounded-t-2xl sm:rounded-xl w-full max-w-sm p-5 space-y-4 pb-[max(1.25rem,env(safe-area-inset-bottom))]">
         <div className="flex items-start justify-between gap-3">
@@ -156,7 +156,7 @@ export function HoldDialog({ mode, title, initialValue, onClose, onConfirm }: {
 export function OnHoldSummary({ onHold, voided, onClick }: { onHold: { total: number; count: number }; voided: number; onClick?: () => void }) {
   if (onHold.count === 0 && voided === 0) return null
   return (
-    <button type="button" onClick={onClick} className="w-full text-left flex flex-wrap items-center gap-x-4 gap-y-1 bg-surface border border-warning/20 rounded-xl px-4 py-3 text-sm hover:bg-surface-2 transition-colors shadow-card">
+    <button type="button" onClick={onClick} className="w-full text-left flex flex-wrap items-center gap-x-4 gap-y-1 bg-surface border-warning/20 rounded-2xl px-4 py-3 text-sm hover:bg-surface-2 transition-colors shadow-card">
       {onHold.count > 0 && (
         <span className="flex items-center gap-1.5">
           <PauseCircle size={14} className="text-warning" />

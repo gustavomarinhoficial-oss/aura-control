@@ -396,13 +396,13 @@ export function ReunioesView({ workspace = 'owl' }: { workspace?: 'owl' | 'fdmc'
     return (
       <div className="space-y-5">
         <div className="space-y-2">
-          <p className="flex items-center gap-1.5 text-[11px] font-medium text-muted-foreground uppercase tracking-wider">
+          <p className="flex items-center gap-1.5 text-[11px] font-medium text-muted-foreground">
             <Users size={11} /> Reuniões
           </p>
           <div className="space-y-2">{reunioes.map(m => <MeetingRow key={m.id} meeting={m} />)}</div>
         </div>
         <div className="space-y-2">
-          <p className="flex items-center gap-1.5 text-[11px] font-medium uppercase tracking-wider" style={{ color: typeConfig.captacao.color }}>
+          <p className="flex items-center gap-1.5 text-[11px] font-medium" style={{ color: typeConfig.captacao.color }}>
             <Video size={11} /> Captações
           </p>
           <div className="space-y-2">{captacoes.map(m => <MeetingRow key={m.id} meeting={m} />)}</div>
@@ -514,7 +514,7 @@ export function ReunioesView({ workspace = 'owl' }: { workspace?: 'owl' | 'fdmc'
     <div className="space-y-4 md:space-y-6">
       <div className="flex flex-col md:flex-row md:items-center justify-between gap-3">
         <div className="min-w-0">
-          <h1 className="text-[22px] sm:text-[26px] md:text-[30px] leading-tight font-bold tracking-tight">{workspace === 'fdmc' ? 'Reuniões e Captações — FDMC' : 'Reuniões e Captações'}</h1>
+          <h1 className="text-[22px] md:text-[26px] leading-tight font-bold tracking-tight">{workspace === 'fdmc' ? 'Reuniões e Captações — FDMC' : 'Reuniões e Captações'}</h1>
           <p className="text-sm text-muted-foreground mt-1">
             {upcoming.length} próxima{upcoming.length !== 1 ? 's' : ''}
           </p>
@@ -563,7 +563,7 @@ export function ReunioesView({ workspace = 'owl' }: { workspace?: 'owl' | 'fdmc'
       {!loading && upcoming.length > 0 && (
         <>
           <h2 className="text-sm font-semibold pt-2 hidden md:block">Lista de compromissos</h2>
-          <button type="button" onClick={() => setShowList(v => !v)} className="md:hidden w-full flex items-center justify-between text-sm font-medium px-3.5 py-3 rounded-xl border border-line bg-surface shadow-card">
+          <button type="button" onClick={() => setShowList(v => !v)} className="md:hidden w-full flex items-center justify-between text-sm font-medium px-3.5 py-3 rounded-2xl bg-surface shadow-card">
             <span>Ver em lista <span className="text-muted-foreground font-normal">· {upcoming.length} próximo{upcoming.length !== 1 ? 's' : ''}</span></span>
             {showList ? <ChevronDown size={15} /> : <ChevronRight size={15} />}
           </button>
@@ -576,7 +576,7 @@ export function ReunioesView({ workspace = 'owl' }: { workspace?: 'owl' | 'fdmc'
           <div className="w-5 h-5 border-2 border-ink border-t-transparent rounded-full animate-spin" />
         </div>
       ) : upcoming.length === 0 ? (
-        <div className="flex flex-col items-center justify-center h-48 gap-3 text-center bg-surface border border-line rounded-xl shadow-card">
+        <div className="flex flex-col items-center justify-center h-48 gap-3 text-center bg-surface rounded-2xl shadow-card">
           <CalendarClock size={28} className="text-muted-foreground" strokeWidth={1} />
           <div>
             <p className="text-sm font-medium">Nenhum compromisso agendado</p>
@@ -607,14 +607,14 @@ export function ReunioesView({ workspace = 'owl' }: { workspace?: 'owl' | 'fdmc'
       </div>
 
       {showNew && (
-        <div className="fixed inset-0 bg-black/60 z-50 flex items-end sm:items-center justify-center sm:p-4">
+        <div className="fixed inset-0 bg-black/40 z-50 flex items-end sm:items-center justify-center sm:p-4 backdrop-blur-sm">
           <div className="bg-surface border border-line rounded-t-2xl sm:rounded-xl w-full max-w-md p-5 sm:p-6 max-h-[92dvh] overflow-y-auto overscroll-contain pb-[max(1.25rem,env(safe-area-inset-bottom))]">
             <h2 className="text-base font-semibold mb-4 sm:mb-5">Novo compromisso</h2>
             {voiceTranscript && (
-              <div className="mb-4 rounded-lg border border-line bg-canvas px-3 py-2">
-                <p className="text-[10px] uppercase tracking-wider text-muted-foreground mb-1">Você disse</p>
+              <div className="mb-4 rounded-xl bg-surface-2/70 px-3 py-2">
+                <p className="text-[11px] text-muted-foreground mb-1 font-medium">Você disse</p>
                 <p className="text-xs italic text-fg-2">“{voiceTranscript}”</p>
-                <p className="text-[10px] text-muted-foreground mt-1.5">Confira os campos abaixo e corrija se precisar.</p>
+                <p className="text-[11px] text-muted-foreground mt-1.5">Confira os campos abaixo e corrija se precisar.</p>
               </div>
             )}
             <MeetingForm initial={createInit} clients={clients} leads={leads} members={members} onSubmit={createMeeting} submitLabel="Criar" saving={saving} error={error} />
@@ -624,7 +624,7 @@ export function ReunioesView({ workspace = 'owl' }: { workspace?: 'owl' | 'fdmc'
       )}
 
       {editing && (
-        <div className="fixed inset-0 bg-black/60 z-50 flex items-end sm:items-center justify-center sm:p-4">
+        <div className="fixed inset-0 bg-black/40 z-50 flex items-end sm:items-center justify-center sm:p-4 backdrop-blur-sm">
           <div className="bg-surface border border-line rounded-t-2xl sm:rounded-xl w-full max-w-md p-5 sm:p-6 max-h-[92dvh] overflow-y-auto overscroll-contain pb-[max(1.25rem,env(safe-area-inset-bottom))]">
             <h2 className="text-base font-semibold mb-4 sm:mb-5">Editar compromisso</h2>
             <MeetingForm initial={editing} clients={clients} leads={leads} members={members} onSubmit={d => updateMeeting(editing.id, d)} submitLabel="Salvar" saving={saving} error={error} />

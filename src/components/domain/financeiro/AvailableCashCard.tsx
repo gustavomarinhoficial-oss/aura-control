@@ -52,11 +52,11 @@ export function AvailableCashCard({ workspace }: { workspace: 'owl' | 'fdmc' }) 
     : null
 
   return (
-    <div className="bg-surface border border-ink/30 rounded-xl p-3.5 sm:p-5 shadow-card">
+    <div className="bg-surface border-ink/30 rounded-2xl p-3.5 sm:p-5 shadow-card">
       <div className="flex items-center justify-between mb-3">
         <div className="flex items-center gap-2">
           <Landmark size={13} className="text-ink" />
-          <p className="text-[10px] sm:text-xs text-muted-foreground uppercase tracking-wider truncate">Caixa disponível</p>
+          <p className="text-[11px] sm:text-xs text-muted-foreground truncate font-medium">Caixa disponível</p>
         </div>
         {!editing && (
           <button onClick={startEdit} className="text-muted-foreground/60 hover:text-foreground p-1 rounded-md hover:bg-surface-3 transition-colors" aria-label="Atualizar caixa disponível" title="Atualizar valor">
@@ -68,7 +68,7 @@ export function AvailableCashCard({ workspace }: { workspace: 'owl' | 'fdmc' }) 
       {editing ? (
         <div className="space-y-2">
           <MoneyInput autoFocus value={value} onValueChange={v => setValue(v)} placeholder="0,00"
-            className="w-full bg-canvas border border-line rounded-lg px-3 py-2 text-sm focus:outline-none focus:border-ink" />
+            className="border border-line w-full bg-canvas rounded-lg px-3 py-2 text-sm focus:outline-none focus:border-ink" />
           <input value={note} onChange={e => setNote(e.target.value)} placeholder="Nota (opcional): ex. Itaú conta corrente"
             className="w-full bg-canvas border border-line rounded-lg px-3 py-2 text-xs focus:outline-none focus:border-ink" />
           {error && <p className="text-[11px] text-danger">{error}</p>}
@@ -82,10 +82,10 @@ export function AvailableCashCard({ workspace }: { workspace: 'owl' | 'fdmc' }) 
       ) : (
         <>
           <p className="text-base sm:text-xl font-semibold">{cash ? formatBRL(cash.amount) : '—'}</p>
-          <p className="text-[10px] sm:text-[11px] text-muted-foreground mt-1 leading-snug leading-snug">
+          <p className="text-[11px] sm:text-[11px] text-muted-foreground mt-1 leading-snug leading-snug">
             solto na conta, sem aplicar{cash?.note ? ` · ${cash.note}` : ''}
           </p>
-          <p className="text-[10px] text-muted-foreground/70 mt-0.5">{updated ? `atualizado ${updated}` : error || 'toque no lápis para informar o valor'}</p>
+          <p className="text-[11px] text-muted-foreground/70 mt-0.5">{updated ? `atualizado ${updated}` : error || 'toque no lápis para informar o valor'}</p>
         </>
       )}
     </div>

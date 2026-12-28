@@ -39,12 +39,12 @@ export default function CaixaPage() {
     <div className="space-y-6">
       <div className="flex items-center justify-between flex-wrap gap-3">
         <div>
-          <h1 className="text-[22px] sm:text-[26px] md:text-[30px] leading-tight font-bold tracking-tight">Reserva financeira</h1>
+          <h1 className="text-[22px] md:text-[26px] leading-tight font-bold tracking-tight">Reserva financeira</h1>
           <p className="text-sm text-muted-foreground mt-1">
             {activeTab === 'antecipada' ? 'Receita adiantada por clientes, separada do caixa da empresa' : 'Dinheiro aplicado (100% do CDI) — um aporte lançado aqui entra sozinho no Financeiro'}
           </p>
         </div>
-        <div className="flex items-center bg-surface border border-line rounded-xl p-1 gap-1 shadow-card">
+        <div className="flex items-center bg-surface rounded-2xl p-1 gap-1 shadow-card">
           <button
             onClick={() => setActiveTab('caixa')}
             className={`flex items-center gap-1.5 text-xs font-medium px-3 py-1.5 rounded-lg transition-colors ${activeTab === 'caixa' ? 'bg-ink text-on-ink' : 'text-muted-foreground hover:text-foreground'}`}
@@ -184,18 +184,18 @@ function CaixaTab() {
         <>
           {/* Saldo + meta */}
           <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-            <div className="bg-surface border border-ink/30 rounded-xl p-5 shadow-card">
+            <div className="bg-surface border-ink/30 rounded-2xl p-5 shadow-card">
               <div className="flex items-center gap-2 mb-2">
                 <Wallet size={14} className="text-ink" />
-                <span className="text-xs text-muted-foreground uppercase tracking-wider">Saldo atual da reserva</span>
+                <span className="text-xs text-muted-foreground font-medium">Saldo atual da reserva</span>
               </div>
               <p className="text-3xl font-bold">{formatBRL(balance)}</p>
             </div>
-            <div className="bg-surface border border-line rounded-xl p-5 shadow-card">
+            <div className="bg-surface rounded-2xl p-5 shadow-card">
               <div className="flex items-center justify-between mb-2">
                 <div className="flex items-center gap-2">
                   <Target size={14} className="text-muted-foreground" />
-                  <span className="text-xs text-muted-foreground uppercase tracking-wider">Meta de reserva mínima</span>
+                  <span className="text-xs text-muted-foreground font-medium">Meta de reserva mínima</span>
                 </div>
                 {!editingTarget && (
                   <button onClick={() => { setEditingTarget(true); setTargetInput(String(reserveTarget)) }} className="text-muted-foreground hover:text-ink transition-colors">
@@ -207,7 +207,7 @@ function CaixaTab() {
                 <div className="flex gap-2">
                   <MoneyInput autoFocus value={targetInput} onValueChange={v => setTargetInput(v)}
                     onKeyDown={e => e.key === 'Enter' && saveTarget()}
-                    className="flex-1 bg-canvas border border-line rounded-lg px-3 py-2 text-sm focus:outline-none focus:border-ink" />
+                    className="border border-line flex-1 bg-canvas rounded-lg px-3 py-2 text-sm focus:outline-none focus:border-ink" />
                   <button onClick={saveTarget} className="bg-ink hover:bg-ink-hover text-on-ink rounded-lg px-3 flex items-center justify-center"><Check size={14} /></button>
                 </div>
               ) : (
@@ -230,18 +230,18 @@ function CaixaTab() {
 
           {/* Investido x rendimento */}
           <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-            <div className="bg-surface border border-line rounded-xl p-5 shadow-card">
+            <div className="bg-surface rounded-2xl p-5 shadow-card">
               <div className="flex items-center gap-2 mb-2">
                 <PiggyBank size={14} className="text-[#e879f9]" />
-                <span className="text-xs text-muted-foreground uppercase tracking-wider">Total investido</span>
+                <span className="text-xs text-muted-foreground font-medium">Total investido</span>
               </div>
               <p className="text-2xl font-bold text-[#e879f9]">{formatBRL(totalInvestido)}</p>
               <p className="text-[11px] text-muted-foreground mt-1">Soma dos aportes que saíram do caixa para render</p>
             </div>
-            <div className="bg-surface border border-line rounded-xl p-5 shadow-card">
+            <div className="bg-surface rounded-2xl p-5 shadow-card">
               <div className="flex items-center gap-2 mb-2">
                 <TrendingUp size={14} className="text-success" />
-                <span className="text-xs text-muted-foreground uppercase tracking-wider">Total rendido</span>
+                <span className="text-xs text-muted-foreground font-medium">Total rendido</span>
               </div>
               <p className="text-2xl font-bold text-success">{formatBRL(totalRendimento)}</p>
               <p className="text-[11px] text-muted-foreground mt-1">
@@ -253,18 +253,18 @@ function CaixaTab() {
 
           {/* Projeção */}
           <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-            <div className="bg-surface border border-line rounded-xl p-5 shadow-card">
+            <div className="bg-surface rounded-2xl p-5 shadow-card">
               <div className="flex items-center gap-2 mb-2">
                 <TrendingUp size={14} className="text-info" />
-                <span className="text-xs text-muted-foreground uppercase tracking-wider">Projeção — próximos 3 meses</span>
+                <span className="text-xs text-muted-foreground font-medium">Projeção — próximos 3 meses</span>
               </div>
               <p className="text-2xl font-semibold text-info">{formatBRL(proj3Months)}</p>
               <p className="text-[11px] text-muted-foreground mt-1">Saldo atual + cobranças a receber − despesas a pagar já cadastradas</p>
             </div>
-            <div className="bg-surface border border-line rounded-xl p-5 shadow-card">
+            <div className="bg-surface rounded-2xl p-5 shadow-card">
               <div className="flex items-center gap-2 mb-2">
                 <TrendingUp size={14} className="text-[#34d399]" />
-                <span className="text-xs text-muted-foreground uppercase tracking-wider">Projeção — até o fim do ano</span>
+                <span className="text-xs text-muted-foreground font-medium">Projeção — até o fim do ano</span>
               </div>
               <p className="text-2xl font-semibold text-[#34d399]">{formatBRL(projYearEnd)}</p>
               <p className="text-[11px] text-muted-foreground mt-1">Estimativa — meses além dos já cadastrados usam a média mensal recente</p>
@@ -272,7 +272,7 @@ function CaixaTab() {
           </div>
 
           {/* Histórico */}
-          <div className="bg-surface border border-line rounded-xl overflow-hidden shadow-card">
+          <div className="bg-surface rounded-2xl overflow-hidden shadow-card">
             <div className="px-5 py-4 border-b border-line">
               <h2 className="text-sm font-medium">Movimentações</h2>
             </div>
@@ -312,8 +312,8 @@ function CaixaTab() {
       )}
 
       {showNew && (
-        <div className="fixed inset-0 bg-black/60 z-50 flex items-center justify-center p-4" onClick={e => { if (e.target === e.currentTarget) setShowNew(false) }}>
-          <div className="bg-surface border border-line rounded-xl w-full max-w-sm p-6 space-y-4 shadow-card">
+        <div className="fixed inset-0 bg-black/40 z-50 flex items-center justify-center p-4 backdrop-blur-sm" onClick={e => { if (e.target === e.currentTarget) setShowNew(false) }}>
+          <div className="bg-surface rounded-2xl w-full max-w-sm p-6 space-y-4 shadow-float">
             <div className="flex items-center justify-between">
               <h2 className="text-sm font-semibold">Novo movimento da reserva</h2>
               <button onClick={() => setShowNew(false)} className="text-muted-foreground hover:text-foreground"><X size={16} /></button>
@@ -465,30 +465,30 @@ function AntecipadaTab() {
       ) : (
         <>
           <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-            <div className="bg-surface border border-ink/30 rounded-xl p-5 shadow-card">
+            <div className="bg-surface border-ink/30 rounded-2xl p-5 shadow-card">
               <div className="flex items-center gap-2 mb-2">
                 <PiggyBank size={14} className="text-ink" />
-                <span className="text-xs text-muted-foreground uppercase tracking-wider">Saldo guardado</span>
+                <span className="text-xs text-muted-foreground font-medium">Saldo guardado</span>
               </div>
               <p className="text-2xl font-bold">{formatBRL(balance)}</p>
             </div>
-            <div className="bg-surface border border-line rounded-xl p-5 shadow-card">
+            <div className="bg-surface rounded-2xl p-5 shadow-card">
               <div className="flex items-center gap-2 mb-2">
                 <Wallet size={14} className="text-info" />
-                <span className="text-xs text-muted-foreground uppercase tracking-wider">Total depositado</span>
+                <span className="text-xs text-muted-foreground font-medium">Total depositado</span>
               </div>
               <p className="text-2xl font-bold text-info">{formatBRL(totalDeposito)}</p>
             </div>
-            <div className="bg-surface border border-line rounded-xl p-5 shadow-card">
+            <div className="bg-surface rounded-2xl p-5 shadow-card">
               <div className="flex items-center gap-2 mb-2">
                 <TrendingUp size={14} className="text-success" />
-                <span className="text-xs text-muted-foreground uppercase tracking-wider">Total em rendimento</span>
+                <span className="text-xs text-muted-foreground font-medium">Total em rendimento</span>
               </div>
               <p className="text-2xl font-bold text-success">{formatBRL(totalRendimento)}</p>
             </div>
           </div>
 
-          <div className="bg-surface border border-line rounded-xl overflow-hidden shadow-card">
+          <div className="bg-surface rounded-2xl overflow-hidden shadow-card">
             <div className="px-5 py-4 border-b border-line">
               <h2 className="text-sm font-medium">Movimentações</h2>
             </div>
@@ -528,8 +528,8 @@ function AntecipadaTab() {
       )}
 
       {showNew && (
-        <div className="fixed inset-0 bg-black/60 z-50 flex items-center justify-center p-4" onClick={e => { if (e.target === e.currentTarget) setShowNew(false) }}>
-          <div className="bg-surface border border-line rounded-xl w-full max-w-sm p-6 space-y-4 shadow-card">
+        <div className="fixed inset-0 bg-black/40 z-50 flex items-center justify-center p-4 backdrop-blur-sm" onClick={e => { if (e.target === e.currentTarget) setShowNew(false) }}>
+          <div className="bg-surface rounded-2xl w-full max-w-sm p-6 space-y-4 shadow-float">
             <div className="flex items-center justify-between">
               <h2 className="text-sm font-semibold">Novo movimento — receita antecipada</h2>
               <button onClick={() => setShowNew(false)} className="text-muted-foreground hover:text-foreground"><X size={16} /></button>

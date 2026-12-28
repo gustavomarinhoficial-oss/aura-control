@@ -11,7 +11,7 @@ export function ContactLine({ row, today, hint, onOpen }: { row: InfluencerRow; 
   const fol = formatFollowers(row.followers)
   return (
     <button onClick={() => onOpen(row)}
-      className="w-full text-left flex items-center gap-3 bg-canvas border border-line hover:border-line-strong rounded-lg px-3 py-2.5 transition-colors">
+      className="w-full text-left flex items-center gap-3 bg-surface-2/70 hover:border-line-strong rounded-xl px-3 py-2.5 transition-colors">
       <div className="w-2 h-2 rounded-full shrink-0" style={{ backgroundColor: st?.color ?? '#666' }} />
       <div className="min-w-0 flex-1">
         <p className="text-sm font-medium truncate">
@@ -24,7 +24,7 @@ export function ContactLine({ row, today, hint, onOpen }: { row: InfluencerRow; 
       <div className="text-right shrink-0">
         {row.value ? <p className="text-xs font-semibold">{formatBRL(row.value)}</p> : null}
         {row.status === 'a_contatar' && row.response_due && (
-          <p className={`text-[10px] ${overdue ? 'text-danger' : row.response_due <= today ? 'text-warning' : 'text-muted-foreground'}`}>
+          <p className={`text-[11px] ${overdue ? 'text-danger' : row.response_due <= today ? 'text-warning' : 'text-muted-foreground'}`}>
             {overdue ? 'prazo vencido' : row.response_due === today ? 'prazo hoje' : `prazo ${brDate(row.response_due)}`}
           </p>
         )}

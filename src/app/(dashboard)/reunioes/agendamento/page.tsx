@@ -75,7 +75,7 @@ export default function AgendamentoPage() {
       <Link href="/reunioes" className="text-xs text-muted-foreground hover:text-foreground flex items-center gap-1 w-fit"><ArrowLeft size={13} /> Reuniões e Captações</Link>
       <div className="flex items-start justify-between gap-3 flex-wrap">
         <div>
-          <h1 className="text-[22px] sm:text-[26px] md:text-[30px] leading-tight font-bold tracking-tight">Links de agendamento</h1>
+          <h1 className="text-[22px] md:text-[26px] leading-tight font-bold tracking-tight">Links de agendamento</h1>
           <p className="text-sm text-muted-foreground mt-1">Mande o link, o cliente escolhe um horário livre e a captação entra na agenda.</p>
         </div>
         <button onClick={() => setModal({})} disabled={loading || !!error} className="flex items-center gap-2 bg-ink hover:bg-ink-hover text-on-ink text-sm font-medium px-4 py-2 rounded-lg transition-colors disabled:opacity-50">
@@ -88,7 +88,7 @@ export default function AgendamentoPage() {
       ) : error ? (
         <p className="text-sm text-danger bg-danger/10 border border-danger/25 rounded-xl p-4">{error}</p>
       ) : links.length === 0 ? (
-        <div className="flex flex-col items-center justify-center h-48 gap-3 text-center bg-surface border border-line rounded-xl shadow-card">
+        <div className="flex flex-col items-center justify-center h-48 gap-3 text-center bg-surface rounded-2xl shadow-card">
           <CalendarCheck size={28} className="text-muted-foreground" strokeWidth={1} />
           <p className="text-sm">Nenhum link ainda. Crie o primeiro e mande para o cliente.</p>
         </div>
@@ -112,7 +112,7 @@ export default function AgendamentoPage() {
                 </div>
 
                 {justCreated === l.id && <p className="text-xs text-success">Link criado. Copie ou mande direto no WhatsApp.</p>}
-                <p className="text-xs text-muted-foreground bg-canvas border border-line rounded-lg px-3 py-2 truncate">{urlOf(l)}</p>
+                <p className="text-xs text-muted-foreground bg-surface-2/70 rounded-xl px-3 py-2 truncate">{urlOf(l)}</p>
 
                 {upcoming.map(b => (
                   <Link key={b.id} href={`/reunioes?meeting=${b.id}`} className="flex items-center gap-2 text-xs text-success hover:underline">

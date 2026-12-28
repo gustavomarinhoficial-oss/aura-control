@@ -20,7 +20,7 @@ interface Flow {
 function Box({ label, value, color, sign }: { label: string; value: number; color?: string; sign?: string }) {
   return (
     <div className="flex-1 min-w-[120px]">
-      <p className="text-[10px] uppercase tracking-wider text-muted-foreground mb-1">{label}</p>
+      <p className="text-[11px] text-muted-foreground mb-1 font-medium">{label}</p>
       <p className="text-base font-semibold" style={color ? { color } : undefined}>{sign}{formatBRL(Math.abs(value))}</p>
     </div>
   )
@@ -65,7 +65,7 @@ export function CashFlowPanel({ workspace, month, version }: { workspace: 'owl' 
   if (!flow) return null
 
   return (
-    <div className="bg-surface border border-line rounded-xl p-5 space-y-4 shadow-card">
+    <div className="bg-surface rounded-2xl p-5 space-y-4 shadow-card">
       <div className="flex items-center justify-between gap-3 flex-wrap">
         <div>
           <h2 className="text-sm font-medium">Fluxo de caixa do mês</h2>
@@ -88,7 +88,7 @@ export function CashFlowPanel({ workspace, month, version }: { workspace: 'owl' 
         <Box label="Aplicado" value={flow.invested} color="#e879f9" />
         <span className="text-muted-foreground pb-1">=</span>
         <div className="flex-1 min-w-[140px] rounded-lg border border-ink/30 px-3 py-2">
-          <p className="text-[10px] uppercase tracking-wider text-muted-foreground mb-1">Saldo final do mês</p>
+          <p className="text-[11px] text-muted-foreground mb-1 font-medium">Saldo final do mês</p>
           <p className={`text-lg font-bold ${flow.final < 0 ? 'text-danger' : ''}`}>{formatBRL(flow.final)}</p>
         </div>
       </div>
@@ -100,7 +100,7 @@ export function CashFlowPanel({ workspace, month, version }: { workspace: 'owl' 
       )}
 
       {editing && (
-        <div className="rounded-lg border border-line bg-canvas p-3 space-y-3">
+        <div className="rounded-xl bg-surface-2/70 p-3 space-y-3">
           <p className="text-xs text-muted-foreground">Defina de onde a conta começa: o saldo que já existia e o primeiro mês que deve contar. Lançamentos de meses antes disso ficam de fora.</p>
           <div className="grid grid-cols-2 gap-3">
             <div>

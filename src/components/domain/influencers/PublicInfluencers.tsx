@@ -49,8 +49,8 @@ function ActivationBlock({ token, a, onUpdated }: { token: string; a: PublicActi
   const over = a.budget != null && total > a.budget
   return (
     <div className="space-y-3">
-      <div className="bg-surface border border-line rounded-xl p-4 shadow-card">
-        <p className="text-[10px] tracking-[0.2em] uppercase text-muted-foreground font-semibold">Ação com influenciadores</p>
+      <div className="bg-surface rounded-2xl p-4 shadow-card">
+        <p className="text-[11px] text-muted-foreground font-semibold">Ação com influenciadores</p>
         {a.objective && <p className="text-sm font-semibold mt-1">{a.objective}</p>}
         <p className="text-xs text-fg-3 mt-1">
           {[a.package && `Pacote: ${a.package}`, a.period_start && `${ddmm(a.period_start)}${a.period_end ? ` a ${ddmm(a.period_end)}` : ''}`].filter(Boolean).join(' · ')}

@@ -118,7 +118,7 @@ export function VoiceDictation<T = VoiceDraft>({ me, onResult, endpoint = '/api/
         <span className="flex items-center gap-2 text-sm text-muted-foreground px-4 py-2"><Loader2 size={14} className="animate-spin" /> Entendendo o que você falou...</span>
       )}
       {error && <p className={`text-[11px] text-danger ${fullWidth ? '' : 'max-w-xs text-right'}`}>{error}</p>}
-      {state === 'idle' && !error && <p className={`text-[10px] text-muted-foreground ${fullWidth ? '' : 'hidden sm:block'}`}>{example}</p>}
+      {state === 'idle' && !error && <p className={`text-[11px] text-muted-foreground ${fullWidth ? '' : 'hidden sm:block'}`}>{example}</p>}
     </div>
   )
 }

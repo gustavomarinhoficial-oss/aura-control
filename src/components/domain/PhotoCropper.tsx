@@ -110,8 +110,8 @@ export function PhotoCropper({ source, kind, onDone, onCancel }: {
   }
 
   return (
-    <div className="fixed inset-0 z-[90] bg-black/70 flex items-center justify-center p-4" onClick={e => { if (e.target === e.currentTarget && !saving) onCancel() }}>
-      <div className="bg-surface border border-line rounded-xl p-5 w-full max-w-sm space-y-4 shadow-card">
+    <div className="fixed inset-0 z-[90] bg-black/40 flex items-center justify-center p-4 backdrop-blur-sm" onClick={e => { if (e.target === e.currentTarget && !saving) onCancel() }}>
+      <div className="bg-surface rounded-2xl p-5 w-full max-w-sm space-y-4 shadow-float">
         <div className="flex items-center justify-between">
           <h2 className="text-sm font-semibold">{kind === 'avatar' ? 'Ajustar foto' : 'Ajustar logo'}</h2>
           <button onClick={onCancel} disabled={saving} className="text-muted-foreground hover:text-foreground"><X size={15} /></button>

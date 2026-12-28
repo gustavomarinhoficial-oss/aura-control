@@ -8,7 +8,7 @@ import { type InfluencerRow, brDate } from '@/lib/influencers/contacts'
 import { CONTRACT_STATUSES, CONTENT_STATUSES, PAYMENT_SUGGESTION, isDeal, isContentLate, suggestInstallments, dealValue } from '@/lib/influencers/deals'
 
 const input = 'w-full bg-canvas border border-line rounded-lg px-2.5 py-1.5 text-xs focus:outline-none focus:border-ink placeholder:text-muted-foreground text-foreground'
-const label = 'text-[10px] text-muted-foreground block mb-0.5'
+const label = 'text-[11px] text-muted-foreground block mb-0.5'
 
 // Campos das etapas 4 a 7 de um influenciador dentro da ativação. Cada campo salva sozinho ao sair dele.
 export function DealFields({ c, stage, today, canFinance, onSave, onUpdated }: {
@@ -79,8 +79,8 @@ export function DealFields({ c, stage, today, canFinance, onSave, onUpdated }: {
             </div>
             <LinkField title="Link da postagem" value={c.post_url} onSave={v => onSave({ post_url: v })} />
           </div>
-          {late && <p className="text-[10px] text-danger flex items-center gap-1"><AlertCircle size={10} /> O vídeo devia ter chegado até {brDate(c.content_due)}. A Mariana foi avisada.</p>}
-          <p className="text-[10px] text-muted-foreground">Colou o link do conteúdo: o Gabriel e a Julia são avisados para aprovar. Pediu ajuste: a Mariana é avisada.</p>
+          {late && <p className="text-[11px] text-danger flex items-center gap-1"><AlertCircle size={10} /> O vídeo devia ter chegado até {brDate(c.content_due)}. A Mariana foi avisada.</p>}
+          <p className="text-[11px] text-muted-foreground">Colou o link do conteúdo: o Gabriel e a Julia são avisados para aprovar. Pediu ajuste: a Mariana é avisada.</p>
         </Group>
       )}
 
@@ -105,7 +105,7 @@ export function DealFields({ c, stage, today, canFinance, onSave, onUpdated }: {
 function Group({ title, children }: { title: string; children: React.ReactNode }) {
   return (
     <div className="space-y-1.5 border-t border-line pt-2">
-      <p className="text-[10px] font-semibold uppercase tracking-wider text-muted-foreground">{title}</p>
+      <p className="text-[11px] font-semibold text-muted-foreground">{title}</p>
       {children}
     </div>
   )
@@ -152,7 +152,7 @@ function FinanceLaunch({ c, today, onUpdated }: { c: InfluencerRow; today: strin
 
   if (c.finance_launched_at && !rows) {
     return (
-      <p className="text-[10px] text-success flex items-center gap-1">
+      <p className="text-[11px] text-success flex items-center gap-1">
         <Check size={10} /> Pagamentos lançados no Financeiro em {brDate(new Date(c.finance_launched_at).toLocaleDateString('en-CA', { timeZone: 'America/Sao_Paulo' }))}
       </p>
     )
@@ -179,19 +179,19 @@ function FinanceLaunch({ c, today, onUpdated }: { c: InfluencerRow; today: strin
   }
 
   return (
-    <div className="bg-canvas border border-line rounded-lg p-2.5 space-y-2">
+    <div className="bg-surface-2/70 rounded-xl p-2.5 space-y-2">
       <p className="text-[11px] font-semibold">Confira antes de lançar (despesa da OWL, categoria Marketing)</p>
       {rows.map((r, i) => (
         <div key={i} className="grid grid-cols-[1fr_7rem_8.5rem] gap-1.5 items-center">
-          <span className="text-[10px] text-muted-foreground truncate">{r.label}</span>
+          <span className="text-[11px] text-muted-foreground truncate">{r.label}</span>
           <MoneyInput value={r.amount} onValueChange={v => setRows(rs => rs!.map((x, j) => j === i ? { ...x, amount: v } : x))} className={input} />
           <input type="date" value={r.due} onChange={e => setRows(rs => rs!.map((x, j) => j === i ? { ...x, due: e.target.value } : x))} className={input} />
         </div>
       ))}
-      <p className={`text-[10px] ${Math.abs(total - dealValue(c)) > 0.01 ? 'text-warning' : 'text-muted-foreground'}`}>
+      <p className={`text-[11px] ${Math.abs(total - dealValue(c)) > 0.01 ? 'text-warning' : 'text-muted-foreground'}`}>
         Total {formatBRL(total)}{Math.abs(total - dealValue(c)) > 0.01 ? ` (o valor fechado é ${formatBRL(dealValue(c))})` : ''}
       </p>
-      {err && <p className="text-[10px] text-danger">{err}</p>}
+      {err && <p className="text-[11px] text-danger">{err}</p>}
       <div className="flex gap-2">
         <button onClick={confirm} disabled={saving || rows.some(r => !(Number(r.amount) > 0) || !r.due)}
           className="text-[11px] bg-ink text-on-ink px-3 py-1.5 rounded-lg disabled:opacity-40">{saving ? 'Lançando...' : `Lançar ${rows.length} pagamento${rows.length > 1 ? 's' : ''}`}</button>

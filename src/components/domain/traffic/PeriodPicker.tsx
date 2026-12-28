@@ -51,9 +51,9 @@ export function PeriodPicker({ active, busy, error, onApply, onClose }: {
   const inputDays = fromInput && toInput && fromInput <= toInput ? daysInclusive(fromInput, toInput) : null
 
   return (
-    <div className="mt-3 rounded-2xl border border-line bg-surface p-4 shadow-card">
+    <div className="mt-3 rounded-2xl bg-surface p-4 shadow-card">
       <div className="flex items-center justify-between mb-3">
-        <p className="text-xs font-medium uppercase tracking-wider text-fg-3">Escolha o período que quer ver</p>
+        <p className="text-xs font-medium text-fg-3">Escolha o período que quer ver</p>
         <button onClick={onClose} aria-label="Fechar" className="text-muted-foreground hover:text-white transition-colors">
           <X size={15} />
         </button>
@@ -82,11 +82,11 @@ export function PeriodPicker({ active, busy, error, onApply, onClose }: {
       <p className="text-[11px] text-muted-foreground mb-2">Ou escolha as datas no calendário:</p>
       <div className="grid grid-cols-2 gap-3">
         <div>
-          <label className="block text-[10px] text-muted-foreground mb-1">De</label>
+          <label className="block text-[11px] text-muted-foreground mb-1">De</label>
           <input type="date" value={fromInput} min={earliest} max={today} onChange={e => setFromInput(e.target.value)} className={dateInputCls} />
         </div>
         <div>
-          <label className="block text-[10px] text-muted-foreground mb-1">Até</label>
+          <label className="block text-[11px] text-muted-foreground mb-1">Até</label>
           <input type="date" value={toInput} min={earliest} max={today} onChange={e => setToInput(e.target.value)} className={dateInputCls} />
         </div>
       </div>

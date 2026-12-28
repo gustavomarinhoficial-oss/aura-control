@@ -26,8 +26,8 @@ export function NewActivationModal({ clients, defaultClientId, onClose, onCreate
   }
 
   return (
-    <div className="fixed inset-0 z-[60] flex items-end sm:items-center justify-center bg-black/60" onClick={onClose}>
-      <div className="w-full sm:max-w-lg max-h-[92dvh] overflow-y-auto bg-canvas border border-line rounded-t-2xl sm:rounded-2xl" onClick={e => e.stopPropagation()}>
+    <div className="fixed inset-0 z-[60] flex items-end sm:items-center justify-center bg-black/40 backdrop-blur-sm" onClick={onClose}>
+      <div className="w-full sm:max-w-lg max-h-[92dvh] overflow-y-auto bg-surface-2/70 rounded-t-2xl sm:rounded-2xl" onClick={e => e.stopPropagation()}>
         <div className="flex items-center justify-between px-5 py-4 border-b border-line">
           <p className="text-sm font-semibold">Nova ativação com influenciador</p>
           <button onClick={onClose} className="text-muted-foreground hover:text-foreground"><X size={16} /></button>

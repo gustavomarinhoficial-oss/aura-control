@@ -406,7 +406,7 @@ export default function ClientProfilePage() {
             <ClientAvatar name={client.name} logoUrl={client.logo_url} size={48} className="border border-ink/20" />
             <div>
               <div className="flex items-center gap-3">
-                <h1 className="text-[22px] sm:text-[26px] md:text-[30px] leading-tight font-bold tracking-tight">{client.name}</h1>
+                <h1 className="text-[22px] md:text-[26px] leading-tight font-bold tracking-tight">{client.name}</h1>
                 <span className={`text-xs font-medium px-2.5 py-0.5 rounded-full ${statusBadge[client.status]}`}>
                   {statusLabel[client.status]}
                 </span>
@@ -444,31 +444,31 @@ export default function ClientProfilePage() {
       {/* KPIs */}
       {!isJulia && (
         <div className="grid grid-cols-2 md:grid-cols-4 gap-3">
-          <div className="bg-surface border border-line rounded-xl p-4 shadow-card">
+          <div className="bg-surface rounded-2xl p-4 shadow-card">
             <div className="flex items-center gap-2 mb-2">
               <TrendingUp size={13} className="text-ink" />
-              <span className="text-xs text-muted-foreground uppercase tracking-wider">MRR</span>
+              <span className="text-xs text-muted-foreground font-medium">MRR</span>
             </div>
             <p className="text-xl font-semibold">{formatBRL(mrr)}</p>
           </div>
-          <div className="bg-surface border border-line rounded-xl p-4 shadow-card">
+          <div className="bg-surface rounded-2xl p-4 shadow-card">
             <div className="flex items-center gap-2 mb-2">
               <DollarSign size={13} className="text-success" />
-              <span className="text-xs text-muted-foreground uppercase tracking-wider">Recebido total</span>
+              <span className="text-xs text-muted-foreground font-medium">Recebido total</span>
             </div>
             <p className="text-xl font-semibold text-success">{formatBRL(totalReceived)}</p>
           </div>
-          <div className="bg-surface border border-line rounded-xl p-4 shadow-card">
+          <div className="bg-surface rounded-2xl p-4 shadow-card">
             <div className="flex items-center gap-2 mb-2">
               <FileText size={13} className="text-muted-foreground" />
-              <span className="text-xs text-muted-foreground uppercase tracking-wider">Serviços ativos</span>
+              <span className="text-xs text-muted-foreground font-medium">Serviços ativos</span>
             </div>
             <p className="text-xl font-semibold">{activeServices}</p>
           </div>
-          <div className="bg-surface border border-line rounded-xl p-4 shadow-card">
+          <div className="bg-surface rounded-2xl p-4 shadow-card">
             <div className="flex items-center gap-2 mb-2">
               <AlertCircle size={13} className={totalOverdue > 0 ? 'text-danger' : 'text-muted-foreground'} />
-              <span className="text-xs text-muted-foreground uppercase tracking-wider">Em atraso</span>
+              <span className="text-xs text-muted-foreground font-medium">Em atraso</span>
             </div>
             <p className={`text-xl font-semibold ${totalOverdue > 0 ? 'text-danger' : ''}`}>{formatBRL(totalOverdue)}</p>
           </div>
@@ -495,8 +495,8 @@ export default function ClientProfilePage() {
       {/* Tab: Visão geral */}
       {activeTab === 'visao' && (
         <div className={`grid grid-cols-1 gap-6 ${isJulia ? '' : 'md:grid-cols-2'}`}>
-          <div className="bg-surface border border-line rounded-xl p-5 space-y-4 shadow-card">
-            <h3 className="text-xs font-medium text-muted-foreground uppercase tracking-wider">Informações</h3>
+          <div className="bg-surface rounded-2xl p-5 space-y-4 shadow-card">
+            <h3 className="text-xs font-medium text-muted-foreground">Informações</h3>
             <div className="space-y-3">
               {client.email && (
                 <div className="flex items-center gap-3">
@@ -543,8 +543,8 @@ export default function ClientProfilePage() {
           </div>
 
           {!isJulia && (
-            <div className="bg-surface border border-line rounded-xl p-5 shadow-card">
-              <h3 className="text-xs font-medium text-muted-foreground uppercase tracking-wider mb-4">Resumo financeiro</h3>
+            <div className="bg-surface rounded-2xl p-5 shadow-card">
+              <h3 className="text-xs font-medium text-muted-foreground mb-4">Resumo financeiro</h3>
               <div className="space-y-3">
                 {[
                   { label: 'MRR atual', value: formatBRL(mrr), color: 'text-ink' },
@@ -576,7 +576,7 @@ export default function ClientProfilePage() {
           </div>
 
           {showNewService && (
-            <div className="bg-surface border border-ink/30 rounded-xl p-5 space-y-4 shadow-card">
+            <div className="bg-surface border-ink/30 rounded-2xl p-5 space-y-4 shadow-card">
               <h3 className="text-sm font-medium">Novo serviço</h3>
               <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                 <div>
@@ -622,7 +622,7 @@ export default function ClientProfilePage() {
                   <div>
                     <label className="block text-xs text-muted-foreground mb-1">Cobrar a partir de <span className="text-fg-4">(opcional)</span></label>
                     <input type="date" value={newService.first_charge_date} onChange={e => setNewService(s => ({ ...s, first_charge_date: e.target.value }))} className="w-full bg-canvas border border-line rounded-lg px-3 py-2 text-sm focus:outline-none focus:border-ink transition-colors" />
-                    <p className="text-[10px] text-muted-foreground mt-1">Se o cliente entrou no meio do mês e só vai pagar mais pra frente, defina aqui.</p>
+                    <p className="text-[11px] text-muted-foreground mt-1">Se o cliente entrou no meio do mês e só vai pagar mais pra frente, defina aqui.</p>
                   </div>
                 )}
               </div>
@@ -637,7 +637,7 @@ export default function ClientProfilePage() {
           )}
 
           {client.services.length === 0 ? (
-            <div className="bg-surface border border-line rounded-xl p-10 text-center text-muted-foreground text-sm shadow-card">
+            <div className="bg-surface rounded-2xl p-10 text-center text-muted-foreground text-sm shadow-card">
               Nenhum serviço cadastrado
             </div>
           ) : (
@@ -673,7 +673,7 @@ export default function ClientProfilePage() {
                           <div>
                             <label className="block text-xs text-muted-foreground mb-1">Cobrar a partir de</label>
                             <input type="date" value={editServiceForm.first_charge_date} onChange={e => setEditServiceForm(f => ({ ...f, first_charge_date: e.target.value }))} className="w-full bg-canvas border border-line rounded-lg px-3 py-2 text-sm focus:outline-none focus:border-ink transition-colors" />
-                            <p className="text-[10px] text-muted-foreground mt-1">Cobranças pendentes antes dessa data são removidas.</p>
+                            <p className="text-[11px] text-muted-foreground mt-1">Cobranças pendentes antes dessa data são removidas.</p>
                           </div>
                         )}
                       </div>
@@ -689,7 +689,7 @@ export default function ClientProfilePage() {
                             <div>
                               <label className="block text-xs text-ink mb-1.5">Novo valor a partir de</label>
                               <input type="date" value={editServiceForm.effective_date} onChange={e => setEditServiceForm(f => ({ ...f, effective_date: e.target.value }))} className="w-full bg-canvas border border-line rounded-lg px-3 py-2 text-sm focus:outline-none focus:border-ink transition-colors" />
-                              <p className="text-[10px] text-muted-foreground mt-1.5">Cobranças pendentes a partir desta data serão atualizadas. As anteriores permanecem como estão.</p>
+                              <p className="text-[11px] text-muted-foreground mt-1.5">Cobranças pendentes a partir desta data serão atualizadas. As anteriores permanecem como estão.</p>
                             </div>
                           )}
                         </div>
@@ -715,14 +715,14 @@ export default function ClientProfilePage() {
                           const isExpired = daysLeft < 0
                           const isSoon = daysLeft >= 0 && daysLeft <= 30
                           return (
-                            <span className={`flex items-center gap-1 text-[10px] mt-0.5 ${isExpired ? 'text-danger' : isSoon ? 'text-warning' : 'text-muted-foreground'}`}>
+                            <span className={`flex items-center gap-1 text-[11px] mt-0.5 ${isExpired ? 'text-danger' : isSoon ? 'text-warning' : 'text-muted-foreground'}`}>
                               <Clock size={9} />
                               {isExpired ? `Vencido há ${Math.abs(daysLeft)}d` : isSoon ? `Renova em ${daysLeft}d` : `Até ${formatDate(s.contract_end)}`}
                             </span>
                           )
                         })()}
                         {s.first_charge_date && s.first_charge_date > new Date().toISOString().split('T')[0] && (
-                          <span className="flex items-center gap-1 text-[10px] mt-0.5 text-ink">
+                          <span className="flex items-center gap-1 text-[11px] mt-0.5 text-ink">
                             <Clock size={9} /> Primeira cobrança em {formatDate(s.first_charge_date)}
                           </span>
                         )}
@@ -749,11 +749,11 @@ export default function ClientProfilePage() {
       {!isJulia && activeTab === 'financeiro' && (
         <div className="space-y-4">
           {chargesWithStatus.length === 0 ? (
-            <div className="bg-surface border border-line rounded-xl p-10 text-center text-muted-foreground text-sm shadow-card">
+            <div className="bg-surface rounded-2xl p-10 text-center text-muted-foreground text-sm shadow-card">
               Nenhuma cobrança registrada
             </div>
           ) : (
-            <div className="bg-surface border border-line rounded-xl overflow-hidden shadow-card">
+            <div className="bg-surface rounded-2xl overflow-hidden shadow-card">
               <table className="w-full">
                 <thead>
                   <tr className="border-b border-line">
@@ -810,7 +810,7 @@ export default function ClientProfilePage() {
       {activeTab === 'tarefas' && (
         <div className="space-y-2">
           {tasks.length === 0 ? (
-            <div className="bg-surface border border-line rounded-xl p-10 text-center text-muted-foreground text-sm shadow-card">
+            <div className="bg-surface rounded-2xl p-10 text-center text-muted-foreground text-sm shadow-card">
               Nenhuma tarefa para este cliente
             </div>
           ) : (
@@ -822,21 +822,21 @@ export default function ClientProfilePage() {
                 const statusColor = task.status === 'concluido' ? 'text-success' : task.status === 'em_andamento' ? 'text-warning' : 'text-muted-foreground'
                 const statusDot = task.status === 'concluido' ? 'bg-success' : task.status === 'em_andamento' ? 'bg-warning' : 'bg-surface-3'
                 return (
-                  <div key={task.id} className="bg-surface border border-line rounded-xl px-5 py-4 flex items-start gap-4 shadow-card">
+                  <div key={task.id} className="bg-surface rounded-2xl px-5 py-4 flex items-start gap-4 shadow-card">
                     <div className={`w-2 h-2 rounded-full mt-1.5 shrink-0 ${statusDot}`} />
                     <div className="flex-1 min-w-0">
                       <p className={`text-sm font-medium ${task.status === 'concluido' ? 'line-through text-muted-foreground' : ''}`}>{task.title}</p>
                       {task.description && <p className="text-xs text-muted-foreground mt-0.5 truncate">{task.description}</p>}
                       <div className="flex items-center gap-2 mt-1.5">
-                        <span className={`text-[10px] px-1.5 py-0.5 rounded-full ${priorityColor}`}>{task.priority}</span>
-                        <span className={`text-[10px] ${statusColor}`}>{task.status.replace('_', ' ')}</span>
+                        <span className={`text-[11px] px-1.5 py-0.5 rounded-full ${priorityColor}`}>{task.priority}</span>
+                        <span className={`text-[11px] ${statusColor}`}>{task.status.replace('_', ' ')}</span>
                         {task.due_date && (
-                          <span className={`text-[10px] ${isOverdue ? 'text-danger' : 'text-muted-foreground'}`}>
+                          <span className={`text-[11px] ${isOverdue ? 'text-danger' : 'text-muted-foreground'}`}>
                             {isOverdue ? '⚠ ' : ''}{formatDate(task.due_date)}
                           </span>
                         )}
                         {task.assignees && task.assignees.length > 0 && (
-                          <span className="text-[10px] text-muted-foreground">{task.assignees.map(a => a.name).join(', ')}</span>
+                          <span className="text-[11px] text-muted-foreground">{task.assignees.map(a => a.name).join(', ')}</span>
                         )}
                       </div>
                     </div>
@@ -856,33 +856,33 @@ export default function ClientProfilePage() {
               <div className="w-5 h-5 border-2 border-ink border-t-transparent rounded-full animate-spin" />
             </div>
           ) : weeklyReports.length === 0 ? (
-            <div className="bg-surface border border-line rounded-xl p-10 text-center shadow-card">
+            <div className="bg-surface rounded-2xl p-10 text-center shadow-card">
               <p className="text-sm text-muted-foreground">Nenhum relatório ainda</p>
               <p className="text-xs text-muted-foreground mt-1">O primeiro é gerado toda sexta-feira às 17h</p>
             </div>
           ) : (
             weeklyReports.map(r => (
-              <div key={r.id} className="bg-surface border border-line rounded-xl p-5 shadow-card">
+              <div key={r.id} className="bg-surface rounded-2xl p-5 shadow-card">
                 <p className="text-xs text-muted-foreground mb-3">{formatDate(r.week_start)} – {formatDate(r.week_end)}</p>
                 <p className="text-sm leading-relaxed whitespace-pre-wrap mb-4">{r.summary}</p>
                 <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
-                  <div className="bg-canvas border border-line rounded-lg p-3">
-                    <p className="text-[10px] text-muted-foreground mb-1">Tarefas concluídas</p>
+                  <div className="bg-surface-2/70 rounded-xl p-3">
+                    <p className="text-[11px] text-muted-foreground mb-1">Tarefas concluídas</p>
                     <p className="text-base font-semibold">{r.data.atual.tarefas_concluidas}</p>
                   </div>
-                  <div className="bg-canvas border border-line rounded-lg p-3">
-                    <p className="text-[10px] text-muted-foreground mb-1">Publicados no mês</p>
+                  <div className="bg-surface-2/70 rounded-xl p-3">
+                    <p className="text-[11px] text-muted-foreground mb-1">Publicados no mês</p>
                     <p className="text-base font-semibold">
                       {r.data.atual.conteudos_publicados_mes ?? '—'}
                       {r.data.atual.meta_conteudo_mes ? <span className="text-muted-foreground text-xs font-normal"> / {r.data.atual.meta_conteudo_mes}</span> : null}
                     </p>
                   </div>
-                  <div className="bg-canvas border border-line rounded-lg p-3">
-                    <p className="text-[10px] text-muted-foreground mb-1">Conteúdo publicado</p>
+                  <div className="bg-surface-2/70 rounded-xl p-3">
+                    <p className="text-[11px] text-muted-foreground mb-1">Conteúdo publicado</p>
                     <p className="text-base font-semibold">{r.data.atual.conteudos_publicados}</p>
                   </div>
-                  <div className="bg-canvas border border-line rounded-lg p-3">
-                    <p className="text-[10px] text-muted-foreground mb-1">Conteúdo atrasado</p>
+                  <div className="bg-surface-2/70 rounded-xl p-3">
+                    <p className="text-[11px] text-muted-foreground mb-1">Conteúdo atrasado</p>
                     <p className={`text-base font-semibold ${r.data.atual.conteudos_atrasados > 0 ? 'text-danger' : ''}`}>{r.data.atual.conteudos_atrasados}</p>
                   </div>
                 </div>
@@ -917,7 +917,7 @@ export default function ClientProfilePage() {
                   <button
                     key={folder.key}
                     onClick={() => setOpenFolder(folder.key)}
-                    className="bg-surface border border-line rounded-xl p-5 flex flex-col items-center gap-3 hover:border-line-strong hover:bg-surface-2 transition-all text-center group shadow-card"
+                    className="bg-surface rounded-2xl p-5 flex flex-col items-center gap-3 hover:bg-surface-2 transition-all text-center group shadow-card"
                   >
                     {/* Ícone de pasta */}
                     <div className="relative mt-1">
@@ -929,7 +929,7 @@ export default function ClientProfilePage() {
                       />
                       {folderFiles.length > 0 && (
                         <span
-                          className="absolute -top-1 -right-2 text-[10px] font-bold w-5 h-5 rounded-full flex items-center justify-center text-on-ink"
+                          className="absolute -top-1 -right-2 text-[11px] font-bold w-5 h-5 rounded-full flex items-center justify-center text-on-ink"
                           style={{ background: folder.color }}
                         >
                           {folderFiles.length}
@@ -990,7 +990,7 @@ export default function ClientProfilePage() {
 
                 {/* Confirmação de upload */}
                 {pendingFile && (
-                  <div className="bg-surface border border-ink/30 rounded-xl p-5 space-y-3 shadow-card">
+                  <div className="bg-surface border-ink/30 rounded-2xl p-5 space-y-3 shadow-card">
                     <div className="flex items-center gap-3">
                       <div className="w-9 h-9 rounded-lg bg-ink/10 flex items-center justify-center shrink-0">
                         <File size={15} className="text-ink" />
@@ -1029,10 +1029,10 @@ export default function ClientProfilePage() {
                 )}
 
                 {/* Itens obrigatórios */}
-                <div className="bg-surface border border-line rounded-xl overflow-hidden shadow-card">
+                <div className="bg-surface rounded-2xl overflow-hidden shadow-card">
                   <div className="px-5 py-3 border-b border-line flex items-center justify-between">
-                    <p className="text-xs font-medium text-muted-foreground uppercase tracking-wider">Documentos obrigatórios</p>
-                    <span className="text-[10px] text-muted-foreground">
+                    <p className="text-xs font-medium text-muted-foreground">Documentos obrigatórios</p>
+                    <span className="text-[11px] text-muted-foreground">
                       {folder.required.filter(r => filesForSlot(folderFiles, r).length > 0).length}/{folder.required.length}
                     </span>
                   </div>
@@ -1063,7 +1063,7 @@ export default function ClientProfilePage() {
                                   : ''
                                 return (
                                   <div key={f.name} className="flex items-center gap-1.5">
-                                    <span className="text-[10px] text-muted-foreground hidden sm:block max-w-[110px] truncate">
+                                    <span className="text-[11px] text-muted-foreground hidden sm:block max-w-[110px] truncate">
                                       {original}{sizeLabel ? ` · ${sizeLabel}` : ''}
                                     </span>
                                     <button
@@ -1100,9 +1100,9 @@ export default function ClientProfilePage() {
 
                 {/* Outros arquivos */}
                 {extras.length > 0 && (
-                  <div className="bg-surface border border-line rounded-xl overflow-hidden shadow-card">
+                  <div className="bg-surface rounded-2xl overflow-hidden shadow-card">
                     <div className="px-5 py-3 border-b border-line">
-                      <p className="text-xs font-medium text-muted-foreground uppercase tracking-wider">
+                      <p className="text-xs font-medium text-muted-foreground">
                         Outros arquivos ({extras.length})
                       </p>
                     </div>
@@ -1152,11 +1152,11 @@ export default function ClientProfilePage() {
       {activeTab === 'historico' && (
         <div className="space-y-2">
           {client.status_history.length === 0 ? (
-            <div className="bg-surface border border-line rounded-xl p-10 text-center text-muted-foreground text-sm shadow-card">
+            <div className="bg-surface rounded-2xl p-10 text-center text-muted-foreground text-sm shadow-card">
               Nenhuma alteração de status registrada
             </div>
           ) : (
-            <div className="bg-surface border border-line rounded-xl divide-y divide-line shadow-card">
+            <div className="bg-surface rounded-2xl divide-y divide-line shadow-card">
               {client.status_history.map(h => (
                 <div key={h.id} className="px-5 py-4 flex items-center gap-4">
                   <div className="w-2 h-2 rounded-full bg-ink shrink-0" />
@@ -1205,7 +1205,7 @@ export default function ClientProfilePage() {
             return (
               <div className="space-y-4">
                 {/* Card da linha editorial vigente */}
-                <div className="bg-surface border border-line rounded-xl p-5 space-y-4 shadow-card">
+                <div className="bg-surface rounded-2xl p-5 space-y-4 shadow-card">
                   <div className="flex items-start justify-between gap-4">
                     <div className="flex items-center gap-3 flex-1 min-w-0">
                       <div className="w-10 h-10 rounded-lg bg-ink/10 flex items-center justify-center shrink-0">
@@ -1231,7 +1231,7 @@ export default function ClientProfilePage() {
                     const barColor = isExpired || isSoon5 ? '#ef4444' : isSoon15 ? '#f59e0b' : isSoon30 ? '#f59e0b' : '#22c55e'
                     return (
                       <div>
-                        <div className="flex items-center justify-between text-[10px] text-muted-foreground mb-1.5">
+                        <div className="flex items-center justify-between text-[11px] text-muted-foreground mb-1.5">
                           <span>Início: {formatDate(editorial.valid_from)}</span>
                           <span>{pct}% utilizado</span>
                           <span>Fim: {formatDate(editorial.valid_until)}</span>
@@ -1286,7 +1286,7 @@ export default function ClientProfilePage() {
 
                 {/* Visualizador inline */}
                 {editorialPdfUrl && (
-                  <div className="bg-surface border border-line rounded-xl overflow-hidden shadow-card">
+                  <div className="bg-surface rounded-2xl overflow-hidden shadow-card">
                     <div className="flex items-center justify-between px-4 py-2.5 border-b border-line">
                       <span className="text-xs text-muted-foreground">{editorial.pdf_name}</span>
                       <div className="flex items-center gap-2">
@@ -1306,7 +1306,7 @@ export default function ClientProfilePage() {
             )
           })() : (
             /* Estado vazio */
-            <div className="bg-surface border border-line rounded-xl p-10 flex flex-col items-center gap-4 text-center shadow-card">
+            <div className="bg-surface rounded-2xl p-10 flex flex-col items-center gap-4 text-center shadow-card">
               <div className="w-12 h-12 rounded-xl bg-ink/10 flex items-center justify-center">
                 <File size={22} className="text-ink" />
               </div>
@@ -1332,8 +1332,8 @@ export default function ClientProfilePage() {
 
       {/* Modal de confirmação de exclusão */}
       {showDelete && (
-        <div className="fixed inset-0 bg-black/70 z-50 flex items-center justify-center p-4">
-          <div className="bg-surface border border-danger/30 rounded-xl w-full max-w-sm p-6 shadow-card">
+        <div className="fixed inset-0 bg-black/40 z-50 flex items-center justify-center p-4 backdrop-blur-sm">
+          <div className="bg-surface border-danger/30 rounded-2xl w-full max-w-sm p-6 shadow-float">
             <div className="flex items-center gap-3 mb-4">
               <div className="w-9 h-9 rounded-lg bg-danger/10 flex items-center justify-center shrink-0">
                 <Trash2 size={15} className="text-danger" />
@@ -1380,8 +1380,8 @@ export default function ClientProfilePage() {
 
       {/* Modal de edição */}
       {editing && (
-        <div className="fixed inset-0 bg-black/60 z-50 flex items-center justify-center p-4">
-          <div className="bg-surface border border-line rounded-xl w-full max-w-md p-6 shadow-card">
+        <div className="fixed inset-0 bg-black/40 z-50 flex items-center justify-center p-4 backdrop-blur-sm">
+          <div className="bg-surface rounded-2xl w-full max-w-md p-6 shadow-float">
             <div className="flex items-center justify-between mb-5">
               <h2 className="text-base font-semibold">Editar cliente</h2>
               <button onClick={() => setEditing(false)} className="text-muted-foreground hover:text-foreground"><X size={16} /></button>
@@ -1485,8 +1485,8 @@ function WhatsAppMiniModal({ charge, clientName, clientPhone, onClose }: {
   }
 
   return (
-    <div className="fixed inset-0 bg-black/60 z-50 flex items-center justify-center p-4" onClick={e => { if (e.target === e.currentTarget) onClose() }}>
-      <div className="bg-surface border border-line rounded-xl w-full max-w-lg p-6 space-y-4 shadow-card">
+    <div className="fixed inset-0 bg-black/40 z-50 flex items-center justify-center p-4 backdrop-blur-sm" onClick={e => { if (e.target === e.currentTarget) onClose() }}>
+      <div className="bg-surface rounded-2xl w-full max-w-lg p-6 space-y-4 shadow-float">
         <div className="flex items-center justify-between">
           <div className="flex items-center gap-2">
             <MessageCircle size={15} className="text-[#25d366]" />
@@ -1499,7 +1499,7 @@ function WhatsAppMiniModal({ charge, clientName, clientPhone, onClose }: {
             <span className="text-warning text-xs">⚠️ Chave PIX não configurada. Acesse <strong>Configurações</strong>.</span>
           </div>
         )}
-        <div className="bg-canvas border border-line rounded-xl p-4">
+        <div className="bg-surface-2/70 rounded-xl p-4">
           <pre className="text-xs text-foreground whitespace-pre-wrap font-sans leading-relaxed">{msg}</pre>
         </div>
         <div className="flex gap-2">

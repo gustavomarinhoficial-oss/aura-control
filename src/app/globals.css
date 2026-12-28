@@ -207,6 +207,8 @@
     overscroll-behavior-y: none;
   }
   html {
+    /* base um pouco menor (15px): o app todo fica mais leve e minimalista */
+    font-size: 15px;
     color-scheme: light dark;
     overflow-x: clip;
     overscroll-behavior-y: none;

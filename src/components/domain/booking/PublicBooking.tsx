@@ -78,7 +78,7 @@ export function PublicBooking({ slug }: { slug: string }) {
     <header className="flex items-center gap-3.5">
       <div className="w-[52px] h-[52px] rounded-full bg-surface border border-line flex items-center justify-center shrink-0"><OwlMark size={46} /></div>
       <div className="min-w-0">
-        <p className="text-[11px] font-semibold uppercase tracking-[0.14em] text-muted-foreground">Agendar {info.title.toLowerCase()}</p>
+        <p className="text-[11px] font-semibold text-muted-foreground">Agendar {info.title.toLowerCase()}</p>
         <h1 className="text-xl font-bold leading-tight break-words">{info.client?.name ?? 'OWL Creative Club'}</h1>
       </div>
     </header>
@@ -103,7 +103,7 @@ export function PublicBooking({ slug }: { slug: string }) {
   }
 
   const bookedList = info.booked.length > 0 && (
-    <div className="rounded-2xl border border-line bg-surface p-4 space-y-3 shadow-card">
+    <div className="rounded-2xl bg-surface p-4 space-y-3 shadow-card">
       <p className="flex items-center gap-2 text-sm font-semibold"><CalendarCheck size={15} className="text-success" /> Já marcado</p>
       {info.booked.map((b, i) => <BookedText key={i} b={b} left />)}
     </div>
@@ -146,7 +146,7 @@ export function PublicBooking({ slug }: { slug: string }) {
       ) : date && time ? (
         <form onSubmit={confirm} className="space-y-4">
           <button type="button" onClick={() => setTime(null)} className="flex items-center gap-1.5 text-xs text-fg-3"><ArrowLeft size={13} /> Trocar horário</button>
-          <div className="rounded-2xl border border-line bg-surface p-4 shadow-card">
+          <div className="rounded-2xl bg-surface p-4 shadow-card">
             <p className="text-base font-semibold">{formatDateLong(date)}</p>
             <p className="text-sm text-fg-3">{time} às {toTime(toMin(time) + info.duration_min)}</p>
           </div>
@@ -162,7 +162,7 @@ export function PublicBooking({ slug }: { slug: string }) {
         </form>
       ) : (
         <>
-          <div className="rounded-2xl border border-line bg-surface p-4 shadow-card">
+          <div className="rounded-2xl bg-surface p-4 shadow-card">
             <div className="flex items-center justify-between mb-3">
               <button aria-label="Mês anterior" disabled={!months.some(x => x < month)} onClick={() => setMonth(shiftMonth(month, -1))} className="w-9 h-9 flex items-center justify-center rounded-full disabled:opacity-20 hover:bg-white/5"><ChevronLeft size={18} /></button>
               <p className="text-sm font-semibold">{MONTHS[m - 1]} {y}</p>
@@ -217,7 +217,7 @@ function Field({ label, children }: { label: string; children: React.ReactNode }
 }
 
 function Message({ text }: { text: string }) {
-  return <p className="text-sm text-fg-2 bg-surface border border-line rounded-2xl px-4 py-3 whitespace-pre-wrap shadow-card">{text}</p>
+  return <p className="text-sm text-fg-2 bg-surface rounded-2xl px-4 py-3 whitespace-pre-wrap shadow-card">{text}</p>
 }
 
 function BookedText({ b, left }: { b: Booked; left?: boolean }) {

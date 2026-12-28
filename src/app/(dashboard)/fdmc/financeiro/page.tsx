@@ -303,7 +303,7 @@ export default function FdmcFinanceiroPage() {
     <div className="space-y-6">
       <div className="flex items-center justify-between flex-wrap gap-3">
         <div>
-          <h1 className="text-[22px] sm:text-[26px] md:text-[30px] leading-tight font-bold tracking-tight">Financeiro — FDMC</h1>
+          <h1 className="text-[22px] md:text-[26px] leading-tight font-bold tracking-tight">Financeiro — FDMC</h1>
           <p className="text-sm text-muted-foreground mt-1 capitalize">{monthName}</p>
         </div>
         <div className="flex items-center gap-2 flex-wrap">
@@ -328,41 +328,41 @@ export default function FdmcFinanceiroPage() {
       {/* KPI cards */}
       <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
         <AvailableCashCard workspace="fdmc" />
-        <div className="bg-surface border border-line rounded-xl p-5 shadow-card">
-          <div className="flex items-center gap-2 mb-3"><ArrowUpCircle size={13} className="text-success" /><p className="text-xs text-muted-foreground uppercase tracking-wider">Faturamento</p></div>
+        <div className="bg-surface rounded-2xl p-5 shadow-card">
+          <div className="flex items-center gap-2 mb-3"><ArrowUpCircle size={13} className="text-success" /><p className="text-xs text-muted-foreground font-medium">Faturamento</p></div>
           <p className="text-xl font-semibold text-success">{formatBRL(receita)}</p>
           <p className="text-[11px] text-muted-foreground mt-1">
             {formatBRL(aReceber + inadimplente)} a receber
             {inadimplente > 0 && <span className="block text-warning">inclui {formatBRL(inadimplente)} em atraso</span>}
           </p>
         </div>
-        <div className="bg-surface border border-line rounded-xl p-5 shadow-card">
-          <div className="flex items-center gap-2 mb-3"><ArrowDownCircle size={13} className="text-danger" /><p className="text-xs text-muted-foreground uppercase tracking-wider">Despesas</p></div>
+        <div className="bg-surface rounded-2xl p-5 shadow-card">
+          <div className="flex items-center gap-2 mb-3"><ArrowDownCircle size={13} className="text-danger" /><p className="text-xs text-muted-foreground font-medium">Despesas</p></div>
           <p className="text-xl font-semibold text-danger">{formatBRL(despesaTotal)}</p>
           <p className="text-[11px] text-muted-foreground mt-1">{formatBRL(despesaPendente)} pendente</p>
         </div>
         <div className={`bg-surface border rounded-xl p-5 ${lucro >= 0 ? 'border-line' : 'border-danger/20'}`}>
-          <div className="flex items-center gap-2 mb-3"><Wallet size={13} className="text-ink" /><p className="text-xs text-muted-foreground uppercase tracking-wider">Lucro</p></div>
+          <div className="flex items-center gap-2 mb-3"><Wallet size={13} className="text-ink" /><p className="text-xs text-muted-foreground font-medium">Lucro</p></div>
           <p className={`text-xl font-semibold ${lucro >= 0 ? 'text-ink' : 'text-danger'}`}>{formatBRL(lucro)}</p>
           <p className="text-[11px] text-muted-foreground mt-1">receita − despesas (antes do pró-labore)</p>
         </div>
         <div className={`bg-surface border rounded-xl p-5 ${margemLucro >= 0 ? 'border-line' : 'border-danger/20'}`}>
-          <div className="flex items-center gap-2 mb-3"><TrendingUp size={13} className={margemLucro >= 0 ? 'text-ink' : 'text-danger'} /><p className="text-xs text-muted-foreground uppercase tracking-wider">Margem de lucro</p></div>
+          <div className="flex items-center gap-2 mb-3"><TrendingUp size={13} className={margemLucro >= 0 ? 'text-ink' : 'text-danger'} /><p className="text-xs text-muted-foreground font-medium">Margem de lucro</p></div>
           <p className={`text-xl font-semibold ${margemLucro >= 0 ? 'text-ink' : 'text-danger'}`}>{margemLucro.toFixed(1)}%</p>
           <p className="text-[11px] text-muted-foreground mt-1">lucro ÷ faturamento (antes do pró-labore)</p>
         </div>
         <div className={`bg-surface border rounded-xl p-5 ${margemAposPro >= 0 ? 'border-line' : 'border-danger/20'}`}>
-          <div className="flex items-center gap-2 mb-3"><TrendingUp size={13} className={margemAposPro >= 0 ? 'text-ink' : 'text-danger'} /><p className="text-xs text-muted-foreground uppercase tracking-wider">Margem após pró-labore</p></div>
+          <div className="flex items-center gap-2 mb-3"><TrendingUp size={13} className={margemAposPro >= 0 ? 'text-ink' : 'text-danger'} /><p className="text-xs text-muted-foreground font-medium">Margem após pró-labore</p></div>
           <p className={`text-xl font-semibold ${margemAposPro >= 0 ? 'text-ink' : 'text-danger'}`}>{margemAposPro.toFixed(1)}%</p>
           <p className="text-[11px] text-muted-foreground mt-1">o que fica na empresa: {formatBRL(sobraAposPro)}</p>
         </div>
         <div className={`bg-surface border rounded-xl p-5 ${sobraAposPro >= 0 ? 'border-line' : 'border-danger/20'}`}>
-          <div className="flex items-center gap-2 mb-3"><PiggyBank size={13} className="text-ink" /><p className="text-xs text-muted-foreground uppercase tracking-wider">Pró-labore</p></div>
+          <div className="flex items-center gap-2 mb-3"><PiggyBank size={13} className="text-ink" /><p className="text-xs text-muted-foreground font-medium">Pró-labore</p></div>
           <p className="text-xl font-semibold text-ink">{formatBRL(proTotal)}</p>
           <p className="text-[11px] text-muted-foreground mt-1">{formatBRL(proPendente)} pendente · sobra {formatBRL(sobraAposPro)}</p>
         </div>
         <div className={`bg-surface border rounded-xl p-5 ${inadimplente > 0 ? 'border-danger/20' : 'border-line'}`}>
-          <div className="flex items-center gap-2 mb-3"><AlertCircle size={13} className={inadimplente > 0 ? 'text-danger' : 'text-muted-foreground'} /><p className="text-xs text-muted-foreground uppercase tracking-wider">Em atraso</p></div>
+          <div className="flex items-center gap-2 mb-3"><AlertCircle size={13} className={inadimplente > 0 ? 'text-danger' : 'text-muted-foreground'} /><p className="text-xs text-muted-foreground font-medium">Em atraso</p></div>
           <p className={`text-xl font-semibold ${inadimplente > 0 ? 'text-danger' : 'text-muted-foreground'}`}>{formatBRL(inadimplente)}</p>
           <p className="text-[11px] text-muted-foreground mt-1">{inadimplenteCount} receita(s) em atraso</p>
         </div>
@@ -390,7 +390,7 @@ export default function FdmcFinanceiroPage() {
             revenue={{ real: receita, prev: receitas.reduce((s, e) => s + effAmount(e), 0) }}
             items={despesasAll.filter(e => e.category !== 'aplicacao').map(e => ({ amount: effAmount(e), paid: !!e.paid_at, reinvest: e.category === 'reinvestimento' }))}
           />
-          <div className="bg-surface border border-line rounded-xl p-5 shadow-card">
+          <div className="bg-surface rounded-2xl p-5 shadow-card">
             <div className="flex items-center gap-2 mb-5"><TrendingUp size={14} className="text-ink" /><h2 className="text-sm font-medium">Receita vs Despesas — últimos 6 meses</h2></div>
             {historico.length === 0 ? (
               <div className="flex items-center justify-center h-40 text-sm text-muted-foreground">Carregando...</div>
@@ -414,7 +414,7 @@ export default function FdmcFinanceiroPage() {
           </div>
 
           {historico.length > 0 && (
-            <div className="bg-surface border border-line rounded-xl p-5 shadow-card">
+            <div className="bg-surface rounded-2xl p-5 shadow-card">
               <div className="flex items-center gap-2 mb-5"><Wallet size={14} className="text-ink" /><h2 className="text-sm font-medium">Lucro — últimos 6 meses</h2></div>
               <ResponsiveContainer width="100%" height={160}>
                 <AreaChart data={historico}>
@@ -430,15 +430,15 @@ export default function FdmcFinanceiroPage() {
           )}
 
           {historico.length > 0 && (
-            <div className="bg-surface border border-line rounded-xl divide-y divide-line shadow-card">
+            <div className="bg-surface rounded-2xl divide-y divide-line shadow-card">
               {historico.slice().reverse().map(h => (
                 <div key={h.key} className="px-5 py-4 flex items-center gap-4">
                   <span className="text-sm text-muted-foreground capitalize w-20">{h.label}</span>
                   <div className="flex-1 grid grid-cols-2 sm:grid-cols-4 gap-4 text-sm">
-                    <div><p className="text-[10px] text-muted-foreground mb-0.5">Receita</p><p className="font-medium text-success">{formatBRL(h.revenue)}</p></div>
-                    <div><p className="text-[10px] text-muted-foreground mb-0.5">Despesas</p><p className="font-medium text-danger">{formatBRL(h.expenses)}</p></div>
-                    <div><p className="text-[10px] text-muted-foreground mb-0.5">Pró-labore</p><p className="font-medium text-ink">{formatBRL(h.prolabore ?? 0)}</p></div>
-                    <div><p className="text-[10px] text-muted-foreground mb-0.5">Lucro</p><p className={`font-medium ${h.profit >= 0 ? 'text-ink' : 'text-danger'}`}>{formatBRL(h.profit)}</p></div>
+                    <div><p className="text-[11px] text-muted-foreground mb-0.5">Receita</p><p className="font-medium text-success">{formatBRL(h.revenue)}</p></div>
+                    <div><p className="text-[11px] text-muted-foreground mb-0.5">Despesas</p><p className="font-medium text-danger">{formatBRL(h.expenses)}</p></div>
+                    <div><p className="text-[11px] text-muted-foreground mb-0.5">Pró-labore</p><p className="font-medium text-ink">{formatBRL(h.prolabore ?? 0)}</p></div>
+                    <div><p className="text-[11px] text-muted-foreground mb-0.5">Lucro</p><p className={`font-medium ${h.profit >= 0 ? 'text-ink' : 'text-danger'}`}>{formatBRL(h.profit)}</p></div>
                   </div>
                 </div>
               ))}
@@ -446,7 +446,7 @@ export default function FdmcFinanceiroPage() {
           )}
 
           {byCategory.length > 0 && (
-            <div className="bg-surface border border-line rounded-xl p-5 space-y-4 shadow-card">
+            <div className="bg-surface rounded-2xl p-5 space-y-4 shadow-card">
               <div className="flex items-center gap-2"><Tag size={13} className="text-muted-foreground" /><h2 className="text-sm font-medium">Despesas por categoria — {monthName}</h2></div>
               <div className="space-y-3">
                 {byCategory.map(([cat, val]) => {
@@ -471,7 +471,7 @@ export default function FdmcFinanceiroPage() {
       {/* ── Receitas ────────────────────────────────────────────────────── */}
       {tab === 'receitas' && <StatusFilter value={statusFilter} onChange={setStatusFilter} counts={countsFor('receita')} />}
       {tab === 'receitas' && (
-        <div className="bg-surface border border-line rounded-xl overflow-hidden shadow-card">
+        <div className="bg-surface rounded-2xl overflow-hidden shadow-card">
           {loading ? (
             <div className="flex items-center justify-center h-40"><div className="w-5 h-5 border-2 border-ink border-t-transparent rounded-full animate-spin" /></div>
           ) : receitasShown.length === 0 ? (
@@ -490,10 +490,10 @@ export default function FdmcFinanceiroPage() {
         <div className="space-y-4">
           <StatusFilter value={statusFilter} onChange={setStatusFilter} counts={countsFor('despesa')} />
           {despShown.length === 0 && !loading && statusFilter !== 'todos' && (
-            <div className="bg-surface border border-line rounded-xl flex items-center justify-center h-24 text-sm text-muted-foreground shadow-card">Nada com esse status neste mês</div>
+            <div className="bg-surface rounded-2xl flex items-center justify-center h-24 text-sm text-muted-foreground shadow-card">Nada com esse status neste mês</div>
           )}
           {entriesRaw.filter(e => e.type === 'despesa').length === 0 && !loading && (
-            <div className="bg-surface border border-line rounded-xl flex flex-col items-center justify-center h-40 gap-3 text-sm text-muted-foreground shadow-card">
+            <div className="bg-surface rounded-2xl flex flex-col items-center justify-center h-40 gap-3 text-sm text-muted-foreground shadow-card">
               <ArrowDownCircle size={24} className="opacity-30" />
               Nenhuma despesa neste mês
               <button onClick={() => setModal({ type: 'despesa' })} className="flex items-center gap-1 text-xs text-ink"><Plus size={12} /> Adicionar despesa</button>
@@ -501,8 +501,8 @@ export default function FdmcFinanceiroPage() {
           )}
           {despGroups.filter(g => g.list.length > 0).map(group => (
             <div key={group.title} className="space-y-2">
-              <p className="text-xs uppercase tracking-wider text-muted-foreground px-1">{group.title}</p>
-              <div className="bg-surface border border-line rounded-xl overflow-hidden shadow-card">
+              <p className="text-xs text-muted-foreground px-1 font-medium">{group.title}</p>
+              <div className="bg-surface rounded-2xl overflow-hidden shadow-card">
                 <div className="divide-y divide-line">{group.list.map(renderRow)}</div>
               </div>
             </div>
@@ -515,7 +515,7 @@ export default function FdmcFinanceiroPage() {
                 { label: 'Despesas pendentes', value: despesaPendente, color: 'text-warning' },
                 { label: 'Pró-labore (pago)', value: proPago, color: 'text-ink' },
               ].map(({ label, value, color }) => (
-                <div key={label} className="bg-surface border border-line rounded-xl p-4 shadow-card">
+                <div key={label} className="bg-surface rounded-2xl p-4 shadow-card">
                   <p className="text-xs text-muted-foreground mb-2">{label}</p>
                   <p className={`text-lg font-semibold ${color}`}>{formatBRL(value)}</p>
                 </div>
@@ -530,11 +530,11 @@ export default function FdmcFinanceiroPage() {
         <div className="space-y-4">
           <p className="text-xs text-muted-foreground">Receitas e despesas com vencimento nos próximos 14 dias</p>
           {vencimentos.length === 0 ? (
-            <div className="bg-surface border border-line rounded-xl flex items-center justify-center h-40 text-sm text-muted-foreground shadow-card">
+            <div className="bg-surface rounded-2xl flex items-center justify-center h-40 text-sm text-muted-foreground shadow-card">
               <div className="flex flex-col items-center gap-2"><Clock size={24} className="opacity-30" />Nenhum vencimento nos próximos 14 dias</div>
             </div>
           ) : (
-            <div className="bg-surface border border-line rounded-xl divide-y divide-line shadow-card">
+            <div className="bg-surface rounded-2xl divide-y divide-line shadow-card">
               {vencimentos.map(e => (
                 <div key={e.id} className="flex items-center justify-between px-5 py-3.5 gap-3">
                   <div className="flex items-center gap-3 min-w-0">
@@ -641,8 +641,8 @@ function EntryModal({ type, initial, prefill, defaultDate, onClose, onSaved }: {
   const title = `${initial ? 'Editar' : prefill ? 'Repetir' : 'Nova'} ${type === 'receita' ? 'receita' : 'despesa'}`
 
   return (
-    <div className="fixed inset-0 bg-black/60 z-50 flex items-center justify-center p-4" onClick={e => { if (e.target === e.currentTarget) onClose() }}>
-      <div className="bg-surface border border-line rounded-xl w-full max-w-md max-h-[90vh] overflow-y-auto p-6 space-y-4 shadow-card">
+    <div className="fixed inset-0 bg-black/40 z-50 flex items-center justify-center p-4 backdrop-blur-sm" onClick={e => { if (e.target === e.currentTarget) onClose() }}>
+      <div className="bg-surface rounded-2xl w-full max-w-md max-h-[90vh] overflow-y-auto p-6 space-y-4 shadow-float">
         <div className="flex items-center justify-between">
           <h2 className="text-sm font-semibold">{title}</h2>
           <button onClick={onClose} className="text-muted-foreground hover:text-foreground"><X size={15} /></button>
@@ -797,10 +797,10 @@ function CaixaTab() {
   return (
     <div className="space-y-6">
       <div className="flex items-center justify-between flex-wrap gap-3">
-        <div className="bg-surface border border-ink/30 rounded-xl p-5 shadow-card">
+        <div className="bg-surface border-ink/30 rounded-2xl p-5 shadow-card">
           <div className="flex items-center gap-2 mb-2">
             <Wallet size={14} className="text-ink" />
-            <span className="text-xs text-muted-foreground uppercase tracking-wider">Guardado em caixa</span>
+            <span className="text-xs text-muted-foreground font-medium">Guardado em caixa</span>
           </div>
           <p className="text-3xl font-bold">{formatBRL(balance)}</p>
         </div>
@@ -817,7 +817,7 @@ function CaixaTab() {
           <div className="w-5 h-5 border-2 border-ink border-t-transparent rounded-full animate-spin" />
         </div>
       ) : (
-        <div className="bg-surface border border-line rounded-xl overflow-hidden shadow-card">
+        <div className="bg-surface rounded-2xl overflow-hidden shadow-card">
           <div className="px-5 py-4 border-b border-line">
             <h2 className="text-sm font-medium">Movimentações</h2>
           </div>
@@ -853,8 +853,8 @@ function CaixaTab() {
       )}
 
       {showNew && (
-        <div className="fixed inset-0 bg-black/60 z-50 flex items-center justify-center p-4" onClick={e => { if (e.target === e.currentTarget) setShowNew(false) }}>
-          <div className="bg-surface border border-line rounded-xl w-full max-w-sm p-6 space-y-4 shadow-card">
+        <div className="fixed inset-0 bg-black/40 z-50 flex items-center justify-center p-4 backdrop-blur-sm" onClick={e => { if (e.target === e.currentTarget) setShowNew(false) }}>
+          <div className="bg-surface rounded-2xl w-full max-w-sm p-6 space-y-4 shadow-float">
             <div className="flex items-center justify-between">
               <h2 className="text-sm font-semibold">Novo movimento de caixa</h2>
               <button onClick={() => setShowNew(false)} className="text-muted-foreground hover:text-foreground"><X size={16} /></button>

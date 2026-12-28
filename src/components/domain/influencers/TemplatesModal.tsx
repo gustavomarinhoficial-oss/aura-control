@@ -25,8 +25,8 @@ export function TemplatesModal({ templates, onClose, onSaved }: { templates: Tem
   }
 
   return (
-    <div className="fixed inset-0 z-[60] flex items-end sm:items-center justify-center bg-black/60" onClick={onClose}>
-      <div className="w-full sm:max-w-2xl max-h-[92dvh] overflow-y-auto bg-canvas border border-line rounded-t-2xl sm:rounded-2xl" onClick={e => e.stopPropagation()}>
+    <div className="fixed inset-0 z-[60] flex items-end sm:items-center justify-center bg-black/40 backdrop-blur-sm" onClick={onClose}>
+      <div className="w-full sm:max-w-2xl max-h-[92dvh] overflow-y-auto bg-surface-2/70 rounded-t-2xl sm:rounded-2xl" onClick={e => e.stopPropagation()}>
         <div className="flex items-center justify-between px-5 py-4 border-b border-line">
           <p className="text-sm font-semibold">Mensagens-padrão</p>
           <button onClick={onClose} className="text-muted-foreground hover:text-foreground"><X size={16} /></button>
@@ -50,7 +50,7 @@ export function TemplatesModal({ templates, onClose, onSaved }: { templates: Tem
                 <ul className="space-y-0.5">
                   {TOKENS.map(k => <li key={k.token} className="text-[11px] text-muted-foreground"><span className="text-foreground font-mono">{k.token}</span> · {k.from}</li>)}
                 </ul>
-                <p className="text-[10px] text-muted-foreground mt-1.5">Qualquer outro [campo] fica em amarelo para preencher na hora de enviar.</p>
+                <p className="text-[11px] text-muted-foreground mt-1.5">Qualquer outro [campo] fica em amarelo para preencher na hora de enviar.</p>
               </div>
             </>
           )}
