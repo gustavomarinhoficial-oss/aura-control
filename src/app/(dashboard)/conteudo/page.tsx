@@ -671,37 +671,109 @@ function PostPanel({ post, clients, onClose, onSaved, onDeleted }: {
 
   const si = sInfo(form.status)
 
+  function changeStatus(newStatus: string) {
+    if (newStatus === form.status) return
+    const wasPublished = form.status === 'publicado'
+    setForm(f => ({ ...f, status: newStatus }))
+    save({ status: newStatus })
+    if (newStatus === 'publicado' && !wasPublished) {
+      setPostLinkInput(form.post_link ?? '')
+      setShowPostLinkModal(true)
+    }
+  }
+
   return (
     <div className="fixed inset-0 z-50 h-dvh" onClick={onClose}>
-      <div className="absolute inset-0 bg-black/40 backdrop-blur-sm" />
+      <div className="absolute inset-0 bg-black/60 backdrop-blur-sm" />
       <div
-        className="absolute right-0 top-0 h-dvh w-full max-w-lg bg-canvas md:top-3 md:right-3 md:h-[calc(100dvh-1.5rem)] md:rounded-[22px] shadow-float flex flex-col overflow-hidden animate-in slide-in-from-right-8 fade-in duration-200"
+        className="absolute inset-0 md:inset-6 lg:inset-y-8 lg:inset-x-12 md:mx-auto md:max-w-[1180px] bg-canvas md:rounded-[26px] shadow-float flex flex-col overflow-hidden animate-in zoom-in-95 fade-in duration-200"
         onClick={e => e.stopPropagation()}
       >
         {/* header */}
-        <div className="flex items-center justify-between px-6 py-5 border-b border-line shrink-0 pt-[max(1.25rem,env(safe-area-inset-top))]">
-          <div className="flex items-center gap-2">
-            <div className="w-2.5 h-2.5 rounded-full shrink-0" style={{ background: pColor(form.platform) }} />
-            <span className="text-xs font-medium" style={{ color: pColor(form.platform) }}>{pLabel(form.platform)}</span>
-            <span className="text-xs px-2 py-0.5 rounded-full ml-2 font-medium" style={{ background: alpha(si.color, '22'), color: si.color }}>
-              {si.label}
-            </span>
-            {saving && <div className="w-3 h-3 border border-ink border-t-transparent rounded-full animate-spin ml-2" />}
+        <div className="flex items-center gap-3.5 px-5 md:px-8 py-4 md:py-5 border-b border-line shrink-0 pt-[max(1rem,env(safe-area-inset-top))]">
+          <span className="hidden sm:flex w-12 h-12 rounded-[14px] bg-surface shadow-card items-center justify-center shrink-0"><PlatformIcon platform={form.platform} size={20} /></span>
+          <div className="min-w-0 flex-1">
+            <div className="flex items-center gap-2 flex-wrap">
+              <h2 className="text-[17px] md:text-[20px] font-bold tracking-tight truncate">{displayTitle(form.title || 'Sem título', form.content_type)}</h2>
+              <span className="text-[11.5px] font-semibold px-2.5 py-1 rounded-full" style={{ background: alpha(si.color, '22'), color: si.color }}>{si.label}</span>
+              {saving && <span className="w-3 h-3 border border-ink border-t-transparent rounded-full animate-spin" />}
+            </div>
+            <p className="text-[12.5px] text-muted-foreground truncate">{clients.find(c => c.id === form.client_id)?.name ?? 'OWL Creative Club'} · {pLabel(form.platform)}{form.content_type ? ` · ${ctLabel(form.content_type)}` : ''}</p>
           </div>
-          <button onClick={onClose} aria-label="Fechar" className="w-8 h-8 flex items-center justify-center rounded-full bg-surface-3/60 text-muted-foreground hover:text-ink hover:bg-surface-3">
-            <X size={15} strokeWidth={2.2} />
+          <button onClick={onClose} aria-label="Fechar" className="w-10 h-10 flex items-center justify-center rounded-full bg-surface-3/60 text-muted-foreground hover:text-ink hover:bg-surface-3 shrink-0">
+            <X size={17} strokeWidth={2.2} />
           </button>
         </div>
 
-        <div className="flex-1 overflow-y-auto px-6 py-5 space-y-5">
+        <div className="flex-1 overflow-y-auto px-5 md:px-8 py-5 md:py-6">
+          <div className="grid md:grid-cols-[minmax(0,1fr)_minmax(0,1.05fr)] gap-6 md:gap-8">
+          <div className="space-y-5 min-w-0">
+            {/* prévia grande do que vai pro ar */}
+            {(() => {
+              const first = form.media_urls?.[0] ?? form.cover_url ?? null
+              return (
+                <div className="relative w-full rounded-[18px] overflow-hidden bg-surface-2 flex items-center justify-center aspect-[4/5] max-h-[56vh]">
+                  {first ? (isVideoUrl(first)
+                    ? <video src={first} controls playsInline preload="metadata" className="w-full h-full object-contain bg-black" />
+                    : <img src={toDirectImageUrl(first)} alt="" className="w-full h-full object-contain" />)
+                    : <div className="flex flex-col items-center gap-2 text-fg-3 text-[13px]"><ImageIcon size={28} />Sem imagem ainda</div>}
+                  {(form.media_urls?.length ?? 0) > 1 && <span className="absolute top-3 right-3 text-[11px] font-semibold px-2.5 py-1 rounded-full bg-black/60 text-white">1/{form.media_urls!.length}</span>}
+                </div>
+              )
+            })()}
+            {(() => {
+              const first = form.media_urls?.[0] ?? null
+              const btn = 'h-10 rounded-full bg-surface shadow-card text-[13px] font-medium flex items-center justify-center gap-2 hover:bg-surface-2'
+              return (
+                <div className="grid grid-cols-2 gap-2">
+                  {first ? <a href={toDirectImageUrl(first)} target="_blank" rel="noopener noreferrer" download className={btn}><Download size={15} /> Baixar</a> : <span className={`${btn} opacity-40`}><Download size={15} /> Baixar</span>}
+                  {form.post_link ? <a href={form.post_link} target="_blank" rel="noopener noreferrer" className={btn}><ExternalLink size={15} /> Ver no ar</a> : <span className={`${btn} opacity-40`} title="Aparece quando tiver o link do post"><ExternalLink size={15} /> Ver no ar</span>}
+                </div>
+              )
+            })()}
+          {/* imagens / carrossel */}
+          <div>
+            <label className="block text-[11px] text-muted-foreground mb-1.5 font-medium">
+              {(form.media_urls?.length ?? 0) > 1 ? `Carrossel (${form.media_urls?.length} imagens)` : 'Imagem do post'}
+            </label>
+            <CarouselUpload
+              values={form.media_urls ?? []}
+              onChange={urls => {
+                setForm(f => ({ ...f, media_urls: urls, media_url: urls[0] ?? null }))
+                save({ media_urls: urls, media_url: urls[0] ?? null })
+              }}
+            />
+          </div>
 
+          {/* legenda */}
+          <div>
+            <div className="flex items-center gap-2 mb-1.5">
+              <label className="block text-[11px] text-muted-foreground font-medium">Legenda</label>
+              {post.caption_edited_by_client && (
+                <span className="text-[10px] font-medium px-1.5 py-0.5 rounded-full whitespace-nowrap bg-ink/15 text-ink">
+                  Ajustada pelo cliente
+                </span>
+              )}
+            </div>
+            <textarea
+              value={form.caption ?? ''}
+              onChange={e => setForm(f => ({ ...f, caption: e.target.value }))}
+              onBlur={() => save()}
+              rows={5}
+              placeholder="Escreva a legenda do post aqui..."
+              className="w-full bg-surface-2 border border-transparent rounded-[12px] px-3 py-2.5 text-[13px] focus:outline-none focus:border-ink transition-colors resize-none placeholder:text-muted-foreground/40"
+            />
+          </div>
+
+          </div>
+          <div className="space-y-5 min-w-0">
           {/* título */}
           <input
             value={form.title}
             onChange={e => setForm(f => ({ ...f, title: e.target.value }))}
             onBlur={() => save()}
             placeholder="Titulo do post"
-            className="w-full text-lg font-semibold bg-transparent border-b border-line pb-2 focus:outline-none focus:border-ink transition-colors placeholder:text-muted-foreground/30"
+            className="w-full text-[22px] font-bold tracking-tight bg-transparent border-b border-line pb-2 focus:outline-none focus:border-ink transition-colors placeholder:text-muted-foreground/30"
           />
           {form.content_type && (
             <p className="text-[11px] text-muted-foreground -mt-3">
@@ -720,7 +792,7 @@ function PostPanel({ post, clients, onClose, onSaved, onDeleted }: {
                   {askAdjust && (
                     <textarea autoFocus value={reviewNote} onChange={e => setReviewNote(e.target.value)} rows={3}
                       placeholder="O que precisa ajustar?"
-                      className="w-full bg-surface border border-line rounded-lg px-3 py-2 text-sm focus:outline-none focus:border-ink resize-none" />
+                      className="w-full bg-surface-2 border border-transparent rounded-[12px] px-3 py-2.5 text-[13px] focus:outline-none focus:border-ink resize-none" />
                   )}
                   {reviewError && <p className="text-xs text-danger">{reviewError}</p>}
                   <div className="flex gap-2">
@@ -779,6 +851,36 @@ function PostPanel({ post, clients, onClose, onSaved, onDeleted }: {
             <MediaLightbox urls={form.rejection_images} index={rejectionLightbox} onIndexChange={setRejectionLightbox} onClose={() => setRejectionLightbox(null)} />
           )}
 
+          {/* fluxo do conteúdo: clique numa etapa para mudar */}
+          {(() => {
+            const steps = [
+              { key: 'rascunho', label: 'Rascunho', match: ['rascunho', 'em_criacao'] },
+              { key: 'aguardando_aprovacao', label: 'Em aprovação', match: ['aguardando_interna', 'aguardando_aprovacao', 'reprovado', 'ajustado'] },
+              { key: 'aprovado', label: 'Aprovado', match: ['aprovado', 'agendado'] },
+              { key: 'publicado', label: 'Publicado', match: ['publicado'] },
+            ]
+            const cur = Math.max(0, steps.findIndex(st => st.match.includes(form.status)))
+            const sub = (k: string) => k === 'publicado' ? (form.published_at ? formatDate(form.published_at.split('T')[0]) : form.scheduled_date ? `prev. ${formatDate(form.scheduled_date)}` : '') : k === steps[cur].key ? si.label : ''
+            return (
+              <div className="rounded-[18px] bg-surface shadow-card p-4">
+                <p className="text-[13px] font-semibold mb-3">Fluxo do conteúdo</p>
+                <div className="flex items-start">
+                  {steps.map((st, i) => (
+                    <div key={st.key} className="flex-1 flex flex-col items-center relative min-w-0">
+                      {i > 0 && <span className={`absolute top-[13px] right-1/2 w-full h-[2px] ${i <= cur ? 'bg-success' : 'bg-surface-3'}`} />}
+                      <button type="button" onClick={() => changeStatus(st.key)} title={`Mudar para ${st.label}`}
+                        className={`relative z-10 w-7 h-7 rounded-full flex items-center justify-center transition-transform hover:scale-110 ${i <= cur ? 'bg-success text-black' : 'bg-canvas border-2 border-surface-3'} ${i === cur ? 'ring-4 ring-success/25' : ''}`}>
+                        {i <= cur && <Check size={14} strokeWidth={3} />}
+                      </button>
+                      <span className={`text-[12px] mt-1.5 text-center ${i === cur ? 'font-semibold' : 'text-fg-2'}`}>{st.label}</span>
+                      <span className="text-[10.5px] text-muted-foreground text-center truncate max-w-full">{sub(st.key)}</span>
+                    </div>
+                  ))}
+                </div>
+              </div>
+            )
+          })()}
+
           {/* meta grid */}
           <div className="grid grid-cols-2 gap-4">
             {/* plataforma */}
@@ -787,7 +889,7 @@ function PostPanel({ post, clients, onClose, onSaved, onDeleted }: {
               <select
                 value={form.platform}
                 onChange={e => { setForm(f => ({ ...f, platform: e.target.value })); save({ platform: e.target.value }) }}
-                className="w-full bg-surface border border-line rounded-lg px-2 py-2 text-sm focus:outline-none focus:border-ink transition-colors"
+                className="w-full bg-surface-2 border border-transparent rounded-[12px] px-3 h-10 text-[13px] focus:outline-none focus:border-ink transition-colors"
               >
                 {PLATFORMS.map(p => <option key={p.key} value={p.key}>{p.label}</option>)}
               </select>
@@ -798,7 +900,7 @@ function PostPanel({ post, clients, onClose, onSaved, onDeleted }: {
               <select
                 value={form.content_type ?? ''}
                 onChange={e => { const v = e.target.value || null; setForm(f => ({ ...f, content_type: v })); save({ content_type: v }) }}
-                className="w-full bg-surface border border-line rounded-lg px-2 py-2 text-sm focus:outline-none focus:border-ink transition-colors"
+                className="w-full bg-surface-2 border border-transparent rounded-[12px] px-3 h-10 text-[13px] focus:outline-none focus:border-ink transition-colors"
               >
                 <option value="">Não definido</option>
                 {CONTENT_TYPES.map(c => <option key={c.key} value={c.key}>{c.label}</option>)}
@@ -809,16 +911,8 @@ function PostPanel({ post, clients, onClose, onSaved, onDeleted }: {
               <label className="block text-[11px] text-muted-foreground mb-1.5 font-medium">Status</label>
               <select
                 value={form.status}
-                onChange={e => {
-                  const newStatus = e.target.value
-                  setForm(f => ({ ...f, status: newStatus }))
-                  save({ status: newStatus })
-                  if (newStatus === 'publicado' && form.status !== 'publicado') {
-                    setPostLinkInput(form.post_link ?? '')
-                    setShowPostLinkModal(true)
-                  }
-                }}
-                className="w-full bg-surface border border-line rounded-lg px-2 py-2 text-sm focus:outline-none focus:border-ink transition-colors"
+                onChange={e => changeStatus(e.target.value)}
+                className="w-full bg-surface-2 border border-transparent rounded-[12px] px-3 h-10 text-[13px] focus:outline-none focus:border-ink transition-colors"
                 style={{ color: si.color }}
               >
                 {STATUSES.map(s => <option key={s.key} value={s.key}>{s.label}</option>)}
@@ -830,7 +924,7 @@ function PostPanel({ post, clients, onClose, onSaved, onDeleted }: {
               <select
                 value={form.client_id ?? ''}
                 onChange={e => { const v = e.target.value || null; setForm(f => ({ ...f, client_id: v })); save({ client_id: v }) }}
-                className="w-full bg-surface border border-line rounded-lg px-2 py-2 text-sm focus:outline-none focus:border-ink transition-colors"
+                className="w-full bg-surface-2 border border-transparent rounded-[12px] px-3 h-10 text-[13px] focus:outline-none focus:border-ink transition-colors"
               >
                 <option value="">OWL Creative Club</option>
                 {clients.map(c => <option key={c.id} value={c.id}>{c.name}</option>)}
@@ -844,7 +938,7 @@ function PostPanel({ post, clients, onClose, onSaved, onDeleted }: {
                 value={form.scheduled_date ?? ''}
                 onChange={e => setForm(f => ({ ...f, scheduled_date: e.target.value || null }))}
                 onBlur={() => save()}
-                className="w-full bg-surface border border-line rounded-lg px-3 py-2 text-sm focus:outline-none focus:border-ink transition-colors"
+                className="w-full bg-surface-2 border border-transparent rounded-[12px] px-3 py-2.5 text-[13px] focus:outline-none focus:border-ink transition-colors"
               />
             </div>
             {form.scheduled_date && (
@@ -860,7 +954,7 @@ function PostPanel({ post, clients, onClose, onSaved, onDeleted }: {
                 value={form.scheduled_time ?? ''}
                 onChange={e => setForm(f => ({ ...f, scheduled_time: e.target.value || null }))}
                 onBlur={() => save()}
-                className="w-full bg-surface border border-line rounded-lg px-3 py-2 text-sm focus:outline-none focus:border-ink transition-colors"
+                className="w-full bg-surface-2 border border-transparent rounded-[12px] px-3 py-2.5 text-[13px] focus:outline-none focus:border-ink transition-colors"
               />
             </div>
             {/* data publicação */}
@@ -871,7 +965,7 @@ function PostPanel({ post, clients, onClose, onSaved, onDeleted }: {
                 value={form.published_at ? form.published_at.split('T')[0] : ''}
                 onChange={e => setForm(f => ({ ...f, published_at: e.target.value ? e.target.value + 'T00:00:00Z' : null }))}
                 onBlur={() => save()}
-                className="w-full bg-surface border border-line rounded-lg px-3 py-2 text-sm focus:outline-none focus:border-ink transition-colors"
+                className="w-full bg-surface-2 border border-transparent rounded-[12px] px-3 py-2.5 text-[13px] focus:outline-none focus:border-ink transition-colors"
               />
             </div>
             {/* responsável */}
@@ -880,26 +974,12 @@ function PostPanel({ post, clients, onClose, onSaved, onDeleted }: {
               <select
                 value={form.responsible ?? ''}
                 onChange={e => { const v = e.target.value || null; setForm(f => ({ ...f, responsible: v })); save({ responsible: v }) }}
-                className="w-full bg-surface border border-line rounded-lg px-2 py-2 text-sm focus:outline-none focus:border-ink transition-colors"
+                className="w-full bg-surface-2 border border-transparent rounded-[12px] px-3 h-10 text-[13px] focus:outline-none focus:border-ink transition-colors"
               >
                 <option value="">Sem responsável</option>
                 {PARTNERS.map(p => <option key={p} value={p}>{p}</option>)}
               </select>
             </div>
-          </div>
-
-          {/* imagens / carrossel */}
-          <div>
-            <label className="block text-[11px] text-muted-foreground mb-1.5 font-medium">
-              {(form.media_urls?.length ?? 0) > 1 ? `Carrossel (${form.media_urls?.length} imagens)` : 'Imagem do post'}
-            </label>
-            <CarouselUpload
-              values={form.media_urls ?? []}
-              onChange={urls => {
-                setForm(f => ({ ...f, media_urls: urls, media_url: urls[0] ?? null }))
-                save({ media_urls: urls, media_url: urls[0] ?? null })
-              }}
-            />
           </div>
 
           {/* link do post (depois de publicado) */}
@@ -913,7 +993,7 @@ function PostPanel({ post, clients, onClose, onSaved, onDeleted }: {
                   onChange={e => setForm(f => ({ ...f, post_link: e.target.value || null }))}
                   onBlur={() => save()}
                   placeholder="https://instagram.com/p/..."
-                  className="flex-1 bg-surface border border-line rounded-lg px-3 py-2 text-sm focus:outline-none focus:border-ink transition-colors placeholder:text-muted-foreground/40"
+                  className="flex-1 bg-surface-2 border border-transparent rounded-[12px] px-3 py-2.5 text-[13px] focus:outline-none focus:border-ink transition-colors placeholder:text-muted-foreground/40"
                 />
                 {form.post_link && (
                   <a href={form.post_link} target="_blank" rel="noopener noreferrer"
@@ -925,26 +1005,6 @@ function PostPanel({ post, clients, onClose, onSaved, onDeleted }: {
             </div>
           )}
 
-          {/* legenda */}
-          <div>
-            <div className="flex items-center gap-2 mb-1.5">
-              <label className="block text-[11px] text-muted-foreground font-medium">Legenda</label>
-              {post.caption_edited_by_client && (
-                <span className="text-[10px] font-medium px-1.5 py-0.5 rounded-full whitespace-nowrap bg-ink/15 text-ink">
-                  Ajustada pelo cliente
-                </span>
-              )}
-            </div>
-            <textarea
-              value={form.caption ?? ''}
-              onChange={e => setForm(f => ({ ...f, caption: e.target.value }))}
-              onBlur={() => save()}
-              rows={5}
-              placeholder="Escreva a legenda do post aqui..."
-              className="w-full bg-surface border border-line rounded-lg px-3 py-2 text-sm focus:outline-none focus:border-ink transition-colors resize-none placeholder:text-muted-foreground/40"
-            />
-          </div>
-
           {/* notas internas */}
           <div>
             <label className="block text-[11px] text-muted-foreground mb-1.5 font-medium">Notas internas</label>
@@ -954,7 +1014,7 @@ function PostPanel({ post, clients, onClose, onSaved, onDeleted }: {
               onBlur={() => save()}
               rows={2}
               placeholder="Briefing, links de referencia, observacoes..."
-              className="w-full bg-surface border border-line rounded-lg px-3 py-2 text-sm focus:outline-none focus:border-ink transition-colors resize-none placeholder:text-muted-foreground/40"
+              className="w-full bg-surface-2 border border-transparent rounded-[12px] px-3 py-2.5 text-[13px] focus:outline-none focus:border-ink transition-colors resize-none placeholder:text-muted-foreground/40"
             />
           </div>
 
@@ -978,26 +1038,28 @@ function PostPanel({ post, clients, onClose, onSaved, onDeleted }: {
                     }))}
                     onBlur={() => save()}
                     placeholder="0"
-                    className="w-full bg-surface border border-line rounded-lg px-3 py-2 text-sm focus:outline-none focus:border-ink transition-colors placeholder:text-muted-foreground/30"
+                    className="w-full bg-surface-2 border border-transparent rounded-[12px] px-3 py-2.5 text-[13px] focus:outline-none focus:border-ink transition-colors placeholder:text-muted-foreground/30"
                   />
                 </div>
               ))}
             </div>
           </div>
 
+          </div>
+          </div>
         </div>
 
         {/* footer */}
-        <div className="px-6 py-4 border-t border-line shrink-0 flex items-center justify-between">
-          <button
-            onClick={del}
-            disabled={deleting}
-            className="flex items-center gap-2 text-xs text-muted-foreground/50 hover:text-danger transition-colors"
-          >
-            <Trash2 size={13} />
-            {deleting ? 'Apagando...' : 'Apagar post'}
+        <div className="px-5 md:px-8 py-3.5 md:py-4 border-t border-line shrink-0 flex items-center justify-between gap-3 pb-[max(0.875rem,env(safe-area-inset-bottom))]">
+          <button onClick={del} disabled={deleting}
+            className="h-10 px-4 rounded-full border border-danger/50 text-danger text-[13px] font-semibold flex items-center gap-2 hover:bg-danger/10">
+            <Trash2 size={15} />
+            {deleting ? 'Apagando...' : 'Excluir conteúdo'}
           </button>
-          {!saving && <span className="text-[11px] text-muted-foreground/40">Auto-salvo</span>}
+          <div className="flex items-center gap-3">
+            <span className="hidden sm:inline text-[12px] text-muted-foreground">{saving ? 'Salvando…' : 'Tudo salvo automaticamente'}</span>
+            <button onClick={onClose} className="h-10 px-5 rounded-full bg-ink text-on-ink text-[13px] font-semibold">Concluir</button>
+          </div>
         </div>
       </div>
 
@@ -1559,6 +1621,9 @@ function ContentCalendar({ posts, month, year, onPostClick, onPostMoved, clientC
                     <div className="space-y-0.5">
                       {groups.slice(0, 3).map(g => {
                         const single = g.posts.length === 1 ? g.posts[0] : null
+                        const fp = g.posts[0]
+                        const media = fp.cover_url ?? fp.media_urls?.[0] ?? fp.media_url ?? null
+                        const thumb = media && !isVideoUrl(media) ? toDirectImageUrl(media) : null
                         return (
                           <button key={g.key} type="button"
                             onPointerDown={single ? e => startDrag(e, single) : undefined}
@@ -1568,8 +1633,12 @@ function ContentCalendar({ posts, month, year, onPostClick, onPostMoved, clientC
                             onDragStart={e => e.preventDefault()}
                             title={g.posts.map(p => displayTitle(p.title, p.content_type)).join(' · ')}
                             style={{ opacity: single && activeDrag?.id === single.id ? 0.35 : 1 }}
-                            className={`w-full flex items-center gap-1.5 h-[19px] px-1.5 rounded-[7px] bg-surface-2 hover:bg-surface-3 text-[10.5px] font-medium select-none ${single ? 'cursor-grab active:cursor-grabbing' : ''}`}>
-                            <span className="w-2 h-2 rounded-full shrink-0" style={{ background: g.color }} />
+                            className={`w-full flex items-center gap-1.5 h-[22px] pl-0.5 pr-1.5 rounded-[7px] bg-surface-2 hover:bg-surface-3 text-[10.5px] font-medium select-none ${single ? 'cursor-grab active:cursor-grabbing' : ''}`}>
+                            <span className="relative w-[18px] h-[18px] rounded-[5px] overflow-hidden shrink-0 flex items-center justify-center" style={{ background: alpha(g.color, '33'), boxShadow: `inset 0 0 0 1.5px ${g.color}` }}>
+                              {thumb
+                                ? <img src={thumb} alt="" loading="lazy" decoding="async" draggable={false} className="w-full h-full object-cover pointer-events-none" onError={e => { (e.currentTarget as HTMLImageElement).style.display = 'none' }} />
+                                : media ? <Play size={9} className="pointer-events-none" style={{ color: g.color }} fill="currentColor" /> : null}
+                            </span>
                             <span className="truncate">{g.name}</span>
                             {single ? <span className="ml-auto shrink-0"><PlatformIcon platform={single.platform} size={12} /></span> : <span className="ml-auto text-muted-foreground shrink-0">· {g.posts.length}</span>}
                           </button>
