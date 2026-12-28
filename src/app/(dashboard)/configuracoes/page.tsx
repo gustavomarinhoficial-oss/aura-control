@@ -1,8 +1,13 @@
 'use client'
 
 import { useEffect, useState } from 'react'
-import { Plus, Trash2, Key, Check, AlertTriangle, Bell, Mail, MessageCircle, Send, ChevronDown, Save, AlertCircle } from 'lucide-react'
-import { TeamTab } from '@/components/domain/configuracoes/TeamTab'
+import { Plus, Trash2, Check, AlertTriangle, Bell, Mail, MessageCircle, Send, Save, AlertCircle, Settings, Users, Layers, BarChart3, Link2, Building2, Copy, ShieldCheck, Crown, Lock, Smartphone, CalendarDays, Megaphone, Mic, Tag, XCircle, CheckCircle2 } from 'lucide-react'
+import { MembersSection, CompaniesSection } from '@/components/domain/configuracoes/TeamTab'
+import { PanelHead, panelCls } from '@/components/domain/configuracoes/PanelHead'
+import { OwlMark } from '@/components/ui/OwlMark'
+import { PageHeader } from '@/components/ui/kit'
+import { BUSINESS_UNITS, UNIT_KEYS } from '@/lib/finance/units'
+import { EXPENSE_CATEGORIES } from '@/lib/finance/categories'
 import { getAgencyName, DEFAULT_AGENCY_NAME, AGENCY_NAME_KEY } from '@/lib/utils/agencyName'
 
 interface WhatsappNumber { name: string; phone: string; apikey: string }
@@ -36,7 +41,9 @@ const HOUR_OPTIONS = Array.from({ length: 24 }, (_, i) => ({ value: i, label: `$
 const PIX_KEY = 'aura_pix_key'
 
 export default function ConfiguracoesPage() {
-  const [tab, setTab] = useState<'equipe' | 'geral'>('equipe')
+  const [tab, setTab] = useState<'geral' | 'equipe' | 'empresas' | 'financeiro' | 'integracoes'>('geral')
+  const [integrations, setIntegrations] = useState<Record<string, boolean> | null>(null)
+  const [pixCopied, setPixCopied] = useState(false)
 
   const [pixKey, setPixKey] = useState('')
   const [agencyName, setAgencyName] = useState('')
@@ -61,6 +68,7 @@ export default function ConfiguracoesPage() {
     setPixKey(localStorage.getItem(PIX_KEY) ?? '')
     setAgencyName(getAgencyName())
     fetch('/api/alerts/settings').then(r => r.json()).then(setAlertSettings).catch(() => {})
+    fetch('/api/settings/integrations').then(r => r.json()).then(d => { if (d && !d.error) setIntegrations(d) }).catch(() => {})
   }, [])
 
   async function clearOverdueCharges() {
@@ -126,104 +134,174 @@ export default function ConfiguracoesPage() {
     setNewWaName(''); setNewWaPhone(''); setNewWaKey(''); setShowWaForm(false)
   }
 
-  return (
-    <div className="space-y-8 max-w-lg">
-      <div>
-        <h1 className="text-[22px] md:text-[26px] leading-tight font-bold tracking-tight">Configurações</h1>
-        <p className="text-sm text-muted-foreground mt-1">Equipe, empresas e preferências</p>
-      </div>
+  const show = (...tabs: (typeof tab)[]) => tab === 'geral' || tabs.includes(tab)
+  const inputCls = 'w-full bg-surface-2 rounded-[12px] px-3.5 py-2.5 text-[13px] text-foreground placeholder:text-muted-foreground focus:outline-none focus:ring-1 focus:ring-ink/30'
 
-      <div className="flex items-center bg-surface rounded-2xl p-1 gap-1 w-fit shadow-card">
-        {([['equipe', 'Equipe e empresas'], ['geral', 'Geral']] as const).map(([key, label]) => (
-          <button
-            key={key}
-            onClick={() => setTab(key)}
-            className={`text-xs font-medium px-3 py-1.5 rounded-lg transition-colors ${tab === key ? 'bg-ink text-on-ink' : 'text-muted-foreground hover:text-foreground'}`}
-          >
-            {label}
+  const INTEGRATIONS = [
+    { key: 'google', label: 'Google Agenda', sub: 'Reuniões sincronizadas', icon: CalendarDays },
+    { key: 'meta', label: 'Meta Ads', sub: 'Tráfego e campanhas', icon: Megaphone },
+    { key: 'whatsapp', label: 'WhatsApp (Whapi)', sub: 'Alertas e cobranças', icon: MessageCircle },
+    { key: 'email', label: 'E-mail (Resend)', sub: 'Alertas e relatórios', icon: Mail },
+    { key: 'push', label: 'Avisos no celular', sub: 'Notificações do Hub', icon: Smartphone },
+    { key: 'voz', label: 'Ditado por voz', sub: 'Transcrição (Groq)', icon: Mic },
+  ]
+
+  const PUSH_LIST = [
+    'Reunião 30 min, 10 min e na hora',
+    'Tarefas: resumo das 9h30 e atrasadas',
+    'Pipeline: lembretes 48h/24h/1h e cadência às 9h (Thomas)',
+    'Posts esperando aprovação às 16h (Gustavo)',
+    'Influenciadores sem resposta e véspera de postagem (Mariana)',
+  ]
+
+  const PERMS = [
+    { icon: Crown, title: 'Sócios', who: 'Gustavo, Gabriel e Thomas', desc: 'Acesso total à OWL: financeiro, valores, MRR, pipeline e reserva' },
+    { icon: Lock, title: 'Fogão do Meu Coração', who: 'Gustavo e Gabriel', desc: 'Perfil FDMC, trocado pelo logo no topo do menu' },
+    { icon: Users, title: 'Equipe', who: 'Julia, Mariana e demais', desc: 'Tarefas, conteúdo, reuniões e clientes, sem nenhum valor. Influenciadores: todos veem e editam' },
+  ]
+
+  return (
+    <div className="space-y-4">
+      <PageHeader title="Configurações do Hub" subtitle="Equipe, empresas, permissões, integrações e preferências do financeiro." />
+
+      <div className="flex gap-1 bg-surface rounded-[18px] shadow-card p-1 overflow-x-auto no-scrollbar">
+        {([['geral', 'Geral', Settings], ['equipe', 'Equipe e acessos', Users], ['empresas', 'Empresas', Layers], ['financeiro', 'Financeiro', BarChart3], ['integracoes', 'Integrações', Link2]] as const).map(([key, label, Icon]) => (
+          <button key={key} onClick={() => setTab(key)}
+            className={`flex-1 min-w-fit flex items-center justify-center gap-2 rounded-[14px] px-3 sm:px-4 py-2 sm:py-2.5 text-[12.5px] sm:text-[13px] font-semibold whitespace-nowrap transition-colors ${tab === key ? 'bg-surface-3 text-ink shadow-sm' : 'text-muted-foreground hover:text-ink'}`}>
+            <Icon size={15} /> {label}
           </button>
         ))}
       </div>
 
-      {tab === 'equipe' && <TeamTab />}
+      <div className="grid lg:grid-cols-2 gap-3 md:gap-4 items-start">
+        {/* Dados da agência */}
+        {show('empresas', 'financeiro') && (
+          <section className={panelCls}>
+            <PanelHead icon={Building2} title="Dados da agência" sub="Informações usadas nas cobranças e mensagens." />
+            <div className="flex flex-col sm:flex-row gap-4">
+              <div className="w-full sm:w-[150px] h-[120px] sm:h-auto rounded-[18px] bg-surface-2 flex flex-col items-center justify-center gap-2 shrink-0">
+                <OwlMark size={44} />
+                <span className="text-[15px] font-extrabold tracking-tight">OWL</span>
+              </div>
+              <div className="flex-1 min-w-0 space-y-3">
+                <div>
+                  <label className="block text-[12px] font-medium text-fg-2 mb-1.5">Nome da agência</label>
+                  <input type="text" value={agencyName} onChange={e => setAgencyName(e.target.value)} placeholder="OWL Creative Club" className={inputCls} />
+                </div>
+                <div>
+                  <label className="block text-[12px] font-medium text-fg-2 mb-1.5">Chave Pix (cobrança via WhatsApp)</label>
+                  <div className="relative">
+                    <input type="text" value={pixKey} onChange={e => setPixKey(e.target.value)} placeholder="CPF, CNPJ, e-mail, telefone ou chave aleatória" className={`${inputCls} pr-10`} />
+                    {pixKey && <button onClick={() => { navigator.clipboard?.writeText(pixKey); setPixCopied(true); setTimeout(() => setPixCopied(false), 1500) }} aria-label="Copiar chave" className="absolute right-2.5 top-1/2 -translate-y-1/2 text-fg-3 hover:text-ink">{pixCopied ? <Check size={15} /> : <Copy size={15} />}</button>}
+                  </div>
+                </div>
+                <button onClick={savePixSettings} className={`inline-flex items-center gap-1.5 h-9 px-4 rounded-full text-[13px] font-semibold ${pixSaved ? 'bg-success/12 text-success' : 'bg-ink text-on-ink hover:bg-ink-hover'}`}>
+                  {pixSaved ? <><Check size={13} /> Salvo</> : 'Salvar'}
+                </button>
+              </div>
+            </div>
+          </section>
+        )}
 
-      {tab === 'geral' && <>
+        {/* Empresas / frentes */}
+        {show('empresas') && (
+          <section className={panelCls}>
+            <PanelHead icon={Layers} title="Empresas (unidades de negócio)" sub="Frentes que separam a visão do Financeiro." />
+            <div className="space-y-1.5">
+              {([{ key: 'owl', label: 'OWL Creative Club', hint: 'visão geral, soma todas as frentes', color: 'var(--ink)', main: true }, ...UNIT_KEYS.map(u => ({ key: u, label: BUSINESS_UNITS[u].label, hint: BUSINESS_UNITS[u].hint, color: BUSINESS_UNITS[u].color, main: false }))]).map(u => (
+                <div key={u.key} className="flex items-center gap-3 rounded-[14px] bg-surface-2 px-3 py-2.5">
+                  <span className="w-8 h-8 rounded-[10px] bg-surface flex items-center justify-center shrink-0"><OwlMark size={18} /></span>
+                  <div className="min-w-0 flex-1">
+                    <p className="text-[13px] font-semibold flex items-center gap-2">{u.label}{u.main && <span className="text-[10.5px] font-semibold px-2 py-[1px] rounded-full bg-ink/10 text-ink">Principal</span>}</p>
+                    <p className="text-[11px] text-muted-foreground truncate">{u.hint}</p>
+                  </div>
+                  <span className="w-2.5 h-2.5 rounded-full shrink-0" style={{ background: u.color }} />
+                </div>
+              ))}
+            </div>
+          </section>
+        )}
 
-      {/* PIX e Agência */}
-      <section className="bg-surface rounded-2xl p-5 shadow-card">
-        <div className="flex items-center gap-2 mb-5">
-          <Key size={14} className="text-ink" />
-          <h2 className="text-sm font-medium">Dados para cobrança via WhatsApp</h2>
-        </div>
-        <div className="space-y-4">
-          <div>
-            <label className="block text-xs text-muted-foreground mb-1.5">Nome da agência</label>
-            <input
-              type="text"
-              value={agencyName}
-              onChange={e => setAgencyName(e.target.value)}
-              placeholder="OWL Creative Club"
-              className="w-full bg-canvas border border-line rounded-lg px-3 py-2 text-sm text-foreground placeholder:text-muted-foreground focus:outline-none focus:border-ink transition-colors"
-            />
-          </div>
-          <div>
-            <label className="block text-xs text-muted-foreground mb-1.5">Chave PIX</label>
-            <input
-              type="text"
-              value={pixKey}
-              onChange={e => setPixKey(e.target.value)}
-              placeholder="CPF, CNPJ, e-mail, telefone ou chave aleatória"
-              className="w-full bg-canvas border border-line rounded-lg px-3 py-2 text-sm text-foreground placeholder:text-muted-foreground focus:outline-none focus:border-ink transition-colors"
-            />
-            <p className="text-[11px] text-muted-foreground mt-1">Usada no texto de cobrança gerado automaticamente para os clientes.</p>
-          </div>
-          <button
-            onClick={savePixSettings}
-            className={`flex items-center gap-2 text-sm px-4 py-2 rounded-lg transition-all ${
-              pixSaved
-                ? 'bg-success/10 text-success border border-success/20'
-                : 'bg-ink hover:bg-ink-hover text-on-ink'
-            }`}
-          >
-            {pixSaved ? <><Check size={13} /> Salvo!</> : 'Salvar'}
-          </button>
-        </div>
-      </section>
+        {/* Equipe */}
+        {show('equipe') && <MembersSection />}
 
-      {/* Dados iniciais */}
-      <section className="bg-surface border-danger/20 rounded-2xl p-5 shadow-card">
-        <div className="flex items-center gap-2 mb-4">
-          <AlertTriangle size={14} className="text-danger" />
-          <h2 className="text-sm font-medium">Limpeza de dados</h2>
-        </div>
-        <p className="text-xs text-muted-foreground mb-4">
-          Use esta opção ao cadastrar clientes que já existiam antes do sistema. Apaga todas as cobranças <strong className="text-foreground">não pagas</strong> com vencimento no passado — os dados reais de hoje em diante permanecem intactos.
-        </p>
-        <div className="flex items-center gap-3">
-          <button
-            onClick={clearOverdueCharges}
-            disabled={clearing}
-            className="flex items-center gap-2 text-sm px-4 py-2 rounded-lg border border-danger/30 text-danger/80 hover:text-danger hover:bg-danger/5 transition-colors disabled:opacity-50"
-          >
-            <Trash2 size={13} />
-            {clearing ? 'Apagando...' : 'Apagar cobranças retroativas'}
-          </button>
-          {cleared !== null && (
-            <span className="text-xs text-success flex items-center gap-1">
-              <Check size={12} /> {cleared} cobranças apagadas
-            </span>
-          )}
-        </div>
-      </section>
+        {/* Permissões */}
+        {show('equipe') && (
+          <section className={panelCls}>
+            <PanelHead icon={ShieldCheck} title="Permissões de acesso" sub="O que cada perfil pode ver no Hub." />
+            <div className="space-y-2">
+              {PERMS.map(p => (
+                <div key={p.title} className="flex items-start gap-3 rounded-[14px] bg-surface-2 px-3 py-3">
+                  <span className="w-9 h-9 rounded-[10px] bg-surface flex items-center justify-center text-fg-2 shrink-0"><p.icon size={16} /></span>
+                  <div className="min-w-0">
+                    <p className="text-[13px] font-semibold">{p.title} <span className="font-normal text-muted-foreground">· {p.who}</span></p>
+                    <p className="text-[11.5px] text-muted-foreground mt-0.5">{p.desc}</p>
+                  </div>
+                </div>
+              ))}
+            </div>
+          </section>
+        )}
+
+        {/* Notificações */}
+        {show('equipe', 'integracoes') && (
+          <section className={panelCls}>
+            <PanelHead icon={Bell} title="Notificações" sub="Avisos automáticos que o Hub manda no celular." />
+            <div className="divide-y divide-line">
+              {PUSH_LIST.map(t => (
+                <div key={t} className="flex items-center justify-between gap-3 py-2.5 text-[12.5px]">
+                  <span>{t}</span>
+                  <CheckCircle2 size={16} className="text-success shrink-0" />
+                </div>
+              ))}
+            </div>
+            <p className="text-[11px] text-muted-foreground mt-3">Cada pessoa liga os avisos no próprio aparelho, pelo botão de notificações no menu.</p>
+          </section>
+        )}
+
+        {/* Categorias */}
+        {show('financeiro') && (
+          <section className={panelCls}>
+            <PanelHead icon={Tag} title="Categorias financeiras" sub="Categorias usadas nas despesas. Pró-labore, aplicação e reinvestimento ficam fora do lucro." />
+            <div className="grid grid-cols-2 sm:grid-cols-3 gap-2">
+              {Object.entries(EXPENSE_CATEGORIES).map(([k, c]) => (
+                <div key={k} className="flex items-center gap-2 rounded-[12px] bg-surface-2 px-3 py-2.5 min-w-0">
+                  <span className="w-2.5 h-2.5 rounded-full shrink-0" style={{ background: c.color }} />
+                  <span className="text-[12px] font-medium truncate" title={c.label}>{c.label.replace(/ \(.*\)$/, '')}</span>
+                </div>
+              ))}
+            </div>
+          </section>
+        )}
+
+        {/* Integrações */}
+        {show('integracoes') && (
+          <section className={panelCls}>
+            <PanelHead icon={Link2} title="Integrações" sub="Ferramentas conectadas ao Hub." />
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
+              {INTEGRATIONS.map(it => {
+                const on = integrations?.[it.key]
+                return (
+                  <div key={it.key} className="flex items-center gap-3 rounded-[14px] bg-surface-2 px-3 py-2.5 min-w-0">
+                    <span className="w-9 h-9 rounded-[10px] bg-surface flex items-center justify-center text-fg-2 shrink-0"><it.icon size={16} /></span>
+                    <div className="min-w-0 flex-1">
+                      <p className="text-[12.5px] font-semibold truncate">{it.label}</p>
+                      {integrations === null ? <p className="text-[11px] text-muted-foreground">{it.sub}</p> : on
+                        ? <p className="text-[11px] text-success flex items-center gap-1"><CheckCircle2 size={11} /> Conectado</p>
+                        : <p className="text-[11px] text-muted-foreground flex items-center gap-1"><XCircle size={11} /> Não configurado</p>}
+                    </div>
+                  </div>
+                )
+              })}
+            </div>
+          </section>
+        )}
 
       {/* Alertas */}
-      {alertSettings && (
-        <section className="bg-surface rounded-2xl p-5 space-y-5 shadow-card">
-          <div className="flex items-center justify-between">
-            <div className="flex items-center gap-2">
-              <Bell size={14} className="text-ink" />
-              <h2 className="text-sm font-medium">Alertas e notificações</h2>
-            </div>
+        {show('integracoes') && alertSettings && (
+        <section className={`${panelCls} space-y-4`}>
+          <div className="flex items-start justify-between gap-2 flex-wrap">
+            <PanelHead icon={Mail} title="Alertas por e-mail e WhatsApp" sub="Resumo diário de tarefas às 9h e às 21h." />
             <div className="flex items-center gap-2">
               {testMsg && (
                 <span className={`text-xs px-2 py-1 rounded-lg max-w-xs truncate ${testMsg.startsWith('✅') ? 'text-green-400 bg-green-400/10' : 'text-red-400 bg-red-400/10'}`} title={testMsg}>
@@ -284,7 +362,7 @@ export default function ConfiguracoesPage() {
                 <div className="flex gap-2">
                   <input type="email" placeholder="email@exemplo.com" value={newEmail} onChange={e => setNewEmail(e.target.value)}
                     onKeyDown={e => e.key === 'Enter' && addEmail()}
-                    className="flex-1 bg-canvas border border-line rounded-lg px-3 py-2 text-sm focus:outline-none focus:border-ink placeholder:text-muted-foreground" />
+                    className="flex-1 bg-surface-2 rounded-[12px] px-3 py-2 text-sm focus:outline-none focus:border-ink placeholder:text-muted-foreground" />
                   <button onClick={addEmail} className="px-3 py-2 bg-ink/20 text-ink border border-ink/30 rounded-lg hover:bg-ink/30 transition-colors"><Plus size={13} /></button>
                 </div>
                 <p className="text-[11px] text-muted-foreground">Requer <code className="bg-surface px-1 rounded">RESEND_API_KEY</code> no .env.local e no Vercel. Crie sua conta grátis em <strong>resend.com</strong></p>
@@ -350,7 +428,23 @@ export default function ConfiguracoesPage() {
           )}
         </section>
       )}
-      </>}
+
+        {show('empresas') && <CompaniesSection />}
+
+        {/* Limpeza de dados */}
+        {show('financeiro') && (
+          <section className={panelCls}>
+            <PanelHead icon={AlertTriangle} title="Limpeza de dados" sub="Apaga cobranças não pagas com vencimento no passado (clientes que já existiam antes do Hub)." />
+            <div className="flex items-center gap-3 flex-wrap">
+              <button onClick={clearOverdueCharges} disabled={clearing}
+                className="inline-flex items-center gap-1.5 h-9 px-4 rounded-full bg-danger/10 text-danger text-[13px] font-semibold hover:bg-danger/15 disabled:opacity-50">
+                <Trash2 size={13} /> {clearing ? 'Apagando...' : 'Apagar cobranças retroativas'}
+              </button>
+              {cleared !== null && <span className="text-[12px] text-success flex items-center gap-1"><Check size={12} /> {cleared} cobranças apagadas</span>}
+            </div>
+          </section>
+        )}
+      </div>
     </div>
   )
 }

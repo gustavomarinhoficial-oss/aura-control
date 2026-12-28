@@ -5,6 +5,7 @@ import { Plus, Trash2, Users, Building2, Pencil, Camera, X, Check, Crop } from '
 import type { Member } from '@/lib/supabase/types'
 import { PhotoCropper } from '@/components/domain/PhotoCropper'
 import { alpha } from '@/lib/utils'
+import { PanelHead, panelCls } from './PanelHead'
 
 const COLORS = ['#efefef', '#2563eb', '#16a34a', '#ea580c', '#db2777', '#0891b2', '#65a30d', '#9333ea']
 
@@ -52,7 +53,7 @@ function PhotoButton({ onUploaded, kind, current, children, className }: { onUpl
   )
 }
 
-function MembersSection() {
+export function MembersSection() {
   const [members, setMembers] = useState<Member[]>([])
   const [loading, setLoading] = useState(true)
   const [editing, setEditing] = useState<string | null>(null)
@@ -104,17 +105,13 @@ function MembersSection() {
   }
 
   return (
-    <section className="bg-surface rounded-2xl p-5 shadow-card">
-      <div className="flex items-center gap-2 mb-1">
-        <Users size={14} className="text-ink" />
-        <h2 className="text-sm font-medium">Equipe do Hub</h2>
-      </div>
-      <p className="text-[11px] text-muted-foreground mb-5">Foto, nome e cor aparecem nas tarefas e nas reuniões.</p>
+    <section className={panelCls}>
+      <PanelHead icon={Users} title="Equipe do Hub" sub="Foto, nome e cor aparecem nas tarefas e nas reuniões." />
 
       {loading ? (
         <div className="flex items-center justify-center h-20"><div className="w-4 h-4 border-2 border-ink border-t-transparent rounded-full animate-spin" /></div>
       ) : (
-        <div className="mb-5">
+        <div className="mb-4 max-h-[360px] overflow-y-auto pr-1">
           {members.length === 0 && <p className="text-xs text-muted-foreground">Nenhuma pessoa cadastrada.</p>}
           {members.map(m => {
             const isEditing = editing === m.id
@@ -137,7 +134,7 @@ function MembersSection() {
                       onChange={e => setDraftName(e.target.value)}
                       onKeyDown={e => { if (e.key === 'Enter') saveEdit(m) }}
                       placeholder="Nome"
-                      className="w-full bg-canvas border border-line rounded-lg px-3 py-2 text-sm focus:outline-none focus:border-ink"
+                      className="w-full bg-surface-2 rounded-[12px] px-3 py-2 text-sm focus:outline-none focus:border-ink"
                     />
                     <div className="flex gap-2 flex-wrap">
                       {COLORS.map(c => (
@@ -178,7 +175,7 @@ function MembersSection() {
             onChange={e => setNewName(e.target.value)}
             onKeyDown={e => { if (e.key === 'Enter') add() }}
             placeholder="Nome completo"
-            className="flex-1 bg-canvas border border-line rounded-lg px-3 py-2 text-sm placeholder:text-muted-foreground focus:outline-none focus:border-ink"
+            className="flex-1 bg-surface-2 rounded-[12px] px-3 py-2 text-sm placeholder:text-muted-foreground focus:outline-none focus:border-ink"
           />
           <button onClick={add} disabled={adding || !newName.trim()} className="bg-ink hover:bg-ink-hover text-on-ink px-3 py-2 rounded-lg disabled:opacity-50">
             <Plus size={14} />
@@ -195,7 +192,7 @@ function MembersSection() {
   )
 }
 
-function CompaniesSection() {
+export function CompaniesSection() {
   const [companies, setCompanies] = useState<CompanyRow[]>([])
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState('')
@@ -216,17 +213,13 @@ function CompaniesSection() {
   }
 
   return (
-    <section className="bg-surface rounded-2xl p-5 shadow-card">
-      <div className="flex items-center gap-2 mb-1">
-        <Building2 size={14} className="text-ink" />
-        <h2 className="text-sm font-medium">Empresas</h2>
-      </div>
-      <p className="text-[11px] text-muted-foreground mb-5">O logo aparece na lista de clientes.</p>
+    <section className={panelCls}>
+      <PanelHead icon={Building2} title="Logos dos clientes" sub="O logo aparece na lista de clientes e nos links de aprovação." />
 
       {loading ? (
         <div className="flex items-center justify-center h-20"><div className="w-4 h-4 border-2 border-ink border-t-transparent rounded-full animate-spin" /></div>
       ) : (
-        <div>
+        <div className="max-h-[360px] overflow-y-auto pr-1">
           {companies.length === 0 && <p className="text-xs text-muted-foreground">Nenhuma empresa cadastrada.</p>}
           {companies.map(c => (
             <div key={c.id} className="flex items-center gap-3 py-3 border-b border-line last:border-0">
