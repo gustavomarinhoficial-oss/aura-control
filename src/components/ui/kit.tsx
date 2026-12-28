@@ -12,8 +12,8 @@ export function PageHeader({ title, subtitle, actions, children }: {
     <header className="mb-2">
       <div className="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
         <div className="min-w-0">
-          <h1 className="text-[26px] md:text-[32px] leading-[1.1] font-extrabold tracking-[-0.025em] text-ink">{title}</h1>
-          {subtitle && <p className="text-[13px] text-muted-foreground mt-1">{subtitle}</p>}
+          <h1 className="text-[23px] md:text-[32px] leading-[1.1] font-extrabold tracking-[-0.025em] text-ink">{title}</h1>
+          {subtitle && <p className="text-[12px] md:text-[13px] text-muted-foreground mt-1">{subtitle}</p>}
         </div>
         {actions && <div className="flex items-center gap-2 flex-wrap shrink-0">{actions}</div>}
       </div>

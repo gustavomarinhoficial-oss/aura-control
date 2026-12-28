@@ -19,6 +19,7 @@ import {
 } from 'recharts'
 import { alpha } from '@/lib/utils'
 import { useLogoColors } from '@/lib/logoColor'
+import { PillSelect } from '@/components/ui/PillSelect'
 
 // â"€â"€ tipos â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€
 interface Client { id: string; name: string; status: string; logo_url?: string | null; content_unlocked_month?: string | null; monthly_content_quota?: number | null; project_sharing_enabled?: boolean; content_approval_enabled?: boolean; priority?: number | null }
@@ -137,7 +138,6 @@ const DEFAULT_RESULT_FIELDS: ResultField[] = [
 ]
 
 const MONTH_NAMES = ['Janeiro','Fevereiro','Março','Abril','Maio','Junho','Julho','Agosto','Setembro','Outubro','Novembro','Dezembro']
-const FILTER = 'h-10 rounded-full bg-surface shadow-card pl-3.5 md:pl-4 pr-7 md:pr-8 text-[12.5px] md:text-[13.5px] font-medium focus:outline-none min-w-0 w-full'
 const CLIENT_DOTS = ['#34d399', '#60a5fa', '#f59e0b', '#a78bfa', '#f472b6', '#22d3ee', '#fb7185', '#a3e635', '#fbbf24', '#818cf8']
 const DAY_NAMES   = ['Dom','Seg','Ter','Qua','Qui','Sex','Sáb']
 
@@ -1264,10 +1264,12 @@ function useIsMobile() {
   )
 }
 
-function ContentCalendar({ posts, month, year, onPostClick, onPostMoved, clientColor, onNew }: {
+function ContentCalendar({ posts, month, year, onPostClick, onPostMoved, clientColor, onNew, onPrevMonth, onNextMonth }: {
   posts: ContentPost[]
   clientColor: (clientId: string) => string
   onNew?: (date: string) => void
+  onPrevMonth?: () => void
+  onNextMonth?: () => void
   month: number
   year: number
   onPostClick: (p: ContentPost) => void
@@ -1433,8 +1435,8 @@ function ContentCalendar({ posts, month, year, onPostClick, onPostMoved, clientC
         onClick={() => { if (!isDraggingRef.current && Date.now() - lastDragEnd.current > 400) onPostClick(post) }}
         onDragStart={e => e.preventDefault()}
         style={{ opacity: activeDrag?.id === post.id ? 0.35 : 1 }}
-        className="w-full flex items-stretch gap-3 p-2.5 rounded-[18px] bg-surface shadow-card text-left hover:bg-surface-2/60 transition-colors select-none touch-manipulation">
-        <div className="relative w-[92px] md:w-[104px] aspect-[4/3] rounded-[12px] overflow-hidden bg-surface-2 shrink-0">
+        className="w-full flex items-stretch gap-2.5 md:gap-3 p-2 md:p-2.5 rounded-[16px] md:rounded-[18px] bg-surface shadow-card text-left hover:bg-surface-2/60 transition-colors select-none touch-manipulation">
+        <div className="relative w-[78px] md:w-[104px] aspect-[4/3] rounded-[12px] overflow-hidden bg-surface-2 shrink-0">
           {thumb && (video
             ? <video src={post.cover_url ? thumb : videoPosterSrc(thumb)} poster={post.cover_url ?? undefined} className="w-full h-full object-cover pointer-events-none" muted playsInline preload="metadata" draggable={false} />
             : <img src={toDirectImageUrl(thumb)} alt="" draggable={false} className="w-full h-full object-cover pointer-events-none" onError={e => { (e.currentTarget as HTMLImageElement).style.display = 'none' }} />)}
@@ -1443,12 +1445,12 @@ function ContentCalendar({ posts, month, year, onPostClick, onPostMoved, clientC
           {(post.media_urls?.length ?? 0) > 1 && <span className="absolute right-1.5 bottom-1.5 bg-black/60 text-[10px] text-white px-1.5 rounded">⊞ {post.media_urls!.length}</span>}
         </div>
         <div className="min-w-0 flex-1 py-0.5 flex flex-col">
-          <p className="flex items-center gap-1.5 text-[12.5px] font-semibold min-w-0"><span className="w-2 h-2 rounded-full shrink-0" style={{ background: color }} /><span className="truncate">{post.clients?.name ?? 'Sem cliente'}</span></p>
-          <p className="text-[13.5px] leading-snug mt-0.5 line-clamp-2">{displayTitle(post.title, post.content_type)}</p>
+          <p className="flex items-center gap-1.5 text-[12px] md:text-[12.5px] font-semibold min-w-0"><span className="w-2 h-2 rounded-full shrink-0" style={{ background: color }} /><span className="truncate">{post.clients?.name ?? 'Sem cliente'}</span></p>
+          <p className="text-[12.5px] md:text-[13.5px] leading-snug mt-0.5 line-clamp-2">{displayTitle(post.title, post.content_type)}</p>
           <div className="mt-auto pt-1.5 flex items-center gap-2 min-w-0">
             <PlatformIcon platform={post.platform} />
             {post.scheduled_time && <span className="text-[12px] text-fg-2 tabular-nums">{post.scheduled_time.slice(0, 5)}</span>}
-            <span className="ml-auto text-[11px] font-semibold px-2.5 py-1 rounded-full whitespace-nowrap truncate max-w-[130px]" style={{ color: si.color, background: alpha(si.color.startsWith('var') ? '#ffffff' : si.color, '1f') }}>{si.label}</span>
+            <span className="ml-auto text-[10.5px] md:text-[11px] font-semibold px-2 md:px-2.5 py-0.5 md:py-1 rounded-full whitespace-nowrap truncate max-w-[130px]" style={{ color: si.color, background: alpha(si.color.startsWith('var') ? '#ffffff' : si.color, '1f') }}>{si.label}</span>
           </div>
         </div>
       </button>
@@ -1469,9 +1471,14 @@ function ContentCalendar({ posts, month, year, onPostClick, onPostMoved, clientC
 
   if (isMobile) {
     return (
-      <div className="space-y-4">
-        <div className="bg-surface shadow-card rounded-[22px] p-3">
-          <div className="grid grid-cols-7 text-center text-[10.5px] font-semibold text-muted-foreground pb-2 border-b border-line mb-1">
+      <div className="space-y-3">
+        <div className="bg-surface shadow-card rounded-[20px] p-2.5">
+          <div className="flex items-center justify-between pb-2">
+            <button type="button" onClick={onPrevMonth} aria-label="Mês anterior" className="w-9 h-9 flex items-center justify-center"><ChevronLeft size={18} /></button>
+            <span className="text-[14.5px] font-semibold">{MONTH_NAMES[month]} {year}</span>
+            <button type="button" onClick={onNextMonth} aria-label="Próximo mês" className="w-9 h-9 flex items-center justify-center"><ChevronRight size={18} /></button>
+          </div>
+          <div className="grid grid-cols-7 text-center text-[9.5px] font-semibold text-muted-foreground pb-1.5 border-b border-line mb-1">
             {DAY_NAMES.map(d => <span key={d}>{d.toUpperCase()}</span>)}
           </div>
           <div className="grid grid-cols-7 gap-y-0.5">
@@ -1481,7 +1488,7 @@ function ContentCalendar({ posts, month, year, onPostClick, onPostMoved, clientC
               const sel = day === selDay
               return (
                 <button key={i} type="button" onClick={() => setPicked({ key: monthKeyStr, day })}
-                  className={`h-11 rounded-[12px] flex flex-col items-center justify-center gap-[3px] text-[15px] tabular-nums touch-manipulation ${sel ? 'bg-ink text-on-ink font-bold' : isToday(day) ? 'ring-1 ring-ink font-bold' : 'text-ink'}`}>
+                  className={`h-9 rounded-[10px] flex flex-col items-center justify-center gap-[2px] text-[13px] tabular-nums touch-manipulation ${sel ? 'bg-ink text-on-ink font-bold' : isToday(day) ? 'ring-1 ring-ink font-bold' : 'text-ink'}`}>
                   {day}
                   <span className="flex gap-[2px] h-[5px]">
                     {[...new Set(list.map(colorFor))].slice(0, 3).map(c => <span key={c} className="w-[5px] h-[5px] rounded-full" style={{ background: c }} />)}
@@ -1495,12 +1502,12 @@ function ContentCalendar({ posts, month, year, onPostClick, onPostMoved, clientC
 
         <div className="flex items-center justify-between gap-3 px-1">
           <div className="min-w-0">
-            <h2 className="text-[19px] font-bold tracking-tight">{dayTitle}</h2>
-            <p className="text-[13px] text-muted-foreground">{dayCount}</p>
+            <h2 className="text-[16px] font-bold tracking-tight">{dayTitle}</h2>
+            <p className="text-[12px] text-muted-foreground">{dayCount}</p>
           </div>
           <div className="flex gap-2 shrink-0">
-            <button type="button" onClick={() => stepDay(-1)} className="w-10 h-10 rounded-[12px] bg-surface shadow-card flex items-center justify-center" aria-label="Dia anterior"><ChevronLeft size={17} /></button>
-            <button type="button" onClick={() => stepDay(1)} className="w-10 h-10 rounded-[12px] bg-surface shadow-card flex items-center justify-center" aria-label="Próximo dia"><ChevronRight size={17} /></button>
+            <button type="button" onClick={() => stepDay(-1)} className="w-8 h-8 rounded-[10px] bg-surface shadow-card flex items-center justify-center" aria-label="Dia anterior"><ChevronLeft size={15} /></button>
+            <button type="button" onClick={() => stepDay(1)} className="w-8 h-8 rounded-[10px] bg-surface shadow-card flex items-center justify-center" aria-label="Próximo dia"><ChevronRight size={15} /></button>
           </div>
         </div>
         <div className="space-y-2.5">
@@ -1509,11 +1516,10 @@ function ContentCalendar({ posts, month, year, onPostClick, onPostMoved, clientC
           {dayGhosts.map(ghostCard)}
         </div>
         {onNew && (
-          <button type="button" onClick={() => onNew(selDateStr)} className="w-full h-12 rounded-full bg-ink text-on-ink font-semibold text-[15px] flex items-center justify-center gap-2">
-            <Plus size={18} /> Criar conteúdo
+          <button type="button" onClick={() => onNew(selDateStr)} className="w-full h-11 rounded-full bg-ink text-on-ink font-semibold text-[14px] flex items-center justify-center gap-2">
+            <Plus size={17} /> Criar conteúdo
           </button>
         )}
-        <p className="text-[11px] text-muted-foreground text-center">Para mudar a data, abra o post e use “Reagendar”.</p>
       </div>
     )
   }
@@ -2276,14 +2282,14 @@ export default function ConteudoPage() {
                   </button>
                 </>
               )}
-              <button onClick={() => setShowNew(true)} className={`${btnPrimary} flex-1 sm:flex-none`}>
+              <button onClick={() => setShowNew(true)} className={`${btnPrimary} flex-1 sm:flex-none ${viewMode === 'calendario' ? 'max-md:hidden' : ''}`}>
                 <Plus size={16} strokeWidth={2.4} />
                 Novo post
               </button>
             </>}
           />
 
-          <div className="flex flex-wrap gap-2 mt-4 mb-4 empty:hidden">
+          <div className="hidden md:flex flex-wrap gap-2 mt-4 mb-4 empty:hidden">
           {/* aprovados com a data já passada: provavelmente falta marcar como publicado */}
           {(() => {
             const today = localTodayStr()
@@ -2330,14 +2336,14 @@ export default function ConteudoPage() {
             <div role="tablist" className="grid grid-cols-3 md:inline-flex gap-0.5 p-1 rounded-full bg-surface shadow-card">
               {([['calendario', 'Calendário', CalendarDays], ['lista', 'Lista', List], ['metricas', 'Desempenho', TrendingUp]] as const).map(([v, label, Icon]) => (
                 <button key={v} role="tab" aria-selected={viewMode === v} onClick={() => setViewMode(v)}
-                  className={`h-9 px-4 md:px-5 rounded-full text-[13.5px] inline-flex items-center justify-center gap-2 ${viewMode === v ? 'bg-ink text-on-ink font-semibold' : 'text-fg-3 hover:text-ink font-medium'}`}>
-                  <Icon size={16} strokeWidth={1.8} />{label}
+                  className={`h-8 md:h-9 px-2 md:px-5 rounded-full text-[12px] md:text-[13.5px] inline-flex items-center justify-center gap-1.5 md:gap-2 ${viewMode === v ? 'bg-ink text-on-ink font-semibold' : 'text-fg-3 hover:text-ink font-medium'}`}>
+                  <Icon size={14} strokeWidth={1.8} />{label}
                 </button>
               ))}
             </div>
 
             {(viewMode === 'calendario' || viewMode === 'metricas') && (
-              <div className="flex items-center gap-2">
+              <div className={`items-center gap-2 ${viewMode === 'calendario' ? 'hidden md:flex' : 'flex'}`}>
                 <div className="flex-1 md:flex-none flex items-center justify-between h-11 rounded-full bg-surface shadow-card px-1">
                   <button onClick={prevMonth} aria-label="Mês anterior" className="w-9 h-9 flex items-center justify-center text-fg-2 hover:text-ink rounded-full"><ChevronLeft size={17} /></button>
                   <span className="text-[15px] font-bold text-center min-w-[150px]">{MONTH_NAMES[currentMonth.month]} {currentMonth.year}</span>
@@ -2352,31 +2358,20 @@ export default function ConteudoPage() {
           {/* filtros: cliente, tipo, status, pesquisa (e mês na lista) */}
           <div className="mb-4 space-y-2">
             <div className="grid grid-cols-2 md:flex md:flex-wrap items-center gap-2">
-              <select value={activeClient} onChange={e => setActiveClient(e.target.value)} aria-label="Cliente"
-                className={`${FILTER} col-span-2 md:col-span-1 md:w-[210px]`}>
-                <option value="todos">Todos os clientes</option>
-                {tabClients.map(c => <option key={c.id} value={c.id}>{c.name}{c.status === 'encerrado' ? ' (encerrada)' : ''}</option>)}
-              </select>
-              <select value={typeFilter ?? '__all'} onChange={e => setTypeFilter(e.target.value === '__all' ? null : e.target.value)} aria-label="Tipo"
-                className={`${FILTER} md:w-[190px]`}>
-                <option value="__all">Todos os tipos</option>
-                {TYPE_GROUPS.map(g => {
+              <PillSelect label="Cliente" value={activeClient} onChange={setActiveClient} className="md:w-[210px]"
+                options={[{ value: 'todos', label: 'Todos os clientes' }, ...tabClients.map(c => ({ value: c.id, label: `${c.name}${c.status === 'encerrado' ? ' (encerrada)' : ''}` }))]} />
+              <PillSelect label="Tipo" value={typeFilter ?? '__all'} onChange={v => setTypeFilter(v === '__all' ? null : v)} className="hidden md:flex md:w-[190px]"
+                options={[{ value: '__all', label: 'Todos os tipos' }, ...TYPE_GROUPS.flatMap(g => {
                   const count = typeCounts.find(t => t.key === g.key)?.count ?? 0
-                  if (count === 0 && typeFilter !== g.key) return null
-                  return <option key={g.key || 'none'} value={g.key}>{g.label} ({count})</option>
-                })}
-              </select>
-              <select value={statusFilter} onChange={e => setStatusFilter(e.target.value)} aria-label="Status" className={`${FILTER} md:w-[190px]`}>
-                <option value="">Todos os status</option>
-                {STATUSES.map(st => <option key={st.key} value={st.key}>{st.label}</option>)}
-              </select>
+                  return count === 0 && typeFilter !== g.key ? [] : [{ value: g.key, label: `${g.label} (${count})` }]
+                })]} />
+              <PillSelect label="Status" value={statusFilter} onChange={setStatusFilter} className="md:w-[190px]"
+                options={[{ value: '', label: 'Todos os status' }, ...STATUSES.map(st => ({ value: st.key, label: st.label }))]} />
               {useListMonth && (
-                <select value={listMonth} onChange={e => setListMonth(e.target.value)} aria-label="Mês" className={`${FILTER} md:w-[170px]`}>
-                  <option value="">Todos os meses</option>
-                  {monthOptions.map(k => <option key={k} value={k}>{monthLabel(k)}</option>)}
-                </select>
+                <PillSelect label="Mês" value={listMonth} onChange={setListMonth} className="md:w-[170px]"
+                  options={[{ value: '', label: 'Todos os meses' }, ...monthOptions.map(k => ({ value: k, label: monthLabel(k) }))]} />
               )}
-              <div className="relative col-span-2 md:flex-1 md:min-w-[220px]">
+              <div className="relative hidden md:block md:flex-1 md:min-w-[220px]">
                 <Search size={15} className="absolute left-3.5 top-1/2 -translate-y-1/2 text-muted-foreground pointer-events-none" />
                 <input value={search} onChange={e => setSearch(e.target.value)} placeholder="Buscar conteúdo…"
                   className="w-full bg-surface shadow-card rounded-full pl-10 pr-9 h-10 text-[13.5px] focus:outline-none placeholder:text-muted-foreground" />
@@ -2384,7 +2379,7 @@ export default function ConteudoPage() {
               </div>
             </div>
             {(hasFilters || endedClients.length > 0) && (
-              <div className="flex items-center gap-3 text-[12px] text-muted-foreground px-1">
+              <div className="hidden md:flex items-center gap-3 text-[12px] text-muted-foreground px-1">
                 {endedClients.length > 0 && (
                   <button onClick={() => { setShowEnded(v => !v); if (showEnded && endedIds.has(activeClient)) setActiveClient('todos') }} className="hover:text-ink">
                     {showEnded ? 'Esconder encerradas' : `Mostrar encerradas (${endedClients.length})`}
@@ -2512,6 +2507,8 @@ export default function ConteudoPage() {
               onPostMoved={onPostMoved}
               clientColor={clientColor}
               onNew={d => { setNewDate(d); setShowNew(true) }}
+              onPrevMonth={prevMonth}
+              onNextMonth={nextMonth}
             />
           ) : viewMode === 'metricas' ? (
             <MetricasView
