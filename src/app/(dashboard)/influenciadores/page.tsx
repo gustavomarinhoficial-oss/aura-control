@@ -1,7 +1,7 @@
 'use client'
 
 import { useEffect, useState, useCallback, useRef } from 'react'
-import { Plus, X, Check, Trash2, Phone, Mail, DollarSign, FileText, Pencil, AtSign, User, Tag, Building2, Copy, CalendarDays, Users, TrendingUp, Paperclip, History, LayoutDashboard, UserCircle2, Contact } from 'lucide-react'
+import { Plus, X, Check, Trash2, Phone, Mail, DollarSign, FileText, Pencil, AtSign, User, Tag, Building2, Copy, CalendarDays, Users, TrendingUp, Paperclip, History, LayoutDashboard, UserCircle2, Contact, UserPlus } from 'lucide-react'
 import { formatBRL } from '@/lib/utils/format'
 import { MoneyInput } from '@/components/ui/MoneyInput'
 import { useRole } from '@/lib/hooks/useRole'
@@ -18,6 +18,7 @@ import { TemplatesModal } from '@/components/domain/influencers/TemplatesModal'
 import { type Activation, type Template, DEFAULT_TEMPLATES, stageOf } from '@/lib/influencers/activations'
 import { alpha } from '@/lib/utils'
 import { HubSelect } from '@/components/ui/HubSelect'
+import { BigModal, bigSubmitCls, bigInputCls } from '@/components/ui/BigModal'
 
 interface Client { id: string; name: string }
 
@@ -279,7 +280,6 @@ export default function InfluenciadoresPage() {
   function renderColumn(s: typeof STATUSES[number]) {
     const cards = rowsFor(s.key)
     const val = totalValue(s.key)
-    const isAdding = addingStatus === s.key
 
     return (
       <div
@@ -308,37 +308,6 @@ export default function InfluenciadoresPage() {
           {val > 0 && <p className="text-caption font-medium pl-4" style={{ color: s.color }}>{formatBRL(val)}</p>}
         </div>
 
-        {/* Form rápido de adição */}
-        {isAdding && (
-          <div className="mx-2 mb-2 bg-surface border border-line rounded-lg p-3 space-y-2">
-            <input autoFocus placeholder="Nome do influenciador *"
-              value={newForm.name} onChange={e => setNewForm(f => ({ ...f, name: e.target.value }))}
-              onKeyDown={e => { if (e.key === 'Enter') addInfluencer(s.key); if (e.key === 'Escape') setAddingStatus(null) }}
-              className="w-full bg-canvas border border-line rounded-lg px-3 py-2 text-caption focus:outline-none focus:border-ink placeholder:text-muted-foreground" />
-            <input placeholder="@ do Instagram"
-              value={newForm.instagram} onChange={e => setNewForm(f => ({ ...f, instagram: e.target.value }))}
-              className="w-full bg-canvas border border-line rounded-lg px-3 py-2 text-caption focus:outline-none focus:border-ink placeholder:text-muted-foreground" />
-            <input placeholder="Nicho (ex: restaurantes)"
-              value={newForm.niche} onChange={e => setNewForm(f => ({ ...f, niche: e.target.value }))}
-              className="w-full bg-canvas border border-line rounded-lg px-3 py-2 text-caption focus:outline-none focus:border-ink placeholder:text-muted-foreground" />
-            <HubSelect value={newForm.client_id} onChange={e => setNewForm(f => ({ ...f, client_id: e.target.value }))}
-              className="w-full bg-canvas border border-line rounded-lg px-3 py-2 text-caption focus:outline-none focus:border-ink text-foreground">
-              <option value="">Sem cliente vinculado</option>
-              {clients.map(c => <option key={c.id} value={c.id}>{c.name}</option>)}
-            </HubSelect>
-            <MoneyInput placeholder="Valor negociado"
-              value={newForm.value} onValueChange={v => setNewForm(f => ({ ...f, value: v }))}
-              className="w-full bg-canvas border border-line rounded-lg px-3 py-2 text-caption focus:outline-none focus:border-ink placeholder:text-muted-foreground" />
-            <div className="flex gap-2">
-              <button onClick={() => setAddingStatus(null)}
-                className="flex-1 text-caption border border-line py-2 rounded-lg hover:bg-surface-2 transition-colors">Cancelar</button>
-              <button onClick={() => addInfluencer(s.key)} disabled={addSaving || !newForm.name.trim()}
-                className="flex-1 text-caption bg-ink hover:bg-ink-hover text-on-ink py-2 rounded-lg transition-colors disabled:opacity-40">
-                {addSaving ? '...' : 'Adicionar'}
-              </button>
-            </div>
-          </div>
-        )}
 
         {/* Cards */}
         <div className="px-2 pb-3 space-y-2 flex-1">
@@ -387,7 +356,7 @@ export default function InfluenciadoresPage() {
               {row.notes && <p className="text-caption text-muted-foreground line-clamp-2 leading-relaxed">{row.notes}</p>}
             </div>
           ))}
-          {cards.length === 0 && !isAdding && (
+          {cards.length === 0 && (
             <div className="text-center py-6">
               <p className="text-caption text-muted-foreground">Nenhum influenciador</p>
             </div>
@@ -492,6 +461,50 @@ export default function InfluenciadoresPage() {
       )}
 
       {/* Painel lateral de edição */}
+      {addingStatus && (
+        <BigModal icon={UserPlus} title="Novo influenciador" subtitle={`Entra em “${statusOf(addingStatus)?.label ?? 'Aguardando resposta'}”`} width={680}
+          onClose={() => setAddingStatus(null)}
+          footer={<button type="button" onClick={() => addInfluencer(addingStatus)} disabled={addSaving || !newForm.name.trim()} className={bigSubmitCls}>{addSaving ? 'Adicionando...' : 'Adicionar influenciador'}</button>}>
+          <div className="space-y-5">
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+              <div>
+                <label className="block text-caption font-semibold text-fg-2 mb-2">Nome *</label>
+                <input autoFocus placeholder="Nome do influenciador" value={newForm.name}
+                  onChange={e => setNewForm(f => ({ ...f, name: e.target.value }))}
+                  onKeyDown={e => { if (e.key === 'Enter') addInfluencer(addingStatus) }} className={bigInputCls} />
+              </div>
+              <div>
+                <label className="block text-caption font-semibold text-fg-2 mb-2">Instagram</label>
+                <div className="relative">
+                  <AtSign size={16} className="absolute left-4 top-1/2 -translate-y-1/2 text-muted-foreground pointer-events-none" />
+                  <input placeholder="usuario" value={newForm.instagram.replace(/^@/, '')}
+                    onChange={e => setNewForm(f => ({ ...f, instagram: e.target.value.replace(/^@/, '') ? '@' + e.target.value.replace(/^@/, '') : '' }))}
+                    className={`${bigInputCls} pl-11`} />
+                </div>
+              </div>
+            </div>
+            <div>
+              <label className="block text-caption font-semibold text-fg-2 mb-2">Nicho</label>
+              <input placeholder="Ex: restaurantes, fitness, moda..." value={newForm.niche}
+                onChange={e => setNewForm(f => ({ ...f, niche: e.target.value }))} className={bigInputCls} />
+            </div>
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+              <div>
+                <label className="block text-caption font-semibold text-fg-2 mb-2">Cliente vinculado</label>
+                <HubSelect value={newForm.client_id} onChange={e => setNewForm(f => ({ ...f, client_id: e.target.value }))} className={bigInputCls}>
+                  <option value="">Sem cliente vinculado</option>
+                  {clients.map(c => <option key={c.id} value={c.id}>{c.name}</option>)}
+                </HubSelect>
+              </div>
+              <div>
+                <label className="block text-caption font-semibold text-fg-2 mb-2">Valor</label>
+                <MoneyInput placeholder="0,00" value={newForm.value} onValueChange={v => setNewForm(f => ({ ...f, value: v }))} className={bigInputCls} />
+              </div>
+            </div>
+          </div>
+        </BigModal>
+      )}
+
       {selected && (
         <div className="fixed inset-0 z-50 flex" onClick={() => setSelected(null)}>
           <div className="flex-1 hidden md:block" />

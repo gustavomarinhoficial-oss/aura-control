@@ -23,8 +23,9 @@ const str = (v: unknown): string | null => (typeof v === 'string' && v.trim() ? 
 export async function POST(request: Request) {
   const form = await request.formData().catch(() => null)
   const audio = form?.get('audio')
-  if (!(audio instanceof Blob) || audio.size === 0) return NextResponse.json({ error: 'Áudio não recebido.' }, { status: 400 })
-  if (audio.size > 24 * 1024 * 1024) return NextResponse.json({ error: 'Áudio muito longo.' }, { status: 400 })
+  const typed = String(form?.get('text') ?? '').trim().slice(0, 2000)
+  if (!typed && (!(audio instanceof Blob) || audio.size === 0)) return NextResponse.json({ error: 'Áudio não recebido.' }, { status: 400 })
+  if (audio instanceof Blob && audio.size > 24 * 1024 * 1024) return NextResponse.json({ error: 'Áudio muito longo.' }, { status: 400 })
   if (!process.env.GROQ_API_KEY) return NextResponse.json({ error: 'Transcrição não configurada.' }, { status: 500 })
   const me = String(form?.get('me') ?? '')
 
@@ -39,8 +40,8 @@ export async function POST(request: Request) {
   const members = membersRes.data ?? []
 
   // 1) Voz → texto
-  let transcript = ''
-  try {
+  let transcript = typed
+  if (!typed && audio instanceof Blob) try {
     const ext = audio.type.includes('mp4') ? 'm4a' : audio.type.includes('ogg') ? 'ogg' : 'webm'
     const file = await toFile(Buffer.from(await audio.arrayBuffer()), `ditado.${ext}`, { type: audio.type || 'audio/webm' })
     const hint = `Criar tarefa para ${clients[0]?.name ?? 'o cliente'}, prazo sexta-feira. Clientes: ${clients.map(c => c.name).join(', ')}. Equipe: ${members.map(m => m.name).join(', ')}.`.slice(0, 600)
@@ -58,7 +59,7 @@ export async function POST(request: Request) {
 Regras:
 (1) "title": a ação em poucas palavras, no infinitivo, sem empresa nem prazo (ex.: "Criar relatório mensal", "Revisar artes do feed"). Obrigatório.
 (2) "description": detalhes extras que a pessoa falou além do título (o que fazer, referências, observações), em frases claras. null se não houver. Não repita o título.
-(3) "who": a empresa/cliente/lead da tarefa, escrito do jeito que foi falado (ex.: "Imove", "Stadium"). null se não citou. "all_clients" = true só se disse que é para todos os clientes.
+(3) "who": a empresa/cliente/lead da tarefa. Se parecer com um destes clientes (a transcrição pode ter escrito errado), escreva o nome exatamente como na lista: ${clients.map(c => c.name).join(', ')}. Senão, escreva do jeito que foi falado (ex.: "Imove", "Stadium"). null se não citou. "all_clients" = true só se disse que é para todos os clientes.
 (4) "assignees": nomes de pessoas da equipe responsáveis (${members.map(m => m.name).join(', ') || 'nenhuma cadastrada'}); "eu"/"comigo"/"pra mim" = ${me || 'a pessoa que está falando'}.
 (5) "priority": "alta" se disse urgente/importante/prioridade; "baixa" se disse sem pressa/quando der; senão "media".
 (6) "date" é o PRAZO. NÃO calcule datas: "sexta" => {"kind":"weekday","weekday":"sexta"}; "amanhã" => {"kind":"amanha"}; "dia 15" => {"kind":"day_of_month","day":15}; data completa => kind "iso". Se a pessoa NÃO falou prazo, date = null (a tarefa fica fixa, sem prazo). Nunca invente prazo.`
@@ -69,7 +70,7 @@ Regras:
       model: PARSE_MODEL,
       temperature: 0,
       max_tokens: 2000,
-      reasoning_effort: 'low',
+      reasoning_effort: 'medium',
       messages: [{ role: 'system', content: system }, { role: 'user', content: transcript }],
     })
     const text = completion.choices[0]?.message?.content ?? ''

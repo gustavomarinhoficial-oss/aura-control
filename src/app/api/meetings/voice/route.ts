@@ -22,8 +22,9 @@ const str = (v: unknown): string | null => (typeof v === 'string' && v.trim() ? 
 export async function POST(request: Request) {
   const form = await request.formData().catch(() => null)
   const audio = form?.get('audio')
-  if (!(audio instanceof Blob) || audio.size === 0) return NextResponse.json({ error: 'Áudio não recebido.' }, { status: 400 })
-  if (audio.size > 24 * 1024 * 1024) return NextResponse.json({ error: 'Áudio muito longo.' }, { status: 400 })
+  const typed = String(form?.get('text') ?? '').trim().slice(0, 2000)
+  if (!typed && (!(audio instanceof Blob) || audio.size === 0)) return NextResponse.json({ error: 'Áudio não recebido.' }, { status: 400 })
+  if (audio instanceof Blob && audio.size > 24 * 1024 * 1024) return NextResponse.json({ error: 'Áudio muito longo.' }, { status: 400 })
   if (!process.env.GROQ_API_KEY) return NextResponse.json({ error: 'Transcrição não configurada.' }, { status: 500 })
   const me = String(form?.get('me') ?? '')
 
@@ -38,8 +39,8 @@ export async function POST(request: Request) {
   const members = membersRes.data ?? []
 
   // 1) Voz → texto (Whisper, português). Nomes de clientes e da equipe entram como dica de vocabulário.
-  let transcript = ''
-  try {
+  let transcript = typed
+  if (!typed && audio instanceof Blob) try {
     const ext = audio.type.includes('mp4') ? 'm4a' : audio.type.includes('ogg') ? 'ogg' : 'webm'
     const file = await toFile(Buffer.from(await audio.arrayBuffer()), `ditado.${ext}`, { type: audio.type || 'audio/webm' })
     const hint = `Marque uma reunião na terça-feira com ${clients[0]?.name ?? 'o cliente'}, de 10h a meio-dia. Captação, reunião, OWL. Clientes: ${clients.map(c => c.name).join(', ')}. Equipe: ${members.map(m => m.name).join(', ')}.`.slice(0, 600)
@@ -56,7 +57,7 @@ export async function POST(request: Request) {
 {"kind": "reuniao" | "captacao", "who": string|null, "subject": string|null, "date": {"kind": "hoje"|"amanha"|"depois_de_amanha"|"weekday"|"day_of_month"|"iso", "weekday": string|null, "day": number|null, "month": number|null, "iso": "YYYY-MM-DD"|null} | null, "start_time": "HH:MM"|null, "end_time": "HH:MM"|null, "location": string|null, "meeting_link": string|null, "attendees": string[], "notes": string|null}
 Regras:
 (1) "kind": captacao para captação/gravação/filmagem/sessão de fotos; o resto é reuniao.
-(2) "who": o cliente, lead ou pessoa com quem é o compromisso, escrito do jeito que foi falado (ex.: "Imove", "Stadium", "Aaron"). Sem artigo e sem a palavra "reunião". Não invente.
+(2) "who": o cliente, lead ou pessoa com quem é o compromisso. Se parecer com um destes clientes, escreva o nome exatamente como na lista: ${clients.map(c => c.name).join(', ')}. Senão, escreva do jeito que foi falado (ex.: "Imove", "Stadium", "Aaron"). Sem artigo e sem a palavra "reunião". Não invente.
 (3) "subject": o ASSUNTO/descrição do compromisso se a pessoa disse um (ex.: "alinhamento mensal", "apresentação da proposta", "continuidade de captação dos vídeos de yoga"), do jeito que foi dito, sem a data, o horário nem o cliente. Se disse apenas "reunião com X" ou "captação do X", subject = null.
 (4) "date": NÃO calcule datas. "terça-feira"/"na terça"/"sexta que vem" => {"kind":"weekday","weekday":"terça"}; "amanhã" => {"kind":"amanha"}; "dia 15" => {"kind":"day_of_month","day":15}; "dia 15 de novembro" => day 15, month 11; data completa dita => kind "iso". Se disse o dia do mês E o dia da semana (ex.: "segunda-feira, dia 26 de outubro"), use day_of_month com day e month.
 (5) Horários em 24h: "10h" = 10:00, "meio-dia" = 12:00, "meia-noite" = 00:00, "duas da tarde" = 14:00, "de 10h a meio-dia" = start 10:00 e end 12:00. Se só disse o início, end_time = null.
@@ -69,7 +70,7 @@ Regras:
       model: PARSE_MODEL,
       temperature: 0,
       max_tokens: 2000,
-      reasoning_effort: 'low',
+      reasoning_effort: 'medium',
       messages: [{ role: 'system', content: system }, { role: 'user', content: transcript }],
     })
     const text = completion.choices[0]?.message?.content ?? ''

@@ -26,13 +26,14 @@ function pickMimeType(): string {
 
 // Ditado por voz: grava o áudio, manda pro servidor (Whisper, grátis) e devolve o compromisso já interpretado.
 // Funciona no iPhone (app instalado) e no computador, sem depender do reconhecimento de voz do navegador.
-export function VoiceDictation<T = VoiceDraft>({ me, onResult, endpoint = '/api/meetings/voice', label = 'Ditar compromisso', example = 'Ex: “captação do Stadium sexta de meio-dia até as 3”', fullWidth = false }: {
+export function VoiceDictation<T = VoiceDraft>({ me, onResult, endpoint = '/api/meetings/voice', label = 'Ditar compromisso', example = 'Ex: “captação do Stadium sexta de meio-dia até as 3”', fullWidth = false, compact = false }: {
   me: string
   onResult: (draft: T, transcript: string) => void
   endpoint?: string
   label?: string
   example?: string
   fullWidth?: boolean
+  compact?: boolean
 }) {
   const [state, setState] = useState<'idle' | 'recording' | 'processing'>('idle')
   const [seconds, setSeconds] = useState(0)
@@ -54,10 +55,10 @@ export function VoiceDictation<T = VoiceDraft>({ me, onResult, endpoint = '/api/
       return
     }
     try {
-      const media = await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: true, noiseSuppression: true, autoGainControl: true } })
+      const media = await navigator.mediaDevices.getUserMedia({ audio: { channelCount: 1, sampleRate: 48000, echoCancellation: true, noiseSuppression: true, autoGainControl: true } })
       stream.current = media
       const mimeType = pickMimeType()
-      const rec = new MediaRecorder(media, mimeType ? { mimeType } : undefined)
+      const rec = new MediaRecorder(media, { ...(mimeType ? { mimeType } : {}), audioBitsPerSecond: 128000 })
       chunks.current = []
       rec.ondataavailable = e => { if (e.data.size > 0) chunks.current.push(e.data) }
       rec.onstop = () => finish(rec.mimeType || mimeType || 'audio/webm')
@@ -101,6 +102,24 @@ export function VoiceDictation<T = VoiceDraft>({ me, onResult, endpoint = '/api/
   }
 
   const mm = `${Math.floor(seconds / 60)}:${String(seconds % 60).padStart(2, '0')}`
+
+  if (compact) return (
+    <div className="flex flex-col items-end gap-1">
+      {state === 'idle' && (
+        <button type="button" onClick={start} title={label} aria-label={label}
+          className="h-11 px-4 rounded-full bg-surface-2 hover:bg-surface-3 text-body font-semibold inline-flex items-center gap-2">
+          <Mic size={16} /> Falar
+        </button>
+      )}
+      {state === 'recording' && (
+        <button type="button" onClick={stop} className="h-11 px-4 rounded-full bg-danger text-white text-body font-semibold inline-flex items-center gap-2">
+          <span className="w-2 h-2 rounded-full bg-white animate-pulse" /> {mm} · parar
+        </button>
+      )}
+      {state === 'processing' && <span className="h-11 px-4 inline-flex items-center gap-2 text-body text-muted-foreground"><Loader2 size={16} className="animate-spin" /> Ouvindo…</span>}
+      {error && <p className="text-caption text-danger max-w-xs text-right">{error}</p>}
+    </div>
+  )
 
   return (
     <div className={`flex flex-col gap-1 ${fullWidth ? 'items-stretch' : 'items-end'}`}>

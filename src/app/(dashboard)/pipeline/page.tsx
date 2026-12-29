@@ -3,7 +3,7 @@
 import { useEffect, useState, useCallback, useRef, useMemo } from 'react'
 import {
   Plus, X, Check, Trash2, Phone, Mail, FileText, AtSign, MapPin, User, Search, Trophy, ThumbsDown,
-  AlertTriangle, Clock, RotateCcw, History, ArrowRight, MessageSquare, ChevronRight,
+  AlertTriangle, Clock, RotateCcw, History, ArrowRight, MessageSquare, ChevronRight, Briefcase,
 } from 'lucide-react'
 import { formatBRL } from '@/lib/utils/format'
 import { MoneyInput } from '@/components/ui/MoneyInput'
@@ -16,6 +16,7 @@ import { OutboundGuide, hasOutboundGuide } from '@/components/domain/pipeline/Ou
 import { currentStep, dueLabel, localToday } from '@/lib/pipeline/outboundPlaybook'
 import { alpha } from '@/lib/utils'
 import { HubSelect } from '@/components/ui/HubSelect'
+import { BigModal, bigSubmitCls, bigInputCls } from '@/components/ui/BigModal'
 
 // ── Confete ao fechar contrato ──────────────────────────────────────────────
 function Confetti({ name, value }: { name: string; value: number | null }) {
@@ -94,7 +95,7 @@ const ORIGEM_OPTIONS = ['Indicação', 'Instagram', 'LinkedIn', 'Facebook', 'For
 
 const EMPTY_FORM = {
   company_name: '', contact_name: '', contact_phone: '', contact_email: '',
-  instagram: '', origem: '', responsavel: '', estimated_value: '', notes: '', last_contact_at: '',
+  instagram: '', origem: '', responsavel: '', estimated_value: '', notes: '', last_contact_at: '', expected_close_at: '',
 }
 
 // Etapas em que a data da reunião é marcada (vira reunião na aba Reuniões, com lembretes)
@@ -409,7 +410,6 @@ export default function PipelinePage() {
           {STAGES.map(s => {
             const cards = funnelOpen.filter(l => stageOf(l) === s.key)
             const val = cards.reduce((sum, l) => sum + (l.estimated_value ?? 0), 0)
-            const isAdding = addingStage === s.key
             const over = overStage === s.key
             return (
               <div key={s.key}
@@ -428,26 +428,6 @@ export default function PipelinePage() {
                   </div>
                   <p className="text-caption text-muted-foreground pl-4 mt-1" data-private>{formatBRL(val)}</p>
                 </div>
-
-                {isAdding && (
-                  <div className="mx-2 mb-2 bg-canvas rounded-[14px] p-3 space-y-2 shadow-card">
-                    <input autoFocus placeholder="Empresa *" value={newForm.company_name}
-                      onChange={e => setNewForm(f => ({ ...f, company_name: e.target.value }))}
-                      onKeyDown={e => { if (e.key === 'Enter') addLead(s.key); if (e.key === 'Escape') setAddingStage(null) }}
-                      className="w-full bg-surface-2 rounded-[10px] px-3 py-2 text-caption focus:outline-none placeholder:text-muted-foreground" />
-                    <input placeholder="Contato" value={newForm.contact_name} onChange={e => setNewForm(f => ({ ...f, contact_name: e.target.value }))}
-                      className="w-full bg-surface-2 rounded-[10px] px-3 py-2 text-caption focus:outline-none placeholder:text-muted-foreground" />
-                    <input placeholder="WhatsApp" value={newForm.contact_phone} onChange={e => setNewForm(f => ({ ...f, contact_phone: e.target.value }))}
-                      className="w-full bg-surface-2 rounded-[10px] px-3 py-2 text-caption focus:outline-none placeholder:text-muted-foreground" />
-                    <MoneyInput placeholder="Valor mensal" value={newForm.estimated_value} onValueChange={v => setNewForm(f => ({ ...f, estimated_value: v }))}
-                      className="w-full bg-surface-2 rounded-[10px] px-3 py-2 text-caption focus:outline-none placeholder:text-muted-foreground" />
-                    <div className="flex gap-2 pt-1">
-                      <button onClick={() => setAddingStage(null)} className="flex-1 text-caption h-8 rounded-full bg-surface-2 hover:bg-surface-3">Cancelar</button>
-                      <button onClick={() => addLead(s.key)} disabled={addSaving || !newForm.company_name.trim()}
-                        className="flex-1 text-caption h-8 rounded-full bg-ink text-on-ink font-semibold disabled:opacity-40">{addSaving ? '...' : 'Adicionar'}</button>
-                    </div>
-                  </div>
-                )}
 
                 <div className="px-2 pb-3 space-y-2 flex-1">
                   {cards.map(lead => {
@@ -481,7 +461,7 @@ export default function PipelinePage() {
                       </div>
                     )
                   })}
-                  {cards.length === 0 && !isAdding && <p className="text-caption text-fg-3 text-center py-5">Nenhum negócio</p>}
+                  {cards.length === 0 && <p className="text-caption text-fg-3 text-center py-5">Nenhum negócio</p>}
                 </div>
               </div>
             )
@@ -496,6 +476,11 @@ export default function PipelinePage() {
           <p className="text-body font-semibold truncate">{activeDrag.company_name}</p>
           {activeDrag.contact_name && <p className="text-caption text-muted-foreground mt-1 truncate">{activeDrag.contact_name}</p>}
         </div>
+      )}
+
+      {addingStage && (
+        <NewDealModal stages={STAGES} initialStage={addingStage} funnelLabel={current.label} form={newForm} setForm={setNewForm}
+          leads={leads} saving={addSaving} onClose={() => setAddingStage(null)} onSubmit={st => addLead(st)} />
       )}
 
       {selected && (
@@ -800,5 +785,113 @@ function MeetingBox({ lead, onSave }: { lead: Lead; onSave: (v: string | null) =
         </div>
       </div>
     </div>
+  )
+}
+
+
+// ── Novo negócio: janela no padrão do Hub ──
+function Suggest({ label, placeholder, value, onChange, options, onPick, autoFocus, required }: {
+  label: string; placeholder: string; value: string; onChange: (v: string) => void
+  options: { key: string; title: string; sub?: string }[]; onPick: (key: string) => void; autoFocus?: boolean; required?: boolean
+}) {
+  const [focus, setFocus] = useState(false)
+  const q = value.trim().toLowerCase()
+  const list = q.length < 2 ? [] : options.filter(o => (o.title + ' ' + (o.sub ?? '')).toLowerCase().includes(q) && o.title.toLowerCase() !== q).slice(0, 6)
+  return (
+    <div className="relative">
+      <label className="block text-caption font-semibold text-fg-2 mb-2">{label}{required && ' *'}</label>
+      <div className="relative">
+        <Search size={16} className="absolute left-4 top-1/2 -translate-y-1/2 text-muted-foreground pointer-events-none" />
+        <input autoFocus={autoFocus} value={value} placeholder={placeholder}
+          onChange={e => onChange(e.target.value)} onFocus={() => setFocus(true)} onBlur={() => setTimeout(() => setFocus(false), 150)}
+          className={`${bigInputCls} pl-11`} />
+      </div>
+      {focus && list.length > 0 && (
+        <div className="absolute z-20 left-0 right-0 mt-2 glass border border-line rounded-[14px] p-2 shadow-float">
+          {list.map(o => (
+            <button key={o.key} type="button" onMouseDown={e => e.preventDefault()} onClick={() => { onPick(o.key); setFocus(false) }}
+              className="w-full text-left px-3 py-2 rounded-[10px] hover:bg-surface-2">
+              <span className="block text-body font-medium truncate">{o.title}</span>
+              {o.sub && <span className="block text-caption text-muted-foreground truncate">{o.sub}</span>}
+            </button>
+          ))}
+        </div>
+      )}
+    </div>
+  )
+}
+
+function NewDealModal({ stages, initialStage, funnelLabel, form, setForm, leads, saving, onClose, onSubmit }: {
+  stages: { key: string; label: string; color: string }[]; initialStage: string; funnelLabel: string
+  form: typeof EMPTY_FORM; setForm: React.Dispatch<React.SetStateAction<typeof EMPTY_FORM>>
+  leads: Lead[]; saving: boolean; onClose: () => void; onSubmit: (stage: string) => void
+}) {
+  const [stage, setStage] = useState(initialStage)
+  const set = (k: keyof typeof EMPTY_FORM) => (v: string) => setForm(f => ({ ...f, [k]: v }))
+  const companies = [...new Map(leads.map(l => [l.company_name.toLowerCase(), l])).values()]
+    .map(l => ({ key: l.id, title: l.company_name, sub: [l.contact_name, l.instagram].filter(Boolean).join(' · ') || undefined }))
+  const contacts = [...new Map(leads.filter(l => l.contact_name || l.contact_email).map(l => [(l.contact_email || l.contact_name || '').toLowerCase(), l])).values()]
+    .map(l => ({ key: l.id, title: l.contact_name || l.contact_email || '', sub: [l.contact_email, l.contact_phone, l.company_name].filter(Boolean).join(' · ') }))
+  const fillContact = (id: string) => {
+    const l = leads.find(x => x.id === id); if (!l) return
+    setForm(f => ({ ...f, contact_name: l.contact_name ?? f.contact_name, contact_email: l.contact_email ?? f.contact_email, contact_phone: l.contact_phone ?? f.contact_phone }))
+  }
+  const fillCompany = (id: string) => {
+    const l = leads.find(x => x.id === id); if (!l) return
+    setForm(f => ({ ...f, company_name: l.company_name, instagram: f.instagram || (l.instagram ?? ''),
+      contact_name: f.contact_name || (l.contact_name ?? ''), contact_email: f.contact_email || (l.contact_email ?? ''), contact_phone: f.contact_phone || (l.contact_phone ?? '') }))
+  }
+  const lbl = 'block text-caption font-semibold text-fg-2 mb-2'
+  return (
+    <BigModal icon={Briefcase} title="Novo negócio" subtitle={`Entra no funil ${funnelLabel}`} onClose={onClose} width={760}
+      footer={<button type="button" onClick={() => onSubmit(stage)} disabled={saving || !form.company_name.trim()} className={bigSubmitCls}>{saving ? 'Criando...' : 'Criar negócio'}</button>}>
+      <div className="space-y-5">
+        <Suggest label="Empresa (título do negócio)" required autoFocus placeholder="Buscar ou digitar o nome da empresa" value={form.company_name}
+          onChange={set('company_name')} options={companies} onPick={fillCompany} />
+        <div>
+          <label className={lbl}>Etapa</label>
+          <div className="flex flex-wrap gap-2">
+            {stages.map(st => (
+              <button key={st.key} type="button" onClick={() => setStage(st.key)}
+                className={`h-10 px-4 rounded-full text-body font-medium inline-flex items-center gap-2 ${stage === st.key ? 'bg-ink text-on-ink' : 'bg-surface shadow-card text-fg-2 hover:text-ink'}`}>
+                <span className="w-2 h-2 rounded-full" style={{ background: st.color }} />{st.label}
+              </button>
+            ))}
+          </div>
+        </div>
+        <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+          <div>
+            <label className={lbl}>Valor esperado <span className="font-normal text-muted-foreground">(opcional)</span></label>
+            <MoneyInput placeholder="0,00 por mês" value={form.estimated_value} onValueChange={set('estimated_value')} className={bigInputCls} />
+          </div>
+          <div>
+            <label className={lbl}>Previsão de fechamento <span className="font-normal text-muted-foreground">(opcional)</span></label>
+            <input type="date" value={form.expected_close_at} onChange={e => set('expected_close_at')(e.target.value)} className={bigInputCls} />
+          </div>
+        </div>
+        <div className="rounded-[18px] bg-surface/60 p-4 space-y-3">
+          <Suggest label="Contato" placeholder="Buscar por nome ou e-mail" value={form.contact_name}
+            onChange={set('contact_name')} options={contacts} onPick={fillContact} />
+          <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+            <input placeholder="WhatsApp" value={form.contact_phone} onChange={e => set('contact_phone')(e.target.value)} className={bigInputCls} />
+            <input placeholder="E-mail" type="email" value={form.contact_email} onChange={e => set('contact_email')(e.target.value)} className={bigInputCls} />
+            <input placeholder="@instagram" value={form.instagram} onChange={e => set('instagram')(e.target.value)} className={bigInputCls} />
+          </div>
+        </div>
+        <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+          <div>
+            <label className={lbl}>Origem</label>
+            <HubSelect value={form.origem} onChange={e => set('origem')(e.target.value)} className={bigInputCls}>
+              <option value="">Automática pelo funil</option>
+              {ORIGEM_OPTIONS.map(o => <option key={o} value={o}>{o}</option>)}
+            </HubSelect>
+          </div>
+          <div>
+            <label className={lbl}>Observações <span className="font-normal text-muted-foreground">(opcional)</span></label>
+            <input placeholder="Contexto, como chegou..." value={form.notes} onChange={e => set('notes')(e.target.value)} className={bigInputCls} />
+          </div>
+        </div>
+      </div>
+    </BigModal>
   )
 }

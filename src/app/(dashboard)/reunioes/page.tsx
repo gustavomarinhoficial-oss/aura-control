@@ -5,7 +5,7 @@ import Link from 'next/link'
 import { useSearchParams } from 'next/navigation'
 import {
   Plus, Clock, CheckCircle2, XCircle, MapPin, Trash2, Edit2,
-  AlertCircle, ChevronDown, ChevronRight, CalendarClock, Video, Users, Link2,
+  AlertCircle, ChevronDown, ChevronRight, CalendarClock, Video, Users, Link2, CalendarPlus, CalendarDays,
 } from 'lucide-react'
 import { GoogleSyncBadge } from '@/components/domain/reunioes/GoogleSyncBadge'
 import { MeetingsCalendar } from '@/components/domain/reunioes/MeetingsCalendar'
@@ -19,6 +19,8 @@ import type { Meeting, MeetingStatus, MeetingType, Member } from '@/lib/supabase
 import { alpha } from '@/lib/utils'
 import { btnPrimary, btnSecondary } from '@/components/ui/kit'
 import { HubSelect } from '@/components/ui/HubSelect'
+import { BigModal, bigSubmitCls, bigInputCls } from '@/components/ui/BigModal'
+import { SmartFill } from '@/components/domain/reunioes/SmartFill'
 
 const statusConfig: Record<MeetingStatus, { label: string; icon: React.ElementType; color: string }> = {
   agendada:  { label: 'Agendada',  icon: Clock,        color: 'text-warning' },
@@ -155,9 +157,9 @@ function MeetingForm({ initial, clients, leads, members, onSubmit, submitLabel, 
   }
 
   return (
-    <form onSubmit={submit} className="space-y-4">
+    <form id="meeting-form" onSubmit={submit} className="space-y-5">
       <div>
-        <label className="block text-caption text-muted-foreground mb-1">Tipo</label>
+        <label className="block text-caption font-semibold text-fg-2 mb-2">Tipo</label>
         <div className="flex gap-2">
           {(Object.keys(typeConfig) as MeetingType[]).map(t => {
             const cfg = typeConfig[t]
@@ -168,27 +170,27 @@ function MeetingForm({ initial, clients, leads, members, onSubmit, submitLabel, 
                 type="button"
                 onClick={() => setType(t)}
                 style={active ? { borderColor: alpha(cfg.color, '66'), backgroundColor: alpha(cfg.color, '15'), color: cfg.color } : undefined}
-                className={`flex-1 flex items-center justify-center gap-2 text-body py-2 rounded-lg border transition-colors ${active ? '' : 'border-line text-muted-foreground'}`}
+                className={`flex-1 flex items-center justify-center gap-2 text-body font-semibold h-12 rounded-[14px] border transition-colors ${active ? '' : 'border-transparent bg-surface shadow-card text-fg-2 hover:text-ink'}`}
               >
-                <cfg.icon size={13} /> {cfg.label}
+                <cfg.icon size={16} /> {cfg.label}
               </button>
             )
           })}
         </div>
       </div>
       <div>
-        <label className="block text-caption text-muted-foreground mb-1">Título *</label>
+        <label className="block text-caption font-semibold text-fg-2 mb-2">Título *</label>
         <input
           value={title} onChange={e => setTitle(e.target.value)}
           placeholder={type === 'captacao' ? 'Ex: Captação de conteúdo — Cliente X' : 'Ex: Reunião de alinhamento — Cliente X'}
-          className="w-full bg-canvas border border-line rounded-lg px-3 py-3 text-body focus:outline-none focus:border-ink transition-colors"
+          className={`${bigInputCls}`}
         />
       </div>
       <div>
-        <label className="block text-caption text-muted-foreground mb-1">Cliente (opcional)</label>
+        <label className="block text-caption font-semibold text-fg-2 mb-2">Cliente (opcional)</label>
         <HubSelect
           value={entityValue} onChange={e => setEntityValue(e.target.value)}
-          className="w-full bg-canvas border border-line rounded-lg px-3 py-3 text-body focus:outline-none focus:border-ink transition-colors"
+          className={`${bigInputCls}`}
         >
           <option value="">— Nenhum cliente —</option>
           {clients.map(c => <option key={c.id} value={c.id}>{c.name}</option>)}
@@ -199,59 +201,56 @@ function MeetingForm({ initial, clients, leads, members, onSubmit, submitLabel, 
           )}
         </HubSelect>
       </div>
-      <div className="grid grid-cols-3 gap-3">
+      <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
         <div>
-          <label className="block text-caption text-muted-foreground mb-1">Data *</label>
+          <label className="block text-caption font-semibold text-fg-2 mb-2">Data *</label>
           <input type="date" value={date} onChange={e => setDate(e.target.value)}
-            className="w-full bg-canvas border border-line rounded-lg px-3 py-3 text-body focus:outline-none focus:border-ink transition-colors" />
+            className={`${bigInputCls}`} />
         </div>
         <div>
-          <label className="block text-caption text-muted-foreground mb-1">Início</label>
+          <label className="block text-caption font-semibold text-fg-2 mb-2">Início</label>
           <input type="time" value={time} onChange={e => setTime(e.target.value)}
-            className="w-full bg-canvas border border-line rounded-lg px-3 py-3 text-body focus:outline-none focus:border-ink transition-colors" />
+            className={`${bigInputCls}`} />
         </div>
         <div>
-          <label className="block text-caption text-muted-foreground mb-1">Término</label>
+          <label className="block text-caption font-semibold text-fg-2 mb-2">Término</label>
           <input type="time" value={endTime} onChange={e => setEndTime(e.target.value)} min={time || undefined}
-            className="w-full bg-canvas border border-line rounded-lg px-3 py-3 text-body focus:outline-none focus:border-ink transition-colors" />
+            className={`${bigInputCls}`} />
         </div>
       </div>
       <p className="text-caption text-muted-foreground -mt-2">Sem horário de término, o compromisso ocupa 1 hora no calendário.</p>
+      <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
       <div>
-        <label className="block text-caption text-muted-foreground mb-1">Local</label>
+        <label className="block text-caption font-semibold text-fg-2 mb-2">Local</label>
         <input
           value={location} onChange={e => setLocation(e.target.value)}
           placeholder="Ex: Escritório, endereço do cliente..."
-          className="w-full bg-canvas border border-line rounded-lg px-3 py-3 text-body focus:outline-none focus:border-ink transition-colors"
+          className={`${bigInputCls}`}
         />
       </div>
       <div>
-        <label className="block text-caption text-muted-foreground mb-1">Link da reunião <span className="text-muted-foreground/60">(se for online)</span></label>
+        <label className="block text-caption font-semibold text-fg-2 mb-2">Link da reunião <span className="text-muted-foreground/60">(se for online)</span></label>
         <input
           value={meetingLink} onChange={e => setMeetingLink(e.target.value)}
           placeholder="Ex: https://meet.google.com/abc-defg-hij"
-          className="w-full bg-canvas border border-line rounded-lg px-3 py-3 text-body focus:outline-none focus:border-ink transition-colors"
+          className={`${bigInputCls}`}
         />
       </div>
+      </div>
       <div>
-        <label className="block text-caption text-muted-foreground mb-1">Participantes</label>
+        <label className="block text-caption font-semibold text-fg-2 mb-2">Participantes</label>
         <AttendeeMultiSelect members={members} value={attendeeIds} onChange={setAttendeeIds} />
       </div>
       <div>
-        <label className="block text-caption text-muted-foreground mb-1">Observações (opcional)</label>
+        <label className="block text-caption font-semibold text-fg-2 mb-2">Observações (opcional)</label>
         <textarea
           value={notes} onChange={e => setNotes(e.target.value)}
           rows={2}
           placeholder="Pauta, contexto..."
-          className="w-full bg-canvas border border-line rounded-lg px-3 py-3 text-body focus:outline-none focus:border-ink transition-colors resize-none"
+          className={`${bigInputCls} resize-none`}
         />
       </div>
       {error && <p className="text-caption text-danger flex items-center gap-1"><AlertCircle size={12} />{error}</p>}
-      <div className="flex gap-3 pt-1">
-        <button type="submit" disabled={saving} className="flex-1 bg-ink hover:bg-ink-hover text-on-ink text-body py-3 rounded-lg transition-colors disabled:opacity-60 font-medium">
-          {saving ? 'Salvando...' : submitLabel}
-        </button>
-      </div>
     </form>
   )
 }
@@ -277,6 +276,7 @@ export function ReunioesView({ workspace = 'owl' }: { workspace?: 'owl' | 'fdmc'
   const [createInit, setCreateInit] = useState<Partial<Meeting> | undefined>(undefined)
   // O que a pessoa falou no ditado (mostrado no formulário pra conferir)
   const [voiceTranscript, setVoiceTranscript] = useState('')
+  const [formKey, setFormKey] = useState(0)
   // Filtro por pessoa: 'todos' ou o id do membro
   const [activeOwner, setActiveOwner] = useState<string>('todos')
   // celular: a lista fica recolhida (o calendário vem primeiro)
@@ -361,6 +361,7 @@ export function ReunioesView({ workspace = 'owl' }: { workspace?: 'owl' | 'fdmc'
       notes: draft.notes,
       attendees: members.filter(m => draft.attendee_ids.includes(m.id)).map(m => ({ id: m.id, name: m.name, initials: m.initials, color: m.color, avatar_url: m.avatar_url })),
     })
+    setFormKey(k => k + 1)
     setShowNew(true)
   }
 
@@ -604,30 +605,22 @@ export function ReunioesView({ workspace = 'owl' }: { workspace?: 'owl' | 'fdmc'
       </div>
 
       {showNew && (
-        <div className="fixed inset-0 bg-black/40 z-50 flex items-end sm:items-center justify-center sm:p-4 backdrop-blur-sm">
-          <div className="bg-surface shadow-float rounded-t-[24px] sm:rounded-[22px] w-full max-w-md p-5 sm:p-6 max-h-[92dvh] overflow-y-auto overscroll-contain pb-[max(1.25rem,env(safe-area-inset-bottom))]">
-            <h2 className="text-title font-semibold mb-4 sm:mb-5">Novo compromisso</h2>
-            {voiceTranscript && (
-              <div className="mb-4 rounded-xl bg-surface-2/70 px-3 py-2">
-                <p className="text-caption text-muted-foreground mb-1 font-medium">Você disse</p>
-                <p className="text-caption italic text-fg-2">“{voiceTranscript}”</p>
-                <p className="text-caption text-muted-foreground mt-2">Confira os campos abaixo e corrija se precisar.</p>
-              </div>
-            )}
-            <MeetingForm initial={createInit} clients={clients} leads={leads} members={members} onSubmit={createMeeting} submitLabel="Criar" saving={saving} error={error} />
-            <button onClick={() => { setShowNew(false); setError('') }} className="w-full text-center text-body text-muted-foreground hover:text-foreground mt-3 py-1">Cancelar</button>
-          </div>
-        </div>
+        <BigModal icon={CalendarPlus} title="Novo compromisso" subtitle="Reunião ou captação, com data, cliente e participantes" width={760}
+          onClose={() => { setShowNew(false); setError('') }}
+          footer={<button type="submit" form="meeting-form" disabled={saving} className={bigSubmitCls}>{saving ? 'Salvando...' : 'Criar compromisso'}</button>}>
+          <SmartFill<VoiceDraft> me={ROLE_NAME[role] || ''} endpoint="/api/meetings/voice" initialText={voiceTranscript}
+            placeholder="Ex: captação do Stadium sexta de meio-dia até as 3, comigo e com o Gabriel"
+            onResult={applyVoice} />
+          <MeetingForm key={formKey} initial={createInit} clients={clients} leads={leads} members={members} onSubmit={createMeeting} submitLabel="Criar" saving={saving} error={error} />
+        </BigModal>
       )}
 
       {editing && (
-        <div className="fixed inset-0 bg-black/40 z-50 flex items-end sm:items-center justify-center sm:p-4 backdrop-blur-sm">
-          <div className="bg-surface shadow-float rounded-t-[24px] sm:rounded-[22px] w-full max-w-md p-5 sm:p-6 max-h-[92dvh] overflow-y-auto overscroll-contain pb-[max(1.25rem,env(safe-area-inset-bottom))]">
-            <h2 className="text-title font-semibold mb-4 sm:mb-5">Editar compromisso</h2>
-            <MeetingForm initial={editing} clients={clients} leads={leads} members={members} onSubmit={d => updateMeeting(editing.id, d)} submitLabel="Salvar" saving={saving} error={error} />
-            <button onClick={() => { setEditing(null); setError('') }} className="w-full text-center text-body text-muted-foreground hover:text-foreground mt-3 py-1">Cancelar</button>
-          </div>
-        </div>
+        <BigModal icon={CalendarDays} title="Editar compromisso" subtitle={editing.title} width={760}
+          onClose={() => { setEditing(null); setError('') }}
+          footer={<button type="submit" form="meeting-form" disabled={saving} className={bigSubmitCls}>{saving ? 'Salvando...' : 'Salvar'}</button>}>
+          <MeetingForm initial={editing} clients={clients} leads={leads} members={members} onSubmit={d => updateMeeting(editing.id, d)} submitLabel="Salvar" saving={saving} error={error} />
+        </BigModal>
       )}
     </div>
   )
