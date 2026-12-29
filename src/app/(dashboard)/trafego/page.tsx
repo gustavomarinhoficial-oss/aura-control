@@ -19,6 +19,11 @@ interface Client { id: string; name: string; status: string; priority?: number |
 const EMPTY_BUNDLE: TrafficBundle = { report: null, previous: null, history: [], periods: [] }
 
 export default function TrafegoPage() {
+  return <TrafegoView />
+}
+
+// Também usada no perfil FDMC (/fdmc/trafego), só com o registro do FDMC
+export function TrafegoView({ workspace = 'owl' }: { workspace?: 'owl' | 'fdmc' }) {
   const [clients, setClients] = useState<Client[]>([])
   const [clientId, setClientId] = useState('')
   const [selectedStart, setSelectedStart] = useState<string | null>(null)
@@ -40,7 +45,7 @@ export default function TrafegoPage() {
   const client = clients.find(c => c.id === clientId)
 
   useEffect(() => {
-    fetch('/api/clients')
+    fetch(workspace === 'fdmc' ? '/api/clients?workspace=fdmc' : '/api/clients')
       .then(r => r.json())
       .then((d: Client[]) => {
         const list = (Array.isArray(d) ? d : [])
@@ -51,7 +56,7 @@ export default function TrafegoPage() {
         else setLoading(false)
       })
       .catch(() => setLoading(false))
-  }, [])
+  }, [workspace])
 
   const loadReport = useCallback(async (id: string, start: string | null) => {
     const qs = start ? `?start=${start}` : ''
@@ -178,17 +183,17 @@ export default function TrafegoPage() {
       <TokenWarning />
       <div className="flex items-start justify-between flex-wrap gap-3">
         <div>
-          <h1 className="text-[22px] md:text-[26px] leading-tight font-bold tracking-tight">Tráfego pago</h1>
-          <p className="text-sm text-muted-foreground mt-1">Números das campanhas e a página que o cliente vê</p>
+          <h1 className="text-[22px] md:text-[26px] leading-tight font-bold tracking-tight">Tráfego pago{workspace === 'fdmc' ? ' · FDMC' : ''}</h1>
+          <p className="text-sm text-muted-foreground mt-1">{workspace === 'fdmc' ? 'Números das campanhas do Fogão do Meu Coração' : 'Números das campanhas e a página que o cliente vê'}</p>
         </div>
         <div className="flex items-center gap-2 flex-wrap">
-          <select
+          {workspace !== 'fdmc' && <select
             value={clientId}
             onChange={e => selectClient(e.target.value)}
             className="bg-surface border border-line rounded-lg px-3 py-2 text-sm focus:outline-none focus:border-ink transition-colors max-w-[220px]"
           >
             {clients.map(c => <option key={c.id} value={c.id}>{c.name}</option>)}
-          </select>
+          </select>}
           <div className="flex items-center gap-1 bg-surface border border-line rounded-lg">
             <button
               onClick={() => goPeriod(1)}

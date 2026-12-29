@@ -1,15 +1,23 @@
-﻿import { NextResponse } from 'next/server'
+import { NextResponse } from 'next/server'
 import { createServiceClient } from '@/lib/supabase/server'
+import { isFdmcClient } from '@/lib/internalClient'
+import { fdmcClientId, viewerCanFdmc } from '@/lib/fdmc/client'
 
-export async function GET() {
+// ?workspace=fdmc devolve só o registro do FDMC (Gustavo e Gabriel); sem isso, só os clientes da OWL
+export async function GET(request: Request) {
   const supabase = createServiceClient()
+  const fdmc = new URL(request.url).searchParams.get('workspace') === 'fdmc'
+  if (fdmc) {
+    if (!(await viewerCanFdmc())) return NextResponse.json({ error: 'Sem acesso' }, { status: 403 })
+    await fdmcClientId(supabase, true)
+  }
   const { data, error } = await supabase
     .from('clients')
     .select('*, services(id, name, amount, type, active, contract_end)')
     .order('created_at', { ascending: false })
 
   if (error) return NextResponse.json({ error: error.message }, { status: 500 })
-  return NextResponse.json(data)
+  return NextResponse.json((data ?? []).filter(c => isFdmcClient(c) === fdmc))
 }
 
 export async function POST(request: Request) {

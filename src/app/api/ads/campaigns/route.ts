@@ -3,19 +3,26 @@ import { createServiceClient } from '@/lib/supabase/server'
 import { CAMPAIGN_COLS, isUuid, parseCampaign } from '@/lib/ads/server'
 import { countCreatives, type AdCreative } from '@/lib/ads/constants'
 import { adsRoute, dbError } from '@/lib/ads/route'
+import { isFdmcClient } from '@/lib/internalClient'
+import { viewerCanFdmc } from '@/lib/fdmc/client'
 
 // GET /api/ads/campaigns?client_id=X → campanhas (de um cliente ou de todos) com a contagem de criativos por status
+// ?workspace=fdmc → só as do FDMC (Gustavo e Gabriel); sem isso, só as da OWL
 export async function GET(request: Request) {
   return adsRoute(async () => {
-    const clientId = new URL(request.url).searchParams.get('client_id')
+    const sp = new URL(request.url).searchParams
+    const clientId = sp.get('client_id')
+    const fdmc = sp.get('workspace') === 'fdmc'
+    if (fdmc && !(await viewerCanFdmc())) return NextResponse.json({ error: 'Sem acesso' }, { status: 403 })
     const db = createServiceClient()
     let q = db.from('ad_campaigns').select(`${CAMPAIGN_COLS}, clients(id, name)`).order('created_at', { ascending: false })
     if (clientId) {
       if (!isUuid(clientId)) return NextResponse.json({ error: 'client_id inválido' }, { status: 400 })
       q = q.eq('client_id', clientId)
     }
-    const { data, error } = await q
+    const { data: all, error } = await q
     dbError(error)
+    const data = (all ?? []).filter(c => isFdmcClient(c.clients as { name?: string } | null) === fdmc)
     const ids = (data ?? []).map(c => c.id)
     const { data: cr, error: crErr } = ids.length
       ? await db.from('ad_creatives').select('campaign_id, approval_status').in('campaign_id', ids)

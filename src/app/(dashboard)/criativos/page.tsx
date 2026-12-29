@@ -36,6 +36,12 @@ const fmtDateTime = (iso: string) => new Date(iso).toLocaleString('pt-BR', { day
 
 // Criativos de Tráfego: painel com os criativos de cada campanha, no visual do anúncio do Meta
 export default function CriativosPage() {
+  return <CriativosView />
+}
+
+// Também usada no perfil FDMC (/fdmc/criativos)
+export function CriativosView({ workspace = 'owl' }: { workspace?: 'owl' | 'fdmc' }) {
+  const base = workspace === 'fdmc' ? '/fdmc/criativos' : '/criativos'
   const router = useRouter()
   const [rows, setRows] = useState<Row[]>([])
   const [details, setDetails] = useState<Record<string, Detail>>({})
@@ -57,21 +63,21 @@ export default function CriativosPage() {
   }, [])
 
   const load = useCallback(async () => {
-    const res = await fetch('/api/ads/campaigns').catch(() => null)
+    const res = await fetch(workspace === 'fdmc' ? '/api/ads/campaigns?workspace=fdmc' : '/api/ads/campaigns').catch(() => null)
     const data = res ? await res.json().catch(() => null) : null
     if (!res?.ok) { setError(data?.error ?? 'Erro ao carregar'); setLoading(false); return }
     const list: Row[] = Array.isArray(data) ? data : []
     setRows(list); setError('')
     await Promise.all(list.filter(r => r.counts.total > 0).map(r => loadDetail(r.id)))
     setLoading(false)
-  }, [loadDetail])
+  }, [loadDetail, workspace])
 
   useEffect(() => {
     load()
-    fetch('/api/clients').then(r => r.json()).then(d => {
+    fetch(workspace === 'fdmc' ? '/api/clients?workspace=fdmc' : '/api/clients').then(r => r.json()).then(d => {
       if (Array.isArray(d)) setClients(d.map((c: ClientOpt) => ({ id: c.id, name: c.name, status: c.status })).sort((a: ClientOpt, b: ClientOpt) => a.name.localeCompare(b.name)))
     }).catch(() => {})
-  }, [load])
+  }, [load, workspace])
 
   const activeClients = clients.filter(c => c.status !== 'encerrado')
   const clientsWithCampaigns = clients.filter(c => rows.some(r => r.client_id === c.id))
@@ -109,13 +115,13 @@ export default function CriativosPage() {
         <div className="flex items-center gap-3.5 flex-1 min-w-0">
           <span className="w-12 h-12 md:w-14 md:h-14 rounded-[16px] bg-surface shadow-card flex items-center justify-center shrink-0"><Clapperboard size={22} strokeWidth={1.7} /></span>
           <div className="min-w-0">
-            <h1 className="text-[23px] md:text-[32px] leading-tight font-extrabold tracking-tight">Criativos</h1>
+            <h1 className="text-[23px] md:text-[32px] leading-tight font-extrabold tracking-tight">Criativos{workspace === 'fdmc' ? ' · FDMC' : ''}</h1>
             <p className="text-[12px] md:text-[13px] text-muted-foreground">Anúncios de tráfego pago e a aprovação do cliente pelo link.</p>
           </div>
         </div>
-        <div className="grid grid-cols-2 gap-2 xl:w-[520px]">
-          <PillSelect label="Cliente" value={clientFilter} onChange={v => { setClientFilter(v); setCampaignFilter('') }}
-            options={[{ value: '', label: 'Todos os clientes' }, ...clientsWithCampaigns.map(c => ({ value: c.id, label: c.name }))]} />
+        <div className={`grid gap-2 ${workspace === 'fdmc' ? 'grid-cols-1 xl:w-[260px]' : 'grid-cols-2 xl:w-[520px]'}`}>
+          {workspace !== 'fdmc' && <PillSelect label="Cliente" value={clientFilter} onChange={v => { setClientFilter(v); setCampaignFilter('') }}
+            options={[{ value: '', label: 'Todos os clientes' }, ...clientsWithCampaigns.map(c => ({ value: c.id, label: c.name }))]} />}
           <PillSelect label="Campanha" value={campaignFilter} onChange={setCampaignFilter}
             options={[{ value: '', label: 'Todas as campanhas' }, ...campaignOpts.map(r => ({ value: r.id, label: `${clientFilter ? '' : `${r.clients?.name ?? ''} · `}${r.name}` }))]} />
         </div>
@@ -143,7 +149,7 @@ export default function CriativosPage() {
             <span className="font-semibold">{selectedCampaign.name}</span>
             <span className="text-[11px] font-semibold px-2 py-0.5 rounded-full" style={{ background: alpha(st.color, '22'), color: st.color }}>{st.label}</span>
             <span className="text-muted-foreground">{OBJECTIVES[selectedCampaign.objective]} · {formatBudget(selectedCampaign.budget_type, selectedCampaign.budget_amount)} · {formatPeriod(selectedCampaign.start_date, selectedCampaign.end_date)}</span>
-            <Link href={`/criativos/${selectedCampaign.id}`} className="ml-auto inline-flex items-center gap-1.5 font-semibold hover:underline">Abrir campanha <ExternalLink size={13} /></Link>
+            <Link href={`${base}/${selectedCampaign.id}`} className="ml-auto inline-flex items-center gap-1.5 font-semibold hover:underline">Abrir campanha <ExternalLink size={13} /></Link>
           </div>
         )
       })()}
@@ -215,7 +221,7 @@ export default function CriativosPage() {
                 {c.approved_at && c.approval_status === 'aprovado' && <p className="text-[11.5px] text-success px-0.5">Aprovado em {fmtDateTime(c.approved_at)}</p>}
                 <div className="flex items-center gap-2 pt-1 border-t border-line">
                   <button onClick={() => setCreativeModal({ campaignId: campaign.id, initial: c })} className={`${btnPrimary} flex-1 mt-2`}><Pencil size={14} /> Editar criativo</button>
-                  <Link href={`/criativos/${campaign.id}`} title="Abrir campanha" aria-label="Abrir campanha" className="mt-2 w-9 h-9 rounded-full bg-surface-3/60 hover:bg-surface-3 flex items-center justify-center"><ExternalLink size={15} /></Link>
+                  <Link href={`${base}/${campaign.id}`} title="Abrir campanha" aria-label="Abrir campanha" className="mt-2 w-9 h-9 rounded-full bg-surface-3/60 hover:bg-surface-3 flex items-center justify-center"><ExternalLink size={15} /></Link>
                   <button onClick={() => removeCreative(c)} title="Apagar" aria-label="Apagar criativo" className="mt-2 w-9 h-9 rounded-full bg-surface-3/60 hover:bg-danger/15 hover:text-danger flex items-center justify-center"><Trash2 size={15} /></button>
                 </div>
               </div>
@@ -229,7 +235,7 @@ export default function CriativosPage() {
           clients={activeClients}
           defaultClientId={clientFilter || undefined}
           onClose={() => setCreating(false)}
-          onSaved={c => { setCreating(false); router.push(`/criativos/${c.id}`) }}
+          onSaved={c => { setCreating(false); router.push(`${base}/${c.id}`) }}
         />
       )}
       {creativeModal && (() => {

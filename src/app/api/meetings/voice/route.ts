@@ -1,4 +1,5 @@
 import { NextResponse } from 'next/server'
+import { isFdmcClient } from '@/lib/internalClient'
 import Groq, { toFile } from 'groq-sdk'
 import { createServiceClient } from '@/lib/supabase/server'
 import { buildTitle, fixTimes, matchByName, resolveDate, type DateSpec } from '@/lib/meetings/voiceParse'
@@ -32,7 +33,7 @@ export async function POST(request: Request) {
     db.from('leads').select('id, company_name'),
     db.from('members').select('id, name'),
   ])
-  const clients = clientsRes.data ?? []
+  const clients = (clientsRes.data ?? []).filter(c => !isFdmcClient(c))
   const leads = leadsRes.data ?? []
   const members = membersRes.data ?? []
 

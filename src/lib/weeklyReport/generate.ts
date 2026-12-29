@@ -1,4 +1,5 @@
 import Groq from 'groq-sdk'
+import { isFdmcClient } from '@/lib/internalClient'
 import { countable } from '@/lib/finance/hold'
 import { createServiceClient } from '@/lib/supabase/server'
 
@@ -263,7 +264,7 @@ export async function generateWeeklyReports(force = false) {
   const { data: clients } = await db.from('clients').select('id, name').eq('status', 'ativo').order('name')
 
   const clientReports: ClientReportResult[] = []
-  for (const client of clients ?? []) {
+  for (const client of (clients ?? []).filter(c => !isFdmcClient(c))) {
     try {
       const report = await generateClientReport(client.id, client.name, weekStart, weekEnd, force)
       clientReports.push(report)

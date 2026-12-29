@@ -2,7 +2,7 @@
 
 import { useCallback, useEffect, useState } from 'react'
 import Link from 'next/link'
-import { useParams, useRouter } from 'next/navigation'
+import { useParams, usePathname, useRouter } from 'next/navigation'
 import { ArrowLeft, Loader2, Pencil, Plus, Trash2, Link2, Check, AlertTriangle, MessageSquare } from 'lucide-react'
 import { AdPreview } from '@/components/domain/ads/AdPreview'
 import { CampaignForm } from '@/components/domain/ads/CampaignForm'
@@ -20,6 +20,7 @@ const fmtDateTime = (iso: string) => new Date(iso).toLocaleString('pt-BR', { day
 export default function CampaignPage() {
   const { id } = useParams<{ id: string }>()
   const router = useRouter()
+  const back = usePathname().startsWith('/fdmc') ? '/fdmc/criativos' : '/criativos'
   const [campaign, setCampaign] = useState<AdCampaign | null>(null)
   const [creatives, setCreatives] = useState<AdCreative[]>([])
   const [client, setClient] = useState<ClientInfo | null>(null)
@@ -43,7 +44,7 @@ export default function CampaignPage() {
   if (error || !campaign) {
     return (
       <div className="space-y-4">
-        <Link href="/criativos" className="text-xs text-muted-foreground hover:text-foreground flex items-center gap-1"><ArrowLeft size={13} /> Criativos de Tráfego</Link>
+        <Link href={back} className="text-xs text-muted-foreground hover:text-foreground flex items-center gap-1"><ArrowLeft size={13} /> Criativos de Tráfego</Link>
         <p className="text-sm text-danger">{error || 'Campanha não encontrada'}</p>
       </div>
     )
@@ -64,7 +65,7 @@ export default function CampaignPage() {
     if (!confirm(`Apagar a campanha "${campaign!.name}" e os ${creatives.length} criativo(s) dela? Não dá para desfazer.`)) return
     setBusy(true)
     const res = await fetch(`/api/ads/campaigns/${id}`, { method: 'DELETE' })
-    if (res.ok) router.push('/criativos')
+    if (res.ok) router.push(back)
     else setBusy(false)
   }
 
@@ -81,7 +82,7 @@ export default function CampaignPage() {
 
   return (
     <div className="space-y-6">
-      <Link href="/criativos" className="text-xs text-muted-foreground hover:text-foreground flex items-center gap-1 w-fit"><ArrowLeft size={13} /> Criativos de Tráfego</Link>
+      <Link href={back} className="text-xs text-muted-foreground hover:text-foreground flex items-center gap-1 w-fit"><ArrowLeft size={13} /> Criativos de Tráfego</Link>
 
       {/* cabeçalho da campanha */}
       <div className="bg-surface rounded-2xl p-5 space-y-4 shadow-card">

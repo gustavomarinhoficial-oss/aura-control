@@ -7,7 +7,7 @@ import { createClient } from '@/lib/supabase/client'
 import { NotificationsToggle } from '@/components/domain/NotificationsToggle'
 import { ThemeToggle } from '@/components/layout/ThemeToggle'
 import { IconHome, IconPeople, IconPhoto, IconCheck, IconMoney, IconMegaphone, IconSparkles, IconStar, IconFunnel, IconTarget, IconCalendar, IconGear } from '@/components/ui/NavIcons'
-import { getRole, effectiveRole, DISABLED_NAV, type Role } from '@/lib/roles'
+import { getRole, effectiveRole, canAccessFdmc, DISABLED_NAV, type Role } from '@/lib/roles'
 import {
   LayoutDashboard, Kanban, Newspaper, Users,
   Layers, DollarSign, Target, CheckSquare,
@@ -49,10 +49,22 @@ const ALL_MORE_NAV = [
   { href: '/relatorios',   label: 'Relatórios',     icon: FileBarChart, roles: ['admin'] },
   { href: '/metas',        label: 'Metas',          icon: IconTarget,       roles: ['admin', 'mariana'] },
   { href: '/configuracoes',label: 'Ajustes',        icon: IconGear,     roles: ['admin'] },
-  { href: '/fdmc/financeiro', label: 'FDMC Financeiro', icon: IconMoney,    roles: ['gustavo', 'gabriel'] },
-  { href: '/fdmc/tarefas',    label: 'FDMC Tarefas',    icon: IconCheck,   roles: ['gustavo', 'gabriel'] },
-  { href: '/fdmc/reunioes',   label: 'FDMC Reuniões',   icon: IconCalendar, roles: ['gustavo', 'gabriel'] },
+  { href: '/fdmc/inicio',     label: 'FDMC Hub',        icon: IconHome,     roles: ['gustavo', 'gabriel'] },
 ].filter(n => !DISABLED_NAV.includes(n.href))
+
+// Perfil FDMC (Gustavo e Gabriel): barra e gaveta próprias
+const PINNED_FDMC = [
+  { href: '/fdmc/inicio',     label: 'Início',     icon: IconHome },
+  { href: '/fdmc/tarefas',    label: 'Tarefas',    icon: IconCheck },
+  { href: '/fdmc/financeiro', label: 'Financeiro', icon: IconMoney },
+  { href: '/fdmc/reunioes',   label: 'Reuniões',   icon: IconCalendar },
+]
+const MORE_FDMC = [
+  { href: '/fdmc/metas',     label: 'Metas',     icon: IconTarget,    roles: ['gustavo', 'gabriel'] },
+  { href: '/fdmc/trafego',   label: 'Tráfego',   icon: IconMegaphone, roles: ['gustavo', 'gabriel'] },
+  { href: '/fdmc/criativos', label: 'Criativos', icon: IconSparkles,  roles: ['gustavo', 'gabriel'] },
+  { href: '/dashboard',      label: 'Voltar à OWL', icon: IconHome,   roles: ['gustavo', 'gabriel'] },
+]
 
 function navFor(items: typeof ALL_MORE_NAV, role: Role) {
   return items.filter(n => {
@@ -94,8 +106,9 @@ export function MobileNav() {
     router.refresh()
   }
 
-  const PINNED   = role === 'julia' ? PINNED_JULIA : role === 'mariana' ? PINNED_MARIANA : PINNED_ADMIN
-  const MORE_NAV = navFor(ALL_MORE_NAV, role)
+  const inFdmc   = canAccessFdmc(role) && pathname.startsWith('/fdmc')
+  const PINNED   = inFdmc ? PINNED_FDMC : role === 'julia' ? PINNED_JULIA : role === 'mariana' ? PINNED_MARIANA : PINNED_ADMIN
+  const MORE_NAV = inFdmc ? MORE_FDMC : navFor(ALL_MORE_NAV, role)
 
   const isMoreActive = MORE_NAV.some(n =>
     pathname === n.href || (pathname.startsWith(n.href + '/'))
@@ -172,7 +185,7 @@ export function MobileNav() {
       >
        <div className="pointer-events-auto flex glass rounded-[26px] shadow-float px-1">
         {PINNED.map(({ href, label, icon: Icon }) => {
-          const active = pathname === href || (href !== '/dashboard' && pathname.startsWith(href))
+          const active = pathname === href || (href !== '/dashboard' && pathname.startsWith(href + '/'))
           return (
             <Link
               key={href}

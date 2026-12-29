@@ -31,9 +31,13 @@ const ALL_NAV = [
 
 // Perfil Fogão do Meu Coração (só Gustavo e Gabriel)
 const FDMC_NAV = [
-  { href: '/fdmc/financeiro', label: 'Financeiro', icon: IconMoney },
+  { href: '/fdmc/inicio',     label: 'Início',      icon: IconHome },
   { href: '/fdmc/tarefas',    label: 'Tarefas',     icon: IconCheck },
   { href: '/fdmc/reunioes',   label: 'Reuniões',    icon: IconCalendar },
+  { href: '/fdmc/financeiro', label: 'Financeiro',  icon: IconMoney },
+  { href: '/fdmc/metas',      label: 'Metas',       icon: IconTarget },
+  { href: '/fdmc/trafego',    label: 'Tráfego',     icon: IconMegaphone },
+  { href: '/fdmc/criativos',  label: 'Criativos',   icon: IconSparkles },
 ]
 
 // Menu enxuto: uma lista só, na ordem de uso. Configurações fica embaixo, em destaque.
@@ -41,7 +45,7 @@ const ORDER = ['/dashboard', '/tarefas', '/conteudo', '/reunioes', '/pipeline', 
 
 function FdmcMark({ size = 30 }: { size?: number }) {
   // eslint-disable-next-line @next/next/no-img-element
-  return <img src="/fdmc-mark.png" alt="" width={size} height={size} className="shrink-0 rounded-[9px] bg-white p-[3px] object-contain" style={{ width: size, height: size }} />
+  return <img src="/fdmc-mark.png" alt="" width={size} height={size} className="shrink-0 object-contain" style={{ width: size, height: size }} />
 }
 
 const ROLE_COLOR: Record<Role, string> = {
@@ -154,7 +158,7 @@ export function Sidebar() {
               <p className="px-2.5 pt-1 pb-1.5 text-[11px] font-medium text-fg-4">Trocar de perfil</p>
               {([
                 { key: 'owl', label: 'OWL Creative Club', sub: 'Agência', href: '/dashboard', mark: <AgencyLogo size={26} />, on: !fdmc },
-                { key: 'fdmc', label: 'Fogão do Meu Coração', sub: 'FDMC', href: '/fdmc/financeiro', mark: <FdmcMark size={26} />, on: fdmc },
+                { key: 'fdmc', label: 'Fogão do Meu Coração', sub: 'FDMC', href: '/fdmc/inicio', mark: <FdmcMark size={26} />, on: fdmc },
               ]).map(p => (
                 <button key={p.key} onClick={() => { setSwitchOpen(false); router.push(p.href) }}
                   className={`w-full flex items-center gap-2.5 px-2.5 py-2 rounded-xl text-left hover:bg-surface-3 ${p.on ? 'bg-surface-3' : ''}`}>
@@ -175,7 +179,7 @@ export function Sidebar() {
       <nav className="flex-1 px-3 pb-3 overflow-y-auto no-scrollbar">
         <div className="flex flex-col gap-1">
           {fdmc
-            ? FDMC_NAV.map(item => <NavLink key={item.href} {...item} exact />)
+            ? FDMC_NAV.map(item => <NavLink key={item.href} {...item} />)
             : items.map(item => <NavLink key={item.href} {...item} />)}
         </div>
       </nav>

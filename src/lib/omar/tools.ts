@@ -1,4 +1,5 @@
 import { after } from 'next/server'
+import { isFdmcClient } from '@/lib/internalClient'
 import { syncGoogle } from '@/lib/google/sync'
 import { countable } from '@/lib/finance/hold'
 import { createServiceClient } from '@/lib/supabase/server'
@@ -705,7 +706,8 @@ const listGoals: OmarTool = {
     if (isFinanceRestricted(ctx.role)) query = query.eq('scope', 'externa')
     const { data, error } = await query
     if (error) return { error: error.message }
-    return data
+    // metas do FDMC não entram aqui
+    return (data ?? []).filter(g => !isFdmcClient(g.clients as { name?: string } | null))
   },
 }
 

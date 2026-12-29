@@ -1,4 +1,5 @@
 import { after } from 'next/server'
+import { isFdmcClient } from '@/lib/internalClient'
 import { createServiceClient } from '@/lib/supabase/server'
 import { matchByName } from '@/lib/meetings/voiceParse'
 import { syncGoogle } from '@/lib/google/sync'
@@ -176,12 +177,12 @@ export const GOAL_TOOLS: Tool[] = [
     inputSchema: { type: 'object', properties: { mes: { type: 'string', description: 'AAAA-MM (padrão: mês atual).' } }, additionalProperties: false },
     async run(a) {
       const mes = isMonth(a.mes) ? a.mes : thisMonth()
-      const { data, error } = await createServiceClient().from('goals').select('*').eq('period', mes).order('created_at')
+      const { data, error } = await createServiceClient().from('goals').select('*, clients(name)').eq('period', mes).order('created_at')
       if (error) return fail(/scope|metric/.test(error.message) ? 'Falta rodar o SQL das metas (083) no Supabase.' : error.message)
       const vals = await computeMetrics(mes, true)
       return {
         mes,
-        metas: (data ?? []).map((g: Record<string, unknown>) => {
+        metas: (data ?? []).filter((g: Record<string, unknown>) => !isFdmcClient(g.clients as { name?: string } | null)).map((g: Record<string, unknown>) => {
           const def = metricOf(g.metric as string)
           const atual = def.key !== 'manual' && mes === thisMonth() && def.key in vals ? vals[def.key] : Number(g.current_value ?? 0)
           return { id: g.id, tipo: g.scope, metrica: def.label, titulo: g.title ?? def.label, atual, alvo: Number(g.target_value), progresso: progressOf(atual, Number(g.target_value), def.direction), prazo: g.deadline, batida_em: g.achieved_at }

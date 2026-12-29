@@ -10,7 +10,7 @@ import { btnPrimary } from '@/components/ui/kit'
 import { Trophy3D } from '@/components/ui/Trophy3D'
 import { useRole } from '@/lib/hooks/useRole'
 import { isFinanceRestricted } from '@/lib/roles'
-import { METRICS, metricOf, progressOf, type GoalScope, type MetricDef } from '@/lib/goals/metrics'
+import { METRICS, FDMC_METRICS, metricOf, progressOf, type GoalScope, type MetricDef } from '@/lib/goals/metrics'
 
 interface Goal {
   id: string; period: string; metric: string; scope: GoalScope; title: string | null; description: string | null
@@ -25,6 +25,14 @@ const ICONS: Record<MetricDef['icon'], typeof Layers> = {
 const ICON_TINT: Record<MetricDef['icon'], string> = {
   layers: '#22c55e', tag: '#a78bfa', users: '#60a5fa', refresh: '#f59e0b', bar: '#a78bfa', check: '#a78bfa', image: '#f472b6', heart: '#f59e0b', target: '#94a3b8', money: '#22c55e',
 }
+
+// No FDMC as métricas automáticas olham o board e o financeiro do FDMC
+const FDMC_SUB: Record<string, string> = {
+  faturamento: 'Receitas lançadas no financeiro do FDMC',
+  margem_lucro: 'Lucro sobre as receitas do FDMC no mês',
+  tarefas_concluidas: 'Tarefas do FDMC no mês que foram concluídas',
+}
+const defFor = (key: string, fdmc: boolean): MetricDef => { const d = metricOf(key); return fdmc && FDMC_SUB[d.key] ? { ...d, sub: FDMC_SUB[d.key] } : d }
 
 const monthKey = (d: Date) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}`
 const monthLabel = (k: string) => {
@@ -109,14 +117,21 @@ function Avatars({ ids, members }: { ids: string[]; members: Member[] }) {
 }
 
 export default function MetasPage() {
+  return <MetasView />
+}
+
+// Também usada no perfil FDMC (/fdmc/metas): só metas do FDMC, sem a divisão interna/externa
+export function MetasView({ workspace = 'owl' }: { workspace?: 'owl' | 'fdmc' }) {
+  const fdmc = workspace === 'fdmc'
+  const ws = fdmc ? 'workspace=fdmc' : ''
   const role = useRole()
   const partner = !isFinanceRestricted(role)
   const [scope, setScope] = useState<GoalScope>('externa')
   useEffect(() => {
     // sócios abrem nas internas; o resto da equipe só tem as externas
     // eslint-disable-next-line react-hooks/set-state-in-effect
-    if (role && partner) setScope('interna')
-  }, [role, partner])
+    if ((role && partner) || fdmc) setScope('interna')
+  }, [role, partner, fdmc])
 
   const now = new Date()
   const [period, setPeriod] = useState(monthKey(now))
@@ -136,8 +151,8 @@ export default function MetasPage() {
   const load = useCallback(async () => {
     setLoading(true)
     const [g, m, mem] = await Promise.all([
-      fetch('/api/goals').then(r => r.json()).catch(() => []),
-      fetch(`/api/goals/metrics?period=${period}`).then(r => r.json()).catch(() => ({})),
+      fetch(`/api/goals${ws ? `?${ws}` : ''}`).then(r => r.json()).catch(() => []),
+      fetch(`/api/goals/metrics?period=${period}${ws ? `&${ws}` : ''}`).then(r => r.json()).catch(() => ({})),
       fetch('/api/members').then(r => r.json()).catch(() => []),
     ])
     if (g && !Array.isArray(g) && g.error) setError(g.error); else setError('')
@@ -145,7 +160,7 @@ export default function MetasPage() {
     setMetrics(m && !m.error ? m : {})
     setMembers(Array.isArray(mem) ? mem : [])
     setLoading(false)
-  }, [period])
+  }, [period, ws])
   // eslint-disable-next-line react-hooks/set-state-in-effect
   useEffect(() => { load() }, [load])
 
@@ -155,7 +170,7 @@ export default function MetasPage() {
   const pace = period < monthKey(now) ? 1 : isCurrent ? now.getDate() / daysInMonth : 0
 
   const rows = goals.filter(g => g.scope === scope && g.period === period).map(g => {
-    const def = metricOf(g.metric)
+    const def = defFor(g.metric, fdmc)
     const auto = def.key !== 'manual' && isCurrent
     const current = auto && def.key in metrics ? metrics[def.key] : Number(g.current_value ?? 0)
     const target = Number(g.target_value)
@@ -207,7 +222,7 @@ export default function MetasPage() {
         <div className="min-w-0">
           <p className="text-[12px] text-muted-foreground">Gestão de performance</p>
           <h1 className="text-[23px] md:text-[32px] leading-[1.1] font-extrabold tracking-[-0.025em] text-ink">Metas</h1>
-          <p className="text-[12px] md:text-[13px] text-muted-foreground mt-1">Defina, acompanhe e alcance os objetivos da OWL.</p>
+          <p className="text-[12px] md:text-[13px] text-muted-foreground mt-1">Defina, acompanhe e alcance os objetivos {fdmc ? 'do Fogão do Meu Coração' : 'da OWL'}.</p>
         </div>
         <PillSelect value={period} onChange={setPeriod} label="Mês" className="w-[190px]"
           options={periods.map(k => ({ value: k, label: `${k === monthKey(now) ? 'Este mês · ' : ''}${monthLabel(k)}` }))} />
@@ -237,7 +252,7 @@ export default function MetasPage() {
         <div className="bg-surface rounded-[22px] shadow-card p-4 md:p-5 grid grid-cols-3 md:grid-cols-4 gap-3 md:gap-0 md:items-center">
           <div className="col-span-3 md:col-span-1 flex items-center gap-3 md:pr-6">
             <span className="w-11 h-11 rounded-[14px] bg-surface-2 flex items-center justify-center shrink-0"><BarChart3 size={20} /></span>
-            <div className="min-w-0"><p className="text-[15px] font-bold">Resumo das metas internas</p><p className="text-[11.5px] text-muted-foreground">Desempenho geral da OWL</p></div>
+            <div className="min-w-0"><p className="text-[15px] font-bold">{fdmc ? 'Resumo das metas do FDMC' : 'Resumo das metas internas'}</p><p className="text-[11.5px] text-muted-foreground">Desempenho geral {fdmc ? 'do FDMC' : 'da OWL'}</p></div>
           </div>
           {([[`${onTrack}/${rows.length}`, 'Metas no caminho', Target], [`${avg}%`, 'Progresso médio', TrendingUp], [String(doneCount), 'Batidas no mês', Trophy]] as const).map(([v, l, Icon]) => (
             <div key={l} className="md:px-6 md:border-l md:border-line flex flex-col md:flex-row md:items-center gap-1 md:gap-3">
@@ -250,7 +265,7 @@ export default function MetasPage() {
 
       {/* Abas e ação */}
       <div className="flex flex-wrap items-center gap-2">
-        {partner && (
+        {partner && !fdmc && (
           <div className="flex bg-surface rounded-[16px] shadow-card p-1">
             {([['interna', 'Metas internas', Lock], ['externa', 'Metas externas', Users]] as const).map(([k, l, Icon]) => (
               <button key={k} onClick={() => setScope(k)}
@@ -261,7 +276,7 @@ export default function MetasPage() {
           </div>
         )}
         <span className="inline-flex items-center gap-1.5 text-[11.5px] text-muted-foreground bg-surface-2 rounded-full px-3 py-1.5">
-          {scope === 'interna' ? <><Lock size={12} /> Só os sócios veem as metas internas</> : <><Eye size={12} /> Visível para toda a equipe</>}
+          {fdmc ? <><Lock size={12} /> Só Gustavo e Gabriel veem</> : scope === 'interna' ? <><Lock size={12} /> Só os sócios veem as metas internas</> : <><Eye size={12} /> Visível para toda a equipe</>}
         </span>
         {partner && <button onClick={() => setShowNew(true)} className={`${btnPrimary} ml-auto h-10 px-5 text-[13.5px]`}><Plus size={16} strokeWidth={2.4} /> Nova meta</button>}
       </div>
@@ -273,7 +288,7 @@ export default function MetasPage() {
       ) : rows.length === 0 ? (
         <div className="bg-surface rounded-[20px] shadow-card p-10 text-center">
           <Target size={28} className="mx-auto text-fg-3 mb-2" />
-          <p className="text-[14px] font-semibold">Nenhuma meta {scope === 'interna' ? 'interna' : 'da equipe'} em {monthLabel(period)}</p>
+          <p className="text-[14px] font-semibold">Nenhuma meta {fdmc ? 'do FDMC' : scope === 'interna' ? 'interna' : 'da equipe'} em {monthLabel(period)}</p>
           {partner && <button onClick={() => setShowNew(true)} className={`${btnPrimary} mt-4 h-10 px-5 text-[13.5px]`}><Plus size={16} strokeWidth={2.4} /> Nova meta</button>}
         </div>
       ) : (
@@ -331,15 +346,15 @@ export default function MetasPage() {
         </div>
       )}
 
-      {showNew && <NewGoal scope={scope} period={period} members={members} onClose={() => setShowNew(false)} onCreated={() => { setShowNew(false); load() }} />}
+      {showNew && <NewGoal fdmc={fdmc} scope={scope} period={period} members={members} onClose={() => setShowNew(false)} onCreated={() => { setShowNew(false); load() }} />}
     </div>
   )
 }
 
-function NewGoal({ scope, period, members, onClose, onCreated }: { scope: GoalScope; period: string; members: Member[]; onClose: () => void; onCreated: () => void }) {
-  const options = METRICS.filter(m => m.scopes.includes(scope))
+function NewGoal({ fdmc, scope, period, members, onClose, onCreated }: { fdmc: boolean; scope: GoalScope; period: string; members: Member[]; onClose: () => void; onCreated: () => void }) {
+  const options = METRICS.filter(m => m.scopes.includes(scope) && (!fdmc || FDMC_METRICS.includes(m.key))).map(m => defFor(m.key, fdmc))
   const [metric, setMetric] = useState(options[0].key)
-  const def = metricOf(metric)
+  const def = defFor(metric, fdmc)
   const [title, setTitle] = useState('')
   const [description, setDescription] = useState('')
   const [target, setTarget] = useState('')
@@ -352,7 +367,7 @@ function NewGoal({ scope, period, members, onClose, onCreated }: { scope: GoalSc
 
   async function save() {
     setSaving(true); setError('')
-    const res = await fetch('/api/goals', {
+    const res = await fetch(fdmc ? '/api/goals?workspace=fdmc' : '/api/goals', {
       method: 'POST', headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ scope, metric, period, title, description, target_value: parseFloat(target.replace(/\./g, '').replace(',', '.')), unit: metric === 'manual' ? unit : null, deadline, responsible_ids: resp }),
     })
@@ -370,8 +385,8 @@ function NewGoal({ scope, period, members, onClose, onCreated }: { scope: GoalSc
           <button type="button" onClick={onClose} aria-label="Voltar" className="md:hidden w-9 h-9 -ml-1 flex items-center justify-center rounded-full hover:bg-surface-2"><ArrowLeft size={20} /></button>
           <span className="hidden md:flex w-14 h-14 rounded-full bg-surface shadow-card items-center justify-center shrink-0"><Target size={26} strokeWidth={1.6} /></span>
           <div className="min-w-0 flex-1">
-            <h2 className="text-[19px] md:text-[24px] font-extrabold tracking-tight leading-tight">Nova meta {scope === 'interna' ? 'interna' : 'da equipe'}</h2>
-            <p className="text-[12px] md:text-[13.5px] text-muted-foreground truncate">{scope === 'interna' ? 'Só os sócios vão ver.' : 'Toda a equipe vai ver. Sem valores em dinheiro.'} · {monthLabel(period)}</p>
+            <h2 className="text-[19px] md:text-[24px] font-extrabold tracking-tight leading-tight">Nova meta {fdmc ? 'do FDMC' : scope === 'interna' ? 'interna' : 'da equipe'}</h2>
+            <p className="text-[12px] md:text-[13.5px] text-muted-foreground truncate">{fdmc ? 'Só Gustavo e Gabriel vão ver.' : scope === 'interna' ? 'Só os sócios vão ver.' : 'Toda a equipe vai ver. Sem valores em dinheiro.'} · {monthLabel(period)}</p>
           </div>
           <button type="button" onClick={onClose} aria-label="Fechar" className="w-10 h-10 flex items-center justify-center rounded-full hover:bg-surface-2 shrink-0"><X size={20} /></button>
         </div>

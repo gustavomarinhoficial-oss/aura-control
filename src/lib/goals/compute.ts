@@ -53,3 +53,24 @@ export async function computeMetrics(period: string, money: boolean): Promise<Re
   }
   return out
 }
+
+// Métricas das metas do FDMC: tarefas do board do FDMC e lançamentos do financeiro do FDMC
+export async function computeFdmcMetrics(period: string): Promise<Record<string, number>> {
+  const db = createServiceClient()
+  const [y, m] = period.split('-').map(Number)
+  const from = `${period}-01`
+  const to = new Date(y, m, 0).toISOString().slice(0, 10)
+  const [tasksRes, entriesRes] = await Promise.all([
+    db.from('tasks').select('status').eq('workspace', 'fdmc').gte('due_date', from).lte('due_date', to),
+    db.from('fdmc_entries').select('*').gte('entry_date', from).lte('entry_date', to),
+  ])
+  const tasks = tasksRes.data ?? []
+  const entries = countable(entriesRes.data as { type: string; amount: number }[])
+  const receita = entries.filter(e => e.type === 'receita').reduce((s, e) => s + Number(e.amount), 0)
+  const despesa = entries.filter(e => e.type === 'despesa').reduce((s, e) => s + Number(e.amount), 0)
+  return {
+    tarefas_concluidas: tasks.length ? Math.round((tasks.filter(t => t.status === 'concluido').length / tasks.length) * 1000) / 10 : 0,
+    faturamento: receita,
+    margem_lucro: receita > 0 ? Math.round(((receita - despesa) / receita) * 1000) / 10 : 0,
+  }
+}

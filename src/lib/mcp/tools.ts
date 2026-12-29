@@ -1,6 +1,7 @@
 import { createServiceClient } from '@/lib/supabase/server'
 import { effectiveUnlockedMonth } from '@/lib/utils/contentUnlock'
 import { ToolError } from './errors'
+import { isFdmcClient } from '@/lib/internalClient'
 import { storeImage, storeMedia, createUploadUrl, deleteImages, isOurUrl, verifyUploaded, MAX_IMAGES, type ImageInput, type MediaKind } from './r2'
 
 const BASE_URL = (process.env.PUBLIC_BASE_URL || 'https://hub.owlcreative.club').replace(/\/$/, '')
@@ -182,7 +183,7 @@ export const TOOLS: Tool[] = [
       const { data, error } = await db.from('clients').select(CLIENT_COLS).order('name')
       if (error) return fail(`Erro ao listar clientes: ${error.message}`)
       return {
-        clientes: ((data ?? []) as ClientRow[]).map(c => ({
+        clientes: ((data ?? []) as ClientRow[]).filter(c => !isFdmcClient(c)).map(c => ({
           id: c.id,
           nome: c.name,
           status: c.status,

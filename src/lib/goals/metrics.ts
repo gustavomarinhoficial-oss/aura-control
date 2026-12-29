@@ -39,3 +39,6 @@ export function progressOf(current: number, target: number, direction: 'up' | 'd
   }
   return target > 0 ? Math.max(0, Math.min(100, Math.round((current / target) * 100))) : 0
 }
+
+// Métricas que o FDMC usa (tarefas do board do FDMC e o financeiro do FDMC)
+export const FDMC_METRICS = ['faturamento', 'margem_lucro', 'tarefas_concluidas', 'manual']
