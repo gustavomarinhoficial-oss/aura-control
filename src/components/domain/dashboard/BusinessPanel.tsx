@@ -6,7 +6,7 @@ import Link from 'next/link'
 import { useRouter } from 'next/navigation'
 import { AreaChart, Area, XAxis, YAxis, Tooltip, ResponsiveContainer, PieChart, Pie, Cell } from 'recharts'
 import { Search, Bell, Eye, EyeOff, CalendarDays, ChevronDown, ChevronRight, Layers, TrendingUp, ShieldCheck, ArrowRight, Repeat, Receipt, TrendingDown, Kanban, Users } from 'lucide-react'
-import { formatBRL } from '@/lib/utils/format'
+import { formatBRL, valuesHidden } from '@/lib/utils/format'
 import { BUSINESS_UNITS, UNIT_KEYS, type BusinessUnit } from '@/lib/finance/units'
 import { ClientAvatar } from '@/components/domain/ClientAvatar'
 import { Delta, Ring, Segmented } from '@/components/ui/kit'
@@ -15,7 +15,7 @@ import { HubSelect } from '@/components/ui/HubSelect'
 interface PanelData {
   month: string
   revenue: number; prevRevenue: number; profit: number; prevProfit: number; expenses: number
-  cash: number; cashUpdatedAt: string | null; reserve: number; reserveTarget: number
+  cash: number; cashUpdatedAt: string | null; reserve: number; prevReserve?: number; reserveTarget: number
   series: { key: string; revenue: number; expenses: number; profit: number }[]
   byUnit: { unit: BusinessUnit; value: number }[]
   topClients: { id: string; name: string; logo_url: string | null; status: string; paid: number; fee: number }[]
@@ -34,10 +34,10 @@ const PAGES: { label: string; href: string }[] = [
 ]
 
 const thisMonth = () => { const d = new Date(); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}` }
-const pctDelta = (cur: number, prev: number) => (prev > 0 ? ((cur - prev) / prev) * 100 : NaN)
+const pctDelta = (cur: number, prev: number) => (prev > 0 ? ((cur - prev) / prev) * 100 : cur === 0 && prev === 0 ? 0 : NaN)
 const short = (k: string) => MONTHS[Number(k.slice(5, 7)) - 1]
 const brl0 = (v: number) => formatBRL(Math.round(v)).replace(/,\d{2}$/, '')
-const kfmt = (v: number) => (Math.abs(v) >= 1000 ? `${Math.round(v / 1000)}k` : String(Math.round(v)))
+const kfmt = (v: number) => (valuesHidden() ? '••' : Math.abs(v) >= 1000 ? `${Math.round(v / 1000)}k` : String(Math.round(v)))
 const greeting = () => { const h = new Date().getHours(); return h < 12 ? 'Bom dia' : h < 18 ? 'Boa tarde' : 'Boa noite' }
 
 function PanelSearch() {
@@ -95,8 +95,8 @@ function Card({ children, className = '', priv = false }: { children: React.Reac
   return <div data-private={priv ? '' : undefined} className={`bg-surface rounded-[22px] shadow-card min-w-0 ${className}`}>{children}</div>
 }
 
-function KpiTile({ icon: Icon, label, value, delta, foot, href, hide, children }: {
-  icon: React.ElementType; label: string; value: string; delta?: number; foot?: string; href?: string; hide: boolean; children?: React.ReactNode
+function KpiTile({ icon: Icon, label, value, delta, goodWhenUp = true, foot, href, hide, children }: {
+  icon: React.ElementType; label: string; value: string; delta?: number; goodWhenUp?: boolean; foot?: string; href?: string; hide: boolean; children?: React.ReactNode
 }) {
   const body = (
     <Card priv className="p-4 md:p-5 h-full flex items-center gap-3 hover:bg-surface-2/50 transition-colors">
@@ -108,7 +108,7 @@ function KpiTile({ icon: Icon, label, value, delta, foot, href, hide, children }
         <p className={`text-title md:text-display leading-tight font-extrabold tracking-[-0.02em] tabular-nums mt-2 truncate `}>{value}</p>
         {(delta !== undefined || foot) && (
           <div className={`flex items-center gap-2 mt-2 min-w-0 `}>
-            {delta !== undefined && isFinite(delta) && <Delta value={delta} />}
+            {delta !== undefined && isFinite(delta) && <Delta value={delta} goodWhenUp={goodWhenUp} />}
             {foot && <span className={`text-caption text-muted-foreground truncate ${delta !== undefined && isFinite(delta) ? 'hidden md:inline' : ''}`}>{foot}</span>}
           </div>
         )}
@@ -119,7 +119,7 @@ function KpiTile({ icon: Icon, label, value, delta, foot, href, hide, children }
   return href ? <Link href={href} className="block min-w-0">{body}</Link> : body
 }
 
-export interface PanelKpis { mrr: number; activeClients: number; mrrChurn: number; pipeline: number; pipelineLeads: number }
+export interface PanelKpis { mrr: number; activeClients: number; mrrChurn: number; pipeline: number; pipelineLeads: number; prevMrr?: number; prevActiveClients?: number; prevMrrChurn?: number }
 
 export function BusinessPanel({ hide, onToggleHide, alertCount, onBell, kpis, notice }: { hide: boolean; onToggleHide: () => void; alertCount: number; onBell: () => void; kpis?: PanelKpis | null; notice?: React.ReactNode }) {
   // período: um mês (AAAA-MM) ou 'last3' | 'last6' | 'last12'
@@ -237,12 +237,12 @@ export function BusinessPanel({ hide, onToggleHide, alertCount, onBell, kpis, no
           <div className="grid grid-cols-2 xl:grid-cols-4 gap-3 md:gap-4">
             <KpiTile icon={Layers} label="Faturamento" value={brl0(data.revenue)} delta={pctDelta(data.revenue, data.prevRevenue)} foot={`vs. ${prevLabel}`} href="/financeiro" hide={hide} />
             <KpiTile icon={TrendingUp} label="Lucro" value={brl0(data.profit)} delta={pctDelta(data.profit, data.prevProfit)} foot={`despesas ${brl0(data.expenses)}`} href="/financeiro" hide={hide} />
-            <KpiTile icon={Repeat} label="MRR" value={kpis ? brl0(kpis.mrr) : '—'} foot="receita recorrente" href="/clientes" hide={hide} />
-            <KpiTile icon={Receipt} label="Ticket médio" value={kpis && kpis.activeClients > 0 ? brl0(kpis.mrr / kpis.activeClients) : '—'} foot="por cliente ativo" href="/clientes" hide={hide} />
-            <KpiTile icon={TrendingDown} label="Churn de MRR" value={kpis ? brl0(kpis.mrrChurn) : '—'} foot={kpis && kpis.mrrChurn > 0 ? 'receita perdida no mês' : 'sem perda de receita'} href="/clientes" hide={hide} />
+            <KpiTile icon={Repeat} label="MRR" value={kpis ? brl0(kpis.mrr) : '—'} delta={kpis?.prevMrr !== undefined ? pctDelta(kpis.mrr, kpis.prevMrr) : undefined} foot="vs. mês passado" href="/clientes" hide={hide} />
+            <KpiTile icon={Receipt} label="Ticket médio" value={kpis && kpis.activeClients > 0 ? brl0(kpis.mrr / kpis.activeClients) : '—'} delta={kpis?.prevMrr !== undefined && kpis.prevActiveClients && kpis.activeClients ? pctDelta(kpis.mrr / kpis.activeClients, kpis.prevMrr / kpis.prevActiveClients) : undefined} foot="vs. mês passado" href="/clientes" hide={hide} />
+            <KpiTile icon={TrendingDown} label="Churn de MRR" value={kpis ? brl0(kpis.mrrChurn) : '—'} goodWhenUp={false} delta={kpis?.prevMrrChurn !== undefined ? pctDelta(kpis.mrrChurn, kpis.prevMrrChurn) : undefined} foot={kpis && kpis.mrrChurn > 0 ? 'receita perdida no mês' : 'sem perda de receita'} href="/clientes" hide={hide} />
             <KpiTile icon={Kanban} label="Pipeline ativo" value={kpis ? brl0(kpis.pipeline) : '—'} foot={kpis ? `${kpis.pipelineLeads} lead${kpis.pipelineLeads !== 1 ? 's' : ''} em aberto` : ''} href="/pipeline" hide={hide} />
-            <KpiTile icon={Users} label="Clientes ativos" value={kpis ? String(kpis.activeClients) : '—'} foot="na carteira" href="/clientes" hide={hide} />
-            <KpiTile icon={ShieldCheck} label="Reserva" value={brl0(data.reserve)} foot={data.reserveTarget > 0 ? `${Math.round(reservePct)}% da meta ${brl0(data.reserveTarget)}` : 'defina a meta'} href="/caixa" hide={hide}>
+            <KpiTile icon={Users} label="Clientes ativos" value={kpis ? String(kpis.activeClients) : '—'} delta={kpis?.prevActiveClients ? pctDelta(kpis.activeClients, kpis.prevActiveClients) : undefined} foot="vs. mês passado" href="/clientes" hide={hide} />
+            <KpiTile icon={ShieldCheck} label="Reserva" value={brl0(data.reserve)} delta={data.prevReserve !== undefined ? pctDelta(data.reserve, data.prevReserve) : undefined} foot={data.reserveTarget > 0 ? `${Math.round(reservePct)}% da meta ${brl0(data.reserveTarget)}` : 'defina a meta'} href="/caixa" hide={hide}>
               {data.reserveTarget > 0 && <span className="hidden sm:inline-flex"><Ring pct={reservePct} size={62} stroke={6} /></span>}
             </KpiTile>
           </div>

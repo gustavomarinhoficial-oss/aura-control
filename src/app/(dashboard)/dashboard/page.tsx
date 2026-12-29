@@ -19,7 +19,7 @@ import { alpha } from '@/lib/utils'
 // ── tipos ──────────────────────────────────────────────────────────────────────
 interface DashboardData {
   activeClients: number; mrr: number; estimatedMonth: number; receivedMonth: number
-  overdueCount: number; clientChurn: number; mrrChurn: number
+  overdueCount: number; clientChurn: number; mrrChurn: number; prevMrr?: number; prevActiveClients?: number; prevMrrChurn?: number
   chartData: { month: string; value: number }[]
   upcoming: { id: string; description: string; amount: number; due_date: string; clients: { name: string } | null }[]
 }
@@ -338,7 +338,7 @@ function GustavoDashboard() {
   return (
     <div className="space-y-8 md:space-y-10">
       <BusinessPanel hide={hideNums} onToggleHide={toggleHide} alertCount={totalAlerts}
-        kpis={{ mrr: data.mrr, activeClients: data.activeClients, mrrChurn: data.mrrChurn, pipeline: pipelineTotal, pipelineLeads: activeLeads.length }}
+        kpis={{ mrr: data.mrr, activeClients: data.activeClients, mrrChurn: data.mrrChurn, pipeline: pipelineTotal, pipelineLeads: activeLeads.length, prevMrr: data.prevMrr, prevActiveClients: data.prevActiveClients, prevMrrChurn: data.prevMrrChurn }}
         onBell={() => { setDismissed(false); setAlertsOpen(o => !o) }}
         notice={totalAlerts > 0 && !dismissed ? (
           <AttentionStrip rows={alertRows} open={alertsOpen} onToggle={() => setAlertsOpen(o => !o)} onDismiss={() => { setDismissed(true); setAlertsOpen(false) }}

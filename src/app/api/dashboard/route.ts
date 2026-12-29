@@ -17,11 +17,14 @@ export async function GET() {
   const lastDayPrev = new Date(Date.UTC(ty, tm - 1, 0)).toISOString().slice(0, 10)
   const churnFrom = lastDayPrev
   const churnUntil = `${tm === 12 ? ty + 1 : ty}-${String(tm === 12 ? 1 : tm + 1).padStart(2, '0')}-01`
+  // mesma janela do mês passado (para comparar)
+  const prevChurnFrom = new Date(Date.UTC(ty, tm - 2, 0)).toISOString().slice(0, 10)
+  const curMonthStart = `${todaySP.slice(0, 7)}-01`
   const next7 = new Date(today)
   next7.setDate(next7.getDate() + 7)
 
-  const [clientsRes, servicesRes, chargesMonthRes, overdueRes, upcomingRes, churnedClientsRes, churnedServicesRes] = await Promise.all([
-    supabase.from('clients').select('id, status, name'),
+  const [clientsRes, servicesRes, chargesMonthRes, overdueRes, upcomingRes, churnedClientsRes, churnedServicesRes, prevChurnRes, newServicesRes] = await Promise.all([
+    supabase.from('clients').select('id, status, name, started_at'),
     supabase.from('services').select('amount, type, active').eq('active', true).eq('type', 'recorrente'),
     supabase.from('charges').select('*').gte('due_date', monthStart).lte('due_date', monthEnd),
     supabase.from('charges').select('*').is('paid_at', null).lt('due_date', today.toISOString().split('T')[0]),
@@ -30,6 +33,8 @@ export async function GET() {
     supabase.from('client_status_history').select('client_id').eq('new_status', 'encerrado').gte('changed_at', `${churnFrom}T00:00:00-03:00`).lt('changed_at', `${churnUntil}T00:00:00-03:00`),
     // ServiÃ§os recorrentes encerrados este mÃªs (MRR churn)
     supabase.from('services').select('amount').eq('active', false).eq('type', 'recorrente').gte('ended_at', churnFrom).lt('ended_at', churnUntil),
+    supabase.from('services').select('amount').eq('active', false).eq('type', 'recorrente').gte('ended_at', prevChurnFrom).lt('ended_at', churnFrom),
+    supabase.from('services').select('amount').eq('active', true).eq('type', 'recorrente').gte('started_at', curMonthStart),
   ])
 
   // Antes essas consultas falhando silenciosamente virava um dashboard com
@@ -53,6 +58,12 @@ export async function GET() {
   // Churn
   const clientChurn = new Set((churnedClientsRes.data ?? []).map(c => c.client_id).filter(id => !internalIds.has(id))).size
   const mrrChurn = (churnedServicesRes.data ?? []).reduce((sum, s) => sum + Number(s.amount), 0)
+  // Como estava no fim do mês passado: MRR de hoje + o que saiu − o que entrou neste mês
+  const newMrr = (newServicesRes.data ?? []).reduce((sum, s) => sum + Number(s.amount), 0)
+  const prevMrr = mrr + mrrChurn - newMrr
+  const newClients = (clientsRes.data ?? []).filter(c => c.status === 'ativo' && !internalIds.has(c.id) && c.started_at && c.started_at >= curMonthStart).length
+  const prevActiveClients = activeClients + clientChurn - newClients
+  const prevMrrChurn = (prevChurnRes.data ?? []).reduce((sum, s) => sum + Number(s.amount), 0)
   const charges = countable(chargesMonthRes.data)
   const estimatedMonth = charges.reduce((sum, c) => sum + Number(c.amount), 0)
   const receivedMonth = charges.filter(c => c.paid_at).reduce((sum, c) => sum + Number(c.amount), 0)
@@ -89,6 +100,7 @@ export async function GET() {
     overdueCount,
     clientChurn,
     mrrChurn,
+    prevMrr, prevActiveClients, prevMrrChurn,
     chartData,
     upcoming: upcomingRes.data ?? [],
   })

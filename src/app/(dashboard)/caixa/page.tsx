@@ -5,7 +5,7 @@ import Link from 'next/link'
 import { Plus, X, Trash2, Wallet, TrendingUp, TrendingDown, Target, Pencil, Check, List, PiggyBank, ShieldCheck, Layers, BarChart3, ChevronRight, CalendarDays, Flag, ArrowUp, ArrowDown, ArrowRight, Info } from 'lucide-react'
 import { ResponsiveContainer, AreaChart, Area, XAxis, YAxis, CartesianGrid, Tooltip, PieChart, Pie, Cell } from 'recharts'
 import { btnPrimary } from '@/components/ui/kit'
-import { formatBRL, formatDate } from '@/lib/utils/format'
+import { formatBRL, formatDate, valuesHidden } from '@/lib/utils/format'
 import { MoneyInput } from '@/components/ui/MoneyInput'
 import { HubSelect } from '@/components/ui/HubSelect'
 
@@ -343,7 +343,7 @@ function CaixaTab() {
                       <defs><linearGradient id="gRes" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stopColor="#22c55e" stopOpacity={0.3} /><stop offset="100%" stopColor="#22c55e" stopOpacity={0} /></linearGradient></defs>
                       <CartesianGrid vertical={false} stroke="var(--line)" />
                       <XAxis dataKey="label" tick={{ fontSize: 11, fill: '#888' }} axisLine={false} tickLine={false} />
-                      <YAxis width={50} tick={{ fontSize: 10, fill: '#888' }} axisLine={false} tickLine={false} tickFormatter={v => `${Math.round(Number(v) / 1000)}K`} />
+                      <YAxis width={50} tick={{ fontSize: 10, fill: '#888' }} axisLine={false} tickLine={false} tickFormatter={v => (valuesHidden() ? '••' : `${Math.round(Number(v) / 1000)}K`)} />
                       <Tooltip contentStyle={{ background: 'var(--surface)', border: '1px solid var(--line)', borderRadius: 10, fontSize: 12 }} formatter={(v: unknown) => [formatBRL(Number(v)), 'Saldo']} />
                       <Area type="monotone" dataKey="saldo" stroke="#22c55e" strokeWidth={2.2} fill="url(#gRes)" dot={{ fill: '#22c55e', r: 3 }} />
                     </AreaChart>

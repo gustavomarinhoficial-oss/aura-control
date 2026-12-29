@@ -36,7 +36,7 @@ export async function GET(request: Request) {
     sb.from('charges').select('*').not('paid_at', 'is', null).gte('paid_at', from).lte('paid_at', `${to}T23:59:59`),
     sb.from('expenses').select('*').gte('due_date', from).lte('due_date', to),
     sb.from('available_cash').select('amount, updated_at').eq('workspace', 'owl').maybeSingle(),
-    sb.from('cash_movements').select('amount'),
+    sb.from('cash_movements').select('amount, date'),
     sb.from('cash_settings').select('reserve_target').limit(1).maybeSingle(),
     sb.from('services').select('client_id, amount, type, active').eq('active', true).eq('type', 'recorrente'),
     sb.from('tasks').select('id, title, status, priority, due_date, is_template, clients(id, name, logo_url)').eq('workspace', 'owl').neq('status', 'concluido').order('due_date', { ascending: true, nullsFirst: false }).limit(40),
@@ -92,13 +92,15 @@ export async function GET(request: Request) {
     .map(t => ({ id: t.id, title: t.title, status: t.status, priority: t.priority, due_date: t.due_date, client: t.clients }))
 
   const reserve = (movRes.data ?? []).reduce((s, r) => s + Number(r.amount), 0)
+  const curStart = `${monthKey(today)}-01`
+  const prevReserve = (movRes.data ?? []).filter(r => String(r.date) < curStart).reduce((s, r) => s + Number(r.amount), 0)
 
   return NextResponse.json({
     month, unit, span,
     revenue: cur.revenue, prevRevenue: prev.revenue,
     profit: cur.profit, prevProfit: prev.profit, expenses: cur.expenses,
     cash: Number(cashRes.data?.amount ?? 0), cashUpdatedAt: cashRes.data?.updated_at ?? null,
-    reserve, reserveTarget: Number(settingsRes.data?.reserve_target ?? 0),
+    reserve, prevReserve, reserveTarget: Number(settingsRes.data?.reserve_target ?? 0),
     series, byUnit, topClients, tasks,
   })
 }

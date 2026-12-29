@@ -138,13 +138,16 @@ export function IconBox({ children, className = '' }: { children: ReactNode; cla
   return <span className={`inline-flex items-center justify-center w-10 h-10 rounded-xl bg-surface-2 shadow-card text-ink shrink-0 ${className}`}>{children}</span>
 }
 
-/** Variação em pílula: verde se subiu, vermelho se caiu. */
-export function Delta({ value, suffix = '' }: { value: number; suffix?: string }) {
+/** Variação vs. mês passado: ↑ subiu, ↓ caiu, = manteve. Verde quando é bom
+ *  (em churn e despesa, cair é bom: goodWhenUp=false). */
+export function Delta({ value, suffix = '', goodWhenUp = true }: { value: number; suffix?: string; goodWhenUp?: boolean }) {
   if (!isFinite(value)) return null
-  const up = value >= 0
+  const flat = Math.abs(value) < 0.05
+  const up = value > 0
+  const good = flat ? null : up === goodWhenUp
   return (
-    <span className={`inline-flex items-center gap-1 text-caption font-semibold tabular-nums px-2 py-1 rounded-full whitespace-nowrap shrink-0 ${up ? 'bg-success/15 text-success' : 'bg-danger/15 text-danger'}`}>
-      {up ? '↑' : '↓'} {up ? '+' : '−'}{Math.abs(value).toLocaleString('pt-BR', { maximumFractionDigits: 1 })}%{suffix}
+    <span className={`inline-flex items-center gap-1 text-caption font-semibold tabular-nums px-2 py-1 rounded-full whitespace-nowrap shrink-0 ${good === null ? 'bg-ink/10 text-fg-2' : good ? 'bg-success/15 text-success' : 'bg-danger/15 text-danger'}`}>
+      {flat ? '= manteve' : <>{up ? '↑' : '↓'} {up ? '+' : '−'}{Math.abs(value).toLocaleString('pt-BR', { maximumFractionDigits: 1 })}%{suffix}</>}
     </span>
   )
 }
