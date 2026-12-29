@@ -29,6 +29,7 @@ import { Eye, EyeOff, Layers, Briefcase, Users, Clapperboard, LayoutGrid, Calend
 import { FinanceOverview, PERIODS, type Movement } from '@/components/domain/financeiro/FinanceOverview'
 import { PageHeader } from '@/components/ui/kit'
 import { HubSelect } from '@/components/ui/HubSelect'
+import { expenseIcon, memberFor } from '@/lib/finance/expenseIcon'
 import { FinanceRow, FinanceListHeader, type RowAction } from '@/components/domain/financeiro/FinanceRow'
 import { ClientAvatar } from '@/components/domain/ClientAvatar'
 import { useLogoColors } from '@/lib/logoColor'
@@ -43,6 +44,7 @@ type ChargeWithStatus = Charge & { status: string; clients?: { name: string; pho
 
 interface Expense {
   id: string
+  member_id?: string | null
   description: string
   amount: number
   category: string
@@ -65,7 +67,14 @@ interface HistoricoPoint { label: string; key: string; revenue: number; expenses
 // ── constantes ──────────────────────────────────────────────────────────────
 
 
-const EMPTY_EXPENSE = { description: '', amount: '', category: 'outro', due_date: '', recurrent: false, recurrence_end_date: '', notes: '' }
+type TeamMember = { id: string; name: string; avatar_url?: string | null }
+function MemberDot({ m, size }: { m: TeamMember; size: number }) {
+  // eslint-disable-next-line @next/next/no-img-element
+  return m.avatar_url ? <img src={m.avatar_url} alt="" className="rounded-full object-cover shrink-0" style={{ width: size, height: size }} />
+    : <span className="rounded-full bg-surface-3 text-fg-2 flex items-center justify-center font-semibold shrink-0" style={{ width: size, height: size, fontSize: size * 0.4 }}>{m.name[0]}</span>
+}
+
+const EMPTY_EXPENSE = { description: '', amount: '', category: 'outro', due_date: '', recurrent: false, recurrence_end_date: '', notes: '', member_id: '' }
 
 // ── helpers ─────────────────────────────────────────────────────────────────
 const todayBRT = () => new Date().toLocaleDateString('en-CA', { timeZone: 'America/Sao_Paulo' })
@@ -237,6 +246,7 @@ function ExpenseModal({ initial, prefill, onClose, onSaved, defaultUnit }: {
     recurrent: initial.recurrent,
     recurrence_end_date: '',
     notes: initial.notes ?? '',
+    member_id: initial.member_id ?? '',
   } : prefill ? {
     // "Repetir despesa": copia tudo, mas é um lançamento novo, de hoje e sem recorrência.
     description: prefill.description,
@@ -246,9 +256,12 @@ function ExpenseModal({ initial, prefill, onClose, onSaved, defaultUnit }: {
     recurrent: false,
     recurrence_end_date: '',
     notes: prefill.notes ?? '',
+    member_id: prefill.member_id ?? '',
   } : { ...EMPTY_EXPENSE, due_date: new Date().toISOString().split('T')[0] })
   const [saving, setSaving] = useState(false)
   const [error, setError] = useState('')
+  const [team, setTeam] = useState<TeamMember[]>([])
+  useEffect(() => { fetch('/api/members').then(r => r.json()).then(d => { if (Array.isArray(d)) setTeam(d) }).catch(() => {}) }, [])
   // Só ao criar: já registrar a despesa como paga (com a data do pagamento).
   const [alreadyPaid, setAlreadyPaid] = useState(false)
   const [paidDate, setPaidDate] = useState(form.due_date)
@@ -293,7 +306,7 @@ function ExpenseModal({ initial, prefill, onClose, onSaved, defaultUnit }: {
       method: initial ? 'PATCH' : 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({
-        ...form,
+        ...(({ member_id, ...rest }) => ({ ...rest, ...(member_id || (initial && initial.member_id) ? { member_id: member_id || null } : {}) }))(form),
         ...pay,
         amount: Number(form.amount),
         ...(!initial || unit !== unitOf(initial) ? { business_unit: unit } : {}),
@@ -337,6 +350,20 @@ function ExpenseModal({ initial, prefill, onClose, onSaved, defaultUnit }: {
                 <option key={k} value={k}>{v.label}</option>
               ))}
             </HubSelect>
+          </div>
+          <div>
+            <label className="block text-caption font-medium text-fg-2 mb-2">Pessoa (opcional) · custo ligado a alguém da equipe</label>
+            <div className="flex flex-wrap gap-2">
+              {team.map(m => {
+                const on = form.member_id === m.id
+                return (
+                  <button key={m.id} type="button" onClick={() => setForm(f => ({ ...f, member_id: on ? '' : m.id }))}
+                    className={`h-10 pl-1 pr-3 rounded-full inline-flex items-center gap-2 text-caption font-semibold border ${on ? 'bg-ink text-on-ink border-ink' : 'bg-surface-2 border-line text-fg-2 hover:text-ink'}`}>
+                    <MemberDot m={m} size={32} />{m.name.split(' ')[0]}
+                  </button>
+                )
+              })}
+            </div>
           </div>
           {!initial && (
             <div className="rounded-lg border border-line p-3 space-y-2">
@@ -470,6 +497,8 @@ export default function FinanceiroPage() {
 
   const [allCharges, setCharges] = useState<ChargeWithStatus[]>([])
   const [allExpensesRaw, setExpenses] = useState<Expense[]>([])
+  const [team, setTeam] = useState<TeamMember[]>([])
+  useEffect(() => { fetch("/api/members").then(r => r.json()).then(d => { if (Array.isArray(d)) setTeam(d) }).catch(() => {}) }, [])
   // Em espera e anulados ficam fora de todos os totais (aparecem só na lista e no resumo "Em espera")
 
   // Frente: "tudo" = a OWL inteira; ou só OWL Brands / Creators / Films, como se fosse uma empresa à parte
@@ -847,6 +876,8 @@ export default function FinanceiroPage() {
                     <p className="text-body font-semibold text-fg-2 px-1">{group.title} <span className="text-muted-foreground font-normal">({group.list.length})</span></p>
                     {group.list.map(e => {
                       const catInfo = EXPENSE_CATEGORIES[e.category] ?? EXPENSE_CATEGORIES.outro
+                      const CatIcon = expenseIcon(e.category, e.description)
+                      const person = memberFor(e, team)
                       const isPaid = !!e.paid_at
                       const real = hasActual(e) ? Number(e.actual_amount) : isPaid ? Number(e.amount) : null
                       const actions: RowAction[] = [
@@ -865,9 +896,17 @@ export default function FinanceiroPage() {
                       return (
                         <FinanceRow key={e.id} dim={e.status === 'anulado'}
                           accent={catInfo.color}
-                          avatar={<span className="w-10 h-10 rounded-[12px] flex items-center justify-center shrink-0" style={{ background: alpha(catInfo.color, '22'), color: catInfo.color }}><Tag size={18} strokeWidth={1.8} /></span>}
+                          avatar={<span className="relative w-10 h-10 shrink-0">
+                            {person
+                              ? <MemberDot m={person} size={40} />
+                              : <span className="w-10 h-10 rounded-[12px] flex items-center justify-center" style={{ background: alpha(catInfo.color, '22'), color: catInfo.color }}><CatIcon size={18} strokeWidth={1.8} /></span>}
+                            {person && <span className="absolute -right-1 -bottom-1 w-5 h-5 rounded-full flex items-center justify-center border-2 border-surface" style={{ background: catInfo.color, color: '#0b0b0f' }}><CatIcon size={11} strokeWidth={2.2} /></span>}
+                          </span>}
                           title={e.description}
-                          badge={<span className="text-caption px-2 py-1 rounded-full font-semibold whitespace-nowrap" style={{ background: alpha(catInfo.color, '22'), color: catInfo.color }}>{catInfo.label}</span>}
+                          badge={<>
+                            <span className="text-caption px-2 py-1 rounded-full font-semibold whitespace-nowrap inline-flex items-center gap-1" style={{ background: alpha(catInfo.color, '22'), color: catInfo.color }}><CatIcon size={12} strokeWidth={2} />{catInfo.label.split(' (')[0]}</span>
+                            {person && <span className="text-caption px-2 py-1 rounded-full font-semibold whitespace-nowrap bg-surface-2 text-fg-2">{person.name.split(' ')[0]}</span>}
+                          </>}
                           subtitle={[
                             e.installments_total ? `Parcela ${e.installment_number}/${e.installments_total}` : e.recurrent ? (e.recurrence_end_date ? `Recorrente até ${formatDate(e.recurrence_end_date)}` : 'Recorrente') : 'À vista',
                             unitFilter === 'tudo' && unitOf(e) !== 'brands' ? BUSINESS_UNITS[unitOf(e)].label : null,

@@ -59,7 +59,7 @@ export async function POST() {
   }
 
   let totalGenerated = 0
-  const newExpenses: { description: string; amount: number; category: string; due_date: string; recurrent: boolean; recurrence_group: string; recurrence_end_date: string | null; notes: string | null; business_unit?: string }[] = []
+  const newExpenses: { description: string; amount: number; category: string; due_date: string; recurrent: boolean; recurrence_group: string; recurrence_end_date: string | null; notes: string | null; business_unit?: string; member_id?: string }[] = []
 
   for (const [group, latest] of latestByGroup) {
     if (latest.due_date >= futureLimit) continue
@@ -78,6 +78,7 @@ export async function POST() {
         recurrence_group: group,
         recurrence_end_date: latest.recurrence_end_date,
         notes: latest.notes,
+        ...(latest.member_id ? { member_id: latest.member_id } : {}),
         ...(latest.business_unit && latest.business_unit !== 'brands' ? { business_unit: latest.business_unit } : {}),
       })
       dueDate = addMonths(dueDate, 1)

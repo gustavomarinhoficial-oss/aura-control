@@ -46,6 +46,7 @@ export async function createOwlExpense(body: Body): Promise<CreateResult> {
       recurrence_group: group,
       recurrence_end_date: null,
       notes: body.notes || null,
+    ...(body.member_id ? { member_id: body.member_id } : {}),
       installment_number: i + 1,
       installments_total: n,
       ...unitCol,
@@ -72,6 +73,7 @@ export async function createOwlExpense(body: Body): Promise<CreateResult> {
     recurrence_group: recurrenceGroup,
     recurrence_end_date: recurrenceEndDate,
     notes: body.notes || null,
+    ...(body.member_id ? { member_id: body.member_id } : {}),
     ...unitCol,
   }).select().single()
 
@@ -92,6 +94,7 @@ export async function createOwlExpense(body: Body): Promise<CreateResult> {
         recurrence_group: recurrenceGroup,
         recurrence_end_date: recurrenceEndDate,
         notes: body.notes || null,
+    ...(body.member_id ? { member_id: body.member_id } : {}),
         ...unitCol,
       })
     }
@@ -121,6 +124,7 @@ export async function createFdmcEntry(body: Body): Promise<CreateResult> {
       amount,
       category: body.category || 'outro',
       notes: body.notes || null,
+    ...(body.member_id ? { member_id: body.member_id } : {}),
       recurrent: false,
       recurrence_group: group,
       recurrence_end_date: null,
@@ -144,6 +148,7 @@ export async function createFdmcEntry(body: Body): Promise<CreateResult> {
     amount: Number(body.amount),
     category: body.category || 'outro',
     notes: body.notes || null,
+    ...(body.member_id ? { member_id: body.member_id } : {}),
     recurrent,
     recurrence_group: group,
     recurrence_end_date: endDate,

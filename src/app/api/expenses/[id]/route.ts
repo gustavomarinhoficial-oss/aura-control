@@ -42,7 +42,7 @@ export async function PATCH(request: Request, { params }: { params: Promise<{ id
     return NextResponse.json({ ok: true })
   }
 
-  const allowed = ['description', 'amount', 'category', 'due_date', 'recurrent', 'notes', 'business_unit']
+  const allowed = ['description', 'amount', 'category', 'due_date', 'recurrent', 'notes', 'business_unit', 'member_id']
   const update: Record<string, unknown> = {}
   for (const key of allowed) {
     if (key in body) update[key] = body[key]
@@ -70,6 +70,12 @@ export async function PATCH(request: Request, { params }: { params: Promise<{ id
       .is('paid_at', null)
       .gte('due_date', body.effective_date)
       .neq('id', id)
+  }
+
+  // Pessoa ligada também vale pros meses seguintes ainda não pagos
+  if ('member_id' in body && data.recurrence_group) {
+    await supabase.from('expenses').update({ member_id: body.member_id || null })
+      .eq('recurrence_group', data.recurrence_group).is('paid_at', null).gt('due_date', data.due_date)
   }
 
   // Categoria é da despesa, não do mês: vale também pros meses/parcelas seguintes ainda não pagos
