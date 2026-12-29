@@ -1356,14 +1356,6 @@ function ContentCalendar({ posts, month, year, onPostClick, onPostMoved, clientC
   const longPressTimer  = useRef<ReturnType<typeof setTimeout> | null>(null)
   const ghostRef        = useRef<HTMLDivElement | null>(null)
   const rectsRef        = useRef<[number, DOMRect][]>([])
-  // miniaturas só entram depois que a tela abriu (a abertura fica leve)
-  const [thumbsOn, setThumbsOn] = useState(false)
-  useEffect(() => {
-    const w = window as Window & { requestIdleCallback?: (cb: () => void, o?: { timeout: number }) => number }
-    if (w.requestIdleCallback) { w.requestIdleCallback(() => setThumbsOn(true), { timeout: 1200 }); return }
-    const t = setTimeout(() => setThumbsOn(true), 600)
-    return () => clearTimeout(t)
-  }, [])
 
   const { byDay, ghostByDay } = useMemo(() => {
     const byDay: Record<number, ContentPost[]> = {}
@@ -1510,8 +1502,8 @@ function ContentCalendar({ posts, month, year, onPostClick, onPostMoved, clientC
         className="w-full flex items-stretch gap-3 md:gap-3 p-2 md:p-3 rounded-[16px] md:rounded-[18px] bg-surface shadow-card text-left hover:bg-surface-2/60 transition-colors select-none touch-manipulation">
         <div className="relative w-[78px] md:w-[104px] aspect-[4/3] rounded-[12px] overflow-hidden bg-surface-2 shrink-0">
           {thumb && (video
-            ? <video src={post.cover_url ? thumb : videoPosterSrc(thumb)} poster={post.cover_url ?? undefined} className="w-full h-full object-cover pointer-events-none" muted playsInline preload="metadata" draggable={false} />
-            : <img src={toDirectImageUrl(thumb)} alt="" draggable={false} className="w-full h-full object-cover pointer-events-none" onError={e => { (e.currentTarget as HTMLImageElement).style.display = 'none' }} />)}
+            ? (post.cover_url ? <img src={toDirectImageUrl(post.cover_url)} alt="" loading="lazy" decoding="async" draggable={false} className="w-full h-full object-cover pointer-events-none" /> : null)
+            : <img src={toDirectImageUrl(thumb)} alt="" loading="lazy" decoding="async" draggable={false} className="w-full h-full object-cover pointer-events-none" onError={e => { (e.currentTarget as HTMLImageElement).style.display = 'none' }} />)}
           {!thumb && <span className="absolute inset-0 flex items-center justify-center text-fg-4"><ImageIcon size={20} /></span>}
           {video && <span className="absolute left-1.5 bottom-1.5 w-6 h-6 rounded-full bg-black/60 flex items-center justify-center"><Play size={11} className="text-white fill-white ml-1" /></span>}
           {(post.media_urls?.length ?? 0) > 1 && <span className="absolute right-1.5 bottom-1.5 bg-black/60 text-caption text-white px-2 rounded">⊞ {post.media_urls!.length}</span>}
@@ -1629,8 +1621,8 @@ function ContentCalendar({ posts, month, year, onPostClick, onPostMoved, clientC
                       {groups.slice(0, 3).map(g => {
                         const single = g.posts.length === 1 ? g.posts[0] : null
                         const fp = g.posts[0]
-                        const media = fp.cover_url ?? fp.media_urls?.[0] ?? fp.media_url ?? null
-                        const thumb = thumbsOn && media && !isVideoUrl(media) ? toDirectImageUrl(media) : null
+                        const media = fp.media_urls?.[0] ?? fp.media_url ?? null
+                        const isVid = !!media && isVideoUrl(media)
                         return (
                           <button key={g.key} type="button"
                             onPointerDown={single ? e => startDrag(e, single) : undefined}
@@ -1642,9 +1634,7 @@ function ContentCalendar({ posts, month, year, onPostClick, onPostMoved, clientC
                             style={{ opacity: single && activeDrag?.id === single.id ? 0.35 : 1 }}
                             className={`w-full flex items-center gap-2 h-[22px] pl-1 pr-2 rounded-[7px] bg-surface-2 hover:bg-surface-3 text-caption font-medium select-none ${single ? 'cursor-grab active:cursor-grabbing' : ''}`}>
                             <span className="relative w-[18px] h-[18px] rounded-[5px] overflow-hidden shrink-0 flex items-center justify-center" style={{ background: alpha(g.color, '33'), boxShadow: `inset 0 0 0 1.5px ${g.color}` }}>
-                              {thumb
-                                ? <img src={thumb} alt="" loading="lazy" decoding="async" draggable={false} className="w-full h-full object-cover pointer-events-none" onError={e => { (e.currentTarget as HTMLImageElement).style.display = 'none' }} />
-                                : media ? <Play size={9} className="pointer-events-none" style={{ color: g.color }} fill="currentColor" /> : null}
+                              {isVid && <Play size={9} className="pointer-events-none" style={{ color: g.color }} fill="currentColor" />}
                             </span>
                             <span className="truncate">{g.name}</span>
                             {single ? <span className="ml-auto shrink-0"><PlatformIcon platform={single.platform} size={12} /></span> : <span className="ml-auto text-muted-foreground shrink-0">· {g.posts.length}</span>}
