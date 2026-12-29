@@ -37,7 +37,8 @@ export async function proxy(request: NextRequest) {
   const isApiRoute    = pathname.startsWith('/api')
   // /<nome-da-empresa> (um segmento só, que não seja rota do app) é a página pública de aprovação.
   const firstSegment = pathname.split('/')[1] ?? ''
-  const isClientSlugRoute = pathname.split('/').filter(Boolean).length === 1 && !RESERVED_SLUGS.has(firstSegment.toLowerCase()) && !firstSegment.includes('.')
+  const segs = pathname.split('/').filter(Boolean)
+  const isClientSlugRoute = (segs.length === 1 || (segs.length === 2 && segs[1] === 'trafego')) && !RESERVED_SLUGS.has(firstSegment.toLowerCase()) && !firstSegment.includes('.')
   // /boas-vindas abre sem sessão: o link do convite traz o login no próprio endereço e a página termina de entrar
   const isWelcome = pathname === '/boas-vindas'
   const isPublicRoute = pathname.startsWith('/publico/') || pathname.startsWith('/agendar/') || isClientSlugRoute || isWelcome
@@ -52,6 +53,14 @@ export async function proxy(request: NextRequest) {
   // Conector MCP do Claude: protegido por token próprio (na URL ou no header), não por sessão.
   // /.well-known fica aberto só pra devolver 404 limpo na descoberta de OAuth (o conector não usa OAuth).
   const isMcpRoute = pathname.startsWith('/api/claude/') || pathname === '/mcp' || pathname.startsWith('/mcp/') || pathname.startsWith('/.well-known/')
+
+  // Link do cliente só abre no endereço oficial (hub.owlcreative.club); nos outros endereços da Vercel, não.
+  const host = (request.headers.get('host') ?? '').toLowerCase().split(':')[0]
+  const officialHost = host === 'hub.owlcreative.club' || host === 'localhost' || host === '127.0.0.1'
+  const isClientFacing = isClientSlugRoute || pathname.startsWith('/publico/') || pathname.startsWith('/api/public/')
+  if (isClientFacing && !officialHost) {
+    return new NextResponse('Link não encontrado', { status: 404 })
+  }
 
   if (!user) {
     // API interna sem sessão: nunca redireciona pra tela de login (isso

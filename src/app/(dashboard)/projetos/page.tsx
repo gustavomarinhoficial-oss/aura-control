@@ -448,7 +448,7 @@ function ScheduleShareModal({ client, onClose, onToggled }: {
 
   useEffect(() => { loadToken() }, [loadToken])
 
-  const url = slug ? `${window.location.origin}/${slug}` : token ? `${window.location.origin}/publico/${token}` : ''
+  const url = slug ? `${window.location.origin}/${slug}` : ''
 
   function copyLink() {
     navigator.clipboard.writeText(url)

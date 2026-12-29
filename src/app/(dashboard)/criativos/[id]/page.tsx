@@ -53,7 +53,7 @@ export default function CampaignPage() {
 
   const st = CAMPAIGN_STATUS[campaign.status]
   const k = countCreatives(creatives)
-  const publicUrl = client?.share_slug ? `${window.location.origin}/${client.share_slug}` : client?.share_token ? `${window.location.origin}/publico/${client.share_token}` : null
+  const publicUrl = client?.share_slug ? `${window.location.origin}/${client.share_slug}` : null
 
   async function changeStatus(status: CampaignStatus) {
     setBusy(true)

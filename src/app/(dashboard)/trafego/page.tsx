@@ -75,7 +75,7 @@ export function TrafegoView({ workspace = 'owl' }: { workspace?: 'owl' | 'fdmc' 
     if (!clientId) return
     fetch(`/api/clients/${clientId}/share-link`)
       .then(r => r.json())
-      .then(d => setToken(d.token ?? null))
+      .then(d => setToken(d.slug ?? null))
       .catch(() => setToken(null))
   }, [clientId])
 
@@ -90,7 +90,7 @@ export function TrafegoView({ workspace = 'owl' }: { workspace?: 'owl' | 'fdmc' 
     })
   }
 
-  const publicUrl = token && typeof window !== 'undefined' ? `${window.location.origin}/publico/${token}/trafego` : ''
+  const publicUrl = token && typeof window !== 'undefined' ? `${window.location.origin}/${token}/trafego` : ''
 
   function copyLink() {
     navigator.clipboard.writeText(publicUrl)

@@ -1,5 +1,6 @@
 import { NextResponse } from 'next/server'
 import { createServiceClient } from '@/lib/supabase/server'
+import { findClientByShare } from '@/lib/shareSlug'
 import { loadTrafficBundle } from '@/lib/traffic/server'
 import { buildCustomPayload, customAvailable } from '@/lib/traffic/custom'
 
@@ -18,11 +19,8 @@ export async function GET(request: Request) {
   if (!token) return NextResponse.json({ error: 'Token obrigatório' }, { status: 400 })
 
   const supabase = createServiceClient()
-  const { data: client } = await supabase
-    .from('clients')
-    .select('id, name, traffic_sharing_enabled, meta_ad_account_id')
-    .eq('share_token', token)
-    .maybeSingle()
+  const client = await findClientByShare<{ id: string; name: string; traffic_sharing_enabled: boolean | null; meta_ad_account_id: string | null }>(
+    supabase, token, 'id, name, traffic_sharing_enabled, meta_ad_account_id')
   if (!client) return NextResponse.json({ error: 'Link inválido' }, { status: 404 })
   if (client.traffic_sharing_enabled !== true) {
     return NextResponse.json({ error: 'Relatório indisponível' }, { status: 403 })

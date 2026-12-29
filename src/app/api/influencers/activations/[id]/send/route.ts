@@ -29,7 +29,7 @@ export async function POST(request: Request, { params }: { params: Promise<{ id:
   const { data: client } = act.client_id
     ? await db.from('clients').select('share_slug, share_token').eq('id', act.client_id).maybeSingle()
     : { data: null }
-  const path = client?.share_slug ? `/${client.share_slug}` : client?.share_token ? `/publico/${client.share_token}` : null
+  const path = client?.share_slug ? `/${client.share_slug}` : null
   const { data } = await db.from('influencer_activations').select(ACTIVATION_SELECT).eq('id', id).single()
   return NextResponse.json({ activation: data, linkPath: path })
 }

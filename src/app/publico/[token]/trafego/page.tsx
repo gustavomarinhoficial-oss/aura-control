@@ -19,7 +19,8 @@ type Payload = TrafficBundle & {
 }
 
 export default function PublicTrafficPage() {
-  const { token } = useParams<{ token: string }>()
+  const params = useParams<{ token?: string; slug?: string }>()
+  const token = (params.token ?? params.slug ?? '') as string
   const [data, setData] = useState<Payload | null>(null)
   const [error, setError] = useState<'invalid' | 'disabled' | null>(null)
   const [loading, setLoading] = useState(true)

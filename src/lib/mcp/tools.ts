@@ -45,7 +45,6 @@ const CLIENT_COLS = 'id, name, status, share_slug, share_token, content_approval
 
 function publicLink(c: Pick<ClientRow, 'share_slug' | 'share_token'>): string | null {
   if (c.share_slug) return `${BASE_URL}/${c.share_slug}`
-  if (c.share_token) return `${BASE_URL}/publico/${c.share_token}`
   return null
 }
 

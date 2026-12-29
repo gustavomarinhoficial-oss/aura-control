@@ -18,7 +18,7 @@ const fail = (msg: string): never => { throw new ToolError(msg) }
 type DB = ReturnType<typeof createServiceClient>
 
 type ClientRow = { id: string; name: string; share_slug: string | null; share_token: string | null; content_approval_enabled: boolean | null }
-const link = (c: ClientRow) => (c.share_slug ? `${BASE_URL}/${c.share_slug}` : c.share_token ? `${BASE_URL}/publico/${c.share_token}` : null)
+const link = (c: ClientRow) => (c.share_slug ? `${BASE_URL}/${c.share_slug}` : null)
 
 async function getClient(db: DB, id: unknown): Promise<ClientRow> {
   if (!isUuid(id)) return fail('"cliente_id" inválido. Use um id de listar_clientes.')

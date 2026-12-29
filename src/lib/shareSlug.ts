@@ -37,17 +37,17 @@ export async function uniqueSlug(supabase: SupabaseClient, name: string, ignoreC
   return `${base}-${randomSuffix(8)}`
 }
 
-// Acha o cliente pelo link: aceita o token antigo (uuid) ou o nome na URL.
+// Acha o cliente pelo link. Só vale o link novo: nome do cliente + código (ex.: limpa-legal-ucsgm).
+// Links antigos (código sem nome, da época da Aura MKT) e o nome sozinho não abrem mais nada.
+export const SHARE_SLUG_RE = /^[a-z0-9]+(?:-[a-z0-9]+)*-[a-z0-9]{5,8}$/
 export async function findClientByShare<T = Record<string, unknown>>(
   supabase: SupabaseClient,
   value: string,
   columns: string,
 ): Promise<T | null> {
-  const v = decodeURIComponent(value).trim()
-  const byToken = await supabase.from('clients').select(columns).eq('share_token', v).maybeSingle()
-  if (byToken.data) return byToken.data as T
-  const lower = v.toLowerCase()
-  if (!/^[a-z0-9-]+$/.test(lower)) return null
-  const bySlug = await supabase.from('clients').select(columns).ilike('share_slug', lower).maybeSingle()
-  return (bySlug.data as T) ?? null
+  let v = ''
+  try { v = decodeURIComponent(value).trim().toLowerCase() } catch { return null }
+  if (!SHARE_SLUG_RE.test(v) || v.length > 80) return null
+  const { data } = await supabase.from('clients').select(columns).eq('share_slug', v).maybeSingle()
+  return (data as T) ?? null
 }

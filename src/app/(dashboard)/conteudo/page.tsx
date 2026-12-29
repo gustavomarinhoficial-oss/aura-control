@@ -1,4 +1,4 @@
-﻿'use client'
+'use client'
 
 import { PageHeader, btnPrimary } from '@/components/ui/kit'
 
@@ -2005,7 +2005,7 @@ function ShareModal({ client, onClose }: { client: Client; onClose: () => void }
 
   useEffect(() => { loadToken() }, [loadToken])
 
-  const url = slug ? `${window.location.origin}/${slug}` : token ? `${window.location.origin}/publico/${token}` : ''
+  const url = slug ? `${window.location.origin}/${slug}` : ''
 
   function copyLink() {
     navigator.clipboard.writeText(url)
