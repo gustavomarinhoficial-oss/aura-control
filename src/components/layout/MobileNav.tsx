@@ -7,7 +7,7 @@ import { createClient } from '@/lib/supabase/client'
 import { NotificationsToggle } from '@/components/domain/NotificationsToggle'
 import { ThemeToggle } from '@/components/layout/ThemeToggle'
 import { IconHome, IconPeople, IconPhoto, IconCheck, IconMoney, IconMegaphone, IconSparkles, IconStar, IconFunnel, IconTarget, IconCalendar, IconGear } from '@/components/ui/NavIcons'
-import { getRole, effectiveRole, canAccessFdmc, DISABLED_NAV, type Role } from '@/lib/roles'
+import { getRole, effectiveRole, canAccessFdmc, DISABLED_NAV, accessOf, ACCESS_PROFILES, type AccessKey, type Role } from '@/lib/roles'
 import {
   LayoutDashboard, Kanban, Newspaper, Users,
   Layers, DollarSign, Target, CheckSquare,
@@ -80,10 +80,11 @@ export function MobileNav() {
   const supabase = createClient()
   const [open, setOpen] = useState(false)
   const [role, setRole] = useState<Role>('default')
+  const [access, setAccess] = useState<AccessKey | null>(null)
 
   useEffect(() => {
     supabase.auth.getUser().then(({ data: { user } }) => {
-      if (user) setRole(effectiveRole(getRole(user.user_metadata)))
+      if (user) { const raw = getRole(user.user_metadata, user.app_metadata); setRole(effectiveRole(raw)); if (raw === 'default') setAccess(accessOf(user.app_metadata)) }
     })
   // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [])
@@ -107,8 +108,12 @@ export function MobileNav() {
   }
 
   const inFdmc   = canAccessFdmc(role) && pathname.startsWith('/fdmc')
-  const PINNED   = inFdmc ? PINNED_FDMC : role === 'julia' ? PINNED_JULIA : role === 'mariana' ? PINNED_MARIANA : PINNED_ADMIN
-  const MORE_NAV = inFdmc ? MORE_FDMC : navFor(ALL_MORE_NAV, role)
+  const allowed: readonly string[] | null = access ? ACCESS_PROFILES[access].nav : null
+  const okHref = (h: string) => !allowed || allowed.some(a => h === a || h.startsWith(a + '/'))
+  const PINNED   = (inFdmc ? PINNED_FDMC : role === 'julia' ? PINNED_JULIA : role === 'mariana' ? PINNED_MARIANA : PINNED_ADMIN).filter(n => okHref(n.href))
+  const MORE_NAV = inFdmc ? MORE_FDMC : allowed
+    ? ALL_MORE_NAV.filter(n => okHref(n.href) && !PINNED.some(p => p.href === n.href))
+    : navFor(ALL_MORE_NAV, role)
 
   const isMoreActive = MORE_NAV.some(n =>
     pathname === n.href || (pathname.startsWith(n.href + '/'))

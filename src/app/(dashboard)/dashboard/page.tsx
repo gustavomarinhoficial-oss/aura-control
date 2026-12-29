@@ -1254,7 +1254,7 @@ export default function DashboardPage() {
   useEffect(() => {
     const supabase = createClient()
     supabase.auth.getUser().then(({ data: { user } }) => {
-      setRole(effectiveRole(getRole(user?.user_metadata)))
+      setRole(effectiveRole(getRole(user?.user_metadata, user?.app_metadata)))
     })
   }, [])
 

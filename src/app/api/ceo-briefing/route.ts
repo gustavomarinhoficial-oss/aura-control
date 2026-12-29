@@ -11,7 +11,7 @@ export async function GET(request: Request) {
   const { data: { user } } = await supabase.auth.getUser()
   if (!user) return NextResponse.json({ error: 'Unauthorized' }, { status: 401 })
 
-  const role = getRole(user.user_metadata)
+  const role = getRole(user.user_metadata, user.app_metadata)
 
   try {
     const briefing = await generateBriefingForRole(role, force)

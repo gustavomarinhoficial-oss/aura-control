@@ -46,7 +46,7 @@ export async function POST(request: Request) {
     ...sched,
     last_run_date: initialLastRun(sched, today, hhmm),
     workspace,
-    created_by: user ? ROLE_NAME[getRole(user.user_metadata)] || user.email?.split('@')[0] || null : null,
+    created_by: user ? ROLE_NAME[getRole(user.user_metadata, user.app_metadata)] || user.email?.split('@')[0] || null : null,
   }).select('*, clients(name), leads(company_name)').single()
   if (error) return NextResponse.json({ error: isRecurrenceMigrationError(error.message) ? RECURRENCE_MIGRATION_ERROR : error.message }, { status: 500 })
   return NextResponse.json(data, { status: 201 })

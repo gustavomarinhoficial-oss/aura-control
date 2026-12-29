@@ -4,7 +4,7 @@ import Link from 'next/link'
 import { usePathname, useRouter } from 'next/navigation'
 import { useEffect, useState } from 'react'
 import { createClient } from '@/lib/supabase/client'
-import { getRole, effectiveRole, ROLE_NAME, JULIA_NAV, MARIANA_NAV, DISABLED_NAV, canAccessFdmc, type Role } from '@/lib/roles'
+import { getRole, effectiveRole, ROLE_NAME, JULIA_NAV, MARIANA_NAV, DISABLED_NAV, canAccessFdmc, accessOf, ACCESS_PROFILES, type AccessKey, type Role } from '@/lib/roles'
 import { AgencyLogo } from '@/components/ui/AgencyLogo'
 import { IconHome, IconPeople, IconPhoto, IconCheck, IconMoney, IconMegaphone, IconSparkles, IconStar, IconFunnel, IconTarget, IconCalendar, IconGear, type NavIcon } from '@/components/ui/NavIcons'
 import { NotificationsToggle } from '@/components/domain/NotificationsToggle'
@@ -67,6 +67,7 @@ export function Sidebar() {
   const supabase = createClient()
 
   const [role, setRole]         = useState<Role>('default')
+  const [access, setAccess]     = useState<AccessKey | null>(null)
   const [userName, setUserName]   = useState('')
   const [avatarUrl, setAvatarUrl] = useState<string | null>(null)
   const [installPrompt, setInstallPrompt] = useState<Event | null>(null)
@@ -74,7 +75,8 @@ export function Sidebar() {
   useEffect(() => {
     supabase.auth.getUser().then(({ data: { user } }) => {
       if (!user) return
-      const raw = getRole(user.user_metadata)
+      const raw = getRole(user.user_metadata, user.app_metadata)
+      if (raw === 'default') setAccess(accessOf(user.app_metadata))
       const r = effectiveRole(raw)
       setRole(r)
       const mid = user.user_metadata?.member_id as string | undefined
@@ -103,7 +105,9 @@ export function Sidebar() {
     setInstallPrompt(null)
   }
 
-  const nav = role === 'julia'
+  const nav = access
+    ? ACCESS_PROFILES[access].nav.map(href => ALL_NAV.find(n => n.href === href)).filter(Boolean) as typeof ALL_NAV
+    : role === 'julia'
     ? JULIA_NAV.map(href => ALL_NAV.find(n => n.href === href)).filter(Boolean) as typeof ALL_NAV
     : role === 'mariana'
     ? MARIANA_NAV.map(href => ALL_NAV.find(n => n.href === href)).filter(Boolean) as typeof ALL_NAV
@@ -148,7 +152,7 @@ export function Sidebar() {
     )
   }
 
-  const roleLabel = role === 'julia' ? 'Social Media' : role === 'mariana' ? 'Assistente Executiva' : role === 'admin' ? 'Admin' : 'Sócio'
+  const roleLabel = access ? ACCESS_PROFILES[access].label : role === 'julia' ? 'Social Media' : role === 'mariana' ? 'Assistente Executiva' : role === 'admin' ? 'Admin' : 'Sócio'
 
   return (
     <>

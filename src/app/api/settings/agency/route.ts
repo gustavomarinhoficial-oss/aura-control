@@ -10,7 +10,7 @@ export async function GET() {
 
 export async function PUT(request: Request) {
   const { data: { user } } = await (await createClient()).auth.getUser()
-  if (!user || isFinanceRestricted(getRole(user.user_metadata))) return NextResponse.json({ error: 'Só os sócios trocam o logo.' }, { status: 403 })
+  if (!user || isFinanceRestricted(getRole(user.user_metadata, user.app_metadata))) return NextResponse.json({ error: 'Só os sócios trocam o logo.' }, { status: 403 })
   const { logo_url } = await request.json()
   const value = typeof logo_url === 'string' && logo_url.startsWith('http') ? logo_url : null
   const { error } = await createServiceClient().from('hub_settings').upsert({ key: 'agency_logo', value, updated_at: new Date().toISOString() })

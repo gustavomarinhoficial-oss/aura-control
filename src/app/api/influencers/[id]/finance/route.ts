@@ -11,7 +11,7 @@ const isDate = (v: unknown): v is string => typeof v === 'string' && /^\d{4}-\d{
 // Só quem tem acesso ao Financeiro (Gustavo, Gabriel, Thomas).
 export async function POST(request: Request, { params }: { params: Promise<{ id: string }> }) {
   const user = await requireUser()
-  const role = getRole(user?.user_metadata)
+  const role = getRole(user?.user_metadata, user?.app_metadata)
   if (!user || !FINANCE_ROLES.includes(role)) return NextResponse.json({ error: 'Só o Gustavo, o Gabriel e o Thomas lançam no Financeiro.' }, { status: 403 })
 
   const { id } = await params

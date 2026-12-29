@@ -8,7 +8,7 @@ export const INTERNAL_MIGRATION_ERROR = 'Falta rodar o SQL da aprovação intern
 
 export async function isGustavo(): Promise<boolean> {
   const user = await requireUser().catch(() => null)
-  return !!user && getRole(user.user_metadata) === 'gustavo'
+  return !!user && getRole(user.user_metadata, user.app_metadata) === 'gustavo'
 }
 
 export const isInternalMigrationError = (msg: string) => /internal_note|content_posts_status_check/.test(msg)

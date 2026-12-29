@@ -5,6 +5,7 @@ import Link from 'next/link'
 import { Plus, Trash2, Users, Building2, Pencil, Camera, X, Crop, UserCog, Mail, KeyRound, Send, Loader2 } from 'lucide-react'
 import type { Member } from '@/lib/supabase/types'
 import { isPartner, PartnerBadge, GOLD } from '@/components/ui/PartnerBadge'
+import { ACCESS_PROFILES, type AccessKey } from '@/lib/roles'
 import { PhotoCropper } from '@/components/domain/PhotoCropper'
 import { alpha } from '@/lib/utils'
 import { PanelHead, panelCls } from './PanelHead'
@@ -53,7 +54,7 @@ export function PhotoButton({ onUploaded, kind, current, children, className }: 
   )
 }
 
-type MemberFull = Member & { job_title?: string | null; team?: string | null; nickname?: string | null; bio?: string | null; presence?: string | null; status_message?: string | null; cover_url?: string | null }
+type MemberFull = Member & { job_title?: string | null; team?: string | null; nickname?: string | null; bio?: string | null; presence?: string | null; status_message?: string | null; cover_url?: string | null; user_id?: string | null }
 const PRESENCE: Record<string, { label: string; color: string }> = {
   disponivel: { label: 'Disponível', color: '#22c55e' }, ocupado: { label: 'Ocupado(a)', color: '#ef4444' },
   reuniao: { label: 'Em reunião', color: '#f59e0b' }, ausente: { label: 'Ausente', color: '#94a3b8' }, ferias: { label: 'De férias', color: '#3b82f6' },
@@ -200,25 +201,26 @@ export function MembersSection() {
   )
 }
 
-type Access = { status: 'sem_acesso' | 'pendente' | 'ativo'; email?: string | null; last_sign_in_at?: string | null; error?: string }
+type Access = { status: 'sem_acesso' | 'pendente' | 'ativo'; email?: string | null; last_sign_in_at?: string | null; access?: AccessKey | null; error?: string }
 
 // Acesso ao Hub da pessoa: convite por e-mail, reenviar e tirar (só sócios usam; a API confere)
 function AccessBox({ memberId, name }: { memberId: string; name: string }) {
   const [acc, setAcc] = useState<Access | null>(null)
   const [open, setOpen] = useState(false)
   const [email, setEmail] = useState('')
+  const [fn, setFn] = useState<AccessKey | ''>('')
   const [busy, setBusy] = useState(false)
   const [err, setErr] = useState('')
   useEffect(() => {
-    fetch(`/api/members/${memberId}/access`).then(async r => { const j = await r.json().catch(() => ({})); setAcc(r.ok ? j : { status: 'sem_acesso', error: j.error }); if (j.email) setEmail(j.email) }).catch(() => {})
+    fetch(`/api/members/${memberId}/access`).then(async r => { const j = await r.json().catch(() => ({})); setAcc(r.ok ? j : { status: 'sem_acesso', error: j.error }); if (j.email) setEmail(j.email); if (j.access) setFn(j.access) }).catch(() => {})
   }, [memberId])
   async function invite() {
     setBusy(true); setErr('')
-    const r = await fetch(`/api/members/${memberId}/access`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ email }) })
+    const r = await fetch(`/api/members/${memberId}/access`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ email, access: fn }) })
     const j = await r.json().catch(() => ({}))
     setBusy(false)
     if (!r.ok) return setErr(j.error ?? 'Não consegui enviar')
-    setAcc({ status: 'pendente', email: j.email }); setOpen(false)
+    setAcc({ status: 'pendente', email: j.email, access: j.access }); setOpen(false)
   }
   async function revoke() {
     if (!confirm(`Tirar o acesso de ${name} ao Hub? O login é apagado; o cadastro na equipe, as tarefas e o histórico continuam.`)) return
@@ -242,14 +244,23 @@ function AccessBox({ memberId, name }: { memberId: string; name: string }) {
         {acc.status === 'ativo' && <button onClick={revoke} disabled={busy} className="text-caption text-muted-foreground hover:text-danger">Tirar acesso</button>}
         {acc.status === 'pendente' && <button onClick={revoke} disabled={busy} className="text-caption text-muted-foreground hover:text-danger">Cancelar</button>}
       </div>
-      {acc.email && <p className="text-caption text-fg-2 truncate">{acc.email}</p>}
+      {acc.email && <p className="text-caption text-fg-2 truncate">{acc.email}{acc.access ? ` · ${ACCESS_PROFILES[acc.access].label}` : ''}</p>}
       {acc.status !== 'ativo' && (open ? (
+        <div className="space-y-2">
+          <div className="flex flex-wrap gap-1">
+            {(Object.keys(ACCESS_PROFILES) as AccessKey[]).map(k => (
+              <button key={k} type="button" onClick={() => setFn(k)} title={`Vê: ${ACCESS_PROFILES[k].nav.map(h => h.slice(1)).join(', ')}`}
+                className={`h-7 px-3 rounded-full text-caption font-semibold ${fn === k ? 'bg-ink text-on-ink' : 'bg-surface-2 text-fg-2 hover:text-ink'}`}>{ACCESS_PROFILES[k].label}</button>
+            ))}
+          </div>
+          {fn && <p className="text-caption text-muted-foreground">Vê só: {ACCESS_PROFILES[fn].nav.map(h => h.slice(1)).join(' · ')}. Nunca financeiro, valores nem configurações.</p>}
         <div className="flex gap-2">
           <input autoFocus type="email" value={email} onChange={e => setEmail(e.target.value)} onKeyDown={e => { if (e.key === 'Enter') invite() }} placeholder={`e-mail de ${name}`}
             className="flex-1 min-w-0 h-9 bg-surface-2 rounded-full px-3 text-caption focus:outline-none" />
-          <button onClick={invite} disabled={busy || !email} className="h-9 px-3 rounded-full bg-ink text-on-ink text-caption font-semibold disabled:opacity-40 inline-flex items-center gap-1">
+          <button onClick={invite} disabled={busy || !email || !fn} className="h-9 px-3 rounded-full bg-ink text-on-ink text-caption font-semibold disabled:opacity-40 inline-flex items-center gap-1">
             {busy ? <Loader2 size={12} className="animate-spin" /> : <Send size={12} />} Enviar
           </button>
+        </div>
         </div>
       ) : (
         <button onClick={() => setOpen(true)} className="w-full h-9 rounded-full bg-ink/15 text-ink hover:bg-ink/25 text-caption font-semibold inline-flex items-center justify-center gap-2">

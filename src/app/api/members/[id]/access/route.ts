@@ -1,6 +1,6 @@
 import { NextResponse } from 'next/server'
 import { createClient, createServiceClient } from '@/lib/supabase/server'
-import { getRole, isFinanceRestricted } from '@/lib/roles'
+import { getRole, isFinanceRestricted, ACCESS_PROFILES, accessOf, type AccessKey } from '@/lib/roles'
 
 // Acesso ao Hub de cada pessoa da equipe: só os sócios convidam, reenviam ou tiram.
 // O convite sai pelo próprio Supabase (e-mail), sem papel especial: a pessoa entra com acesso de equipe
@@ -8,7 +8,7 @@ import { getRole, isFinanceRestricted } from '@/lib/roles'
 
 async function partnerOnly() {
   const { data: { user } } = await (await createClient()).auth.getUser()
-  if (!user || isFinanceRestricted(getRole(user.user_metadata))) return NextResponse.json({ error: 'Só os sócios dão acesso ao Hub.' }, { status: 403 })
+  if (!user || isFinanceRestricted(getRole(user.user_metadata, user.app_metadata))) return NextResponse.json({ error: 'Só os sócios dão acesso ao Hub.' }, { status: 403 })
   return null
 }
 const migrationMsg = (m: string) => (/column .* does not exist|schema cache/i.test(m) ? 'Falta rodar o SQL do acesso (migration 089) no Supabase.' : m)
@@ -17,7 +17,7 @@ async function statusOf(userId: string | null) {
   if (!userId) return { status: 'sem_acesso' as const }
   const { data, error } = await createServiceClient().auth.admin.getUserById(userId)
   if (error || !data.user) return { status: 'sem_acesso' as const }
-  return { status: data.user.last_sign_in_at ? 'ativo' as const : 'pendente' as const, email: data.user.email, last_sign_in_at: data.user.last_sign_in_at ?? null }
+  return { status: data.user.last_sign_in_at ? 'ativo' as const : 'pendente' as const, email: data.user.email, last_sign_in_at: data.user.last_sign_in_at ?? null, access: accessOf(data.user.app_metadata) }
 }
 
 export async function GET(_: Request, { params }: { params: Promise<{ id: string }> }) {
@@ -34,6 +34,9 @@ export async function POST(request: Request, { params }: { params: Promise<{ id:
   const body = await request.json().catch(() => ({}))
   const email = String(body.email ?? '').trim().toLowerCase()
   if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) return NextResponse.json({ error: 'E-mail inválido' }, { status: 400 })
+  // função é obrigatória e nunca é sócio (sócios são só Gustavo, Gabriel e Thomas, definidos no código)
+  const access = String(body.access ?? '') as AccessKey
+  if (!(access in ACCESS_PROFILES)) return NextResponse.json({ error: 'Escolha a função da pessoa' }, { status: 400 })
 
   const db = createServiceClient()
   const { data: member, error } = await db.from('members').select('id, name, user_id').eq('id', id).single()
@@ -55,9 +58,14 @@ export async function POST(request: Request, { params }: { params: Promise<{ id:
     const msg = /already been registered|already registered|exists/i.test(invErr.message) ? 'Esse e-mail já tem login no Hub.' : invErr.message
     return NextResponse.json({ error: msg }, { status: 400 })
   }
-  const { error: upErr } = await db.from('members').update({ email, user_id: data.user.id }).eq('id', id)
+  // a função fica no app_metadata: só o servidor grava, a pessoa não consegue mudar
+  const { error: metaErr } = await db.auth.admin.updateUserById(data.user.id, { app_metadata: { access } })
+  if (metaErr) { await db.auth.admin.deleteUser(data.user.id); return NextResponse.json({ error: metaErr.message }, { status: 500 }) }
+  const { data: cur } = await db.from('members').select('job_title').eq('id', id).single()
+  const job = cur?.job_title && !/s[óo]ci/i.test(cur.job_title) ? cur.job_title : ACCESS_PROFILES[access].job
+  const { error: upErr } = await db.from('members').update({ email, user_id: data.user.id, job_title: job }).eq('id', id)
   if (upErr) return NextResponse.json({ error: migrationMsg(upErr.message) }, { status: 500 })
-  return NextResponse.json({ status: 'pendente', email })
+  return NextResponse.json({ status: 'pendente', email, access })
 }
 
 export async function DELETE(_: Request, { params }: { params: Promise<{ id: string }> }) {
@@ -69,7 +77,7 @@ export async function DELETE(_: Request, { params }: { params: Promise<{ id: str
   if (member.user_id) {
     const { data: u } = await db.auth.admin.getUserById(member.user_id)
     // nunca apaga login de sócio por aqui
-    if (u?.user && !isFinanceRestricted(getRole(u.user.user_metadata))) return NextResponse.json({ error: 'Login de sócio não sai por aqui.' }, { status: 403 })
+    if (u?.user && !isFinanceRestricted(getRole(u.user.user_metadata, u.user.app_metadata))) return NextResponse.json({ error: 'Login de sócio não sai por aqui.' }, { status: 403 })
     const { error: delErr } = await db.auth.admin.deleteUser(member.user_id)
     if (delErr && !/not found/i.test(delErr.message)) return NextResponse.json({ error: delErr.message }, { status: 500 })
   }

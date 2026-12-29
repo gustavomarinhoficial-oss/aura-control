@@ -10,7 +10,7 @@ export function useRole(): Role {
   useEffect(() => {
     const supabase = createClient()
     supabase.auth.getUser().then(({ data: { user } }) => {
-      if (user) setRole(getRole(user.user_metadata))
+      if (user) setRole(getRole(user.user_metadata, user.app_metadata))
     })
   }, [])
 

@@ -758,7 +758,7 @@ export function IaView({ workspace = 'owl' }: { workspace?: 'owl' | 'fdmc' } = {
     })
     const supabase = createClient()
     supabase.auth.getUser().then(({ data: { user } }) => {
-      const role = getRole(user?.user_metadata)
+      const role = getRole(user?.user_metadata, user?.app_metadata)
       setAuthorName(ROLE_NAME[role] || user?.email?.split('@')[0] || '')
     })
   }, [workspace])

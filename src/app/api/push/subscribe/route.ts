@@ -8,6 +8,8 @@ async function resolveMember(userMeta: Record<string, unknown> | undefined, memb
   const { data: members } = await db.from('members').select('id, name').order('name')
   const list = members ?? []
   if (memberId && list.some(m => m.id === memberId)) return { id: memberId, members: list }
+  const own = userMeta?.member_id as string | undefined
+  if (own && list.some(m => m.id === own)) return { id: own, members: list }
   const name = ROLE_NAME[getRole(userMeta)]
   const match = name ? list.find(m => m.name.toLowerCase() === name.toLowerCase()) : undefined
   return { id: match?.id ?? null, members: list }

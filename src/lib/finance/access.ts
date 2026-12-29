@@ -8,5 +8,5 @@ export async function canAccessFinance(workspace: string): Promise<boolean> {
   if (workspace === 'fdmc') return !!(await requireFdmcAccess())
   if (workspace !== 'owl') return false
   const { data: { user } } = await (await createClient()).auth.getUser()
-  return !!user && !isFinanceRestricted(getRole(user.user_metadata))
+  return !!user && !isFinanceRestricted(getRole(user.user_metadata, user.app_metadata))
 }

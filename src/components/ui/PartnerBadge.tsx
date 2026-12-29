@@ -1,10 +1,11 @@
 import { Crown } from 'lucide-react'
 import { FULL_ACCESS, ROLE_NAME } from '@/lib/roles'
 
-// Sócio = Gustavo, Gabriel e Thomas (acesso total no Hub) ou quem tiver o cargo "Sócio"
+// Sócio = Gustavo, Gabriel e Thomas (acesso total no Hub), e só eles
 const PARTNER_NAMES = FULL_ACCESS.map(r => ROLE_NAME[r].toLowerCase())
-export function isPartner(m: { name: string; job_title?: string | null }) {
-  return PARTNER_NAMES.includes(m.name.trim().split(' ')[0].toLowerCase()) || /s[óo]ci[oa]/i.test(m.job_title ?? '')
+// quem tem login por convite (user_id) nunca é sócio, mesmo com nome igual
+export function isPartner(m: { name: string; user_id?: string | null }) {
+  return !m.user_id && PARTNER_NAMES.includes(m.name.trim().split(' ')[0].toLowerCase())
 }
 
 export const GOLD = '#d4af37'

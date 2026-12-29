@@ -181,7 +181,7 @@ export async function unusedMedia(db: DB, urls: string[]): Promise<string[]> {
 // Quem mexe nos criativos de tráfego: qualquer logado, menos Julia e Mariana (as campanhas têm verba)
 export async function canManageAds(): Promise<boolean> {
   const { data: { user } } = await (await createClient()).auth.getUser()
-  return !!user && !isFinanceRestricted(getRole(user.user_metadata))
+  return !!user && !isFinanceRestricted(getRole(user.user_metadata, user.app_metadata))
 }
 
 const ALERT_SETTINGS_ID = '00000000-0000-0000-0000-000000000001'

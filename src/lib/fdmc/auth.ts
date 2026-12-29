@@ -7,7 +7,7 @@ export async function requireFdmcAccess() {
   const supabase = await createClient()
   const { data: { user } } = await supabase.auth.getUser()
   if (!user) return null
-  const role = getRole(user.user_metadata)
+  const role = getRole(user.user_metadata, user.app_metadata)
   if (!canAccessFdmc(role)) return null
   return user
 }

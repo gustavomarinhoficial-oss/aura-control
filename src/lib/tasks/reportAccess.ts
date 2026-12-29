@@ -6,5 +6,5 @@ export const canSeeTaskReports = (role: Role) => role !== 'julia' && role !== 'm
 
 export async function isPartner() {
   const user = await requireUser().catch(() => null)
-  return !!user && canSeeTaskReports(getRole(user.user_metadata))
+  return !!user && canSeeTaskReports(getRole(user.user_metadata, user.app_metadata))
 }

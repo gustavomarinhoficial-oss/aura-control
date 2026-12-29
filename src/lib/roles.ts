@@ -2,12 +2,32 @@ export type Role = 'gustavo' | 'gabriel' | 'thomas' | 'admin' | 'julia' | 'maria
 
 const VALID_ROLES = new Set<string>(['gustavo', 'gabriel', 'thomas', 'admin', 'julia', 'mariana'])
 
-// Role vem do user_metadata do Supabase (campo "role"), configurado no painel admin
-export function getRole(userMetadata?: Record<string, unknown> | null): Role {
+// Papel: vem do app_metadata (só o servidor grava) e, para os logins antigos, do user_metadata.
+// Quem entrou por convite do Hub tem app_metadata.access (função) e NUNCA ganha papel pelo user_metadata,
+// que a própria pessoa conseguiria editar — assim ninguém convidado vira sócio.
+export function getRole(userMetadata?: Record<string, unknown> | null, appMetadata?: Record<string, unknown> | null): Role {
+  const a = appMetadata?.role
+  if (typeof a === 'string' && VALID_ROLES.has(a)) return a as Role
+  if (appMetadata?.access) return 'default'
   const r = userMetadata?.role
   if (typeof r === 'string' && VALID_ROLES.has(r)) return r as Role
   return 'default'
 }
+
+// Funções de quem é convidado pelo Hub: cada uma só vê as abas da sua área (nunca financeiro/valores/configurações).
+export const ACCESS_PROFILES = {
+  comercial:  { label: 'Comercial',              job: 'Comercial',            nav: ['/dashboard', '/pipeline', '/clientes', '/reunioes', '/tarefas', '/influenciadores'] },
+  social:     { label: 'Social Media',           job: 'Social Media',         nav: ['/dashboard', '/conteudo', '/clientes', '/tarefas', '/reunioes', '/influenciadores', '/metas'] },
+  producao:   { label: 'Produção (vídeo/design)', job: 'Editor(a) de vídeo',  nav: ['/dashboard', '/tarefas', '/conteudo', '/reunioes', '/clientes'] },
+  assistente: { label: 'Assistente executiva',   job: 'Assistente Executiva', nav: ['/dashboard', '/tarefas', '/reunioes', '/clientes', '/influenciadores', '/conteudo', '/metas'] },
+} as const
+export type AccessKey = keyof typeof ACCESS_PROFILES
+export function accessOf(appMetadata?: Record<string, unknown> | null): AccessKey | null {
+  const a = appMetadata?.access
+  return typeof a === 'string' && a in ACCESS_PROFILES ? (a as AccessKey) : null
+}
+// Abas internas do Hub (as que dependem de permissão)
+export const APP_ROUTES = ['/dashboard', '/tarefas', '/reunioes', '/pipeline', '/clientes', '/influenciadores', '/conteudo', '/financeiro', '/caixa', '/trafego', '/criativos', '/configuracoes', '/relatorios', '/metas', '/projetos', '/ia', '/fdmc', '/calendario']
 
 // Só os sócios (Gustavo, Gabriel e Thomas) veem valores e financeiro (MRR, cobranças, preços, reserva, pipeline).
 // Qualquer outro login, inclusive sem papel, fica restrito.

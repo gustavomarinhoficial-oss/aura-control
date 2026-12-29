@@ -158,7 +158,7 @@ export default function PipelinePage() {
     const neg = new URLSearchParams(window.location.search).get('negocio')
     if (neg) setSelectedId(neg)
     createClient().auth.getUser().then(({ data: { user } }) => {
-      if (user) setMyName(ROLE_NAME[getRole(user.user_metadata)] || '')
+      if (user) setMyName(ROLE_NAME[getRole(user.user_metadata, user.app_metadata)] || '')
     })
   }, [])
 

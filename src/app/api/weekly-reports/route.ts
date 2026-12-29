@@ -13,7 +13,7 @@ export async function GET(request: Request) {
   const authClient = await createClient()
   const { data: { user } } = await authClient.auth.getUser()
   if (!user) return NextResponse.json({ error: 'Unauthorized' }, { status: 401 })
-  const restricted = isFinanceRestricted(getRole(user.user_metadata))
+  const restricted = isFinanceRestricted(getRole(user.user_metadata, user.app_metadata))
 
   // O relatório geral da empresa tem MRR e financeiro: não é pra quem não tem acesso ao financeiro.
   if (restricted && !clientId) return NextResponse.json({ error: 'Sem acesso' }, { status: 403 })

@@ -50,7 +50,7 @@ export async function POST(request: Request) {
   const { data: { user } } = await supabase.auth.getUser()
   if (!user) return new Response('Unauthorized', { status: 401 })
 
-  const role = getRole(user.user_metadata)
+  const role = getRole(user.user_metadata, user.app_metadata)
   const body = await request.json()
   const userMessage = (body.message as string)?.trim()
   if (!userMessage) return new Response('Missing message', { status: 400 })

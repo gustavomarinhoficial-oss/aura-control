@@ -20,7 +20,7 @@ import { SettingsSwitch } from '@/components/domain/configuracoes/SettingsSwitch
 interface Member {
   id: string; name: string; initials: string; color: string; avatar_url?: string | null
   job_title?: string | null; team?: string | null; nickname?: string | null; bio?: string | null
-  cover_url?: string | null; presence?: string | null; status_message?: string | null; avatar_icon?: string | null
+  cover_url?: string | null; presence?: string | null; status_message?: string | null; avatar_icon?: string | null; user_id?: string | null
 }
 
 const ICONS: [string, LucideIcon][] = [
@@ -205,7 +205,7 @@ export default function PerfilPage() {
                   <div><label className={label}>Cargo / Função</label>
                     <HubSelect value={form.job_title ?? ''} onChange={e => set('job_title', e.target.value)} className={input}>
                       <option value="">Escolher...</option>
-                      {[...new Set([...(form.job_title && !JOBS.includes(form.job_title) ? [form.job_title] : []), ...JOBS])].map(j => <option key={j} value={j}>{j}</option>)}
+                      {[...new Set([...(form.job_title && !JOBS.includes(form.job_title) ? [form.job_title] : []), ...JOBS])].filter(j => isAdmin || j !== 'Sócio').map(j => <option key={j} value={j}>{j}</option>)}
                     </HubSelect>
                   </div>
                   <div><label className={label}>Equipe</label>

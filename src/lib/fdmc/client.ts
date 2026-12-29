@@ -7,7 +7,7 @@ type Db = ReturnType<typeof createServiceClient>
 // Só Gustavo e Gabriel enxergam o FDMC
 export async function viewerCanFdmc(): Promise<boolean> {
   const { data: { user } } = await (await createClient()).auth.getUser()
-  return !!user && canAccessFdmc(getRole(user.user_metadata))
+  return !!user && canAccessFdmc(getRole(user.user_metadata, user.app_metadata))
 }
 
 // Registro do FDMC na tabela de clientes (criado na primeira vez que alguém abre Tráfego/Criativos/Metas do FDMC)

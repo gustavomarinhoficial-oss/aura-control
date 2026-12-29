@@ -169,7 +169,7 @@ export default function BoasVindasPage() {
                   <div><label className={label}>Cargo / Função</label>
                     <HubSelect value={form.job_title} onChange={e => setForm(f => ({ ...f, job_title: e.target.value }))} className={input}>
                       <option value="">Escolher...</option>
-                      {JOBS.map(j => <option key={j} value={j}>{j}</option>)}
+                      {[...new Set([...(form.job_title && !/s[óo]ci/i.test(form.job_title) && !JOBS.includes(form.job_title) ? [form.job_title] : []), ...JOBS])].map(j => <option key={j} value={j}>{j}</option>)}
                     </HubSelect>
                   </div>
                   <div><label className={label}>Como te chamam (opcional)</label><input className={input} maxLength={30} value={form.nickname} onChange={e => setForm(f => ({ ...f, nickname: e.target.value }))} placeholder="Apelido" /></div>
