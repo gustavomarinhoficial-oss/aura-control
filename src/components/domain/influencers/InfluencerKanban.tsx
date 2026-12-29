@@ -32,8 +32,8 @@ export function Avatar({ name, photo, size = 36 }: { name: string; photo?: strin
 
 const PREVIEW = 6
 
-export function InfluencerKanban({ rows, activations, onOpen, onOpenActivation, onNewActivation }: {
-  rows: InfluencerRow[]; activations: Activation[]
+export function InfluencerKanban({ rows, activations, members = [], onOpen, onOpenActivation, onNewActivation, onGuide }: {
+  rows: InfluencerRow[]; activations: Activation[]; members?: MemberLite[]; onGuide?: (n: number) => void
   onOpen: (r: InfluencerRow) => void; onOpenActivation: (a: Activation) => void; onNewActivation: () => void
 }) {
   const [expanded, setExpanded] = useState<Set<number>>(new Set())
@@ -51,10 +51,26 @@ export function InfluencerKanban({ rows, activations, onOpen, onOpenActivation, 
           return (
             <div key={st.n} className="rounded-[18px] flex flex-col min-w-0 border"
               style={{ background: `color-mix(in srgb, ${st.color} 7%, var(--surface))`, borderColor: `color-mix(in srgb, ${st.color} 22%, transparent)` }}>
-              <div className="flex items-center gap-2 px-3 py-3 rounded-t-[18px]" style={{ background: `color-mix(in srgb, ${st.color} 16%, transparent)` }}>
-                <span className="w-5 h-5 rounded-full flex items-center justify-center text-caption font-bold text-white shrink-0" style={{ background: st.color }}>{st.n}</span>
-                <span className="text-caption font-semibold leading-tight flex-1 min-w-0">{st.short}</span>
-                <span className="text-caption font-semibold bg-canvas/60 rounded-full px-2 py-0.5 tabular-nums">{count}</span>
+              <div className="px-3 pt-3 pb-2 rounded-t-[18px]" style={{ background: `color-mix(in srgb, ${st.color} 16%, transparent)` }}>
+                <div className="flex items-center gap-2">
+                  <span className="w-5 h-5 rounded-full flex items-center justify-center text-caption font-bold text-white shrink-0" style={{ background: st.color }}>{st.n}</span>
+                  <button type="button" onClick={() => onGuide?.(st.n)} title="Ver o passo a passo desta etapa" className="text-caption font-semibold leading-tight flex-1 min-w-0 text-left truncate hover:underline">{st.short}</button>
+                  <span className="text-caption font-semibold bg-canvas/60 rounded-full px-2 py-0.5 tabular-nums">{count}</span>
+                </div>
+                <div className="flex flex-wrap items-center gap-x-2 gap-y-1 mt-2">
+                  {[st.owner, ...(st.alt ? [st.alt] : []), ...(st.support ? [st.support] : [])].map(n => {
+                    const m = members.find(x => x.name.split(' ')[0].toLowerCase() === n.toLowerCase())
+                    return (
+                      <span key={n} className="flex items-center gap-1 text-caption text-fg-2">
+                        {m?.avatar_url
+                          // eslint-disable-next-line @next/next/no-img-element
+                          ? <img src={m.avatar_url} alt="" className="w-5 h-5 rounded-full object-cover" />
+                          : <span className="w-5 h-5 rounded-full bg-surface-3 text-[10px] flex items-center justify-center font-semibold">{n[0]}</span>}
+                        {n}
+                      </span>
+                    )
+                  })}
+                </div>
               </div>
 
               <div className="p-2 space-y-2 flex-1">

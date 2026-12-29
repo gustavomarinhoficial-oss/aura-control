@@ -1,7 +1,7 @@
 'use client'
 
 import { useEffect, useState, useCallback, useRef } from 'react'
-import { Plus, X, Check, Trash2, Phone, Mail, DollarSign, FileText, Pencil, AtSign, User, Tag, Building2, Copy, CalendarDays, Users, TrendingUp, Paperclip, History, LayoutDashboard, UserCircle2, Contact, UserPlus, Columns3, Search, Handshake, CheckCircle2, BarChart3 } from 'lucide-react'
+import { Plus, X, Check, Trash2, Phone, Mail, DollarSign, FileText, Pencil, AtSign, User, Tag, Building2, Copy, CalendarDays, Users, TrendingUp, Paperclip, History, LayoutDashboard, UserCircle2, Contact, UserPlus, Columns3, Search, Handshake, CheckCircle2, BarChart3, BookOpen } from 'lucide-react'
 import { formatBRL } from '@/lib/utils/format'
 import { MoneyInput } from '@/components/ui/MoneyInput'
 import { useRole } from '@/lib/hooks/useRole'
@@ -20,7 +20,7 @@ import { alpha } from '@/lib/utils'
 import { HubSelect } from '@/components/ui/HubSelect'
 import { BigModal, ModalShell, bigSubmitCls, bigInputCls } from '@/components/ui/BigModal'
 import { InfluencerGuide } from '@/components/domain/influencers/InfluencerGuide'
-import { InfluencerKanban, InfluencePipeline, Avatar } from '@/components/domain/influencers/InfluencerKanban'
+import { InfluencerKanban, Avatar } from '@/components/domain/influencers/InfluencerKanban'
 
 interface Client { id: string; name: string }
 
@@ -293,7 +293,6 @@ export default function InfluenciadoresPage() {
   const filteredInfluencers = influencers.filter(r => activeClient === 'todas' || r.client_id === activeClient)
   const rowsFor = (status: string) => filteredInfluencers.filter(r => r.status === status)
   const totalValue = (status: string) => rowsFor(status).reduce((s, r) => s + (r.value ?? 0), 0)
-  const fechadoTotal = filteredInfluencers.filter(r => r.status === 'fechado').reduce((s, r) => s + (r.value ?? 0), 0)
 
   const statusInfo = selected ? statusOf(selected.status) : null
   // histórico: o mesmo influenciador em outras empresas/ativações (junta pelo @)
@@ -403,6 +402,9 @@ export default function InfluenciadoresPage() {
           </p>
         </div>
         <div className="flex items-center gap-2">
+          <button onClick={() => setGuide(0)} className="h-11 px-4 rounded-full bg-surface shadow-card text-body font-semibold inline-flex items-center gap-2 hover:bg-surface-2 shrink-0">
+            <BookOpen size={16} /> <span className="hidden sm:inline">Como funciona</span>
+          </button>
           <HubSelect
             value={activeClient}
             onChange={e => setActiveClient(e.target.value)}
@@ -443,7 +445,6 @@ export default function InfluenciadoresPage() {
           </div>
         )
       })()}
-      <div className="mb-4 shrink-0"><InfluencePipeline members={members} onOpen={setGuide} /></div>
 
       {/* Telas: visão geral, minha visão e contatos */}
       <div className="flex gap-1 bg-surface shadow-card rounded-full p-1 w-fit max-w-full overflow-x-auto mb-4 shrink-0" style={{ scrollbarWidth: 'none' }}>
@@ -474,7 +475,7 @@ export default function InfluenciadoresPage() {
       ) : view === 'kanban' ? (
         <InfluencerKanban
           rows={filteredInfluencers.filter(r => { const q = query.trim().toLowerCase(); return !q || `${r.name} ${r.instagram ?? ''} ${r.niche ?? ''} ${r.clients?.name ?? ''}`.toLowerCase().includes(q) })}
-          activations={filteredActivations} onOpen={openEdit} onOpenActivation={a => setOpenActId(a.id)} onNewActivation={() => setShowNewAct(true)} />
+          activations={filteredActivations} members={members} onGuide={setGuide} onOpen={openEdit} onOpenActivation={a => setOpenActId(a.id)} onNewActivation={() => setShowNewAct(true)} />
       ) : view === 'geral' ? (
         <InfluencerOverview rows={filteredInfluencers} activations={filteredActivations} today={today} onOpen={openEdit}
           onOpenActivation={a => setOpenActId(a.id)} onNewActivation={() => setShowNewAct(true)} onTemplates={() => setShowTemplates(true)} />
