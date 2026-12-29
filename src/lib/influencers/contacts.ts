@@ -5,6 +5,7 @@ export interface InfluencerRow {
   name: string
   niche: string | null
   instagram: string | null
+  photo_url?: string | null
   phone: string | null
   email: string | null
   client_id: string | null

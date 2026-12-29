@@ -1,14 +1,14 @@
 'use client'
 
 import { useEffect, useState, useCallback, useRef } from 'react'
-import { Plus, X, Check, Trash2, Phone, Mail, DollarSign, FileText, Pencil, AtSign, User, Tag, Building2, Copy, CalendarDays, Users, TrendingUp, Paperclip, History, LayoutDashboard, UserCircle2, Contact, UserPlus } from 'lucide-react'
+import { Plus, X, Check, Trash2, Phone, Mail, DollarSign, FileText, Pencil, AtSign, User, Tag, Building2, Copy, CalendarDays, Users, TrendingUp, Paperclip, History, LayoutDashboard, UserCircle2, Contact, UserPlus, Columns3, Search, Handshake, CheckCircle2, BarChart3 } from 'lucide-react'
 import { formatBRL } from '@/lib/utils/format'
 import { MoneyInput } from '@/components/ui/MoneyInput'
 import { useRole } from '@/lib/hooks/useRole'
 import { ROLE_NAME } from '@/lib/roles'
 import {
   type InfluencerRow, CONTACT_STATUSES, todayBRT, addDays, RESPONSE_DAYS, isOverdue, handleKey, igHandle,
-  formatFollowers, brDate, firstName, DEFAULT_RESPONSIBLE, statusInfo as statusOf,
+  formatFollowers, brDate, firstName, DEFAULT_RESPONSIBLE, statusInfo as statusOf, CLOSED_STATUSES,
 } from '@/lib/influencers/contacts'
 import { InfluencerOverview } from '@/components/domain/influencers/InfluencerOverview'
 import { InfluencerMyView, type MemberLite } from '@/components/domain/influencers/InfluencerMyView'
@@ -19,7 +19,8 @@ import { type Activation, type Template, DEFAULT_TEMPLATES, stageOf } from '@/li
 import { alpha } from '@/lib/utils'
 import { HubSelect } from '@/components/ui/HubSelect'
 import { BigModal, ModalShell, bigSubmitCls, bigInputCls } from '@/components/ui/BigModal'
-import { InfluencerGuide, InfluencerSteps } from '@/components/domain/influencers/InfluencerGuide'
+import { InfluencerGuide } from '@/components/domain/influencers/InfluencerGuide'
+import { InfluencerKanban, InfluencePipeline, Avatar } from '@/components/domain/influencers/InfluencerKanban'
 
 interface Client { id: string; name: string }
 
@@ -30,11 +31,12 @@ const EMPTY_FORM = {
   requested_at: '', response_due: '', media_kit_url: '', followers: '', engagement: '', activation_id: '',
 }
 
-type View = 'geral' | 'minha' | 'contatos'
+type View = 'kanban' | 'geral' | 'minha' | 'contatos'
 const VIEWS: { key: View; label: string; icon: typeof LayoutDashboard }[] = [
-  { key: 'geral',    label: 'Visão geral', icon: LayoutDashboard },
+  { key: 'kanban',   label: 'Etapas',      icon: Columns3 },
   { key: 'minha',    label: 'Minha visão', icon: UserCircle2 },
-  { key: 'contatos', label: 'Contatos',    icon: Contact },
+  { key: 'geral',    label: 'Visão geral', icon: LayoutDashboard },
+  { key: 'contatos', label: 'Por status',  icon: Contact },
 ]
 
 export default function InfluenciadoresPage() {
@@ -57,7 +59,8 @@ export default function InfluenciadoresPage() {
   const overStatusRef  = useRef<string | null>(null)
   const colRefs        = useRef<Map<string, Element>>(new Map())
   const [members, setMembers] = useState<MemberLite[]>([])
-  const [view, setView] = useState<View>('minha')
+  const [view, setView] = useState<View>('kanban')
+  const [query, setQuery] = useState('')
   const [personChoice, setPersonChoice] = useState<string | null>(null)
   const [saveErr, setSaveErr] = useState('')
   const [guide, setGuide] = useState<number | null>(null)
@@ -85,7 +88,7 @@ export default function InfluenciadoresPage() {
     setMembers(Array.isArray(mem) ? mem : [])
     // ?tela=geral|minha|contatos (ex: vindo do aviso de "sem resposta")
     const t = new URLSearchParams(window.location.search).get('tela')
-    if (t === 'geral' || t === 'minha' || t === 'contatos') setView(t)
+    if (t === 'geral' || t === 'minha' || t === 'contatos' || t === 'kanban') setView(t)
     // ?ativacao=id (vindo do aviso ou da tarefa): abre a ativação
     const act = new URLSearchParams(window.location.search).get('ativacao')
     if (act) { setOpenActId(act); setView('geral') }
@@ -93,6 +96,26 @@ export default function InfluenciadoresPage() {
   }, [])
 
   useEffect(() => { load() }, [load])
+
+  // fotos do Instagram: busca as que faltam em segundo plano (15 por vez) e atualiza os cartões
+  const photoTried = useRef(false)
+  const fetchPhotos = useCallback(async (ids?: string[]) => {
+    for (let round = 0; round < (ids ? 1 : 6); round++) {
+      const res = await fetch('/api/influencers/photos', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ ids }) }).catch(() => null)
+      if (!res?.ok) return
+      const j = await res.json().catch(() => ({}))
+      if (j.updated > 0) {
+        const fresh = await fetch('/api/influencers').then(r => r.json()).catch(() => null)
+        if (Array.isArray(fresh)) setInfluencers(fresh)
+      }
+      if (!j.remaining || !j.updated) return
+    }
+  }, [])
+  useEffect(() => {
+    if (loading || photoTried.current) return
+    photoTried.current = true
+    if (influencers.some(r => r.instagram && !r.photo_url)) fetchPhotos()
+  }, [loading, influencers, fetchPhotos])
 
   // quem está logado aparece primeiro e a Minha visão abre nele; "Todos" por último
   const me = ROLE_NAME[role] ? members.find(m => firstName(m.name) === firstName(ROLE_NAME[role])) : undefined
@@ -229,6 +252,7 @@ export default function InfluenciadoresPage() {
       setInfluencers(rs => [row, ...rs])
       setNewForm({ ...EMPTY_FORM })
       setAddingStatus(null)
+      if (row.instagram) fetchPhotos([row.id])
     } else {
       const j = await res.json().catch(() => ({}))
       alert(j.error ?? 'Não foi possível adicionar.')
@@ -375,7 +399,7 @@ export default function InfluenciadoresPage() {
         <div>
           <h1 className="text-display md:text-display leading-tight font-bold tracking-tight">Influenciadores</h1>
           <p className="text-body text-muted-foreground mt-1">
-            {filteredInfluencers.length} no radar · fechado {formatBRL(fechadoTotal)}
+            Gestão e acompanhamento de influenciadores e parcerias
           </p>
         </div>
         <div className="flex items-center gap-2">
@@ -396,7 +420,30 @@ export default function InfluenciadoresPage() {
         </div>
       </div>
 
-      <InfluencerSteps onOpen={setGuide} />
+      {(() => {
+        const inNeg = filteredInfluencers.filter(r => r.status === 'negociando')
+        const closed = filteredInfluencers.filter(r => CLOSED_STATUSES.includes(r.status))
+        const kpis = [
+          { icon: Users, color: 'var(--ink)', value: String(filteredInfluencers.filter(r => r.status !== 'recusado').length), label: 'Influenciadores no radar' },
+          { icon: Handshake, color: '#f59e0b', value: formatBRL(inNeg.reduce((s, r) => s + (r.value ?? 0), 0)), label: `Em negociação (${inNeg.length})` },
+          { icon: CheckCircle2, color: '#22c55e', value: String(closed.length), label: 'Parcerias fechadas' },
+          { icon: BarChart3, color: '#a78bfa', value: formatBRL(closed.reduce((s, r) => s + (r.closed_value ?? r.value ?? 0), 0)), label: 'Valor fechado' },
+        ]
+        return (
+          <div className="grid grid-cols-2 xl:grid-cols-4 gap-3 mb-4 shrink-0">
+            {kpis.map(k => (
+              <div key={k.label} className="bg-surface rounded-[20px] shadow-card p-4 flex items-center gap-4 min-w-0">
+                <span className="w-11 h-11 md:w-12 md:h-12 rounded-full flex items-center justify-center shrink-0" style={{ background: `color-mix(in srgb, ${k.color} 16%, transparent)`, color: k.color }}><k.icon size={20} strokeWidth={1.8} /></span>
+                <div className="min-w-0">
+                  <p className="text-title md:text-display font-extrabold tracking-tight tabular-nums leading-none truncate">{k.value}</p>
+                  <p className="text-caption text-muted-foreground mt-1 truncate">{k.label}</p>
+                </div>
+              </div>
+            ))}
+          </div>
+        )
+      })()}
+      <div className="mb-4 shrink-0"><InfluencePipeline members={members} onOpen={setGuide} /></div>
 
       {/* Telas: visão geral, minha visão e contatos */}
       <div className="flex gap-1 bg-surface shadow-card rounded-full p-1 w-fit max-w-full overflow-x-auto mb-4 shrink-0" style={{ scrollbarWidth: 'none' }}>
@@ -408,10 +455,26 @@ export default function InfluenciadoresPage() {
         ))}
       </div>
 
+      {view === 'kanban' && (
+        <div className="flex flex-wrap items-center gap-2 mb-3 shrink-0">
+          <div className="relative flex-1 min-w-[220px] max-w-[360px]">
+            <Search size={16} className="absolute left-4 top-1/2 -translate-y-1/2 text-muted-foreground pointer-events-none" />
+            <input value={query} onChange={e => setQuery(e.target.value)} placeholder="Buscar influenciador..."
+              className="w-full h-10 rounded-full bg-surface shadow-card pl-11 pr-4 text-body placeholder:text-muted-foreground focus:outline-none" />
+          </div>
+          {(() => { const n = filteredInfluencers.filter(r => r.status === 'recusado' || r.status === 'sem_resposta').length
+            return n > 0 ? <button onClick={() => setView('contatos')} className="h-10 px-4 rounded-full bg-surface shadow-card text-caption font-medium text-fg-2 hover:text-ink">Não fecharam / sem resposta ({n})</button> : null })()}
+        </div>
+      )}
+
       {loading ? (
         <div className="flex items-center justify-center flex-1">
           <div className="w-5 h-5 border-2 border-ink border-t-transparent rounded-full animate-spin" />
         </div>
+      ) : view === 'kanban' ? (
+        <InfluencerKanban
+          rows={filteredInfluencers.filter(r => { const q = query.trim().toLowerCase(); return !q || `${r.name} ${r.instagram ?? ''} ${r.niche ?? ''} ${r.clients?.name ?? ''}`.toLowerCase().includes(q) })}
+          activations={filteredActivations} onOpen={openEdit} onOpenActivation={a => setOpenActId(a.id)} onNewActivation={() => setShowNewAct(true)} />
       ) : view === 'geral' ? (
         <InfluencerOverview rows={filteredInfluencers} activations={filteredActivations} today={today} onOpen={openEdit}
           onOpenActivation={a => setOpenActId(a.id)} onNewActivation={() => setShowNewAct(true)} onTemplates={() => setShowTemplates(true)} />
@@ -516,9 +579,7 @@ export default function InfluenciadoresPage() {
 
             {/* Header */}
             <div className="flex items-center gap-4 px-4 md:px-7 py-4 md:py-5 border-b border-line shrink-0 pt-[max(1rem,env(safe-area-inset-top))]">
-              <span className="w-12 h-12 md:w-14 md:h-14 rounded-full bg-surface shadow-card flex items-center justify-center shrink-0 text-title font-bold" style={{ color: statusInfo?.color }}>
-                {selected.name.trim()[0]?.toUpperCase()}
-              </span>
+              <Avatar name={selected.instagram || selected.name} photo={selected.photo_url} size={56} />
               <div className="min-w-0 flex-1">
                 <p className="text-title md:text-display font-extrabold tracking-tight leading-tight truncate">{selected.name}</p>
                 <p className="text-caption md:text-body text-muted-foreground truncate flex items-center gap-2">
