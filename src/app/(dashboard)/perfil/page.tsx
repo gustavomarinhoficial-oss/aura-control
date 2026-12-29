@@ -14,6 +14,7 @@ import { PhotoCropper } from '@/components/domain/PhotoCropper'
 import { ThemeToggle } from '@/components/layout/ThemeToggle'
 import { NotificationsToggle } from '@/components/domain/NotificationsToggle'
 import { createClient } from '@/lib/supabase/client'
+import { SettingsSwitch } from '@/components/domain/configuracoes/SettingsSwitch'
 
 interface Member {
   id: string; name: string; initials: string; color: string; avatar_url?: string | null
@@ -72,6 +73,8 @@ export default function PerfilPage() {
   const coverInput = useRef<HTMLInputElement>(null)
   const isAdmin = FULL_ACCESS.includes(role)
 
+  // vindo de Configurações → Equipe: /perfil?pessoa=id (só sócios)
+  useEffect(() => { const id = new URLSearchParams(window.location.search).get('pessoa'); if (id && isAdmin) setEditId(id) }, [isAdmin])
   useEffect(() => {
     fetch('/api/members').then(r => r.json()).then((list: Member[]) => { if (Array.isArray(list)) setMembers(list) }).catch(() => {})
   }, [])
@@ -147,6 +150,8 @@ export default function PerfilPage() {
         )}
         <Link href="/dashboard" className="h-11 px-5 rounded-full bg-surface shadow-card text-body font-semibold inline-flex items-center gap-2 hover:bg-surface-2"><ArrowLeft size={16} /> Voltar ao painel</Link>
       </div>
+
+      {isAdmin && <SettingsSwitch active="pessoal" />}
 
       {/* capa */}
       <div className="relative rounded-[26px] overflow-hidden border border-line min-h-[190px] md:min-h-[210px]"

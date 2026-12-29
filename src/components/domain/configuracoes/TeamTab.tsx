@@ -1,13 +1,12 @@
 'use client'
 
 import { useCallback, useEffect, useRef, useState } from 'react'
-import { Plus, Trash2, Users, Building2, Pencil, Camera, X, Check, Crop } from 'lucide-react'
+import Link from 'next/link'
+import { Plus, Trash2, Users, Building2, Pencil, Camera, X, Crop, UserCog } from 'lucide-react'
 import type { Member } from '@/lib/supabase/types'
 import { PhotoCropper } from '@/components/domain/PhotoCropper'
 import { alpha } from '@/lib/utils'
 import { PanelHead, panelCls } from './PanelHead'
-
-const COLORS = ['#efefef', '#2563eb', '#16a34a', '#ea580c', '#db2777', '#0891b2', '#65a30d', '#9333ea']
 
 function getInitials(name: string) {
   return name.trim().split(' ').map(p => p[0]).join('').toUpperCase().slice(0, 2)
@@ -53,16 +52,23 @@ export function PhotoButton({ onUploaded, kind, current, children, className }: 
   )
 }
 
+type MemberFull = Member & { job_title?: string | null; team?: string | null; nickname?: string | null; bio?: string | null; presence?: string | null; status_message?: string | null; cover_url?: string | null }
+const PRESENCE: Record<string, { label: string; color: string }> = {
+  disponivel: { label: 'Disponível', color: '#22c55e' }, ocupado: { label: 'Ocupado(a)', color: '#ef4444' },
+  reuniao: { label: 'Em reunião', color: '#f59e0b' }, ausente: { label: 'Ausente', color: '#94a3b8' }, ferias: { label: 'De férias', color: '#3b82f6' },
+}
+const CARD_COLORS = ['#8b5cf6', '#3b82f6', '#14b8a6', '#22c55e', '#eab308', '#f97316', '#ec4899', '#ef4444', '#94a3b8']
+
 export function MembersSection() {
-  const [members, setMembers] = useState<Member[]>([])
+  const [members, setMembers] = useState<MemberFull[]>([])
   const [loading, setLoading] = useState(true)
-  const [editing, setEditing] = useState<string | null>(null)
-  const [draftName, setDraftName] = useState('')
-  const [draftColor, setDraftColor] = useState(COLORS[0])
   const [error, setError] = useState('')
   const [newName, setNewName] = useState('')
-  const [newColor, setNewColor] = useState(COLORS[0])
+  const [newColor, setNewColor] = useState(CARD_COLORS[0])
   const [adding, setAdding] = useState(false)
+  const [showAdd, setShowAdd] = useState(false)
+  const [renaming, setRenaming] = useState<string | null>(null)
+  const [draftName, setDraftName] = useState('')
 
   const load = useCallback(() => {
     fetch('/api/members').then(r => r.json()).then(d => { setMembers(Array.isArray(d) ? d : []); setLoading(false) }).catch(() => setLoading(false))
@@ -73,19 +79,15 @@ export function MembersSection() {
     setError('')
     const res = await fetch(`/api/members/${id}`, { method: 'PATCH', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) })
     const d = await res.json().catch(() => ({}))
-    if (!res.ok) { setError(d.error ?? 'Não consegui salvar. Se for a foto, rode o SQL novo no Supabase.'); return false }
+    if (!res.ok) { setError(d.error ?? 'Não consegui salvar.'); return false }
     setMembers(ms => ms.map(m => m.id === id ? { ...m, ...d } : m))
     return true
   }
 
-  function startEdit(m: Member) {
-    setEditing(m.id); setDraftName(m.name); setDraftColor(m.color)
-  }
-
-  async function saveEdit(m: Member) {
+  async function saveName(m: MemberFull) {
     const name = draftName.trim()
-    if (!name) return
-    if (await patch(m.id, { name, initials: getInitials(name), color: draftColor })) setEditing(null)
+    if (name && name !== m.name) await patch(m.id, { name, initials: getInitials(name) })
+    setRenaming(null)
   }
 
   async function remove(id: string) {
@@ -101,93 +103,95 @@ export function MembersSection() {
       method: 'POST', headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ name: newName.trim(), initials: getInitials(newName), color: newColor }),
     })
-    setNewName(''); setAdding(false); load()
+    setNewName(''); setAdding(false); setShowAdd(false); load()
   }
 
   return (
     <section className={panelCls}>
-      <PanelHead icon={Users} title="Equipe do Hub" sub="Foto, nome e cor aparecem nas tarefas e nas reuniões." />
+      <div className="flex items-start justify-between gap-3">
+        <PanelHead icon={Users} title="Equipe do Hub" sub="Clique na foto para trocar, no nome para renomear, ou abra o perfil completo." />
+        <button onClick={() => setShowAdd(v => !v)} className="h-9 px-4 rounded-full bg-ink text-on-ink text-caption font-semibold inline-flex items-center gap-2 shrink-0">
+          {showAdd ? <X size={14} /> : <Plus size={14} />} {showAdd ? 'Cancelar' : 'Adicionar pessoa'}
+        </button>
+      </div>
+
+      {showAdd && (
+        <div className="mb-4 rounded-[18px] border border-line bg-surface-2/40 p-4 flex flex-wrap items-center gap-3">
+          <input autoFocus value={newName} onChange={e => setNewName(e.target.value)} onKeyDown={e => { if (e.key === 'Enter') add() }} placeholder="Nome completo"
+            className="flex-1 min-w-[200px] h-10 bg-surface rounded-full px-4 text-body placeholder:text-muted-foreground focus:outline-none" />
+          <div className="flex gap-2">
+            {CARD_COLORS.map(c => (
+              <button key={c} type="button" onClick={() => setNewColor(c)} aria-label={c} style={{ backgroundColor: c, boxShadow: newColor === c ? `0 0 0 2px var(--surface), 0 0 0 4px ${c}` : undefined }} className="w-7 h-7 rounded-full" />
+            ))}
+          </div>
+          <button onClick={add} disabled={adding || !newName.trim()} className="h-10 px-5 rounded-full bg-ink text-on-ink text-caption font-semibold disabled:opacity-40">{adding ? 'Adicionando...' : 'Adicionar'}</button>
+        </div>
+      )}
 
       {loading ? (
         <div className="flex items-center justify-center h-20"><div className="w-4 h-4 border-2 border-ink border-t-transparent rounded-full animate-spin" /></div>
       ) : (
-        <div className="mb-4 max-h-[360px] overflow-y-auto pr-1">
+        <div className="grid gap-4 grid-cols-[repeat(auto-fill,minmax(230px,1fr))]">
           {members.length === 0 && <p className="text-caption text-muted-foreground">Nenhuma pessoa cadastrada.</p>}
           {members.map(m => {
-            const isEditing = editing === m.id
+            const color = m.color && m.color !== '#efefef' ? m.color : '#8b5cf6'
+            const pres = PRESENCE[m.presence ?? 'disponivel'] ?? PRESENCE.disponivel
             return (
-              <div key={m.id} className="py-3 border-b border-line last:border-0">
-                <div className="flex items-center gap-3">
-                  <Avatar url={m.avatar_url} initials={m.initials} color={m.color} />
-                  <span className="text-body flex-1 truncate">{m.name}</span>
-                  <button onClick={() => (isEditing ? setEditing(null) : startEdit(m))} className="text-muted-foreground hover:text-ink transition-colors" title="Editar">
-                    {isEditing ? <X size={13} /> : <Pencil size={13} />}
-                  </button>
-                  <button onClick={() => remove(m.id)} className="text-muted-foreground hover:text-danger transition-colors" title="Remover">
-                    <Trash2 size={13} />
-                  </button>
+              <div key={m.id} className="group relative rounded-[20px] border border-line overflow-hidden bg-surface-2/30 hover:border-line-strong transition-colors">
+                <div className="h-20 relative" style={{ background: m.cover_url ? undefined : `radial-gradient(120% 160% at 80% 20%, ${alpha(color, '88')}, transparent 65%), linear-gradient(120deg, var(--surface-2), ${alpha(color, '44')})` }}>
+                  {/* eslint-disable-next-line @next/next/no-img-element */}
+                  {m.cover_url && <img src={m.cover_url} alt="" className="w-full h-full object-cover" />}
+                  <button onClick={() => remove(m.id)} title="Tirar da equipe" aria-label="Tirar da equipe"
+                    className="absolute top-2 right-2 w-8 h-8 rounded-full bg-canvas/70 backdrop-blur flex items-center justify-center text-fg-2 hover:text-danger opacity-0 group-hover:opacity-100 transition-opacity"><Trash2 size={14} /></button>
                 </div>
-                {isEditing && (
-                  <div className="mt-3 ml-[52px] space-y-3">
-                    <input
-                      value={draftName}
-                      onChange={e => setDraftName(e.target.value)}
-                      onKeyDown={e => { if (e.key === 'Enter') saveEdit(m) }}
-                      placeholder="Nome"
-                      className="w-full bg-surface-2 rounded-[12px] px-3 py-2 text-body focus:outline-none focus:border-ink"
-                    />
-                    <div className="flex gap-2 flex-wrap">
-                      {COLORS.map(c => (
-                        <button key={c} type="button" onClick={() => setDraftColor(c)} style={{ backgroundColor: c }}
-                          className={`w-5 h-5 rounded-full transition-all ${draftColor === c ? 'ring-2 ring-offset-2 ring-offset-surface ring-white/50' : ''}`} />
-                      ))}
-                    </div>
-                    <div className="flex items-center gap-2 flex-wrap">
-                      <PhotoButton kind="avatar" onUploaded={url => patch(m.id, { avatar_url: url })} className="flex items-center gap-2 text-caption border border-line hover:border-ink rounded-lg px-3 py-2 transition-colors">
-                        <Camera size={12} /> {m.avatar_url ? 'Trocar foto' : 'Colocar foto'}
-                      </PhotoButton>
-                      {m.avatar_url && (
-                        <PhotoButton kind="avatar" current={m.avatar_url} onUploaded={url => patch(m.id, { avatar_url: url })} className="flex items-center gap-2 text-caption border border-line hover:border-ink rounded-lg px-3 py-2 transition-colors">
-                          <Crop size={12} /> Ajustar
-                        </PhotoButton>
-                      )}
-                      {m.avatar_url && (
-                        <button onClick={() => patch(m.id, { avatar_url: null })} className="text-caption text-muted-foreground hover:text-danger px-2 py-2">Tirar foto</button>
-                      )}
-                      <button onClick={() => saveEdit(m)} className="ml-auto flex items-center gap-2 bg-ink text-on-ink text-caption font-medium rounded-lg px-3 py-2">
-                        <Check size={12} /> Salvar
-                      </button>
-                    </div>
+                <div className="px-4 pb-4 -mt-10">
+                  <div className="relative w-fit">
+                    <span className="block rounded-full p-[3px]" style={{ background: `linear-gradient(135deg, ${color}, ${alpha(color, '55')})` }}>
+                      <span className="block rounded-full bg-surface p-[2px]"><Avatar url={m.avatar_url} initials={m.initials} color={color} size={72} /></span>
+                    </span>
+                    <PhotoButton kind="avatar" onUploaded={url => patch(m.id, { avatar_url: url })}
+                      className="absolute -right-1 bottom-0 w-8 h-8 rounded-full bg-canvas border border-line-strong flex items-center justify-center text-fg-2 hover:text-ink">
+                      <Camera size={14} />
+                    </PhotoButton>
+                    <span className="absolute left-1 bottom-1 w-4 h-4 rounded-full border-2 border-surface" style={{ background: pres.color }} title={pres.label} />
                   </div>
-                )}
+                  {renaming === m.id ? (
+                    <input autoFocus value={draftName} onChange={e => setDraftName(e.target.value)} onBlur={() => saveName(m)}
+                      onKeyDown={e => { if (e.key === 'Enter') saveName(m); if (e.key === 'Escape') setRenaming(null) }}
+                      className="mt-3 w-full h-9 bg-surface rounded-[10px] px-3 text-body font-semibold focus:outline-none border border-line-strong" />
+                  ) : (
+                    <button onClick={() => { setRenaming(m.id); setDraftName(m.name) }} title="Renomear" className="mt-3 text-title font-bold truncate max-w-full flex items-center gap-2 hover:text-fg-2 text-left">
+                      {m.nickname || m.name} <Pencil size={12} className="opacity-0 group-hover:opacity-60 shrink-0" />
+                    </button>
+                  )}
+                  <div className="flex flex-wrap items-center gap-2 mt-1">
+                    {m.job_title && <span className="px-2 py-0.5 rounded-full text-caption font-semibold text-white" style={{ background: color }}>{m.job_title}</span>}
+                    <span className="text-caption text-muted-foreground flex items-center gap-1"><span className="w-1.5 h-1.5 rounded-full" style={{ background: pres.color }} />{pres.label}</span>
+                  </div>
+                  <p className="text-caption text-fg-2 mt-2 line-clamp-2 min-h-[2.5em]">{m.bio || m.status_message || <span className="text-fg-3">Sem bio ainda</span>}</p>
+                  <div className="flex items-center gap-1 mt-3">
+                    {CARD_COLORS.map(c => (
+                      <button key={c} onClick={() => patch(m.id, { color: c })} aria-label={`Cor ${c}`} title="Cor da pessoa"
+                        className="w-4 h-4 rounded-full transition-transform hover:scale-125" style={{ background: c, boxShadow: color.toLowerCase() === c ? `0 0 0 2px var(--surface), 0 0 0 3px ${c}` : undefined }} />
+                    ))}
+                  </div>
+                  <div className="flex items-center gap-2 mt-4">
+                    <Link href={`/perfil?pessoa=${m.id}`} className="flex-1 h-9 rounded-full bg-surface hover:bg-surface-3 text-caption font-semibold inline-flex items-center justify-center gap-2">
+                      <UserCog size={14} /> Editar perfil
+                    </Link>
+                    {m.avatar_url && (
+                      <PhotoButton kind="avatar" current={m.avatar_url} onUploaded={url => patch(m.id, { avatar_url: url })} className="w-9 h-9 rounded-full bg-surface hover:bg-surface-3 flex items-center justify-center text-fg-2" >
+                        <Crop size={14} />
+                      </PhotoButton>
+                    )}
+                  </div>
+                </div>
               </div>
             )
           })}
-          {error && <p className="text-caption text-danger mt-2">{error}</p>}
         </div>
       )}
-
-      <div className="space-y-3 pt-3 border-t border-line">
-        <p className="text-caption text-muted-foreground">Adicionar pessoa</p>
-        <div className="flex gap-2">
-          <input
-            value={newName}
-            onChange={e => setNewName(e.target.value)}
-            onKeyDown={e => { if (e.key === 'Enter') add() }}
-            placeholder="Nome completo"
-            className="flex-1 bg-surface-2 rounded-[12px] px-3 py-2 text-body placeholder:text-muted-foreground focus:outline-none focus:border-ink"
-          />
-          <button onClick={add} disabled={adding || !newName.trim()} className="bg-ink hover:bg-ink-hover text-on-ink px-3 py-2 rounded-lg disabled:opacity-50">
-            <Plus size={14} />
-          </button>
-        </div>
-        <div className="flex gap-2 flex-wrap">
-          {COLORS.map(c => (
-            <button key={c} type="button" onClick={() => setNewColor(c)} style={{ backgroundColor: c }}
-              className={`w-5 h-5 rounded-full transition-all ${newColor === c ? 'ring-2 ring-offset-2 ring-offset-surface ring-white/50' : ''}`} />
-          ))}
-        </div>
-      </div>
+      {error && <p className="text-caption text-danger mt-3">{error}</p>}
     </section>
   )
 }

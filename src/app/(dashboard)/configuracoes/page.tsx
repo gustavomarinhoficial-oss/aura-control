@@ -3,6 +3,7 @@
 import { useEffect, useState } from 'react'
 import { Check, Bell, Mail, MessageCircle, Settings, Users, Layers, BarChart3, Link2, Building2, Copy, ShieldCheck, Crown, Lock, Smartphone, CalendarDays, Megaphone, Mic, Tag, XCircle, CheckCircle2, Camera, RotateCcw } from 'lucide-react'
 import { MembersSection, CompaniesSection, PhotoButton } from '@/components/domain/configuracoes/TeamTab'
+import { SettingsSwitch } from '@/components/domain/configuracoes/SettingsSwitch'
 import { PanelHead, panelCls } from '@/components/domain/configuracoes/PanelHead'
 import { OwlMark } from '@/components/ui/OwlMark'
 import { AgencyLogo, setAgencyLogoCache, useAgencyLogo } from '@/components/ui/AgencyLogo'
@@ -74,6 +75,7 @@ export default function ConfiguracoesPage() {
   return (
     <div className="space-y-4">
       <PageHeader title="Configurações do Hub" subtitle="Equipe, empresas, permissões, integrações e preferências do financeiro." />
+      <SettingsSwitch active="hub" />
 
       <div className="flex gap-1 bg-surface rounded-[18px] shadow-card p-1 overflow-x-auto no-scrollbar">
         {([['geral', 'Geral', Settings], ['equipe', 'Equipe e acessos', Users], ['empresas', 'Empresas', Layers], ['financeiro', 'Financeiro', BarChart3], ['integracoes', 'Integrações', Link2]] as const).map(([key, label, Icon]) => (
