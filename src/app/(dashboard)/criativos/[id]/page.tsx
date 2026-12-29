@@ -45,8 +45,8 @@ export default function CampaignPage() {
   if (error || !campaign) {
     return (
       <div className="space-y-4">
-        <Link href={back} className="text-xs text-muted-foreground hover:text-foreground flex items-center gap-1"><ArrowLeft size={13} /> Criativos de Tráfego</Link>
-        <p className="text-sm text-danger">{error || 'Campanha não encontrada'}</p>
+        <Link href={back} className="text-caption text-muted-foreground hover:text-foreground flex items-center gap-1"><ArrowLeft size={13} /> Criativos de Tráfego</Link>
+        <p className="text-body text-danger">{error || 'Campanha não encontrada'}</p>
       </div>
     )
   }
@@ -83,25 +83,25 @@ export default function CampaignPage() {
 
   return (
     <div className="space-y-6">
-      <Link href={back} className="text-xs text-muted-foreground hover:text-foreground flex items-center gap-1 w-fit"><ArrowLeft size={13} /> Criativos de Tráfego</Link>
+      <Link href={back} className="text-caption text-muted-foreground hover:text-foreground flex items-center gap-1 w-fit"><ArrowLeft size={13} /> Criativos de Tráfego</Link>
 
       {/* cabeçalho da campanha */}
       <div className="bg-surface rounded-2xl p-5 space-y-4 shadow-card">
         <div className="flex items-start justify-between gap-4 flex-wrap">
           <div className="min-w-0">
-            <p className="text-xs text-muted-foreground">{client?.name}</p>
-            <h1 className="text-lg font-semibold tracking-tight">{campaign.name}</h1>
+            <p className="text-caption text-muted-foreground">{client?.name}</p>
+            <h1 className="text-title font-semibold tracking-tight">{campaign.name}</h1>
           </div>
           <div className="flex items-center gap-2 flex-wrap">
             <HubSelect value={campaign.status} disabled={busy} onChange={e => changeStatus(e.target.value as CampaignStatus)}
-              className="text-xs font-medium rounded-lg px-2.5 py-1.5 border focus:outline-none" style={{ background: alpha(st.color, '1a'), color: st.color, borderColor: alpha(st.color, '55') }}>
+              className="text-caption font-medium rounded-lg px-3 py-2 border focus:outline-none" style={{ background: alpha(st.color, '1a'), color: st.color, borderColor: alpha(st.color, '55') }}>
               {Object.entries(CAMPAIGN_STATUS).map(([key, v]) => <option key={key} value={key} style={{ background: 'var(--surface)', color: 'var(--ink)' }}>{v.label}</option>)}
             </HubSelect>
-            <button onClick={() => setEditingCampaign(true)} className="text-xs px-2.5 py-1.5 rounded-lg border border-line hover:border-ink flex items-center gap-1.5"><Pencil size={12} /> Editar</button>
-            <button onClick={removeCampaign} disabled={busy} className="text-xs px-2.5 py-1.5 rounded-lg border border-line text-muted-foreground hover:text-danger hover:border-danger/40"><Trash2 size={12} /></button>
+            <button onClick={() => setEditingCampaign(true)} className="text-caption px-3 py-2 rounded-lg border border-line hover:border-ink flex items-center gap-2"><Pencil size={12} /> Editar</button>
+            <button onClick={removeCampaign} disabled={busy} className="text-caption px-3 py-2 rounded-lg border border-line text-muted-foreground hover:text-danger hover:border-danger/40"><Trash2 size={12} /></button>
           </div>
         </div>
-        <div className="grid grid-cols-2 md:grid-cols-4 gap-4 text-sm">
+        <div className="grid grid-cols-2 md:grid-cols-4 gap-4 text-body">
           <Info label="Objetivo" value={OBJECTIVES[campaign.objective]} />
           <Info label={BUDGET_TYPES[campaign.budget_type]} value={formatBudget(campaign.budget_type, campaign.budget_amount)} />
           <Info label="Período" value={formatPeriod(campaign.start_date, campaign.end_date)} />
@@ -112,33 +112,33 @@ export default function CampaignPage() {
         </div>
 
         {/* onde o cliente vê */}
-        <div className="flex items-center gap-2 flex-wrap text-xs">
+        <div className="flex items-center gap-2 flex-wrap text-caption">
           {campaign.status === 'rascunho' ? (
-            <span className="flex items-center gap-1.5 text-warning"><AlertTriangle size={12} /> Em rascunho: o cliente ainda não vê esta campanha.</span>
+            <span className="flex items-center gap-2 text-warning"><AlertTriangle size={12} /> Em rascunho: o cliente ainda não vê esta campanha.</span>
           ) : !publicUrl ? (
-            <span className="flex items-center gap-1.5 text-warning"><AlertTriangle size={12} /> O cliente ainda não tem link público (gere na página do cliente).</span>
+            <span className="flex items-center gap-2 text-warning"><AlertTriangle size={12} /> O cliente ainda não tem link público (gere na página do cliente).</span>
           ) : (
             <>
               <span className="text-muted-foreground">O cliente vê na aba <span className="text-foreground">Anúncios</span> do link dele.</span>
-              <button onClick={copyLink} className="flex items-center gap-1.5 px-2.5 py-1 rounded-lg border border-line hover:border-ink">
+              <button onClick={copyLink} className="flex items-center gap-2 px-3 py-1 rounded-lg border border-line hover:border-ink">
                 {copied ? <Check size={12} className="text-success" /> : <Link2 size={12} />}{copied ? 'Link copiado' : 'Copiar link do cliente'}
               </button>
             </>
           )}
           {client && !client.content_approval_enabled && campaign.status !== 'rascunho' && (
-            <span className="flex items-center gap-1.5 text-warning"><AlertTriangle size={12} /> A aprovação pelo link está desligada para este cliente: ele vê, mas não aprova.</span>
+            <span className="flex items-center gap-2 text-warning"><AlertTriangle size={12} /> A aprovação pelo link está desligada para este cliente: ele vê, mas não aprova.</span>
           )}
         </div>
       </div>
 
       {/* criativos */}
       <div className="flex items-center justify-between">
-        <h2 className="text-sm font-semibold">Criativos</h2>
-        <button onClick={() => setCreativeModal({})} className="flex items-center gap-1.5 text-sm font-medium px-3.5 py-2 rounded-lg bg-ink text-on-ink"><Plus size={14} /> Novo criativo</button>
+        <h2 className="text-body font-semibold">Criativos</h2>
+        <button onClick={() => setCreativeModal({})} className="flex items-center gap-2 text-body font-medium px-4 py-2 rounded-lg bg-ink text-on-ink"><Plus size={14} /> Novo criativo</button>
       </div>
 
       {creatives.length === 0 ? (
-        <div className="bg-surface rounded-2xl h-40 flex items-center justify-center text-sm text-muted-foreground shadow-card">Nenhum criativo nesta campanha ainda.</div>
+        <div className="bg-surface rounded-2xl h-40 flex items-center justify-center text-body text-muted-foreground shadow-card">Nenhum criativo nesta campanha ainda.</div>
       ) : (
         <div className="grid gap-5 sm:grid-cols-2 xl:grid-cols-3">
           {creatives.map(c => {
@@ -146,22 +146,22 @@ export default function CampaignPage() {
             return (
               <div key={c.id} className="bg-surface rounded-2xl p-3 space-y-3 shadow-card">
                 <div className="flex items-center justify-between gap-2">
-                  <p className="text-sm font-medium truncate">{c.name}</p>
+                  <p className="text-body font-medium truncate">{c.name}</p>
                   <div className="flex items-center gap-1 shrink-0">
-                    <span className="text-[11px] font-medium px-2 py-0.5 rounded-full" style={{ background: alpha(a.color, '22'), color: a.color }}>{a.label}</span>
-                    <button onClick={() => setCreativeModal({ initial: c })} className="p-1.5 rounded-lg text-muted-foreground hover:text-foreground hover:bg-surface-3" title="Editar"><Pencil size={12} /></button>
-                    <button onClick={() => removeCreative(c)} className="p-1.5 rounded-lg text-muted-foreground hover:text-danger hover:bg-danger/5" title="Apagar"><Trash2 size={12} /></button>
+                    <span className="text-caption font-medium px-2 py-1 rounded-full" style={{ background: alpha(a.color, '22'), color: a.color }}>{a.label}</span>
+                    <button onClick={() => setCreativeModal({ initial: c })} className="p-2 rounded-lg text-muted-foreground hover:text-foreground hover:bg-surface-3" title="Editar"><Pencil size={12} /></button>
+                    <button onClick={() => removeCreative(c)} className="p-2 rounded-lg text-muted-foreground hover:text-danger hover:bg-danger/5" title="Apagar"><Trash2 size={12} /></button>
                   </div>
                 </div>
                 <AdPreview creative={c} clientName={client?.name ?? ''} logoUrl={client?.logo_url} />
                 {c.client_comment && (
-                  <div className="text-xs bg-[#fb923c]/10 border border-[#fb923c]/25 text-[#fdba74] rounded-lg px-3 py-2 whitespace-pre-wrap flex gap-2">
-                    <MessageSquare size={12} className="shrink-0 mt-0.5" />
+                  <div className="text-caption bg-[#fb923c]/10 border border-[#fb923c]/25 text-[#fdba74] rounded-lg px-3 py-2 whitespace-pre-wrap flex gap-2">
+                    <MessageSquare size={12} className="shrink-0 mt-1" />
                     <span><span className="font-semibold">Cliente{c.reviewed_at ? ` (${fmtDateTime(c.reviewed_at)})` : ''}:</span> {c.client_comment}</span>
                   </div>
                 )}
                 {c.approved_at && c.approval_status === 'aprovado' && (
-                  <p className="text-[11px] text-success">Aprovado em {fmtDateTime(c.approved_at)}</p>
+                  <p className="text-caption text-success">Aprovado em {fmtDateTime(c.approved_at)}</p>
                 )}
               </div>
             )
@@ -189,8 +189,8 @@ export default function CampaignPage() {
 function Info({ label, value, wide }: { label: string; value: string; wide?: boolean }) {
   return (
     <div className={wide ? 'col-span-2' : ''}>
-      <p className="text-[11px] text-muted-foreground">{label}</p>
-      <p className="text-sm whitespace-pre-wrap">{value}</p>
+      <p className="text-caption text-muted-foreground">{label}</p>
+      <p className="text-body whitespace-pre-wrap">{value}</p>
     </div>
   )
 }

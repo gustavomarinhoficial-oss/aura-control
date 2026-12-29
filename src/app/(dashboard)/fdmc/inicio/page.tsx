@@ -66,8 +66,8 @@ export default function FdmcInicioPage() {
   const card = 'bg-surface rounded-[22px] shadow-card p-4 md:p-5 min-w-0'
   const head = (title: string, href: string, Icon: typeof Target) => (
     <div className="flex items-center justify-between mb-3">
-      <p className="text-[15px] font-bold flex items-center gap-2"><Icon size={17} className="text-fg-3" /> {title}</p>
-      <Link href={href} className="text-[12px] text-muted-foreground hover:text-ink inline-flex items-center gap-0.5">Ver tudo <ChevronRight size={13} /></Link>
+      <p className="text-body font-bold flex items-center gap-2"><Icon size={17} className="text-fg-3" /> {title}</p>
+      <Link href={href} className="text-caption text-muted-foreground hover:text-ink inline-flex items-center gap-1">Ver tudo <ChevronRight size={13} /></Link>
     </div>
   )
 
@@ -87,8 +87,8 @@ export default function FdmcInicioPage() {
               ['Falta pagar', brl(aPagar), Clock, 'text-warning'],
             ] as const).map(([l, v, Icon, c]) => (
               <div key={l} className={card}>
-                <p className="text-[11.5px] text-muted-foreground flex items-center gap-1.5"><Icon size={14} className={c} /> {l}</p>
-                <p className={`text-[20px] md:text-[24px] font-extrabold tracking-tight mt-1 truncate ${l === 'Saldo do mês' ? c : ''}`}>{v}</p>
+                <p className="text-caption text-muted-foreground flex items-center gap-2"><Icon size={14} className={c} /> {l}</p>
+                <p className={`text-title md:text-display font-extrabold tracking-tight mt-1 truncate ${l === 'Saldo do mês' ? c : ''}`}>{v}</p>
               </div>
             ))}
           </div>
@@ -97,17 +97,17 @@ export default function FdmcInicioPage() {
             <div className={`${card} lg:col-span-2`}>
               {head('Tarefas', '/fdmc/tarefas', CheckCircle2)}
               <div className="flex gap-2 mb-3">
-                <span className="text-[12px] font-semibold bg-surface-2 rounded-full px-3 py-1">{open.length} abertas</span>
-                {late.length > 0 && <span className="text-[12px] font-semibold bg-danger/10 text-danger rounded-full px-3 py-1">{late.length} atrasadas</span>}
+                <span className="text-caption font-semibold bg-surface-2 rounded-full px-3 py-1">{open.length} abertas</span>
+                {late.length > 0 && <span className="text-caption font-semibold bg-danger/10 text-danger rounded-full px-3 py-1">{late.length} atrasadas</span>}
               </div>
-              {nextTasks.length === 0 ? <p className="text-[13px] text-muted-foreground py-4">Nenhuma tarefa aberta. 🎉</p> : (
+              {nextTasks.length === 0 ? <p className="text-body text-muted-foreground py-4">Nenhuma tarefa aberta. 🎉</p> : (
                 <ul className="divide-y divide-line">
                   {nextTasks.map(t => {
                     const isLate = t.due_date && t.due_date < today && t.status !== 'aguardando_cliente'
                     return (
-                      <li key={t.id} className="flex items-center justify-between gap-3 py-2.5">
-                        <span className="text-[13.5px] truncate">{t.title}</span>
-                        <span className={`text-[11.5px] shrink-0 ${isLate ? 'text-danger font-semibold' : 'text-muted-foreground'}`}>{t.due_date ? fmtDay(t.due_date) : 'Sem prazo'}</span>
+                      <li key={t.id} className="flex items-center justify-between gap-3 py-3">
+                        <span className="text-body truncate">{t.title}</span>
+                        <span className={`text-caption shrink-0 ${isLate ? 'text-danger font-semibold' : 'text-muted-foreground'}`}>{t.due_date ? fmtDay(t.due_date) : 'Sem prazo'}</span>
                       </li>
                     )
                   })}
@@ -119,12 +119,12 @@ export default function FdmcInicioPage() {
 
             <div className={card}>
               {head('Próximas reuniões', '/fdmc/reunioes', CalendarDays)}
-              {nextMeetings.length === 0 ? <p className="text-[13px] text-muted-foreground py-4">Nada marcado.</p> : (
+              {nextMeetings.length === 0 ? <p className="text-body text-muted-foreground py-4">Nada marcado.</p> : (
                 <ul className="space-y-2">
                   {nextMeetings.map(m => (
-                    <li key={m.id} className="flex items-center gap-3 bg-surface-2 rounded-[14px] px-3 py-2.5">
-                      <span className="text-[11px] font-semibold text-muted-foreground w-[74px] shrink-0">{fmtDay(m.meeting_date)}{m.start_time ? ` · ${m.start_time.slice(0, 5)}` : ''}</span>
-                      <span className="text-[13px] font-medium truncate">{m.title}</span>
+                    <li key={m.id} className="flex items-center gap-3 bg-surface-2 rounded-[14px] px-3 py-3">
+                      <span className="text-caption font-semibold text-muted-foreground w-[74px] shrink-0">{fmtDay(m.meeting_date)}{m.start_time ? ` · ${m.start_time.slice(0, 5)}` : ''}</span>
+                      <span className="text-body font-medium truncate">{m.title}</span>
                     </li>
                   ))}
                 </ul>
@@ -133,13 +133,13 @@ export default function FdmcInicioPage() {
 
             <div className={`${card} lg:col-span-2`}>
               {head('Metas do mês', '/fdmc/metas', Target)}
-              {monthGoals.length === 0 ? <p className="text-[13px] text-muted-foreground py-4">Nenhuma meta neste mês. <Link href="/fdmc/metas" className="underline">Criar meta</Link></p> : (
+              {monthGoals.length === 0 ? <p className="text-body text-muted-foreground py-4">Nenhuma meta neste mês. <Link href="/fdmc/metas" className="underline">Criar meta</Link></p> : (
                 <div className="grid sm:grid-cols-2 gap-3">
                   {monthGoals.map(({ g, def, pct }) => (
                     <div key={g.id} className="bg-surface-2 rounded-[16px] p-3">
                       <div className="flex items-center justify-between gap-2">
-                        <span className="text-[13px] font-semibold truncate">{g.title || def.label}</span>
-                        <span className={`text-[12px] font-bold ${pct >= 100 ? 'text-warning' : 'text-success'}`}>{pct}%</span>
+                        <span className="text-body font-semibold truncate">{g.title || def.label}</span>
+                        <span className={`text-caption font-bold ${pct >= 100 ? 'text-warning' : 'text-success'}`}>{pct}%</span>
                       </div>
                       <div className="mt-2 h-2 rounded-full bg-surface-3 overflow-hidden">
                         <div className="h-full rounded-full" style={{ width: `${Math.max(2, pct)}%`, background: pct >= 100 ? '#f59e0b' : '#22c55e' }} />

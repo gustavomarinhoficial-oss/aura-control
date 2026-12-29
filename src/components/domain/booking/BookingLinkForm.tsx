@@ -30,7 +30,7 @@ const SLOT_STYLE: Record<SlotState, string> = {
 const withCurrent = (list: readonly number[], v: number) => (list.includes(v) ? [...list] : [...list, v].sort((a, b) => a - b))
 
 function Label({ children, hint }: { children: React.ReactNode; hint?: string }) {
-  return <p className="text-xs text-muted-foreground mb-1">{children}{hint && <span className="text-muted-foreground/60"> {hint}</span>}</p>
+  return <p className="text-caption text-muted-foreground mb-1">{children}{hint && <span className="text-muted-foreground/60"> {hint}</span>}</p>
 }
 
 // Criar ou editar um link de agendamento, com a prévia dos horários que o cliente vai ver
@@ -130,7 +130,7 @@ export function BookingLinkForm({ clients, members, initial, defaultMembers, onC
     <div className="fixed inset-0 bg-black/40 z-50 flex items-end sm:items-center justify-center sm:p-4 backdrop-blur-sm">
       <div className="bg-surface border border-line rounded-t-2xl sm:rounded-xl w-full max-w-2xl max-h-[92dvh] flex flex-col">
         <div className="flex items-center justify-between px-5 py-4 border-b border-line">
-          <h2 className="text-base font-semibold">{initial ? 'Editar link de agendamento' : 'Novo link de agendamento'}</h2>
+          <h2 className="text-title font-semibold">{initial ? 'Editar link de agendamento' : 'Novo link de agendamento'}</h2>
           <button onClick={onClose} aria-label="Fechar" className="text-muted-foreground hover:text-foreground"><X size={18} /></button>
         </div>
 
@@ -151,12 +151,12 @@ export function BookingLinkForm({ clients, members, initial, defaultMembers, onC
 
           <div>
             <Label>Quem vai</Label>
-            <div className="flex flex-wrap gap-1.5">
+            <div className="flex flex-wrap gap-2">
               {members.map(m => {
                 const on = form.member_ids.includes(m.id)
                 return (
                   <button key={m.id} type="button" onClick={() => set('member_ids', on ? form.member_ids.filter(i => i !== m.id) : [...form.member_ids, m.id])}
-                    className={`px-3 py-1.5 rounded-full border text-xs font-medium transition-colors ${on ? 'border-ink bg-ink/15 text-ink' : 'border-line text-muted-foreground'}`}>
+                    className={`px-3 py-2 rounded-full border text-caption font-medium transition-colors ${on ? 'border-ink bg-ink/15 text-ink' : 'border-line text-muted-foreground'}`}>
                     {m.name}
                   </button>
                 )
@@ -170,7 +170,7 @@ export function BookingLinkForm({ clients, members, initial, defaultMembers, onC
                 </HubSelect>
               </div>
             )}
-            <p className="text-[11px] text-muted-foreground mt-1.5">Outra captação no mesmo horário sempre bloqueia. Reunião só bloqueia se não sobrar gente livre (sem participante definido, conta como 1 pessoa ocupada).</p>
+            <p className="text-caption text-muted-foreground mt-2">Outra captação no mesmo horário sempre bloqueia. Reunião só bloqueia se não sobrar gente livre (sem participante definido, conta como 1 pessoa ocupada).</p>
           </div>
 
           <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
@@ -241,21 +241,21 @@ export function BookingLinkForm({ clients, members, initial, defaultMembers, onC
                 const on = ranges.length > 0
                 return (
                   <div key={day} className="flex items-start gap-3 px-3 py-2">
-                    <label className="flex items-center gap-2 text-sm w-16 shrink-0 py-1.5 cursor-pointer">
+                    <label className="flex items-center gap-2 text-body w-16 shrink-0 py-2 cursor-pointer">
                       <input type="checkbox" checked={on} onChange={() => setDay(day, on ? [] : [['11:00', '17:00']])} className="accent-ink" />
                       <span className={on ? '' : 'text-muted-foreground'}>{label}</span>
                     </label>
-                    <div className="flex-1 space-y-1.5">
+                    <div className="flex-1 space-y-2">
                       {ranges.map(([a, b], i) => (
-                        <div key={i} className="flex items-center gap-1.5">
-                          <input type="time" value={a} aria-label="Início" onChange={e => setDay(day, ranges.map((r, j) => j === i ? [e.target.value, r[1]] : r))} className={`${inputCls} !w-auto !py-1.5`} />
-                          <span className="text-xs text-muted-foreground">às</span>
-                          <input type="time" value={b} aria-label="Fim" onChange={e => setDay(day, ranges.map((r, j) => j === i ? [r[0], e.target.value] : r))} className={`${inputCls} !w-auto !py-1.5`} />
+                        <div key={i} className="flex items-center gap-2">
+                          <input type="time" value={a} aria-label="Início" onChange={e => setDay(day, ranges.map((r, j) => j === i ? [e.target.value, r[1]] : r))} className={`${inputCls} !w-auto !py-2`} />
+                          <span className="text-caption text-muted-foreground">às</span>
+                          <input type="time" value={b} aria-label="Fim" onChange={e => setDay(day, ranges.map((r, j) => j === i ? [r[0], e.target.value] : r))} className={`${inputCls} !w-auto !py-2`} />
                           {ranges.length > 1 && <button type="button" aria-label="Remover faixa" onClick={() => setDay(day, ranges.filter((_, j) => j !== i))} className="text-muted-foreground hover:text-danger p-1"><X size={13} /></button>}
                           {i === ranges.length - 1 && ranges.length < 4 && <button type="button" aria-label="Adicionar faixa" title="Adicionar outra faixa" onClick={() => setDay(day, [...ranges, ['14:00', '18:00']])} className="text-muted-foreground hover:text-foreground p-1"><Plus size={14} /></button>}
                         </div>
                       ))}
-                      {!on && <p className="text-xs text-muted-foreground py-1.5">Sem horários</p>}
+                      {!on && <p className="text-caption text-muted-foreground py-2">Sem horários</p>}
                     </div>
                   </div>
                 )
@@ -267,25 +267,25 @@ export function BookingLinkForm({ clients, members, initial, defaultMembers, onC
             <Label>O que o cliente pode escolher</Label>
             <div className="grid grid-cols-2 gap-1 p-1 rounded-xl bg-surface-2/70">
               {([['semanal', 'Todos os horários livres'], ['escolhidos', 'Só os que eu escolher']] as const).map(([v, l]) => (
-                <button key={v} type="button" onClick={() => set('mode', v)} className={`text-xs sm:text-sm py-2 rounded-md transition-colors ${form.mode === v ? 'bg-ink text-on-ink font-medium' : 'text-muted-foreground'}`}>{l}</button>
+                <button key={v} type="button" onClick={() => set('mode', v)} className={`text-caption sm:text-body py-2 rounded-md transition-colors ${form.mode === v ? 'bg-ink text-on-ink font-medium' : 'text-muted-foreground'}`}>{l}</button>
               ))}
             </div>
-            <p className="text-[11px] text-muted-foreground mt-1.5">
+            <p className="text-caption text-muted-foreground mt-2">
               {form.mode === 'semanal' ? 'Clique num horário para tirar ele do link.' : 'Clique nos horários que quer oferecer.'} Verde é o que o cliente vê; riscado já está ocupado na agenda. Clique no dia para marcar ou tirar tudo.
             </p>
             <div className="mt-2 rounded-lg border border-line max-h-72 overflow-y-auto divide-y divide-line">
               {busy === null ? (
                 <div className="flex justify-center py-6"><Loader2 size={16} className="animate-spin text-muted-foreground" /></div>
               ) : days.length === 0 ? (
-                <p className="text-xs text-muted-foreground p-4 text-center">Nenhum horário cabe nessa configuração.</p>
+                <p className="text-caption text-muted-foreground p-4 text-center">Nenhum horário cabe nessa configuração.</p>
               ) : days.map(d => (
                 <div key={d.date} className="px-3 py-2">
-                  <button type="button" onClick={() => toggleDay(d.date)} className="text-xs font-medium mb-1.5 hover:underline">{formatDateLong(d.date)}</button>
-                  <div className="flex flex-wrap gap-1.5">
+                  <button type="button" onClick={() => toggleDay(d.date)} className="text-caption font-medium mb-2 hover:underline">{formatDateLong(d.date)}</button>
+                  <div className="flex flex-wrap gap-2">
                     {d.slots.map(s => (
                       <button key={s.time} type="button" disabled={s.state === 'ocupado' || s.state === 'cedo'} onClick={() => toggleSlot(d.date, s.time)}
                         title={s.state === 'ocupado' ? 'Ocupado na agenda' : s.state === 'cedo' ? 'Passou ou está dentro da antecedência mínima' : undefined}
-                        className={`text-xs px-2.5 py-1.5 rounded-md border transition-colors ${SLOT_STYLE[s.state]}`}>
+                        className={`text-caption px-3 py-2 rounded-md border transition-colors ${SLOT_STYLE[s.state]}`}>
                         {s.time}
                       </button>
                     ))}
@@ -302,10 +302,10 @@ export function BookingLinkForm({ clients, members, initial, defaultMembers, onC
         </div>
 
         <div className="px-5 py-4 border-t border-line space-y-2">
-          {error && <p className="text-xs text-danger">{error}</p>}
+          {error && <p className="text-caption text-danger">{error}</p>}
           <div className="flex items-center justify-between gap-3">
-            <p className="text-xs text-muted-foreground">{busy !== null && `${freeCount} horário${freeCount !== 1 ? 's' : ''} no link`}</p>
-            <button onClick={save} disabled={saving} className="flex items-center gap-2 bg-ink hover:bg-ink-hover text-on-ink text-sm font-medium px-5 py-2.5 rounded-lg disabled:opacity-60">
+            <p className="text-caption text-muted-foreground">{busy !== null && `${freeCount} horário${freeCount !== 1 ? 's' : ''} no link`}</p>
+            <button onClick={save} disabled={saving} className="flex items-center gap-2 bg-ink hover:bg-ink-hover text-on-ink text-body font-medium px-5 py-3 rounded-lg disabled:opacity-60">
               {saving && <Loader2 size={14} className="animate-spin" />}{initial ? 'Salvar' : 'Criar link'}
             </button>
           </div>

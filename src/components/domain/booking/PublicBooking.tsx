@@ -18,7 +18,7 @@ interface Info {
 }
 
 const MONTHS = ['Janeiro', 'Fevereiro', 'Março', 'Abril', 'Maio', 'Junho', 'Julho', 'Agosto', 'Setembro', 'Outubro', 'Novembro', 'Dezembro']
-const input = 'w-full bg-chrome border border-line rounded-xl px-3.5 py-3 text-base sm:text-sm focus:outline-none focus:border-ink placeholder:text-fg-4'
+const input = 'w-full bg-chrome border border-line rounded-xl px-4 py-3 text-title sm:text-body focus:outline-none focus:border-ink placeholder:text-fg-4'
 
 function shiftMonth(month: string, n: number): string {
   const [y, m] = month.split('-').map(Number)
@@ -71,15 +71,15 @@ export function PublicBooking({ slug }: { slug: string }) {
     if (data.code === 'CLOSED') await load()
   }
 
-  if (loadError) return <Shell><p className="text-sm text-fg-3 text-center py-20">{loadError}</p></Shell>
+  if (loadError) return <Shell><p className="text-body text-fg-3 text-center py-20">{loadError}</p></Shell>
   if (!info) return <Shell><div className="flex justify-center py-24"><Loader2 size={22} className="animate-spin text-muted-foreground" /></div></Shell>
 
   const header = (
-    <header className="flex items-center gap-3.5">
+    <header className="flex items-center gap-4">
       <div className="w-[52px] h-[52px] rounded-full bg-surface border border-line flex items-center justify-center shrink-0"><OwlMark size={46} /></div>
       <div className="min-w-0">
-        <p className="text-[11px] font-semibold text-muted-foreground">Agendar {info.title.toLowerCase()}</p>
-        <h1 className="text-xl font-bold leading-tight break-words">{info.client?.name ?? 'OWL Creative Club'}</h1>
+        <p className="text-caption font-semibold text-muted-foreground">Agendar {info.title.toLowerCase()}</p>
+        <h1 className="text-title font-bold leading-tight break-words">{info.client?.name ?? 'OWL Creative Club'}</h1>
       </div>
     </header>
   )
@@ -90,21 +90,21 @@ export function PublicBooking({ slug }: { slug: string }) {
         {header}
         <div className="rounded-2xl border border-success/30 bg-success/10 p-6 text-center space-y-3">
           <CheckCircle2 size={36} className="text-success mx-auto" />
-          <h2 className="text-lg font-semibold">Está marcado!</h2>
+          <h2 className="text-title font-semibold">Está marcado!</h2>
           <BookedText b={done} />
-          <a href={googleUrl(done, info.title)} target="_blank" rel="noopener noreferrer" className="inline-flex items-center gap-2 text-sm font-medium px-4 py-2.5 rounded-xl bg-ink text-on-ink">
+          <a href={googleUrl(done, info.title)} target="_blank" rel="noopener noreferrer" className="inline-flex items-center gap-2 text-body font-medium px-4 py-3 rounded-xl bg-ink text-on-ink">
             <CalendarPlus size={15} /> Pôr no Google Agenda
           </a>
         </div>
         {info.message && <Message text={info.message} />}
-        <p className="text-xs text-muted-foreground text-center">A equipe OWL já foi avisada. Precisa mudar? Fale com a gente no WhatsApp.</p>
+        <p className="text-caption text-muted-foreground text-center">A equipe OWL já foi avisada. Precisa mudar? Fale com a gente no WhatsApp.</p>
       </Shell>
     )
   }
 
   const bookedList = info.booked.length > 0 && (
     <div className="rounded-2xl bg-surface p-4 space-y-3 shadow-card">
-      <p className="flex items-center gap-2 text-sm font-semibold"><CalendarCheck size={15} className="text-success" /> Já marcado</p>
+      <p className="flex items-center gap-2 text-body font-semibold"><CalendarCheck size={15} className="text-success" /> Já marcado</p>
       {info.booked.map((b, i) => <BookedText key={i} b={b} left />)}
     </div>
   )
@@ -114,8 +114,8 @@ export function PublicBooking({ slug }: { slug: string }) {
       <Shell>
         {header}
         {bookedList}
-        {error && <p className="text-sm text-danger text-center">{error}</p>}
-        <p className="text-sm text-fg-3 text-center py-6">
+        {error && <p className="text-body text-danger text-center">{error}</p>}
+        <p className="text-body text-fg-3 text-center py-6">
           {info.status === 'pausado' ? 'O agendamento está pausado no momento.' : info.booked.length ? 'Precisa mudar o horário ou marcar outra data?' : 'Este link já foi usado.'} Fale com a equipe OWL.
         </p>
       </Shell>
@@ -133,22 +133,22 @@ export function PublicBooking({ slug }: { slug: string }) {
   return (
     <Shell>
       {header}
-      <div className="flex flex-wrap gap-x-4 gap-y-1.5 text-sm text-fg-3">
-        <span className="flex items-center gap-1.5"><Clock size={14} /> {formatDuration(info.duration_min)}</span>
-        {info.location && <span className="flex items-center gap-1.5"><MapPin size={14} /> {info.location}</span>}
+      <div className="flex flex-wrap gap-x-4 gap-y-2 text-body text-fg-3">
+        <span className="flex items-center gap-2"><Clock size={14} /> {formatDuration(info.duration_min)}</span>
+        {info.location && <span className="flex items-center gap-2"><MapPin size={14} /> {info.location}</span>}
       </div>
       {info.message && <Message text={info.message} />}
       {bookedList}
-      {error && <p role="alert" className="text-sm text-danger bg-danger/10 border border-danger/25 rounded-xl px-4 py-3">{error}</p>}
+      {error && <p role="alert" className="text-body text-danger bg-danger/10 border border-danger/25 rounded-xl px-4 py-3">{error}</p>}
 
       {info.days.length === 0 ? (
-        <p className="text-sm text-fg-3 text-center py-10">Não há horários livres no momento. Fale com a equipe OWL.</p>
+        <p className="text-body text-fg-3 text-center py-10">Não há horários livres no momento. Fale com a equipe OWL.</p>
       ) : date && time ? (
         <form onSubmit={confirm} className="space-y-4">
-          <button type="button" onClick={() => setTime(null)} className="flex items-center gap-1.5 text-xs text-fg-3"><ArrowLeft size={13} /> Trocar horário</button>
+          <button type="button" onClick={() => setTime(null)} className="flex items-center gap-2 text-caption text-fg-3"><ArrowLeft size={13} /> Trocar horário</button>
           <div className="rounded-2xl bg-surface p-4 shadow-card">
-            <p className="text-base font-semibold">{formatDateLong(date)}</p>
-            <p className="text-sm text-fg-3">{time} às {toTime(toMin(time) + info.duration_min)}</p>
+            <p className="text-title font-semibold">{formatDateLong(date)}</p>
+            <p className="text-body text-fg-3">{time} às {toTime(toMin(time) + info.duration_min)}</p>
           </div>
           <div className="space-y-3">
             {openLink && <Field label="Empresa"><input required autoComplete="organization" maxLength={120} value={form.company} onChange={e => setForm({ ...form, company: e.target.value })} className={input} /></Field>}
@@ -156,7 +156,7 @@ export function PublicBooking({ slug }: { slug: string }) {
             {!info.location && <Field label="Local da captação (opcional)"><input maxLength={300} placeholder="Ex.: escritório da empresa" value={form.location} onChange={e => setForm({ ...form, location: e.target.value })} className={input} /></Field>}
             <Field label="Alguma observação? (opcional)"><textarea rows={3} maxLength={1000} placeholder="O que vamos gravar, quem vai participar…" value={form.notes} onChange={e => setForm({ ...form, notes: e.target.value })} className={`${input} resize-none`} /></Field>
           </div>
-          <button type="submit" disabled={saving} className="w-full flex items-center justify-center gap-2 py-3.5 rounded-xl bg-ink text-on-ink font-semibold disabled:opacity-60">
+          <button type="submit" disabled={saving} className="w-full flex items-center justify-center gap-2 py-4 rounded-xl bg-ink text-on-ink font-semibold disabled:opacity-60">
             {saving && <Loader2 size={16} className="animate-spin" />} Confirmar horário
           </button>
         </form>
@@ -165,18 +165,18 @@ export function PublicBooking({ slug }: { slug: string }) {
           <div className="rounded-2xl bg-surface p-4 shadow-card">
             <div className="flex items-center justify-between mb-3">
               <button aria-label="Mês anterior" disabled={!months.some(x => x < month)} onClick={() => setMonth(shiftMonth(month, -1))} className="w-9 h-9 flex items-center justify-center rounded-full disabled:opacity-20 hover:bg-white/5"><ChevronLeft size={18} /></button>
-              <p className="text-sm font-semibold">{MONTHS[m - 1]} {y}</p>
+              <p className="text-body font-semibold">{MONTHS[m - 1]} {y}</p>
               <button aria-label="Próximo mês" disabled={!months.some(x => x > month)} onClick={() => setMonth(shiftMonth(month, 1))} className="w-9 h-9 flex items-center justify-center rounded-full disabled:opacity-20 hover:bg-white/5"><ChevronRight size={18} /></button>
             </div>
             <div className="grid grid-cols-7 gap-1 text-center">
-              {['S', 'T', 'Q', 'Q', 'S', 'S', 'D'].map((d, i) => <span key={i} className="text-[11px] text-muted-foreground py-1">{d}</span>)}
+              {['S', 'T', 'Q', 'Q', 'S', 'S', 'D'].map((d, i) => <span key={i} className="text-caption text-muted-foreground py-1">{d}</span>)}
               {Array.from({ length: blanks }, (_, i) => <span key={`b${i}`} />)}
               {Array.from({ length: daysInMonth }, (_, i) => {
                 const d = `${month}-${String(i + 1).padStart(2, '0')}`
                 const free = byDate.has(d)
                 return (
                   <button key={d} disabled={!free} aria-label={formatDateLong(d)} aria-pressed={date === d} onClick={() => { setDate(d); setError('') }}
-                    className={`aspect-square rounded-full text-sm transition-colors ${date === d ? 'bg-ink text-on-ink font-semibold' : free ? 'bg-success/15 text-success font-medium hover:bg-success/25' : 'text-fg-4'}`}>
+                    className={`aspect-square rounded-full text-body transition-colors ${date === d ? 'bg-ink text-on-ink font-semibold' : free ? 'bg-success/15 text-success font-medium hover:bg-success/25' : 'text-fg-4'}`}>
                     {i + 1}
                   </button>
                 )
@@ -186,17 +186,17 @@ export function PublicBooking({ slug }: { slug: string }) {
 
           {date && times.length > 0 ? (
             <div>
-              <p className="text-sm font-semibold mb-2.5">{formatDateLong(date)}</p>
+              <p className="text-body font-semibold mb-3">{formatDateLong(date)}</p>
               <div className="grid grid-cols-3 sm:grid-cols-4 gap-2">
                 {times.map(t => (
-                  <button key={t} onClick={() => { setTime(t); setError('') }} className="py-3 rounded-xl border border-line bg-surface text-sm font-medium hover:border-ink shadow-card">{t}</button>
+                  <button key={t} onClick={() => { setTime(t); setError('') }} className="py-3 rounded-xl border border-line bg-surface text-body font-medium hover:border-ink shadow-card">{t}</button>
                 ))}
               </div>
             </div>
           ) : (
-            <p className="text-sm text-muted-foreground text-center">Escolha um dia em verde para ver os horários.</p>
+            <p className="text-body text-muted-foreground text-center">Escolha um dia em verde para ver os horários.</p>
           )}
-          <p className="text-[11px] text-muted-foreground text-center">Horários de Brasília</p>
+          <p className="text-caption text-muted-foreground text-center">Horários de Brasília</p>
         </>
       )}
     </Shell>
@@ -207,24 +207,24 @@ function Shell({ children }: { children: React.ReactNode }) {
   return (
     <main className="min-h-dvh bg-chrome text-white flex flex-col px-4 pt-[calc(1.75rem+env(safe-area-inset-top))] pb-[calc(1.5rem+env(safe-area-inset-bottom))]">
       <div className="w-full max-w-md mx-auto space-y-5 flex-1">{children}</div>
-      <p className="flex items-center justify-center gap-2 text-[11px] text-muted-foreground mt-10"><OwlMark size={16} /> OWL Creative Club</p>
+      <p className="flex items-center justify-center gap-2 text-caption text-muted-foreground mt-10"><OwlMark size={16} /> OWL Creative Club</p>
     </main>
   )
 }
 
 function Field({ label, children }: { label: string; children: React.ReactNode }) {
-  return <label className="block"><span className="block text-xs text-fg-3 mb-1.5">{label}</span>{children}</label>
+  return <label className="block"><span className="block text-caption text-fg-3 mb-2">{label}</span>{children}</label>
 }
 
 function Message({ text }: { text: string }) {
-  return <p className="text-sm text-fg-2 bg-surface rounded-2xl px-4 py-3 whitespace-pre-wrap shadow-card">{text}</p>
+  return <p className="text-body text-fg-2 bg-surface rounded-2xl px-4 py-3 whitespace-pre-wrap shadow-card">{text}</p>
 }
 
 function BookedText({ b, left }: { b: Booked; left?: boolean }) {
   return (
     <div className={left ? '' : 'text-center'}>
-      <p className="text-sm font-medium">{formatDateLong(b.date)}{b.start && `, ${b.start}${b.end ? ` às ${b.end}` : ''}`}</p>
-      {b.location && <p className="text-xs text-fg-3 mt-0.5">{b.location}</p>}
+      <p className="text-body font-medium">{formatDateLong(b.date)}{b.start && `, ${b.start}${b.end ? ` às ${b.end}` : ''}`}</p>
+      {b.location && <p className="text-caption text-fg-3 mt-1">{b.location}</p>}
     </div>
   )
 }

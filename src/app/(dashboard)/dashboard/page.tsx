@@ -116,14 +116,14 @@ function TodayPostsCard({ posts }: { posts: ContentPost[] }) {
     <div className="bg-gradient-to-br from-ink/10 via-surface to-surface border border-ink/25 rounded-2xl p-5 md:p-6">
       <div className="flex items-center gap-2">
         <Sun size={16} className="text-ink" />
-        <h2 className="text-base font-semibold">{greetingWord()}!</h2>
+        <h2 className="text-title font-semibold">{greetingWord()}!</h2>
       </div>
 
       {todays.length === 0 ? (
-        <p className="text-sm text-muted-foreground mt-1.5">Nenhum post pra sair hoje. 🎉</p>
+        <p className="text-body text-muted-foreground mt-2">Nenhum post pra sair hoje. 🎉</p>
       ) : (
         <>
-          <p className="text-sm text-muted-foreground mt-1.5 mb-4">
+          <p className="text-body text-muted-foreground mt-2 mb-4">
             {todays.length} post{todays.length !== 1 ? 's' : ''} pra ir ao ar hoje, em todas as empresas — em ordem de horário:
           </p>
           <div className="space-y-2">
@@ -146,20 +146,20 @@ function TodayPostsCard({ posts }: { posts: ContentPost[] }) {
                     </div>
                   )}
                   <div className="flex-1 min-w-0">
-                    <div className="flex items-center gap-1.5 flex-wrap mb-0.5">
+                    <div className="flex items-center gap-2 flex-wrap mb-1">
                       {post.scheduled_time && (
-                        <span className="text-[11px] font-semibold text-ink">{post.scheduled_time.slice(0, 5)}</span>
+                        <span className="text-caption font-semibold text-ink">{post.scheduled_time.slice(0, 5)}</span>
                       )}
                       {post.clients && (
-                        <span className="text-[11px] px-1.5 py-0.5 rounded-full" style={{ background: alpha(accent, '22'), color: accent }}>
+                        <span className="text-caption px-2 py-1 rounded-full" style={{ background: alpha(accent, '22'), color: accent }}>
                           {post.clients.name}
                         </span>
                       )}
-                      <span className="text-[11px]" style={{ color: platformColor }}>
+                      <span className="text-caption" style={{ color: platformColor }}>
                         {PLATFORM_LABEL[post.platform] ?? post.platform}
                       </span>
                     </div>
-                    <p className="text-sm font-medium truncate">{post.title}</p>
+                    <p className="text-body font-medium truncate">{post.title}</p>
                   </div>
                   {media && (
                     <button
@@ -216,31 +216,31 @@ function KpiCard({ label, value, numericValue, sub, icon: Icon, highlight, accen
           <Pencil size={12} />
         </button>
       </div>
-      <p className="text-[12.5px] font-medium text-muted-foreground truncate mt-3">{label}</p>
-      <p className={`text-[20px] md:text-[24px] leading-tight font-bold tracking-tight tabular-nums mt-0.5 truncate ${highlight ? 'text-danger' : accent ? 'text-ink' : 'text-ink'} `}>{value}</p>
+      <p className="text-caption font-medium text-muted-foreground truncate mt-3">{label}</p>
+      <p className={`text-title md:text-display leading-tight font-bold tracking-tight tabular-nums mt-1 truncate ${highlight ? 'text-danger' : accent ? 'text-ink' : 'text-ink'} `}>{value}</p>
       {goal ? (
-        <div className="mt-2 space-y-1.5">
+        <div className="mt-2 space-y-2">
           <div className="flex items-center justify-between gap-2">
-            <p className={`text-[12px] ${overGoal ? 'text-success' : 'text-muted-foreground'} `}>
+            <p className={`text-caption ${overGoal ? 'text-success' : 'text-muted-foreground'} `}>
               {overGoal ? '✓ meta atingida' : `${Math.round(pct ?? 0)}% de ${isCurrency ? formatBRL(goal) : goal}`}
             </p>
-            <button onClick={clearGoal} className="text-[11px] text-muted-foreground hover:text-ink opacity-100 md:opacity-0 md:group-hover:opacity-100 transition-opacity">limpar</button>
+            <button onClick={clearGoal} className="text-caption text-muted-foreground hover:text-ink opacity-100 md:opacity-0 md:group-hover:opacity-100 transition-opacity">limpar</button>
           </div>
           <div className="h-1.5 bg-surface-3 rounded-full overflow-hidden">
             <div className="h-full rounded-full transition-all duration-500" style={{ width: `${pct}%`, backgroundColor: barColor }} />
           </div>
         </div>
-      ) : sub && <p className={`text-[12px] text-muted-foreground mt-1 truncate `}>{sub}</p>}
+      ) : sub && <p className={`text-caption text-muted-foreground mt-1 truncate `}>{sub}</p>}
       {editing && (
         <div className="absolute inset-0 bg-surface rounded-[20px] p-4 flex flex-col justify-center z-10" onClick={e => e.stopPropagation()}>
-          <p className="text-[12px] text-muted-foreground mb-2">Meta para <strong className="text-ink">{label}</strong></p>
+          <p className="text-caption text-muted-foreground mb-2">Meta para <strong className="text-ink">{label}</strong></p>
           <input autoFocus type="number" placeholder={isCurrency ? 'Ex: 30000' : 'Ex: 10'} value={input}
             onChange={e => setInput(e.target.value)}
             onKeyDown={e => { if (e.key === 'Enter') saveGoal(); if (e.key === 'Escape') setEditing(false) }}
-            className="w-full bg-canvas border border-line rounded-[10px] px-3 py-2 text-sm focus:outline-none focus:border-ink mb-2 placeholder:text-muted-foreground" />
+            className="w-full bg-canvas border border-line rounded-[10px] px-3 py-2 text-body focus:outline-none focus:border-ink mb-2 placeholder:text-muted-foreground" />
           <div className="flex gap-2">
-            <button onClick={() => setEditing(false)} className="flex-1 text-[13px] font-medium bg-surface-3/60 hover:bg-surface-3 py-2 rounded-full">Cancelar</button>
-            <button onClick={saveGoal} className="flex-1 text-[13px] font-semibold bg-ink hover:bg-ink-hover text-on-ink py-2 rounded-full flex items-center justify-center gap-1">
+            <button onClick={() => setEditing(false)} className="flex-1 text-body font-medium bg-surface-3/60 hover:bg-surface-3 py-2 rounded-full">Cancelar</button>
+            <button onClick={saveGoal} className="flex-1 text-body font-semibold bg-ink hover:bg-ink-hover text-on-ink py-2 rounded-full flex items-center justify-center gap-1">
               <Check size={12} /> Salvar
             </button>
           </div>
@@ -310,10 +310,10 @@ function GustavoDashboard() {
     <div className="flex flex-col items-center justify-center h-64 gap-3 text-center bg-surface border-danger/30 rounded-2xl shadow-card">
       <AlertCircle size={24} className="text-danger" strokeWidth={1.5} />
       <div>
-        <p className="text-sm font-medium">Não deu pra carregar o dashboard</p>
-        <p className="text-xs text-muted-foreground mt-0.5">{loadError}</p>
+        <p className="text-body font-medium">Não deu pra carregar o dashboard</p>
+        <p className="text-caption text-muted-foreground mt-1">{loadError}</p>
       </div>
-      <button onClick={load} className="text-xs text-ink hover:opacity-80 transition-opacity mt-1">Tentar de novo</button>
+      <button onClick={load} className="text-caption text-ink hover:opacity-80 transition-opacity mt-1">Tentar de novo</button>
     </div>
   )
 
@@ -368,11 +368,11 @@ function GustavoDashboard() {
         <Section title="Receita potencial" action={{ label: 'Ver pipeline', href: '/pipeline' }}>
           <Panel priv>
             <div className="grid grid-cols-3 gap-2 md:gap-4 mb-5">
-              <div><p className="text-[12px] text-muted-foreground">MRR atual</p><p className={`text-[17px] md:text-[22px] font-semibold tracking-tight tabular-nums mt-0.5 ${blur}`}>{formatBRL(data.mrr)}</p></div>
-              <div><p className="text-[12px] text-muted-foreground">Quase fechando</p><p className={`text-[17px] md:text-[22px] font-semibold tracking-tight tabular-nums mt-0.5 text-warning ${blur}`}>{formatBRL(hotTotal)}</p><p className={`text-[11px] text-muted-foreground ${blur}`}>{hotLeads.length} lead{hotLeads.length !== 1 ? 's' : ''}</p></div>
-              <div><p className="text-[12px] text-muted-foreground">Se tudo fechar</p><p className={`text-[17px] md:text-[22px] font-semibold tracking-tight tabular-nums mt-0.5 ${blur}`}>{formatBRL(data.mrr + pipelineTotal)}</p><p className={`text-[11px] text-success ${blur}`}>+{formatBRL(pipelineTotal)}</p></div>
+              <div><p className="text-caption text-muted-foreground">MRR atual</p><p className={`text-title md:text-display font-semibold tracking-tight tabular-nums mt-1 ${blur}`}>{formatBRL(data.mrr)}</p></div>
+              <div><p className="text-caption text-muted-foreground">Quase fechando</p><p className={`text-title md:text-display font-semibold tracking-tight tabular-nums mt-1 text-warning ${blur}`}>{formatBRL(hotTotal)}</p><p className={`text-caption text-muted-foreground ${blur}`}>{hotLeads.length} lead{hotLeads.length !== 1 ? 's' : ''}</p></div>
+              <div><p className="text-caption text-muted-foreground">Se tudo fechar</p><p className={`text-title md:text-display font-semibold tracking-tight tabular-nums mt-1 ${blur}`}>{formatBRL(data.mrr + pipelineTotal)}</p><p className={`text-caption text-success ${blur}`}>+{formatBRL(pipelineTotal)}</p></div>
             </div>
-            <div className="space-y-2.5">
+            <div className="space-y-3">
               {Object.entries(STAGE_META).map(([key, meta]) => {
                 const sl = activeLeads.filter(l => l.stage === key)
                 const sv = sl.reduce((s, l) => s + (l.estimated_value ?? 0), 0)
@@ -380,10 +380,10 @@ function GustavoDashboard() {
                 const pct = pipelineTotal > 0 ? (sv / pipelineTotal) * 100 : 0
                 return (
                   <div key={key} className="flex items-center gap-3">
-                    <span className="w-[92px] md:w-[110px] shrink-0 text-[12px] text-muted-foreground truncate">{meta.label}</span>
+                    <span className="w-[92px] md:w-[110px] shrink-0 text-caption text-muted-foreground truncate">{meta.label}</span>
                     <div className="flex-1 h-2 bg-surface-3 rounded-full overflow-hidden"><div className="h-full rounded-full transition-all" style={{ width: `${pct}%`, backgroundColor: meta.color }} /></div>
-                    <span className={`text-[12px] font-semibold tabular-nums w-[84px] text-right shrink-0 ${blur}`}>{formatBRL(sv)}</span>
-                    <span className={`hidden sm:inline text-[11px] text-muted-foreground w-[52px] shrink-0 ${blur}`}>{sl.length} lead{sl.length !== 1 ? 's' : ''}</span>
+                    <span className={`text-caption font-semibold tabular-nums w-[84px] text-right shrink-0 ${blur}`}>{formatBRL(sv)}</span>
+                    <span className={`hidden sm:inline text-caption text-muted-foreground w-[52px] shrink-0 ${blur}`}>{sl.length} lead{sl.length !== 1 ? 's' : ''}</span>
                   </div>
                 )
               })}
@@ -395,16 +395,16 @@ function GustavoDashboard() {
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-8 lg:gap-6">
         <Section title="Vencendo em 7 dias" action={data.upcoming.length > 0 ? { label: 'Ver todos', href: '/financeiro' } : undefined}>
           {data.upcoming.length === 0 ? (
-            <Panel><p className="text-sm text-muted-foreground text-center py-8">Nenhuma cobrança próxima</p></Panel>
+            <Panel><p className="text-body text-muted-foreground text-center py-8">Nenhuma cobrança próxima</p></Panel>
           ) : (
             <GroupedList priv>
               {data.upcoming.map(c => (
                 <div key={c.id} className="flex items-center justify-between gap-3 px-4 py-3">
                   <div className="min-w-0">
-                    <p className="text-[13px] font-medium truncate">{c.clients?.name ?? '—'}</p>
-                    <p className="text-[12px] text-muted-foreground truncate">{c.description} · {formatDate(c.due_date)}</p>
+                    <p className="text-body font-medium truncate">{c.clients?.name ?? '—'}</p>
+                    <p className="text-caption text-muted-foreground truncate">{c.description} · {formatDate(c.due_date)}</p>
                   </div>
-                  <span className={`text-[14px] font-semibold tabular-nums whitespace-nowrap ${blur}`}>{formatBRL(c.amount)}</span>
+                  <span className={`text-body font-semibold tabular-nums whitespace-nowrap ${blur}`}>{formatBRL(c.amount)}</span>
                 </div>
               ))}
             </GroupedList>
@@ -412,7 +412,7 @@ function GustavoDashboard() {
         </Section>
 
       {tasks.length > 0 && (
-        <Section title={<span>Tarefas abertas <span className="text-[13px] font-medium text-muted-foreground ml-1">{tasks.length}</span></span>} action={{ label: 'Ver todas', href: '/tarefas' }}>
+        <Section title={<span>Tarefas abertas <span className="text-body font-medium text-muted-foreground ml-1">{tasks.length}</span></span>} action={{ label: 'Ver todas', href: '/tarefas' }}>
           <GroupedList>
             {tasks.map(task => {
               const today = new Date().toISOString().split('T')[0]
@@ -422,8 +422,8 @@ function GustavoDashboard() {
                 <Link key={task.id} href="/tarefas" className="flex items-center gap-3 px-4 py-3 hover:bg-surface-2/60">
                   <span className={`w-2 h-2 rounded-full shrink-0 ${task.status === 'em_andamento' ? 'bg-warning' : 'bg-surface-3'}`} />
                   <div className="min-w-0 flex-1">
-                    <p className="text-[13px] font-medium truncate">{task.title}</p>
-                    <p className="text-[12px] text-muted-foreground truncate">
+                    <p className="text-body font-medium truncate">{task.title}</p>
+                    <p className="text-caption text-muted-foreground truncate">
                       {task.clients?.name && <>{task.clients.name} · </>}
                       <span className={pColor}>{task.priority}</span>
                       {task.due_date && <> · <span className={isOverdue ? 'text-danger' : ''}>{formatDate(task.due_date)}</span></>}
@@ -481,7 +481,7 @@ function GabrielDashboard() {
 
       <div className="flex items-start justify-between gap-4">
         <div className="flex-1"><CeoBriefingHeader /></div>
-        <Link href="/conteudo" className="text-xs text-[#34d399] hover:opacity-80 flex items-center gap-1 transition-opacity shrink-0 mt-1">
+        <Link href="/conteudo" className="text-caption text-[#34d399] hover:opacity-80 flex items-center gap-1 transition-opacity shrink-0 mt-1">
           Central de conteúdo <ArrowUpRight size={12} />
         </Link>
       </div>
@@ -498,12 +498,12 @@ function GabrielDashboard() {
         ].map(k => (
           <div key={k.label} className="bg-surface rounded-2xl p-5 shadow-card">
             <div className="flex items-center justify-between mb-3">
-              <span className="text-[11px] text-muted-foreground font-medium">{k.label}</span>
+              <span className="text-caption text-muted-foreground font-medium">{k.label}</span>
               <div className="w-7 h-7 rounded-lg flex items-center justify-center bg-surface-3">
                 <k.icon size={13} className="text-muted-foreground" strokeWidth={1.5} />
               </div>
             </div>
-            <p className="text-2xl font-semibold" style={{ color: k.color }}>{k.value}</p>
+            <p className="text-display font-semibold" style={{ color: k.color }}>{k.value}</p>
           </div>
         ))}
       </div>
@@ -514,13 +514,13 @@ function GabrielDashboard() {
           <div className="flex items-center justify-between mb-4">
             <div className="flex items-center gap-2">
               <Bell size={13} className="text-warning" />
-              <h2 className="text-sm font-medium">Aguardando aprovação</h2>
-              {awaiting.length > 0 && <span className="text-[11px] bg-warning/10 text-warning px-1.5 py-0.5 rounded-full">{awaiting.length}</span>}
+              <h2 className="text-body font-medium">Aguardando aprovação</h2>
+              {awaiting.length > 0 && <span className="text-caption bg-warning/10 text-warning px-2 py-1 rounded-full">{awaiting.length}</span>}
             </div>
-            <Link href="/conteudo" className="text-xs text-muted-foreground hover:text-foreground transition-colors flex items-center gap-1">Ver todos <ArrowUpRight size={10} /></Link>
+            <Link href="/conteudo" className="text-caption text-muted-foreground hover:text-foreground transition-colors flex items-center gap-1">Ver todos <ArrowUpRight size={10} /></Link>
           </div>
           {awaiting.length === 0 ? (
-            <p className="text-sm text-muted-foreground text-center py-8">Nenhum post aguardando</p>
+            <p className="text-body text-muted-foreground text-center py-8">Nenhum post aguardando</p>
           ) : (
             <div className="space-y-2">
               {awaiting.slice(0, 6).map(post => {
@@ -535,14 +535,14 @@ function GabrielDashboard() {
                       </div>
                     )}
                     <div className="flex-1 min-w-0">
-                      <p className="text-sm font-medium truncate">{post.title}</p>
-                      <div className="flex items-center gap-2 mt-0.5">
-                        <span className="text-[11px] font-medium" style={{ color }}>{PLATFORM_LABEL[post.platform] ?? post.platform}</span>
-                        {post.clients && <span className="text-[11px] text-muted-foreground">{post.clients.name}</span>}
+                      <p className="text-body font-medium truncate">{post.title}</p>
+                      <div className="flex items-center gap-2 mt-1">
+                        <span className="text-caption font-medium" style={{ color }}>{PLATFORM_LABEL[post.platform] ?? post.platform}</span>
+                        {post.clients && <span className="text-caption text-muted-foreground">{post.clients.name}</span>}
                       </div>
                     </div>
                     {post.scheduled_date && (
-                      <span className="text-[11px] text-muted-foreground shrink-0">{formatDate(post.scheduled_date)}</span>
+                      <span className="text-caption text-muted-foreground shrink-0">{formatDate(post.scheduled_date)}</span>
                     )}
                   </div>
                 )
@@ -556,12 +556,12 @@ function GabrielDashboard() {
           <div className="flex items-center justify-between mb-4">
             <div className="flex items-center gap-2">
               <CalendarDays size={13} className="text-[#34d399]" />
-              <h2 className="text-sm font-medium">Próximos posts agendados</h2>
+              <h2 className="text-body font-medium">Próximos posts agendados</h2>
             </div>
-            <Link href="/conteudo" className="text-xs text-muted-foreground hover:text-foreground transition-colors flex items-center gap-1">Calendário <ArrowUpRight size={10} /></Link>
+            <Link href="/conteudo" className="text-caption text-muted-foreground hover:text-foreground transition-colors flex items-center gap-1">Calendário <ArrowUpRight size={10} /></Link>
           </div>
           {next14.length === 0 ? (
-            <p className="text-sm text-muted-foreground text-center py-8">Nenhum post agendado</p>
+            <p className="text-body text-muted-foreground text-center py-8">Nenhum post agendado</p>
           ) : (
             <div className="space-y-2">
               {next14.map(post => {
@@ -570,13 +570,13 @@ function GabrielDashboard() {
                   <div key={post.id} className="flex items-center gap-3 py-2 border-b border-line last:border-0">
                     <div className="w-1.5 h-1.5 rounded-full shrink-0" style={{ background: color }} />
                     <div className="flex-1 min-w-0">
-                      <p className="text-xs font-medium truncate">{post.title}</p>
+                      <p className="text-caption font-medium truncate">{post.title}</p>
                       <div className="flex items-center gap-2">
-                        <span className="text-[11px]" style={{ color }}>{PLATFORM_LABEL[post.platform] ?? post.platform}</span>
-                        {post.clients && <span className="text-[11px] text-muted-foreground">{post.clients.name}</span>}
+                        <span className="text-caption" style={{ color }}>{PLATFORM_LABEL[post.platform] ?? post.platform}</span>
+                        {post.clients && <span className="text-caption text-muted-foreground">{post.clients.name}</span>}
                       </div>
                     </div>
-                    <span className="text-[11px] text-muted-foreground shrink-0">{post.scheduled_date ? formatDate(post.scheduled_date) : '—'}</span>
+                    <span className="text-caption text-muted-foreground shrink-0">{post.scheduled_date ? formatDate(post.scheduled_date) : '—'}</span>
                   </div>
                 )
               })}
@@ -589,8 +589,8 @@ function GabrielDashboard() {
       {inApproval.length > 0 && (
         <div className="bg-surface border-ink/20 rounded-2xl p-5 shadow-card">
           <div className="flex items-center justify-between mb-4">
-            <div className="flex items-center gap-2"><Layers size={13} className="text-ink" /><h2 className="text-sm font-medium">Projetos aguardando aprovação</h2><span className="text-[11px] bg-ink/10 text-ink px-1.5 py-0.5 rounded-full">{inApproval.length}</span></div>
-            <Link href="/projetos" className="text-xs text-muted-foreground hover:text-foreground transition-colors flex items-center gap-1">Ver todos <ArrowUpRight size={10} /></Link>
+            <div className="flex items-center gap-2"><Layers size={13} className="text-ink" /><h2 className="text-body font-medium">Projetos aguardando aprovação</h2><span className="text-caption bg-ink/10 text-ink px-2 py-1 rounded-full">{inApproval.length}</span></div>
+            <Link href="/projetos" className="text-caption text-muted-foreground hover:text-foreground transition-colors flex items-center gap-1">Ver todos <ArrowUpRight size={10} /></Link>
           </div>
           <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-3">
             {inApproval.map(proj => {
@@ -598,10 +598,10 @@ function GabrielDashboard() {
               const total = proj.checklist.length
               return (
                 <div key={proj.id} className="bg-surface-2/70 rounded-xl p-4">
-                  <p className="text-sm font-medium truncate mb-1">{proj.title}</p>
-                  {proj.clients && <p className="text-[11px] text-muted-foreground mb-2">{proj.clients.name}</p>}
+                  <p className="text-body font-medium truncate mb-1">{proj.title}</p>
+                  {proj.clients && <p className="text-caption text-muted-foreground mb-2">{proj.clients.name}</p>}
                   {total > 0 && <div className="h-1 bg-surface-3 rounded-full overflow-hidden"><div className="h-full bg-ink rounded-full" style={{ width: `${Math.round((done/total)*100)}%` }} /></div>}
-                  {proj.deadline && <p className="text-[11px] text-muted-foreground mt-1.5">Prazo: {formatDate(proj.deadline)}</p>}
+                  {proj.deadline && <p className="text-caption text-muted-foreground mt-2">Prazo: {formatDate(proj.deadline)}</p>}
                 </div>
               )
             })}
@@ -669,15 +669,15 @@ function EngajamentoClientes({ posts, clients }: { posts: ContentPost[]; clients
       <div className="flex items-center justify-between mb-5">
         <div className="flex items-center gap-2">
           <TrendingUp size={13} className="text-[#34d399]" />
-          <h2 className="text-sm font-medium">Engajamento por cliente — {MONTH_NAMES[month]}</h2>
+          <h2 className="text-body font-medium">Engajamento por cliente — {MONTH_NAMES[month]}</h2>
         </div>
-        <Link href="/conteudo" className="text-xs text-muted-foreground hover:text-foreground transition-colors flex items-center gap-1">
+        <Link href="/conteudo" className="text-caption text-muted-foreground hover:text-foreground transition-colors flex items-center gap-1">
           Ver métricas <ArrowUpRight size={10} />
         </Link>
       </div>
 
       {!hasAnyData ? (
-        <p className="text-sm text-muted-foreground text-center py-8">
+        <p className="text-body text-muted-foreground text-center py-8">
           Publique posts com resultados para ver o engajamento aqui
         </p>
       ) : (
@@ -691,12 +691,12 @@ function EngajamentoClientes({ posts, clients }: { posts: ContentPost[]; clients
                 <div key={c.id} className="bg-surface-2/70 rounded-xl p-4 hover:border-line-strong transition-colors">
                   <div className="flex items-center justify-between mb-2">
                     <div className="flex items-center gap-2 min-w-0">
-                      {medal && <span className="text-sm shrink-0">{medal}</span>}
-                      <p className="text-sm font-medium truncate">{c.name}</p>
+                      {medal && <span className="text-body shrink-0">{medal}</span>}
+                      <p className="text-body font-medium truncate">{c.name}</p>
                     </div>
                     <div className="flex items-center gap-3 shrink-0 ml-3">
-                      <span className="text-[11px] text-muted-foreground">{c.cur.total} post{c.cur.total !== 1 ? 's' : ''}</span>
-                      <span className="text-base font-bold text-[#34d399]">
+                      <span className="text-caption text-muted-foreground">{c.cur.total} post{c.cur.total !== 1 ? 's' : ''}</span>
+                      <span className="text-title font-bold text-[#34d399]">
                         {c.cur.rate > 0 ? c.cur.rate.toFixed(2) + '%' : '—'}
                       </span>
                     </div>
@@ -712,7 +712,7 @@ function EngajamentoClientes({ posts, clients }: { posts: ContentPost[]; clients
                     />
                   </div>
                   {c.cur.alcance > 0 && (
-                    <div className="flex items-center gap-3 mt-2 text-[11px] text-muted-foreground">
+                    <div className="flex items-center gap-3 mt-2 text-caption text-muted-foreground">
                       <span>♥ {c.cur.curtidas.toLocaleString('pt-BR')}</span>
                       <span>👁 {c.cur.alcance.toLocaleString('pt-BR')}</span>
                       {c.cur.comentarios > 0 && <span>💬 {c.cur.comentarios.toLocaleString('pt-BR')}</span>}
@@ -725,7 +725,7 @@ function EngajamentoClientes({ posts, clients }: { posts: ContentPost[]; clients
 
           {/* Gráfico tendência média */}
           <div>
-            <p className="text-[11px] text-muted-foreground mb-3 font-medium">Tendência — taxa média todos clientes</p>
+            <p className="text-caption text-muted-foreground mb-3 font-medium">Tendência — taxa média todos clientes</p>
             <ResponsiveContainer width="100%" height={200}>
               <BarChart data={chartData} margin={{ top: 5, right: 5, left: -20, bottom: 0 }}>
                 <CartesianGrid strokeDasharray="3 3" stroke="#1f1f1f" vertical={false} />
@@ -797,8 +797,8 @@ function ThomasDashboard() {
           { label: 'Tarefas abertas',       value: String(tasks.length),            color: 'var(--ink)' },
         ].map(k => (
           <div key={k.label} className="bg-surface rounded-2xl p-5 shadow-card">
-            <p className="text-[11px] text-muted-foreground mb-3 font-medium">{k.label}</p>
-            <p className="text-2xl font-semibold" style={{ color: k.color }}>{k.value}</p>
+            <p className="text-caption text-muted-foreground mb-3 font-medium">{k.label}</p>
+            <p className="text-display font-semibold" style={{ color: k.color }}>{k.value}</p>
           </div>
         ))}
       </div>
@@ -809,13 +809,13 @@ function ThomasDashboard() {
           <div className="flex items-center justify-between mb-4">
             <div className="flex items-center gap-2">
               <AlertTriangle size={13} className={overdue.length > 0 ? 'text-danger' : 'text-muted-foreground'} />
-              <h2 className="text-sm font-medium">Projetos atrasados</h2>
-              {overdue.length > 0 && <span className="text-[11px] bg-danger/10 text-danger px-1.5 py-0.5 rounded-full">{overdue.length}</span>}
+              <h2 className="text-body font-medium">Projetos atrasados</h2>
+              {overdue.length > 0 && <span className="text-caption bg-danger/10 text-danger px-2 py-1 rounded-full">{overdue.length}</span>}
             </div>
-            <Link href="/projetos" className="text-xs text-muted-foreground hover:text-foreground transition-colors flex items-center gap-1">Ver todos <ArrowUpRight size={10} /></Link>
+            <Link href="/projetos" className="text-caption text-muted-foreground hover:text-foreground transition-colors flex items-center gap-1">Ver todos <ArrowUpRight size={10} /></Link>
           </div>
           {overdue.length === 0 ? (
-            <p className="text-sm text-muted-foreground text-center py-8">Nenhum projeto atrasado 🎉</p>
+            <p className="text-body text-muted-foreground text-center py-8">Nenhum projeto atrasado 🎉</p>
           ) : (
             <div className="space-y-2">
               {overdue.map(proj => {
@@ -824,10 +824,10 @@ function ThomasDashboard() {
                   <div key={proj.id} className="flex items-center gap-3 bg-surface-2/70 rounded-xl px-4 py-3">
                     <div className="w-1.5 h-1.5 rounded-full bg-danger shrink-0" />
                     <div className="flex-1 min-w-0">
-                      <p className="text-sm font-medium truncate">{proj.title}</p>
-                      {proj.clients && <p className="text-[11px] text-muted-foreground">{proj.clients.name}</p>}
+                      <p className="text-body font-medium truncate">{proj.title}</p>
+                      {proj.clients && <p className="text-caption text-muted-foreground">{proj.clients.name}</p>}
                     </div>
-                    <span className="text-[11px] text-danger shrink-0">{days}d atraso</span>
+                    <span className="text-caption text-danger shrink-0">{days}d atraso</span>
                   </div>
                 )
               })}
@@ -840,12 +840,12 @@ function ThomasDashboard() {
           <div className="flex items-center justify-between mb-4">
             <div className="flex items-center gap-2">
               <Clock size={13} className={thisWeek.length > 0 ? 'text-warning' : 'text-muted-foreground'} />
-              <h2 className="text-sm font-medium">Prazos esta semana</h2>
-              {thisWeek.length > 0 && <span className="text-[11px] bg-warning/10 text-warning px-1.5 py-0.5 rounded-full">{thisWeek.length}</span>}
+              <h2 className="text-body font-medium">Prazos esta semana</h2>
+              {thisWeek.length > 0 && <span className="text-caption bg-warning/10 text-warning px-2 py-1 rounded-full">{thisWeek.length}</span>}
             </div>
           </div>
           {thisWeek.length === 0 ? (
-            <p className="text-sm text-muted-foreground text-center py-8">Nenhum prazo esta semana</p>
+            <p className="text-body text-muted-foreground text-center py-8">Nenhum prazo esta semana</p>
           ) : (
             <div className="space-y-2">
               {thisWeek.sort((a, b) => (a.deadline ?? '').localeCompare(b.deadline ?? '')).map(proj => {
@@ -854,10 +854,10 @@ function ThomasDashboard() {
                   <div key={proj.id} className="flex items-center gap-3 bg-surface-2/70 rounded-xl px-4 py-3">
                     <div className="w-1.5 h-1.5 rounded-full bg-warning shrink-0" />
                     <div className="flex-1 min-w-0">
-                      <p className="text-sm font-medium truncate">{proj.title}</p>
-                      {proj.clients && <p className="text-[11px] text-muted-foreground">{proj.clients.name}</p>}
+                      <p className="text-body font-medium truncate">{proj.title}</p>
+                      {proj.clients && <p className="text-caption text-muted-foreground">{proj.clients.name}</p>}
                     </div>
-                    <span className="text-[11px] text-warning shrink-0">
+                    <span className="text-caption text-warning shrink-0">
                       {daysLeft === 0 ? 'hoje' : `${daysLeft}d`}
                     </span>
                   </div>
@@ -871,8 +871,8 @@ function ThomasDashboard() {
       {/* Status de clientes */}
       <div className="bg-surface rounded-2xl p-5 shadow-card">
         <div className="flex items-center justify-between mb-4">
-          <div className="flex items-center gap-2"><Users size={13} className="text-info" /><h2 className="text-sm font-medium">Carteira de clientes</h2></div>
-          <Link href="/clientes" className="text-xs text-muted-foreground hover:text-foreground transition-colors flex items-center gap-1">Ver todos <ArrowUpRight size={10} /></Link>
+          <div className="flex items-center gap-2"><Users size={13} className="text-info" /><h2 className="text-body font-medium">Carteira de clientes</h2></div>
+          <Link href="/clientes" className="text-caption text-muted-foreground hover:text-foreground transition-colors flex items-center gap-1">Ver todos <ArrowUpRight size={10} /></Link>
         </div>
         <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
           {[
@@ -882,8 +882,8 @@ function ThomasDashboard() {
             { label: 'Inativos', value: clientStatus.inativo, color: '#ef4444' },
           ].map(s => (
             <div key={s.label} className="bg-surface-2/70 rounded-xl p-3 text-center">
-              <p className="text-2xl font-bold" style={{ color: s.color }}>{s.value}</p>
-              <p className="text-[11px] text-muted-foreground mt-1">{s.label}</p>
+              <p className="text-display font-bold" style={{ color: s.color }}>{s.value}</p>
+              <p className="text-caption text-muted-foreground mt-1">{s.label}</p>
             </div>
           ))}
         </div>
@@ -893,8 +893,8 @@ function ThomasDashboard() {
       {tasks.length > 0 && (
         <div className="bg-surface rounded-2xl p-5 shadow-card">
           <div className="flex items-center justify-between mb-4">
-            <div className="flex items-center gap-2"><CheckSquare size={14} className="text-ink" /><h2 className="text-sm font-medium">Tarefas abertas</h2><span className="text-[11px] bg-ink/10 text-ink px-1.5 py-0.5 rounded-full">{tasks.length}</span></div>
-            <Link href="/tarefas" className="text-xs text-ink hover:text-ink transition-colors flex items-center gap-1">Ver todas <ArrowUpRight size={10} /></Link>
+            <div className="flex items-center gap-2"><CheckSquare size={14} className="text-ink" /><h2 className="text-body font-medium">Tarefas abertas</h2><span className="text-caption bg-ink/10 text-ink px-2 py-1 rounded-full">{tasks.length}</span></div>
+            <Link href="/tarefas" className="text-caption text-ink hover:text-ink transition-colors flex items-center gap-1">Ver todas <ArrowUpRight size={10} /></Link>
           </div>
           <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-2">
             {tasks.slice(0, 6).map(task => {
@@ -902,13 +902,13 @@ function ThomasDashboard() {
               const pColor = task.priority === 'alta' ? 'bg-danger/10 text-danger' : task.priority === 'media' ? 'bg-warning/10 text-warning' : 'bg-surface-3 text-muted-foreground'
               return (
                 <div key={task.id} className="flex items-start gap-3 bg-surface-2/70 rounded-xl px-4 py-3">
-                  <div className={`w-1.5 h-1.5 rounded-full mt-1.5 shrink-0 ${task.status === 'em_andamento' ? 'bg-warning' : 'bg-surface-3'}`} />
+                  <div className={`w-1.5 h-1.5 rounded-full mt-2 shrink-0 ${task.status === 'em_andamento' ? 'bg-warning' : 'bg-surface-3'}`} />
                   <div className="min-w-0 flex-1">
-                    <p className="text-xs font-medium truncate">{task.title}</p>
+                    <p className="text-caption font-medium truncate">{task.title}</p>
                     <div className="flex items-center gap-2 mt-1">
-                      {task.clients && <span className="text-[11px] text-ink">{task.clients.name}</span>}
-                      <span className={`text-[11px] px-1.5 py-0.5 rounded-full ${pColor}`}>{task.priority}</span>
-                      {task.due_date && <span className={`text-[11px] ${isOverdue ? 'text-danger' : 'text-muted-foreground'}`}>{formatDate(task.due_date)}</span>}
+                      {task.clients && <span className="text-caption text-ink">{task.clients.name}</span>}
+                      <span className={`text-caption px-2 py-1 rounded-full ${pColor}`}>{task.priority}</span>
+                      {task.due_date && <span className={`text-caption ${isOverdue ? 'text-danger' : 'text-muted-foreground'}`}>{formatDate(task.due_date)}</span>}
                     </div>
                   </div>
                 </div>
@@ -978,8 +978,8 @@ function JuliaDashboard() {
       <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
         {kpis.map(k => (
           <div key={k.label} className="bg-surface rounded-2xl p-5 shadow-card">
-            <p className="text-[11px] text-muted-foreground mb-3 font-medium">{k.label}</p>
-            <p className="text-2xl font-semibold" style={{ color: k.color }}>{k.value}</p>
+            <p className="text-caption text-muted-foreground mb-3 font-medium">{k.label}</p>
+            <p className="text-display font-semibold" style={{ color: k.color }}>{k.value}</p>
           </div>
         ))}
       </div>
@@ -990,17 +990,17 @@ function JuliaDashboard() {
           <div className="flex items-center justify-between mb-4">
             <div className="flex items-center gap-2">
               <CalendarDays size={13} className="text-ink" />
-              <h2 className="text-sm font-medium">Próximos posts</h2>
+              <h2 className="text-body font-medium">Próximos posts</h2>
               {agendados.length > 0 && (
-                <span className="text-[11px] bg-ink/10 text-ink px-1.5 py-0.5 rounded-full">{agendados.length}</span>
+                <span className="text-caption bg-ink/10 text-ink px-2 py-1 rounded-full">{agendados.length}</span>
               )}
             </div>
-            <Link href="/conteudo" className="text-xs text-ink hover:text-ink transition-colors flex items-center gap-1">
+            <Link href="/conteudo" className="text-caption text-ink hover:text-ink transition-colors flex items-center gap-1">
               Ver calendário <ArrowUpRight size={10} />
             </Link>
           </div>
           {proximosPosts.length === 0 ? (
-            <p className="text-sm text-muted-foreground text-center py-8">Nenhum post agendado</p>
+            <p className="text-body text-muted-foreground text-center py-8">Nenhum post agendado</p>
           ) : (
             <div className="space-y-2">
               {proximosPosts.map(post => {
@@ -1012,16 +1012,16 @@ function JuliaDashboard() {
                   <div key={post.id} className="flex items-center gap-3 bg-surface-2/70 rounded-xl px-4 py-3">
                     <div className="w-1.5 h-1.5 rounded-full shrink-0" style={{ backgroundColor: platformColor }} />
                     <div className="flex-1 min-w-0">
-                      <p className="text-xs font-medium truncate">{post.title}</p>
-                      <div className="flex items-center gap-2 mt-0.5">
-                        {post.clients && <span className="text-[11px] text-muted-foreground">{post.clients.name}</span>}
-                        <span className="text-[11px]" style={{ color: platformColor }}>
+                      <p className="text-caption font-medium truncate">{post.title}</p>
+                      <div className="flex items-center gap-2 mt-1">
+                        {post.clients && <span className="text-caption text-muted-foreground">{post.clients.name}</span>}
+                        <span className="text-caption" style={{ color: platformColor }}>
                           {PLATFORM_LABEL[post.platform] ?? post.platform}
                         </span>
                       </div>
                     </div>
                     {daysLeft !== null && (
-                      <span className={`text-[11px] shrink-0 ${daysLeft === 0 ? 'text-warning font-medium' : daysLeft <= 2 ? 'text-warning' : 'text-muted-foreground'}`}>
+                      <span className={`text-caption shrink-0 ${daysLeft === 0 ? 'text-warning font-medium' : daysLeft <= 2 ? 'text-warning' : 'text-muted-foreground'}`}>
                         {daysLeft === 0 ? 'hoje' : `${daysLeft}d`}
                       </span>
                     )}
@@ -1037,19 +1037,19 @@ function JuliaDashboard() {
           <div className="flex items-center justify-between mb-4">
             <div className="flex items-center gap-2">
               <CheckSquare size={13} className={overdueTask.length > 0 ? 'text-danger' : 'text-[#f472b6]'} />
-              <h2 className="text-sm font-medium">Suas tarefas</h2>
+              <h2 className="text-body font-medium">Suas tarefas</h2>
               {tasks.length > 0 && (
-                <span className={`text-[11px] px-1.5 py-0.5 rounded-full ${overdueTask.length > 0 ? 'bg-danger/10 text-danger' : 'bg-[#f472b6]/10 text-[#f472b6]'}`}>
+                <span className={`text-caption px-2 py-1 rounded-full ${overdueTask.length > 0 ? 'bg-danger/10 text-danger' : 'bg-[#f472b6]/10 text-[#f472b6]'}`}>
                   {tasks.length}
                 </span>
               )}
             </div>
-            <Link href="/tarefas" className="text-xs text-ink hover:text-ink transition-colors flex items-center gap-1">
+            <Link href="/tarefas" className="text-caption text-ink hover:text-ink transition-colors flex items-center gap-1">
               Ver todas <ArrowUpRight size={10} />
             </Link>
           </div>
           {tasks.length === 0 ? (
-            <p className="text-sm text-muted-foreground text-center py-8">Nenhuma tarefa aberta 🎉</p>
+            <p className="text-body text-muted-foreground text-center py-8">Nenhuma tarefa aberta 🎉</p>
           ) : (
             <div className="space-y-2">
               {tasks.slice(0, 6).map(task => {
@@ -1063,13 +1063,13 @@ function JuliaDashboard() {
                       style={{ backgroundColor: isOverdue ? '#ef4444' : isUrgent ? '#f59e0b' : '#3a3a3a' }}
                     />
                     <div className="flex-1 min-w-0">
-                      <p className="text-xs font-medium truncate">{task.title}</p>
-                      <div className="flex items-center gap-2 mt-0.5">
+                      <p className="text-caption font-medium truncate">{task.title}</p>
+                      <div className="flex items-center gap-2 mt-1">
                         {task.assignees && task.assignees.length > 0 && (
-                          <span className="text-[11px]" style={{ color: memberColor }}>{task.assignees.map(a => a.name).join(', ')}</span>
+                          <span className="text-caption" style={{ color: memberColor }}>{task.assignees.map(a => a.name).join(', ')}</span>
                         )}
                         {task.due_date && (
-                          <span className={`text-[11px] ${isOverdue ? 'text-danger' : 'text-muted-foreground'}`}>
+                          <span className={`text-caption ${isOverdue ? 'text-danger' : 'text-muted-foreground'}`}>
                             {isOverdue ? `${Math.abs(Math.ceil((new Date(task.due_date).getTime() - Date.now()) / 86400000))}d atrasada` : formatDate(task.due_date)}
                           </span>
                         )}
@@ -1136,10 +1136,10 @@ function MarianaDashboard() {
   return (
     <div className="space-y-8">
       <div>
-        <h1 className="text-[22px] md:text-[26px] leading-tight font-bold tracking-tight">
+        <h1 className="text-display md:text-display leading-tight font-bold tracking-tight">
           {new Date().getHours() < 12 ? 'Bom dia' : new Date().getHours() < 18 ? 'Boa tarde' : 'Boa noite'}, Mariana 👋
         </h1>
-        <p className="text-sm text-muted-foreground mt-1">
+        <p className="text-body text-muted-foreground mt-1">
           {new Date().toLocaleDateString('pt-BR', { weekday: 'long', day: 'numeric', month: 'long' })}
         </p>
       </div>
@@ -1150,8 +1150,8 @@ function MarianaDashboard() {
       <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
         {kpis.map(k => (
           <div key={k.label} className="bg-surface rounded-2xl p-5 shadow-card">
-            <p className="text-[11px] text-muted-foreground mb-3 font-medium">{k.label}</p>
-            <p className="text-2xl font-semibold" style={{ color: k.color }}>{k.value}</p>
+            <p className="text-caption text-muted-foreground mb-3 font-medium">{k.label}</p>
+            <p className="text-display font-semibold" style={{ color: k.color }}>{k.value}</p>
           </div>
         ))}
       </div>
@@ -1162,17 +1162,17 @@ function MarianaDashboard() {
           <div className="flex items-center justify-between mb-4">
             <div className="flex items-center gap-2">
               <CalendarDays size={13} className="text-[#22d3ee]" />
-              <h2 className="text-sm font-medium">Próximas reuniões</h2>
+              <h2 className="text-body font-medium">Próximas reuniões</h2>
               {reunioesSemana.length > 0 && (
-                <span className="text-[11px] bg-[#22d3ee]/10 text-[#22d3ee] px-1.5 py-0.5 rounded-full">{reunioesSemana.length}</span>
+                <span className="text-caption bg-[#22d3ee]/10 text-[#22d3ee] px-2 py-1 rounded-full">{reunioesSemana.length}</span>
               )}
             </div>
-            <Link href="/reunioes" className="text-xs text-[#22d3ee] hover:opacity-80 transition-opacity flex items-center gap-1">
+            <Link href="/reunioes" className="text-caption text-[#22d3ee] hover:opacity-80 transition-opacity flex items-center gap-1">
               Ver todas <ArrowUpRight size={10} />
             </Link>
           </div>
           {proximasReunioes.length === 0 ? (
-            <p className="text-sm text-muted-foreground text-center py-8">Nenhuma reunião nos próximos 7 dias</p>
+            <p className="text-body text-muted-foreground text-center py-8">Nenhuma reunião nos próximos 7 dias</p>
           ) : (
             <div className="space-y-2">
               {proximasReunioes.map(meeting => {
@@ -1181,13 +1181,13 @@ function MarianaDashboard() {
                   <div key={meeting.id} className="flex items-center gap-3 bg-surface-2/70 rounded-xl px-4 py-3">
                     <div className={`w-1.5 h-1.5 rounded-full shrink-0 ${isToday ? 'bg-[#22d3ee]' : 'bg-surface-3'}`} />
                     <div className="flex-1 min-w-0">
-                      <p className="text-xs font-medium truncate">{meeting.title}</p>
-                      <div className="flex items-center gap-2 mt-0.5">
-                        {meeting.clients && <span className="text-[11px] text-muted-foreground">{meeting.clients.name}</span>}
-                        {meeting.start_time && <span className="text-[11px] text-muted-foreground">{meeting.start_time.slice(0, 5)}</span>}
+                      <p className="text-caption font-medium truncate">{meeting.title}</p>
+                      <div className="flex items-center gap-2 mt-1">
+                        {meeting.clients && <span className="text-caption text-muted-foreground">{meeting.clients.name}</span>}
+                        {meeting.start_time && <span className="text-caption text-muted-foreground">{meeting.start_time.slice(0, 5)}</span>}
                       </div>
                     </div>
-                    <span className={`text-[11px] shrink-0 ${isToday ? 'text-[#22d3ee] font-medium' : 'text-muted-foreground'}`}>
+                    <span className={`text-caption shrink-0 ${isToday ? 'text-[#22d3ee] font-medium' : 'text-muted-foreground'}`}>
                       {isToday ? 'hoje' : formatDate(meeting.meeting_date)}
                     </span>
                   </div>
@@ -1202,19 +1202,19 @@ function MarianaDashboard() {
           <div className="flex items-center justify-between mb-4">
             <div className="flex items-center gap-2">
               <CheckSquare size={13} className={tarefasAtrasadas.length > 0 ? 'text-danger' : 'text-ink'} />
-              <h2 className="text-sm font-medium">Tarefas abertas</h2>
+              <h2 className="text-body font-medium">Tarefas abertas</h2>
               {tasks.length > 0 && (
-                <span className={`text-[11px] px-1.5 py-0.5 rounded-full ${tarefasAtrasadas.length > 0 ? 'bg-danger/10 text-danger' : 'bg-ink/10 text-ink'}`}>
+                <span className={`text-caption px-2 py-1 rounded-full ${tarefasAtrasadas.length > 0 ? 'bg-danger/10 text-danger' : 'bg-ink/10 text-ink'}`}>
                   {tasks.length}
                 </span>
               )}
             </div>
-            <Link href="/tarefas" className="text-xs text-ink hover:text-ink transition-colors flex items-center gap-1">
+            <Link href="/tarefas" className="text-caption text-ink hover:text-ink transition-colors flex items-center gap-1">
               Ver todas <ArrowUpRight size={10} />
             </Link>
           </div>
           {tarefasOrdenadas.length === 0 ? (
-            <p className="text-sm text-muted-foreground text-center py-8">Nenhuma tarefa aberta 🎉</p>
+            <p className="text-body text-muted-foreground text-center py-8">Nenhuma tarefa aberta 🎉</p>
           ) : (
             <div className="space-y-2">
               {tarefasOrdenadas.map(task => {
@@ -1223,16 +1223,16 @@ function MarianaDashboard() {
                   <div key={task.id} className="flex items-center gap-3 bg-surface-2/70 rounded-xl px-4 py-3">
                     <div className={`w-1.5 h-1.5 rounded-full shrink-0 ${isOverdue ? 'bg-danger' : 'bg-surface-3'}`} />
                     <div className="flex-1 min-w-0">
-                      <p className="text-xs font-medium truncate">{task.title}</p>
-                      <div className="flex items-center gap-2 mt-0.5">
+                      <p className="text-caption font-medium truncate">{task.title}</p>
+                      <div className="flex items-center gap-2 mt-1">
                         {task.assignees && task.assignees.length > 0 && (
-                          <span className="text-[11px] text-muted-foreground">{task.assignees.map(a => a.name).join(', ')}</span>
+                          <span className="text-caption text-muted-foreground">{task.assignees.map(a => a.name).join(', ')}</span>
                         )}
-                        {task.clients && <span className="text-[11px] text-muted-foreground">{task.clients.name}</span>}
+                        {task.clients && <span className="text-caption text-muted-foreground">{task.clients.name}</span>}
                       </div>
                     </div>
                     {task.due_date && (
-                      <span className={`text-[11px] shrink-0 ${isOverdue ? 'text-danger' : 'text-muted-foreground'}`}>
+                      <span className={`text-caption shrink-0 ${isOverdue ? 'text-danger' : 'text-muted-foreground'}`}>
                         {formatDate(task.due_date)}
                       </span>
                     )}
@@ -1280,19 +1280,19 @@ function AttentionStrip({ rows, summary, open, onToggle, onDismiss }: {
 }) {
   return (
     <div className="rounded-2xl bg-surface shadow-card overflow-hidden">
-      <div className="flex items-center gap-2 pl-3.5 pr-1.5 h-11">
-        <button onClick={onToggle} aria-expanded={open} className="flex-1 min-w-0 flex items-center gap-2.5 text-left h-full">
+      <div className="flex items-center gap-2 pl-4 pr-2 h-11">
+        <button onClick={onToggle} aria-expanded={open} className="flex-1 min-w-0 flex items-center gap-3 text-left h-full">
           <Bell size={15} strokeWidth={1.8} className="text-warning shrink-0" />
-          <span className="min-w-0 flex-1 truncate text-[13px]">
+          <span className="min-w-0 flex-1 truncate text-body">
             {summary.map((s, i) => (
               <span key={s.label}>
-                {i > 0 && <span className="text-fg-4 mx-1.5">·</span>}
+                {i > 0 && <span className="text-fg-4 mx-2">·</span>}
                 <span className={`font-semibold ${s.tone}`}>{s.n} {s.label}</span>
                 {s.amount !== undefined && s.amount > 0 && <span className="text-muted-foreground"> {formatBRL(s.amount)}</span>}
               </span>
             ))}
           </span>
-          <span className="text-[12.5px] font-medium text-fg-3 shrink-0 inline-flex items-center gap-0.5">
+          <span className="text-caption font-medium text-fg-3 shrink-0 inline-flex items-center gap-1">
             <span className="hidden sm:inline">{open ? 'Fechar' : 'Ver'}</span>
             <ChevronDown size={15} className={`transition-transform ${open ? 'rotate-180' : ''}`} />
           </span>
@@ -1307,14 +1307,14 @@ function AttentionStrip({ rows, summary, open, onToggle, onDismiss }: {
             const inner = (
               <>
                 <span className={`w-2 h-2 rounded-full shrink-0 ${r.dot}`} />
-                <span className={`text-[12.5px] font-semibold shrink-0 ${r.labelColor}`}>{r.label}</span>
-                <span className="text-[12.5px] text-muted-foreground truncate min-w-0 flex-1">{r.text}</span>
-                {r.amount !== undefined && <span className={`text-[13px] font-semibold tabular-nums shrink-0 ${r.labelColor === 'text-danger' ? 'text-danger' : 'text-ink'}`}>{formatBRL(r.amount)}</span>}
+                <span className={`text-caption font-semibold shrink-0 ${r.labelColor}`}>{r.label}</span>
+                <span className="text-caption text-muted-foreground truncate min-w-0 flex-1">{r.text}</span>
+                {r.amount !== undefined && <span className={`text-body font-semibold tabular-nums shrink-0 ${r.labelColor === 'text-danger' ? 'text-danger' : 'text-ink'}`}>{formatBRL(r.amount)}</span>}
               </>
             )
             return r.href
-              ? <Link key={r.key} href={r.href} className="flex items-center gap-2.5 px-3.5 py-2.5 hover:bg-surface-2/60">{inner}</Link>
-              : <div key={r.key} className="flex items-center gap-2.5 px-3.5 py-2.5">{inner}</div>
+              ? <Link key={r.key} href={r.href} className="flex items-center gap-3 px-4 py-3 hover:bg-surface-2/60">{inner}</Link>
+              : <div key={r.key} className="flex items-center gap-3 px-4 py-3">{inner}</div>
           })}
         </div>
       )}

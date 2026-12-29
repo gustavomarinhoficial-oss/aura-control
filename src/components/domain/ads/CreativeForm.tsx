@@ -132,7 +132,7 @@ export function CreativeForm({ campaignId, clientName, logoUrl, initial, onClose
     <div className="fixed inset-0 bg-black/40 z-50 flex items-center justify-center p-4 backdrop-blur-sm" onClick={e => { if (e.target === e.currentTarget && !uploading) onClose() }}>
       <div className="bg-surface rounded-2xl w-full max-w-4xl max-h-[92vh] overflow-y-auto p-6 shadow-float">
         <div className="flex items-center justify-between mb-4">
-          <h2 className="text-sm font-semibold">{initial ? 'Editar criativo' : 'Novo criativo'}</h2>
+          <h2 className="text-body font-semibold">{initial ? 'Editar criativo' : 'Novo criativo'}</h2>
           <button onClick={onClose} disabled={!!uploading} className="text-muted-foreground hover:text-foreground disabled:opacity-40"><X size={15} /></button>
         </div>
 
@@ -145,7 +145,7 @@ export function CreativeForm({ campaignId, clientName, logoUrl, initial, onClose
             <Field label={`Mídia (vídeo MP4/MOV até ${MAX_VIDEO_MB} MB ou imagens) · ${form.media_urls.length}/${MAX_FILES}`}>
               <div className="space-y-2">
                 {form.media_urls.map((u, i) => (
-                  <div key={u} className="flex items-center gap-2 bg-surface-2/70 rounded-xl px-2.5 py-1.5 text-xs">
+                  <div key={u} className="flex items-center gap-2 bg-surface-2/70 rounded-xl px-3 py-2 text-caption">
                     {isVideoUrl(u) ? <Film size={13} className="text-[#38bdf8] shrink-0" /> : <ImageIcon size={13} className="text-[#a78bfa] shrink-0" />}
                     <span className="truncate flex-1 text-muted-foreground">{i + 1}. {u.split('/').pop()}</span>
                     <button onClick={() => move(i, -1)} disabled={i === 0} className="p-1 disabled:opacity-30 hover:text-foreground" title="Subir"><ArrowLeft size={12} className="rotate-90" /></button>
@@ -154,12 +154,12 @@ export function CreativeForm({ campaignId, clientName, logoUrl, initial, onClose
                   </div>
                 ))}
                 {uploading ? (
-                  <div className="bg-surface-2/70 rounded-xl px-3 py-2 text-xs space-y-1.5">
+                  <div className="bg-surface-2/70 rounded-xl px-3 py-2 text-caption space-y-2">
                     <p className="truncate text-muted-foreground">Enviando {uploading.name}… {uploading.pct}%</p>
                     <div className="h-1.5 bg-surface-3 rounded-full overflow-hidden"><div className="h-full bg-success transition-all" style={{ width: `${uploading.pct}%` }} /></div>
                   </div>
                 ) : form.media_urls.length < MAX_FILES && (
-                  <button onClick={() => fileRef.current?.click()} className="w-full flex items-center justify-center gap-2 text-xs py-3 rounded-lg border border-dashed border-line-strong text-muted-foreground hover:text-foreground hover:border-ink">
+                  <button onClick={() => fileRef.current?.click()} className="w-full flex items-center justify-center gap-2 text-caption py-3 rounded-lg border border-dashed border-line-strong text-muted-foreground hover:text-foreground hover:border-ink">
                     <Upload size={13} /> Enviar vídeo ou imagens
                   </button>
                 )}
@@ -171,10 +171,10 @@ export function CreativeForm({ campaignId, clientName, logoUrl, initial, onClose
             {form.media_urls.some(isVideoUrl) && (
               <Field label="Capa do vídeo (opcional)">
                 <div className="flex items-center gap-2">
-                  <button onClick={() => coverRef.current?.click()} disabled={!!uploading} className="text-xs px-3 py-2 rounded-lg border border-line hover:border-ink disabled:opacity-40">
+                  <button onClick={() => coverRef.current?.click()} disabled={!!uploading} className="text-caption px-3 py-2 rounded-lg border border-line hover:border-ink disabled:opacity-40">
                     {form.cover_url ? 'Trocar capa' : 'Enviar capa'}
                   </button>
-                  {form.cover_url && <button onClick={() => set('cover_url', null)} className="text-xs text-muted-foreground hover:text-danger">Remover</button>}
+                  {form.cover_url && <button onClick={() => set('cover_url', null)} className="text-caption text-muted-foreground hover:text-danger">Remover</button>}
                   <input ref={coverRef} type="file" accept="image/jpeg,image/png,image/webp" className="hidden" onChange={e => { addFiles(e.target.files, true); e.target.value = '' }} />
                 </div>
               </Field>
@@ -184,7 +184,7 @@ export function CreativeForm({ campaignId, clientName, logoUrl, initial, onClose
               <div className="grid grid-cols-3 gap-2">
                 {Object.entries(PLACEMENTS).map(([k, v]) => (
                   <button key={k} onClick={() => set('placement', k as Form['placement'])}
-                    className={`text-xs py-2 rounded-lg border transition-colors ${form.placement === k ? 'border-ink bg-ink/10 text-foreground' : 'border-line text-muted-foreground hover:text-foreground'}`}>{v}</button>
+                    className={`text-caption py-2 rounded-lg border transition-colors ${form.placement === k ? 'border-ink bg-ink/10 text-foreground' : 'border-line text-muted-foreground hover:text-foreground'}`}>{v}</button>
                 ))}
               </div>
             </Field>
@@ -219,22 +219,22 @@ export function CreativeForm({ campaignId, clientName, logoUrl, initial, onClose
                   {Object.entries(APPROVAL_STATUS).map(([k, v]) => <option key={k} value={k}>{v.label}</option>)}
                 </HubSelect>
                 {initial.approval_status !== form.approval_status && form.approval_status === 'aguardando' && (
-                  <p className="text-[11px] text-muted-foreground mt-1">Vai voltar para o cliente aprovar de novo.</p>
+                  <p className="text-caption text-muted-foreground mt-1">Vai voltar para o cliente aprovar de novo.</p>
                 )}
               </Field>
             )}
           </div>
 
           <div>
-            <p className="text-xs text-muted-foreground mb-2">Prévia</p>
+            <p className="text-caption text-muted-foreground mb-2">Prévia</p>
             <AdPreview creative={{ ...form, destination_type: form.destination_type || null }} clientName={clientName} logoUrl={logoUrl} />
           </div>
         </div>
 
-        {error && <p className="text-xs text-danger mt-4">{error}</p>}
+        {error && <p className="text-caption text-danger mt-4">{error}</p>}
         <div className="flex justify-end gap-2 mt-4">
-          <button onClick={onClose} disabled={!!uploading} className="text-sm px-4 py-2 text-muted-foreground hover:text-foreground disabled:opacity-40">Cancelar</button>
-          <button onClick={save} disabled={saving || !!uploading} className="text-sm font-medium px-4 py-2 rounded-lg bg-ink text-on-ink disabled:opacity-50 flex items-center gap-2">
+          <button onClick={onClose} disabled={!!uploading} className="text-body px-4 py-2 text-muted-foreground hover:text-foreground disabled:opacity-40">Cancelar</button>
+          <button onClick={save} disabled={saving || !!uploading} className="text-body font-medium px-4 py-2 rounded-lg bg-ink text-on-ink disabled:opacity-50 flex items-center gap-2">
             {saving && <Loader2 size={13} className="animate-spin" />}{initial ? 'Salvar' : 'Criar criativo'}
           </button>
         </div>

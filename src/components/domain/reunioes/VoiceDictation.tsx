@@ -105,20 +105,20 @@ export function VoiceDictation<T = VoiceDraft>({ me, onResult, endpoint = '/api/
   return (
     <div className={`flex flex-col gap-1 ${fullWidth ? 'items-stretch' : 'items-end'}`}>
       {state === 'idle' && (
-        <button type="button" onClick={start} className="flex items-center justify-center gap-2 border border-line hover:bg-surface text-sm font-medium px-3 sm:px-4 py-2 rounded-lg transition-colors whitespace-nowrap">
+        <button type="button" onClick={start} className="flex items-center justify-center gap-2 border border-line hover:bg-surface text-body font-medium px-3 sm:px-4 py-2 rounded-lg transition-colors whitespace-nowrap">
           <Mic size={14} /> {fullWidth ? label : <><span className="sm:hidden">Ditar</span><span className="hidden sm:inline">{label}</span></>}
         </button>
       )}
       {state === 'recording' && (
-        <button type="button" onClick={stop} className="flex items-center justify-center gap-2 bg-danger hover:bg-danger text-white text-sm font-medium px-4 py-2 rounded-lg transition-colors animate-pulse">
+        <button type="button" onClick={stop} className="flex items-center justify-center gap-2 bg-danger hover:bg-danger text-white text-body font-medium px-4 py-2 rounded-lg transition-colors animate-pulse">
           <Square size={13} fill="currentColor" /> Gravando {mm} · toque para parar
         </button>
       )}
       {state === 'processing' && (
-        <span className="flex items-center gap-2 text-sm text-muted-foreground px-4 py-2"><Loader2 size={14} className="animate-spin" /> Entendendo o que você falou...</span>
+        <span className="flex items-center gap-2 text-body text-muted-foreground px-4 py-2"><Loader2 size={14} className="animate-spin" /> Entendendo o que você falou...</span>
       )}
-      {error && <p className={`text-[11px] text-danger ${fullWidth ? '' : 'max-w-xs text-right'}`}>{error}</p>}
-      {state === 'idle' && !error && <p className={`text-[11px] text-muted-foreground ${fullWidth ? '' : 'hidden sm:block'}`}>{example}</p>}
+      {error && <p className={`text-caption text-danger ${fullWidth ? '' : 'max-w-xs text-right'}`}>{error}</p>}
+      {state === 'idle' && !error && <p className={`text-caption text-muted-foreground ${fullWidth ? '' : 'hidden sm:block'}`}>{example}</p>}
     </div>
   )
 }

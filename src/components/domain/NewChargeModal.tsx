@@ -67,15 +67,15 @@ export function NewChargeModal({ onClose, onCreated, defaultMonth, initial, defa
       footer={<button type="submit" form="charge-form" disabled={saving} className={bigSubmitCls}><Check size={18} strokeWidth={2.4} />{saving ? 'Salvando...' : initial ? 'Salvar' : 'Lançar receita'}</button>}>
         <form id="charge-form" onSubmit={handleSubmit} className="space-y-4">
           <UnitPicker value={form.business_unit} onChange={v => set('business_unit', v)} />
-          {form.business_unit === 'creators' && <p className="text-[11px] text-muted-foreground -mt-2">Lance só a comissão da OWL (a marca paga o creator direto). Se a marca não for cliente, deixe sem cliente e escreva marca e creator na descrição.</p>}
+          {form.business_unit === 'creators' && <p className="text-caption text-muted-foreground -mt-2">Lance só a comissão da OWL (a marca paga o creator direto). Se a marca não for cliente, deixe sem cliente e escreva marca e creator na descrição.</p>}
           {initial ? (
             <div>
-              <label className="block text-[12.5px] font-medium text-fg-2 mb-1.5">Cliente</label>
-              <p className="text-sm text-foreground bg-surface-2/70 rounded-xl px-3 py-2.5">{initial.clients?.name ?? 'Sem cliente'}</p>
+              <label className="block text-caption font-medium text-fg-2 mb-2">Cliente</label>
+              <p className="text-body text-foreground bg-surface-2/70 rounded-xl px-3 py-3">{initial.clients?.name ?? 'Sem cliente'}</p>
             </div>
           ) : (
             <div>
-              <label className="block text-[12.5px] font-medium text-fg-2 mb-1.5">Cliente {clientOptional ? '(opcional)' : '*'}</label>
+              <label className="block text-caption font-medium text-fg-2 mb-2">Cliente {clientOptional ? '(opcional)' : '*'}</label>
               <HubSelect
                 value={form.client_id}
                 onChange={e => set('client_id', e.target.value)}
@@ -88,21 +88,21 @@ export function NewChargeModal({ onClose, onCreated, defaultMonth, initial, defa
           )}
           <Field label="Descrição *" value={form.description} onChange={v => set('description', v)} placeholder={form.business_unit === 'creators' ? 'Ex: Comissão @creator × Marca — campanha de Natal' : form.business_unit === 'films' ? 'Ex: Cobertura do evento X — 14/12' : 'Ex: Gestão de tráfego — Agosto'} />
           <div>
-            <label className="block text-[12.5px] font-medium text-fg-2 mb-1.5">Valor (R$) *</label>
+            <label className="block text-caption font-medium text-fg-2 mb-2">Valor (R$) *</label>
             <MoneyInput value={form.amount} onValueChange={v => set('amount', v)} className={bigInputCls} />
           </div>
           <Field label="Vencimento *" value={form.due_date} onChange={v => set('due_date', v)} type="date" />
           {form.due_date && weekendToMonday(form.due_date) !== form.due_date && (
-            <p className="text-[11px] text-warning -mt-2">Cai no fim de semana: vai para segunda, {weekendToMonday(form.due_date).split('-').reverse().join('/')}.</p>
+            <p className="text-caption text-warning -mt-2">Cai no fim de semana: vai para segunda, {weekendToMonday(form.due_date).split('-').reverse().join('/')}.</p>
           )}
           {initial && (
-            <p className="text-[11px] text-muted-foreground -mt-2">
+            <p className="text-caption text-muted-foreground -mt-2">
               Mudar a data vale só para esta cobrança. O dia oficial continua o do painel do cliente
               {initial.original_due_date ? ` (oficial: ${initial.original_due_date.split('-').reverse().join('/')})` : ''}.
               Se o cliente só atrasou, deixe a data e informe o dia real em “Marcar pago”.
             </p>
           )}
-          {error && <p className="text-xs text-destructive">{error}</p>}
+          {error && <p className="text-caption text-destructive">{error}</p>}
         </form>
     </BigModal>
   )
@@ -113,7 +113,7 @@ function Field({ label, value, onChange, placeholder, type = 'text' }: {
 }) {
   return (
     <div>
-      <label className="block text-[12.5px] font-medium text-fg-2 mb-1.5">{label}</label>
+      <label className="block text-caption font-medium text-fg-2 mb-2">{label}</label>
       <input
         type={type}
         value={value}

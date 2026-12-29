@@ -72,13 +72,13 @@ export default function AgendamentoPage() {
 
   return (
     <div className="space-y-6">
-      <Link href="/reunioes" className="text-xs text-muted-foreground hover:text-foreground flex items-center gap-1 w-fit"><ArrowLeft size={13} /> Reuniões e Captações</Link>
+      <Link href="/reunioes" className="text-caption text-muted-foreground hover:text-foreground flex items-center gap-1 w-fit"><ArrowLeft size={13} /> Reuniões e Captações</Link>
       <div className="flex items-start justify-between gap-3 flex-wrap">
         <div>
-          <h1 className="text-[22px] md:text-[26px] leading-tight font-bold tracking-tight">Links de agendamento</h1>
-          <p className="text-sm text-muted-foreground mt-1">Mande o link, o cliente escolhe um horário livre e a captação entra na agenda.</p>
+          <h1 className="text-display md:text-display leading-tight font-bold tracking-tight">Links de agendamento</h1>
+          <p className="text-body text-muted-foreground mt-1">Mande o link, o cliente escolhe um horário livre e a captação entra na agenda.</p>
         </div>
-        <button onClick={() => setModal({})} disabled={loading || !!error} className="flex items-center gap-2 bg-ink hover:bg-ink-hover text-on-ink text-sm font-medium px-4 py-2 rounded-lg transition-colors disabled:opacity-50">
+        <button onClick={() => setModal({})} disabled={loading || !!error} className="flex items-center gap-2 bg-ink hover:bg-ink-hover text-on-ink text-body font-medium px-4 py-2 rounded-lg transition-colors disabled:opacity-50">
           <Plus size={14} /> Novo link
         </button>
       </div>
@@ -86,11 +86,11 @@ export default function AgendamentoPage() {
       {loading ? (
         <div className="flex justify-center py-20"><Loader2 size={20} className="animate-spin text-muted-foreground" /></div>
       ) : error ? (
-        <p className="text-sm text-danger bg-danger/10 border border-danger/25 rounded-xl p-4">{error}</p>
+        <p className="text-body text-danger bg-danger/10 border border-danger/25 rounded-xl p-4">{error}</p>
       ) : links.length === 0 ? (
         <div className="flex flex-col items-center justify-center h-48 gap-3 text-center bg-surface rounded-2xl shadow-card">
           <CalendarCheck size={28} className="text-muted-foreground" strokeWidth={1} />
-          <p className="text-sm">Nenhum link ainda. Crie o primeiro e mande para o cliente.</p>
+          <p className="text-body">Nenhum link ainda. Crie o primeiro e mande para o cliente.</p>
         </div>
       ) : (
         <div className="space-y-3">
@@ -102,30 +102,30 @@ export default function AgendamentoPage() {
                 <div className="flex items-start gap-3">
                   <ClientAvatar name={l.clients?.name ?? l.title} logoUrl={l.clients?.logo_url} size={38} />
                   <div className="min-w-0 flex-1">
-                    <p className="text-sm font-medium">{l.clients?.name ?? 'Link aberto'} <span className="text-muted-foreground font-normal">· {l.title}</span></p>
-                    <p className="text-xs text-muted-foreground mt-0.5">
+                    <p className="text-body font-medium">{l.clients?.name ?? 'Link aberto'} <span className="text-muted-foreground font-normal">· {l.title}</span></p>
+                    <p className="text-caption text-muted-foreground mt-1">
                       {formatDuration(l.duration_min)} · {members.filter(m => l.member_ids.includes(m.id)).map(m => m.name).join(', ')}
                       {l.mode === 'escolhidos' && ' · horários escolhidos'}
                     </p>
                   </div>
-                  <span className="text-[11px] font-medium px-2 py-0.5 rounded-full shrink-0" style={{ background: alpha(st.color, '22'), color: st.color }}>{st.label}</span>
+                  <span className="text-caption font-medium px-2 py-1 rounded-full shrink-0" style={{ background: alpha(st.color, '22'), color: st.color }}>{st.label}</span>
                 </div>
 
-                {justCreated === l.id && <p className="text-xs text-success">Link criado. Copie ou mande direto no WhatsApp.</p>}
-                <p className="text-xs text-muted-foreground bg-surface-2/70 rounded-xl px-3 py-2 truncate">{urlOf(l)}</p>
+                {justCreated === l.id && <p className="text-caption text-success">Link criado. Copie ou mande direto no WhatsApp.</p>}
+                <p className="text-caption text-muted-foreground bg-surface-2/70 rounded-xl px-3 py-2 truncate">{urlOf(l)}</p>
 
                 {upcoming.map(b => (
-                  <Link key={b.id} href={`/reunioes?meeting=${b.id}`} className="flex items-center gap-2 text-xs text-success hover:underline">
+                  <Link key={b.id} href={`/reunioes?meeting=${b.id}`} className="flex items-center gap-2 text-caption text-success hover:underline">
                     <CalendarCheck size={13} className="shrink-0" /> {formatDateLong(b.meeting_date)}{b.start_time && `, ${b.start_time.slice(0, 5)}${b.end_time ? ` às ${b.end_time.slice(0, 5)}` : ''}`}
                   </Link>
                 ))}
 
                 <div className="flex items-center gap-2 flex-wrap">
-                  <button onClick={() => copy(l)} className="flex items-center gap-1.5 text-xs font-medium px-3 py-2 rounded-lg bg-ink text-on-ink">
+                  <button onClick={() => copy(l)} className="flex items-center gap-2 text-caption font-medium px-3 py-2 rounded-lg bg-ink text-on-ink">
                     {copied === l.id ? <Check size={13} /> : <Link2 size={13} />}{copied === l.id ? 'Copiado' : 'Copiar link'}
                   </button>
-                  <a href={whatsappUrl(l)} target="_blank" rel="noopener noreferrer" className="flex items-center gap-1.5 text-xs font-medium px-3 py-2 rounded-lg border border-line hover:border-line-strong"><MessageCircle size={13} /> WhatsApp</a>
-                  <a href={urlOf(l)} target="_blank" rel="noopener noreferrer" className="flex items-center gap-1.5 text-xs px-3 py-2 rounded-lg border border-line hover:border-line-strong"><ExternalLink size={13} /> Ver</a>
+                  <a href={whatsappUrl(l)} target="_blank" rel="noopener noreferrer" className="flex items-center gap-2 text-caption font-medium px-3 py-2 rounded-lg border border-line hover:border-line-strong"><MessageCircle size={13} /> WhatsApp</a>
+                  <a href={urlOf(l)} target="_blank" rel="noopener noreferrer" className="flex items-center gap-2 text-caption px-3 py-2 rounded-lg border border-line hover:border-line-strong"><ExternalLink size={13} /> Ver</a>
                   <div className="ml-auto flex items-center gap-1 text-muted-foreground">
                     <button onClick={() => setModal({ initial: l })} title="Editar" aria-label="Editar" className="p-2 hover:text-foreground"><Pencil size={14} /></button>
                     <button onClick={() => toggleActive(l)} title={l.active ? 'Pausar' : 'Reativar'} aria-label={l.active ? 'Pausar' : 'Reativar'} className="p-2 hover:text-foreground">{l.active ? <Pause size={14} /> : <Play size={14} />}</button>

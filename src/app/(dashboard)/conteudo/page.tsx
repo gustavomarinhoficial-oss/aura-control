@@ -201,39 +201,39 @@ function RescheduleBox({ post, onDone }: { post: ContentPost; onDone: (p: Conten
     <div className="space-y-2">
       {moved && (
         <div className="rounded-lg border border-warning/30 bg-warning/10 px-3 py-2">
-          <p className="text-xs font-medium text-warning">Reagendado · estava previsto para {fmtBR(post.original_scheduled_date!)}</p>
-          {post.reschedule_reason && <p className="text-[11px] text-fg-2 mt-0.5">Motivo: {post.reschedule_reason}</p>}
+          <p className="text-caption font-medium text-warning">Reagendado · estava previsto para {fmtBR(post.original_scheduled_date!)}</p>
+          {post.reschedule_reason && <p className="text-caption text-fg-2 mt-1">Motivo: {post.reschedule_reason}</p>}
         </div>
       )}
       {!open ? (
-        <button type="button" onClick={() => setOpen(true)} className="flex items-center gap-1.5 text-xs border border-line hover:border-ink rounded-lg px-3 py-1.5 transition-colors">
+        <button type="button" onClick={() => setOpen(true)} className="flex items-center gap-2 text-caption border border-line hover:border-ink rounded-lg px-3 py-2 transition-colors">
           <CalendarDays size={12} /> Reagendar
         </button>
       ) : (
-        <div className="rounded-lg border border-line bg-surface p-3 space-y-2.5">
+        <div className="rounded-lg border border-line bg-surface p-3 space-y-3">
           <div>
-            <label className="block text-[11px] text-muted-foreground mb-1 font-medium">Nova data</label>
+            <label className="block text-caption text-muted-foreground mb-1 font-medium">Nova data</label>
             <input type="date" value={date} onChange={e => setDate(e.target.value)}
-              className="w-full bg-surface border border-line rounded-lg px-3 py-2 text-sm focus:outline-none focus:border-ink" />
+              className="w-full bg-surface border border-line rounded-lg px-3 py-2 text-body focus:outline-none focus:border-ink" />
           </div>
           <div>
-            <label className="block text-[11px] text-muted-foreground mb-1 font-medium">Motivo <span className="normal-case text-muted-foreground/50">(opcional)</span></label>
-            <div className="flex flex-wrap gap-1.5 mb-1.5">
+            <label className="block text-caption text-muted-foreground mb-1 font-medium">Motivo <span className="normal-case text-muted-foreground/50">(opcional)</span></label>
+            <div className="flex flex-wrap gap-2 mb-2">
               {RESCHEDULE_REASONS.map(r => (
                 <button key={r} type="button" onClick={() => setReason(r)}
-                  className={`text-[11px] px-2 py-1 rounded-full border transition-colors ${reason === r ? 'border-ink text-ink bg-ink/10' : 'border-line text-muted-foreground hover:text-foreground'}`}>
+                  className={`text-caption px-2 py-1 rounded-full border transition-colors ${reason === r ? 'border-ink text-ink bg-ink/10' : 'border-line text-muted-foreground hover:text-foreground'}`}>
                   {r}
                 </button>
               ))}
             </div>
             <textarea value={reason} onChange={e => setReason(e.target.value)} rows={2} placeholder="Por que mudou a data?"
-              className="w-full bg-surface border border-line rounded-lg px-3 py-2 text-sm resize-none focus:outline-none focus:border-ink placeholder:text-muted-foreground" />
+              className="w-full bg-surface border border-line rounded-lg px-3 py-2 text-body resize-none focus:outline-none focus:border-ink placeholder:text-muted-foreground" />
           </div>
-          <p className="text-[11px] text-muted-foreground">A data original ({fmtBR(post.original_scheduled_date ?? post.scheduled_date ?? date)}) fica registrada e o post continua contando na meta daquele mês.</p>
-          {error && <p className="text-[11px] text-danger">{error}</p>}
+          <p className="text-caption text-muted-foreground">A data original ({fmtBR(post.original_scheduled_date ?? post.scheduled_date ?? date)}) fica registrada e o post continua contando na meta daquele mês.</p>
+          {error && <p className="text-caption text-danger">{error}</p>}
           <div className="flex gap-2">
-            <button type="button" onClick={() => { setOpen(false); setError('') }} className="flex-1 text-xs border border-line py-1.5 rounded-lg hover:bg-surface-2">Cancelar</button>
-            <button type="button" onClick={confirm} disabled={saving || !date} className="flex-1 text-xs bg-ink hover:bg-ink-hover text-on-ink py-1.5 rounded-lg disabled:opacity-40">
+            <button type="button" onClick={() => { setOpen(false); setError('') }} className="flex-1 text-caption border border-line py-2 rounded-lg hover:bg-surface-2">Cancelar</button>
+            <button type="button" onClick={confirm} disabled={saving || !date} className="flex-1 text-caption bg-ink hover:bg-ink-hover text-on-ink py-2 rounded-lg disabled:opacity-40">
               {saving ? 'Salvando...' : 'Reagendar'}
             </button>
           </div>
@@ -262,11 +262,11 @@ function typeBreakdown(list: ContentPost[]) {
 }
 function TypeChips({ posts }: { posts: ContentPost[] }) {
   const groups = typeBreakdown(posts)
-  if (groups.length === 0) return <span className="text-xs text-muted-foreground">nenhum post</span>
+  if (groups.length === 0) return <span className="text-caption text-muted-foreground">nenhum post</span>
   return (
-    <div className="flex flex-wrap gap-1.5">
+    <div className="flex flex-wrap gap-2">
       {groups.map(g => (
-        <span key={g.key || 'none'} style={{ color: g.color, backgroundColor: alpha(g.color, '1a'), borderColor: alpha(g.color, '40') }} className="text-[11px] font-medium px-2 py-0.5 rounded-full border whitespace-nowrap">
+        <span key={g.key || 'none'} style={{ color: g.color, backgroundColor: alpha(g.color, '1a'), borderColor: alpha(g.color, '40') }} className="text-caption font-medium px-2 py-1 rounded-full border whitespace-nowrap">
           {g.label} <span className="font-bold">{g.count}</span>
         </span>
       ))}
@@ -376,7 +376,7 @@ function MediaLightbox({ urls, index, onIndexChange, onClose }: {
       {/* barra de cima fora do vídeo e abaixo do notch do iPhone: Baixar e Fechar sempre clicáveis */}
       <div className="shrink-0 flex items-center justify-between px-4 pb-3 pt-[max(1rem,env(safe-area-inset-top))] z-10">
         <button onClick={e => { e.stopPropagation(); download() }} disabled={downloading}
-          className="flex items-center gap-1.5 px-4 h-11 rounded-full bg-white/15 hover:bg-white/25 text-white text-sm font-medium transition-colors disabled:opacity-50">
+          className="flex items-center gap-2 px-4 h-11 rounded-full bg-white/15 hover:bg-white/25 text-white text-body font-medium transition-colors disabled:opacity-50">
           <Download size={16} /> {downloading ? 'Baixando...' : 'Baixar'}
         </button>
         <button onClick={e => { e.stopPropagation(); onClose() }} aria-label="Fechar"
@@ -412,7 +412,7 @@ function MediaLightbox({ urls, index, onIndexChange, onClose }: {
       </div>
       <div className="shrink-0 h-[max(1.5rem,env(safe-area-inset-bottom))] flex items-start justify-center">
         {urls.length > 1 && (
-          <span className="-mt-1 text-xs text-white/70 bg-black/50 px-2.5 py-1 rounded-full">{index + 1} / {urls.length}</span>
+          <span className="-mt-1 text-caption text-white/70 bg-black/50 px-3 py-1 rounded-full">{index + 1} / {urls.length}</span>
         )}
       </div>
     </div>
@@ -555,12 +555,12 @@ function CarouselUpload({ values, onChange }: { values: string[]; onChange: (url
                 {video && (
                   <div className="absolute inset-0 flex items-center justify-center pointer-events-none">
                     <div className="w-6 h-6 rounded-full bg-black/60 flex items-center justify-center">
-                      <Play size={11} className="text-white ml-0.5" fill="white" />
+                      <Play size={11} className="text-white ml-1" fill="white" />
                     </div>
                   </div>
                 )}
                 {i === 0 && values.length > 1 && (
-                  <div className="absolute bottom-0.5 left-0.5 bg-black/70 text-[9px] text-white px-1 rounded pointer-events-none">capa</div>
+                  <div className="absolute bottom-0.5 left-0.5 bg-black/70 text-caption text-white px-1 rounded pointer-events-none">capa</div>
                 )}
                 <button
                   onPointerDown={e => e.stopPropagation()}
@@ -576,7 +576,7 @@ function CarouselUpload({ values, onChange }: { values: string[]; onChange: (url
               className="w-20 h-20 border border-dashed border-line hover:border-ink rounded-lg flex flex-col items-center justify-center gap-1 text-muted-foreground hover:text-ink transition-colors shrink-0">
               {uploading
                 ? <div className="w-4 h-4 border-2 border-ink border-t-transparent rounded-full animate-spin" />
-                : <><Plus size={16} /><span className="text-[10px]">Adicionar</span></>}
+                : <><Plus size={16} /><span className="text-caption">Adicionar</span></>}
             </button>
           )}
         </div>
@@ -585,11 +585,11 @@ function CarouselUpload({ values, onChange }: { values: string[]; onChange: (url
           className="w-full border border-dashed border-line hover:border-ink rounded-lg py-6 flex flex-col items-center gap-2 text-muted-foreground hover:text-ink transition-colors">
           {uploading
             ? <div className="w-5 h-5 border-2 border-ink border-t-transparent rounded-full animate-spin" />
-            : <><ImageIcon size={20} /><span className="text-xs">Clique para fazer upload</span><span className="text-[11px] opacity-50">Fotos ou vídeos — até {MAX_IMAGES} arquivos (carrossel)</span></>}
+            : <><ImageIcon size={20} /><span className="text-caption">Clique para fazer upload</span><span className="text-caption opacity-50">Fotos ou vídeos — até {MAX_IMAGES} arquivos (carrossel)</span></>}
         </button>
       )}
-      {values.length > 1 && <p className="text-[11px] text-ink">⊞ Carrossel · {values.length} arquivos · o primeiro é a capa · arraste pra reordenar</p>}
-      {uploadErr && <p className="text-[11px] text-danger">{uploadErr}</p>}
+      {values.length > 1 && <p className="text-caption text-ink">⊞ Carrossel · {values.length} arquivos · o primeiro é a capa · arraste pra reordenar</p>}
+      {uploadErr && <p className="text-caption text-danger">{uploadErr}</p>}
       {lightboxIndex !== null && (
         <MediaLightbox urls={values} index={lightboxIndex} onIndexChange={setLightboxIndex} onClose={() => setLightboxIndex(null)} />
       )}
@@ -716,15 +716,15 @@ function PostPanel({ post, clients, onClose, onSaved, onDeleted }: {
         onClick={e => e.stopPropagation()}
       >
         {/* header */}
-        <div className="flex items-center gap-3.5 px-5 md:px-8 py-4 md:py-5 border-b border-line shrink-0 pt-[max(1rem,env(safe-area-inset-top))]">
+        <div className="flex items-center gap-4 px-5 md:px-8 py-4 md:py-5 border-b border-line shrink-0 pt-[max(1rem,env(safe-area-inset-top))]">
           <span className="hidden sm:flex w-12 h-12 rounded-[14px] bg-surface shadow-card items-center justify-center shrink-0"><PlatformIcon platform={form.platform} size={20} /></span>
           <div className="min-w-0 flex-1">
             <div className="flex items-center gap-2 flex-wrap">
-              <h2 className="text-[17px] md:text-[20px] font-bold tracking-tight truncate">{displayTitle(form.title || 'Sem título', form.content_type)}</h2>
-              <span className="text-[11.5px] font-semibold px-2.5 py-1 rounded-full" style={{ background: alpha(si.color, '22'), color: si.color }}>{si.label}</span>
+              <h2 className="text-title md:text-title font-bold tracking-tight truncate">{displayTitle(form.title || 'Sem título', form.content_type)}</h2>
+              <span className="text-caption font-semibold px-3 py-1 rounded-full" style={{ background: alpha(si.color, '22'), color: si.color }}>{si.label}</span>
               {saving && <span className="w-3 h-3 border border-ink border-t-transparent rounded-full animate-spin" />}
             </div>
-            <p className="text-[12.5px] text-muted-foreground truncate">{clients.find(c => c.id === form.client_id)?.name ?? 'OWL Creative Club'} · {pLabel(form.platform)}{form.content_type ? ` · ${ctLabel(form.content_type)}` : ''}</p>
+            <p className="text-caption text-muted-foreground truncate">{clients.find(c => c.id === form.client_id)?.name ?? 'OWL Creative Club'} · {pLabel(form.platform)}{form.content_type ? ` · ${ctLabel(form.content_type)}` : ''}</p>
           </div>
           <button onClick={onClose} aria-label="Fechar" className="w-10 h-10 flex items-center justify-center rounded-full bg-surface-3/60 text-muted-foreground hover:text-ink hover:bg-surface-3 shrink-0">
             <X size={17} strokeWidth={2.2} />
@@ -742,14 +742,14 @@ function PostPanel({ post, clients, onClose, onSaved, onDeleted }: {
                   {first ? (isVideoUrl(first)
                     ? <video src={first} controls playsInline preload="metadata" className="w-full h-full object-contain bg-black" />
                     : <img src={toDirectImageUrl(first)} alt="" className="w-full h-full object-contain" />)
-                    : <div className="flex flex-col items-center gap-2 text-fg-3 text-[13px]"><ImageIcon size={28} />Sem imagem ainda</div>}
-                  {(form.media_urls?.length ?? 0) > 1 && <span className="absolute top-3 right-3 text-[11px] font-semibold px-2.5 py-1 rounded-full bg-black/60 text-white">1/{form.media_urls!.length}</span>}
+                    : <div className="flex flex-col items-center gap-2 text-fg-3 text-body"><ImageIcon size={28} />Sem imagem ainda</div>}
+                  {(form.media_urls?.length ?? 0) > 1 && <span className="absolute top-3 right-3 text-caption font-semibold px-3 py-1 rounded-full bg-black/60 text-white">1/{form.media_urls!.length}</span>}
                 </div>
               )
             })()}
             {(() => {
               const first = form.media_urls?.[0] ?? null
-              const btn = 'h-10 rounded-full bg-surface shadow-card text-[13px] font-medium flex items-center justify-center gap-2 hover:bg-surface-2'
+              const btn = 'h-10 rounded-full bg-surface shadow-card text-body font-medium flex items-center justify-center gap-2 hover:bg-surface-2'
               return (
                 <div className="grid grid-cols-2 gap-2">
                   {first ? <a href={toDirectImageUrl(first)} target="_blank" rel="noopener noreferrer" download className={btn}><Download size={15} /> Baixar</a> : <span className={`${btn} opacity-40`}><Download size={15} /> Baixar</span>}
@@ -759,7 +759,7 @@ function PostPanel({ post, clients, onClose, onSaved, onDeleted }: {
             })()}
           {/* imagens / carrossel */}
           <div>
-            <label className="block text-[11px] text-muted-foreground mb-1.5 font-medium">
+            <label className="block text-caption text-muted-foreground mb-2 font-medium">
               {(form.media_urls?.length ?? 0) > 1 ? `Carrossel (${form.media_urls?.length} imagens)` : 'Imagem do post'}
             </label>
             <CarouselUpload
@@ -779,70 +779,70 @@ function PostPanel({ post, clients, onClose, onSaved, onDeleted }: {
             onChange={e => setForm(f => ({ ...f, title: e.target.value }))}
             onBlur={() => save()}
             placeholder="Titulo do post"
-            className="w-full text-[22px] font-bold tracking-tight bg-transparent border-b border-line pb-2 focus:outline-none focus:border-ink transition-colors placeholder:text-muted-foreground/30"
+            className="w-full text-display font-bold tracking-tight bg-transparent border-b border-line pb-2 focus:outline-none focus:border-ink transition-colors placeholder:text-muted-foreground/30"
           />
           {form.content_type && (
-            <p className="text-[11px] text-muted-foreground -mt-3">
+            <p className="text-caption text-muted-foreground -mt-3">
               Vai aparecer pro cliente como: <span className="text-ink">{displayTitle(form.title || 'Título do post', form.content_type)}</span>
             </p>
           )}
 
           {/* aprovação interna: o Gustavo aprova antes de chegar no cliente */}
           {form.status === 'aguardando_interna' && (
-            <div className="rounded-lg p-3 space-y-2.5 border bg-[#a855f7]/10 border-[#a855f7]/25">
-              <p className="text-[11px] font-medium text-[#a855f7]">Aprovação interna</p>
+            <div className="rounded-lg p-3 space-y-3 border bg-[#a855f7]/10 border-[#a855f7]/25">
+              <p className="text-caption font-medium text-[#a855f7]">Aprovação interna</p>
               {role === 'gustavo' ? (
                 <>
-                  <p className="text-xs text-muted-foreground">O cliente ainda não vê este post. Aprovando, ele vai para a aprovação do cliente.</p>
-                  {form.internal_note && <p className="text-xs text-muted-foreground">Você tinha pedido: <span className="text-foreground">{form.internal_note}</span></p>}
+                  <p className="text-caption text-muted-foreground">O cliente ainda não vê este post. Aprovando, ele vai para a aprovação do cliente.</p>
+                  {form.internal_note && <p className="text-caption text-muted-foreground">Você tinha pedido: <span className="text-foreground">{form.internal_note}</span></p>}
                   {askAdjust && (
                     <textarea autoFocus value={reviewNote} onChange={e => setReviewNote(e.target.value)} rows={3}
                       placeholder="O que precisa ajustar?"
-                      className="w-full bg-surface-2 border border-transparent rounded-[12px] px-3 py-2.5 text-[13px] focus:outline-none focus:border-ink resize-none" />
+                      className="w-full bg-surface-2 border border-transparent rounded-[12px] px-3 py-3 text-body focus:outline-none focus:border-ink resize-none" />
                   )}
-                  {reviewError && <p className="text-xs text-danger">{reviewError}</p>}
+                  {reviewError && <p className="text-caption text-danger">{reviewError}</p>}
                   <div className="flex gap-2">
                     {askAdjust ? (
                       <>
                         <button disabled={reviewing || !reviewNote.trim()} onClick={() => review('ajuste')}
-                          className="flex-1 py-2 rounded-lg text-sm font-medium bg-[#f97316] text-black disabled:opacity-40">Enviar ajuste</button>
+                          className="flex-1 py-2 rounded-lg text-body font-medium bg-[#f97316] text-black disabled:opacity-40">Enviar ajuste</button>
                         <button onClick={() => { setAskAdjust(false); setReviewNote('') }}
-                          className="px-3 py-2 rounded-lg text-sm border border-line text-muted-foreground">Voltar</button>
+                          className="px-3 py-2 rounded-lg text-body border border-line text-muted-foreground">Voltar</button>
                       </>
                     ) : (
                       <>
                         <button disabled={reviewing} onClick={() => review('aprovar')}
-                          className="flex-1 py-2 rounded-lg text-sm font-medium bg-success text-black disabled:opacity-40 flex items-center justify-center gap-1.5">
+                          className="flex-1 py-2 rounded-lg text-body font-medium bg-success text-black disabled:opacity-40 flex items-center justify-center gap-2">
                           <Check size={14} /> Aprovar e enviar ao cliente
                         </button>
                         <button disabled={reviewing} onClick={() => setAskAdjust(true)}
-                          className="px-3 py-2 rounded-lg text-sm border border-[#f97316]/40 text-[#f97316]">Pedir ajuste</button>
+                          className="px-3 py-2 rounded-lg text-body border border-[#f97316]/40 text-[#f97316]">Pedir ajuste</button>
                       </>
                     )}
                   </div>
                 </>
               ) : (
-                <p className="text-xs text-muted-foreground">Esperando o Gustavo aprovar. O cliente só vê depois disso.</p>
+                <p className="text-caption text-muted-foreground">Esperando o Gustavo aprovar. O cliente só vê depois disso.</p>
               )}
             </div>
           )}
           {form.status !== 'aguardando_interna' && form.internal_note && (
             <div className="rounded-lg p-3 space-y-1 border bg-[#a855f7]/10 border-[#a855f7]/25">
-              <p className="text-[11px] font-medium text-[#a855f7]">Ajuste pedido pelo Gustavo</p>
-              <p className="text-sm text-foreground whitespace-pre-wrap">{form.internal_note}</p>
-              <p className="text-[11px] text-muted-foreground">Depois de ajustar, mude o status para &quot;Aprovação interna&quot; para ele ver de novo, ou &quot;Aguardando aprovação&quot; para mandar direto ao cliente.</p>
+              <p className="text-caption font-medium text-[#a855f7]">Ajuste pedido pelo Gustavo</p>
+              <p className="text-body text-foreground whitespace-pre-wrap">{form.internal_note}</p>
+              <p className="text-caption text-muted-foreground">Depois de ajustar, mude o status para &quot;Aprovação interna&quot; para ele ver de novo, ou &quot;Aguardando aprovação&quot; para mandar direto ao cliente.</p>
             </div>
           )}
 
           {/* motivo da reprovação (informado pelo cliente no link público) */}
           {(form.status === 'reprovado' || form.status === 'ajustado') && form.rejection_reason && (
             <div className={`rounded-lg p-3 space-y-2 border ${form.status === 'ajustado' ? 'bg-[#f97316]/10 border-[#f97316]/25' : 'bg-danger/10 border-danger/25'}`}>
-              <p className={`text-[11px] font-medium ${form.status === 'ajustado' ? 'text-[#f97316]' : 'text-danger'}`}>
+              <p className={`text-caption font-medium ${form.status === 'ajustado' ? 'text-[#f97316]' : 'text-danger'}`}>
                 {form.status === 'ajustado' ? 'Já ajustado — o que o cliente pediu' : 'Reprovado pelo cliente — o que alterar'}
               </p>
-              <p className="text-sm text-foreground whitespace-pre-wrap">{form.rejection_reason}</p>
+              <p className="text-body text-foreground whitespace-pre-wrap">{form.rejection_reason}</p>
               {(form.rejection_images?.length ?? 0) > 0 && (
-                <div className="flex gap-1.5 flex-wrap pt-1">
+                <div className="flex gap-2 flex-wrap pt-1">
                   {form.rejection_images!.map((url, i) => (
                     <button key={i} type="button" onClick={() => setRejectionLightbox(i)}
                       className="w-14 h-14 rounded-lg overflow-hidden border border-danger/30 shrink-0 hover:opacity-80 transition-opacity">
@@ -859,10 +859,10 @@ function PostPanel({ post, clients, onClose, onSaved, onDeleted }: {
 
           {/* legenda */}
           <div>
-            <div className="flex items-center gap-2 mb-1.5">
-              <label className="block text-[11px] text-muted-foreground font-medium">Legenda</label>
+            <div className="flex items-center gap-2 mb-2">
+              <label className="block text-caption text-muted-foreground font-medium">Legenda</label>
               {post.caption_edited_by_client && (
-                <span className="text-[10px] font-medium px-1.5 py-0.5 rounded-full whitespace-nowrap bg-ink/15 text-ink">
+                <span className="text-caption font-medium px-2 py-1 rounded-full whitespace-nowrap bg-ink/15 text-ink">
                   Ajustada pelo cliente
                 </span>
               )}
@@ -873,7 +873,7 @@ function PostPanel({ post, clients, onClose, onSaved, onDeleted }: {
               onBlur={() => save()}
               rows={7}
               placeholder="Escreva a legenda do post aqui..."
-              className="w-full bg-surface-2 border border-transparent rounded-[12px] px-3 py-2.5 text-[13px] focus:outline-none focus:border-ink transition-colors resize-none placeholder:text-muted-foreground/40"
+              className="w-full bg-surface-2 border border-transparent rounded-[12px] px-3 py-3 text-body focus:outline-none focus:border-ink transition-colors resize-none placeholder:text-muted-foreground/40"
             />
           </div>
 
@@ -889,7 +889,7 @@ function PostPanel({ post, clients, onClose, onSaved, onDeleted }: {
             const sub = (k: string) => k === 'publicado' ? (form.published_at ? formatDate(form.published_at.split('T')[0]) : form.scheduled_date ? `prev. ${formatDate(form.scheduled_date)}` : '') : k === steps[cur].key ? si.label : ''
             return (
               <div className="rounded-[18px] bg-surface shadow-card p-4">
-                <p className="text-[13px] font-semibold mb-3">Fluxo do conteúdo</p>
+                <p className="text-body font-semibold mb-3">Fluxo do conteúdo</p>
                 <div className="flex items-start">
                   {steps.map((st, i) => (
                     <div key={st.key} className="flex-1 flex flex-col items-center relative min-w-0">
@@ -898,8 +898,8 @@ function PostPanel({ post, clients, onClose, onSaved, onDeleted }: {
                         className={`relative z-10 w-7 h-7 rounded-full flex items-center justify-center transition-transform hover:scale-110 ${i <= cur ? 'bg-success text-black' : 'bg-canvas border-2 border-surface-3'} ${i === cur ? 'ring-4 ring-success/25' : ''}`}>
                         {i <= cur && <Check size={14} strokeWidth={3} />}
                       </button>
-                      <span className={`text-[12px] mt-1.5 text-center ${i === cur ? 'font-semibold' : 'text-fg-2'}`}>{st.label}</span>
-                      <span className="text-[10.5px] text-muted-foreground text-center truncate max-w-full">{sub(st.key)}</span>
+                      <span className={`text-caption mt-2 text-center ${i === cur ? 'font-semibold' : 'text-fg-2'}`}>{st.label}</span>
+                      <span className="text-caption text-muted-foreground text-center truncate max-w-full">{sub(st.key)}</span>
                     </div>
                   ))}
                 </div>
@@ -911,13 +911,13 @@ function PostPanel({ post, clients, onClose, onSaved, onDeleted }: {
           <div className="grid grid-cols-2 gap-4">
             {/* redes: pode marcar mais de uma */}
             <div className="col-span-2">
-              <label className="block text-[11px] text-muted-foreground mb-1.5 font-medium">Onde vai ser postado</label>
-              <div className="flex flex-wrap gap-1.5">
+              <label className="block text-caption text-muted-foreground mb-2 font-medium">Onde vai ser postado</label>
+              <div className="flex flex-wrap gap-2">
                 {POST_NETWORKS.map(n => {
                   const sel = postNets.includes(n.key)
                   return (
                     <button key={n.key} type="button" onClick={() => toggleNet(n.key)} aria-pressed={sel}
-                      className={`h-9 pl-2.5 pr-3 rounded-full text-[12.5px] font-medium inline-flex items-center gap-1.5 transition-colors ${sel ? 'bg-ink text-on-ink' : 'bg-surface-2 text-fg-2 hover:text-ink'}`}>
+                      className={`h-9 pl-3 pr-3 rounded-full text-caption font-medium inline-flex items-center gap-2 transition-colors ${sel ? 'bg-ink text-on-ink' : 'bg-surface-2 text-fg-2 hover:text-ink'}`}>
                       <span className={sel ? '[&_svg]:text-on-ink' : ''}><PlatformIcon platform={n.key} size={14} /></span>
                       {n.label}
                       {sel && <Check size={13} strokeWidth={3} />}
@@ -928,14 +928,14 @@ function PostPanel({ post, clients, onClose, onSaved, onDeleted }: {
             </div>
             {/* tipo de conteúdo: escolhe um */}
             <div className="col-span-2">
-              <label className="block text-[11px] text-muted-foreground mb-1.5 font-medium">Tipo de conteúdo</label>
-              <div className="flex flex-wrap gap-1.5">
+              <label className="block text-caption text-muted-foreground mb-2 font-medium">Tipo de conteúdo</label>
+              <div className="flex flex-wrap gap-2">
                 {CONTENT_TYPES.map(c => {
                   const sel = form.content_type === c.key
                   return (
                     <button key={c.key} type="button" aria-pressed={sel}
                       onClick={() => { setForm(f => ({ ...f, content_type: c.key })); save({ content_type: c.key }) }}
-                      className={`h-9 px-3.5 rounded-full text-[12.5px] font-medium transition-colors ${sel ? 'bg-ink text-on-ink font-semibold' : 'bg-surface-2 text-fg-2 hover:text-ink'}`}>
+                      className={`h-9 px-4 rounded-full text-caption font-medium transition-colors ${sel ? 'bg-ink text-on-ink font-semibold' : 'bg-surface-2 text-fg-2 hover:text-ink'}`}>
                       {c.label}
                     </button>
                   )
@@ -944,11 +944,11 @@ function PostPanel({ post, clients, onClose, onSaved, onDeleted }: {
             </div>
             {/* status */}
             <div>
-              <label className="block text-[11px] text-muted-foreground mb-1.5 font-medium">Status</label>
+              <label className="block text-caption text-muted-foreground mb-2 font-medium">Status</label>
               <HubSelect
                 value={form.status}
                 onChange={e => changeStatus(e.target.value)}
-                className="w-full bg-surface-2 border border-transparent rounded-[12px] px-3 h-10 text-[13px] focus:outline-none focus:border-ink transition-colors"
+                className="w-full bg-surface-2 border border-transparent rounded-[12px] px-3 h-10 text-body focus:outline-none focus:border-ink transition-colors"
                 style={{ color: si.color }}
               >
                 {STATUSES.filter(s => !STATUS_OPTIONS_EXCLUDE.includes(s.key) || s.key === form.status).map(s => <option key={s.key} value={s.key}>{s.label}</option>)}
@@ -956,11 +956,11 @@ function PostPanel({ post, clients, onClose, onSaved, onDeleted }: {
             </div>
             {/* cliente */}
             <div>
-              <label className="block text-[11px] text-muted-foreground mb-1.5 font-medium">Cliente</label>
+              <label className="block text-caption text-muted-foreground mb-2 font-medium">Cliente</label>
               <HubSelect
                 value={form.client_id ?? ''}
                 onChange={e => { const v = e.target.value || null; setForm(f => ({ ...f, client_id: v })); save({ client_id: v }) }}
-                className="w-full bg-surface-2 border border-transparent rounded-[12px] px-3 h-10 text-[13px] focus:outline-none focus:border-ink transition-colors"
+                className="w-full bg-surface-2 border border-transparent rounded-[12px] px-3 h-10 text-body focus:outline-none focus:border-ink transition-colors"
               >
                 <option value="">OWL Creative Club</option>
                 {clients.map(c => <option key={c.id} value={c.id}>{c.name}</option>)}
@@ -968,13 +968,13 @@ function PostPanel({ post, clients, onClose, onSaved, onDeleted }: {
             </div>
             {/* data agendada */}
             <div>
-              <label className="block text-[11px] text-muted-foreground mb-1.5 font-medium">Data de publicação</label>
+              <label className="block text-caption text-muted-foreground mb-2 font-medium">Data de publicação</label>
               <input
                 type="date"
                 value={form.scheduled_date ?? ''}
                 onChange={e => setForm(f => ({ ...f, scheduled_date: e.target.value || null }))}
                 onBlur={() => save(form.status === 'publicado' && form.scheduled_date ? { published_at: form.scheduled_date + 'T00:00:00Z' } : {})}
-                className="w-full bg-surface-2 border border-transparent rounded-[12px] px-3 py-2.5 text-[13px] focus:outline-none focus:border-ink transition-colors"
+                className="w-full bg-surface-2 border border-transparent rounded-[12px] px-3 py-3 text-body focus:outline-none focus:border-ink transition-colors"
               />
             </div>
             {form.scheduled_date && (
@@ -984,13 +984,13 @@ function PostPanel({ post, clients, onClose, onSaved, onDeleted }: {
             )}
             {/* horário (opcional) */}
             <div>
-              <label className="block text-[11px] text-muted-foreground mb-1.5 font-medium">Horário <span className="normal-case text-muted-foreground/50">(opcional)</span></label>
+              <label className="block text-caption text-muted-foreground mb-2 font-medium">Horário <span className="normal-case text-muted-foreground/50">(opcional)</span></label>
               <input
                 type="time"
                 value={form.scheduled_time ?? ''}
                 onChange={e => setForm(f => ({ ...f, scheduled_time: e.target.value || null }))}
                 onBlur={() => save()}
-                className="w-full bg-surface-2 border border-transparent rounded-[12px] px-3 py-2.5 text-[13px] focus:outline-none focus:border-ink transition-colors"
+                className="w-full bg-surface-2 border border-transparent rounded-[12px] px-3 py-3 text-body focus:outline-none focus:border-ink transition-colors"
               />
             </div>
           </div>
@@ -998,7 +998,7 @@ function PostPanel({ post, clients, onClose, onSaved, onDeleted }: {
           {/* link do post (depois de publicado) */}
           {(form.status === 'publicado' || form.post_link) && (
             <div>
-              <label className="block text-[11px] text-muted-foreground mb-1.5 font-medium">Link do post</label>
+              <label className="block text-caption text-muted-foreground mb-2 font-medium">Link do post</label>
               <div className="flex gap-2">
                 <input
                   type="url"
@@ -1006,7 +1006,7 @@ function PostPanel({ post, clients, onClose, onSaved, onDeleted }: {
                   onChange={e => setForm(f => ({ ...f, post_link: e.target.value || null }))}
                   onBlur={() => save()}
                   placeholder="https://instagram.com/p/..."
-                  className="flex-1 bg-surface-2 border border-transparent rounded-[12px] px-3 py-2.5 text-[13px] focus:outline-none focus:border-ink transition-colors placeholder:text-muted-foreground/40"
+                  className="flex-1 bg-surface-2 border border-transparent rounded-[12px] px-3 py-3 text-body focus:outline-none focus:border-ink transition-colors placeholder:text-muted-foreground/40"
                 />
                 {form.post_link && (
                   <a href={form.post_link} target="_blank" rel="noopener noreferrer"
@@ -1020,30 +1020,30 @@ function PostPanel({ post, clients, onClose, onSaved, onDeleted }: {
 
           {/* notas internas */}
           <div>
-            <label className="block text-[11px] text-muted-foreground mb-1.5 font-medium">Notas internas <span className="text-muted-foreground/60 font-normal">(opcional)</span></label>
+            <label className="block text-caption text-muted-foreground mb-2 font-medium">Notas internas <span className="text-muted-foreground/60 font-normal">(opcional)</span></label>
             <textarea
               value={form.notes ?? ''}
               onChange={e => setForm(f => ({ ...f, notes: e.target.value }))}
               onBlur={() => save()}
               rows={2}
               placeholder="Briefing, links de referencia, observacoes..."
-              className="w-full bg-surface-2 border border-transparent rounded-[12px] px-3 py-2.5 text-[13px] focus:outline-none focus:border-ink transition-colors resize-none placeholder:text-muted-foreground/40"
+              className="w-full bg-surface-2 border border-transparent rounded-[12px] px-3 py-3 text-body focus:outline-none focus:border-ink transition-colors resize-none placeholder:text-muted-foreground/40"
             />
           </div>
 
           {/* resultados */}
           <div>
             <button type="button" onClick={() => setShowResults(v => !v)}
-              className="w-full flex items-center gap-2 h-11 px-4 rounded-[14px] bg-surface shadow-card text-[13px] font-medium hover:bg-surface-2">
+              className="w-full flex items-center gap-2 h-11 px-4 rounded-[14px] bg-surface shadow-card text-body font-medium hover:bg-surface-2">
               <BarChart2 size={15} className="text-fg-2" />
               Resultados
-              {Object.values(form.result ?? {}).some(v => v > 0) && <span className="text-[11.5px] text-success">preenchido</span>}
+              {Object.values(form.result ?? {}).some(v => v > 0) && <span className="text-caption text-success">preenchido</span>}
               <ChevronDown size={15} className={`ml-auto text-fg-3 transition-transform ${showResults ? 'rotate-180' : ''}`} />
             </button>
             {showResults && <div className="grid grid-cols-2 gap-3 mt-3">
               {resultFields.map(field => (
                 <div key={field.key}>
-                  <label className="block text-[11px] text-muted-foreground mb-1">{field.label}</label>
+                  <label className="block text-caption text-muted-foreground mb-1">{field.label}</label>
                   <input
                     type="number"
                     min="0"
@@ -1054,7 +1054,7 @@ function PostPanel({ post, clients, onClose, onSaved, onDeleted }: {
                     }))}
                     onBlur={() => save()}
                     placeholder="0"
-                    className="w-full bg-surface-2 border border-transparent rounded-[12px] px-3 py-2.5 text-[13px] focus:outline-none focus:border-ink transition-colors placeholder:text-muted-foreground/30"
+                    className="w-full bg-surface-2 border border-transparent rounded-[12px] px-3 py-3 text-body focus:outline-none focus:border-ink transition-colors placeholder:text-muted-foreground/30"
                   />
                 </div>
               ))}
@@ -1066,15 +1066,15 @@ function PostPanel({ post, clients, onClose, onSaved, onDeleted }: {
         </div>
 
         {/* footer */}
-        <div className="px-5 md:px-8 py-3.5 md:py-4 border-t border-line shrink-0 flex items-center justify-between gap-3 pb-[max(0.875rem,env(safe-area-inset-bottom))]">
+        <div className="px-5 md:px-8 py-4 md:py-4 border-t border-line shrink-0 flex items-center justify-between gap-3 pb-[max(0.875rem,env(safe-area-inset-bottom))]">
           <button onClick={del} disabled={deleting}
-            className="h-10 px-4 rounded-full border border-danger/50 text-danger text-[13px] font-semibold flex items-center gap-2 hover:bg-danger/10">
+            className="h-10 px-4 rounded-full border border-danger/50 text-danger text-body font-semibold flex items-center gap-2 hover:bg-danger/10">
             <Trash2 size={15} />
             {deleting ? 'Apagando...' : 'Excluir conteúdo'}
           </button>
           <div className="flex items-center gap-3">
-            <span className="hidden sm:inline text-[12px] text-muted-foreground">{saving ? 'Salvando…' : 'Tudo salvo automaticamente'}</span>
-            <button onClick={onClose} className="h-10 px-5 rounded-full bg-ink text-on-ink text-[13px] font-semibold">Concluir</button>
+            <span className="hidden sm:inline text-caption text-muted-foreground">{saving ? 'Salvando…' : 'Tudo salvo automaticamente'}</span>
+            <button onClick={onClose} className="h-10 px-5 rounded-full bg-ink text-on-ink text-body font-semibold">Concluir</button>
           </div>
         </div>
       </div>
@@ -1084,9 +1084,9 @@ function PostPanel({ post, clients, onClose, onSaved, onDeleted }: {
           <div className="bg-surface rounded-2xl w-full max-w-sm p-6 space-y-4 shadow-float">
             <div className="flex items-center gap-2">
               <Link2 size={16} className="text-success" />
-              <h3 className="text-sm font-semibold">Post publicado — cola o link aqui</h3>
+              <h3 className="text-body font-semibold">Post publicado — cola o link aqui</h3>
             </div>
-            <p className="text-xs text-muted-foreground">Guarda o link do post pra ter tudo salvo num lugar só. Pode deixar em branco e preencher depois.</p>
+            <p className="text-caption text-muted-foreground">Guarda o link do post pra ter tudo salvo num lugar só. Pode deixar em branco e preencher depois.</p>
             <input
               autoFocus
               type="url"
@@ -1094,15 +1094,15 @@ function PostPanel({ post, clients, onClose, onSaved, onDeleted }: {
               onChange={e => setPostLinkInput(e.target.value)}
               onKeyDown={e => e.key === 'Enter' && (save({ post_link: postLinkInput.trim() || null }), setShowPostLinkModal(false))}
               placeholder="https://instagram.com/p/..."
-              className="w-full bg-canvas border border-line rounded-lg px-3 py-2.5 text-sm focus:outline-none focus:border-success transition-colors placeholder:text-muted-foreground/40"
+              className="w-full bg-canvas border border-line rounded-lg px-3 py-3 text-body focus:outline-none focus:border-success transition-colors placeholder:text-muted-foreground/40"
             />
             <div className="flex gap-2">
-              <button onClick={() => setShowPostLinkModal(false)} className="flex-1 border border-line text-sm py-2.5 rounded-lg hover:bg-surface-2 transition-colors">
+              <button onClick={() => setShowPostLinkModal(false)} className="flex-1 border border-line text-body py-3 rounded-lg hover:bg-surface-2 transition-colors">
                 Pular
               </button>
               <button
                 onClick={() => { save({ post_link: postLinkInput.trim() || null }); setShowPostLinkModal(false) }}
-                className="flex-1 bg-success hover:bg-success text-white text-sm py-2.5 rounded-lg transition-colors font-medium"
+                className="flex-1 bg-success hover:bg-success text-white text-body py-3 rounded-lg transition-colors font-medium"
               >
                 Salvar
               </button>
@@ -1155,9 +1155,9 @@ function NewPostModal({ clients, activeClientId, onClose, onCreated, initialDate
     date:   !form.scheduled_date,
   }
   const hasMissing = Object.values(missing).some(Boolean)
-  const field = 'w-full bg-surface-2 border rounded-[12px] px-3 text-[13px] focus:outline-none transition-colors placeholder:text-muted-foreground/40'
+  const field = 'w-full bg-surface-2 border rounded-[12px] px-3 text-body focus:outline-none transition-colors placeholder:text-muted-foreground/40'
   const err = (m: boolean) => attempted && m ? 'border-danger' : 'border-transparent focus:border-ink'
-  const label = 'block text-[11px] text-muted-foreground mb-1.5 font-medium'
+  const label = 'block text-caption text-muted-foreground mb-2 font-medium'
 
   function toggleNet(key: string) {
     setForm(f => {
@@ -1203,11 +1203,11 @@ function NewPostModal({ clients, activeClientId, onClose, onCreated, initialDate
         className="absolute inset-0 md:inset-6 lg:inset-y-8 lg:inset-x-12 md:mx-auto md:max-w-[1180px] bg-canvas md:rounded-[26px] shadow-float flex flex-col overflow-hidden animate-in zoom-in-95 fade-in duration-200"
         onClick={e => e.stopPropagation()}
       >
-        <div className="flex items-center gap-3.5 px-5 md:px-8 py-4 md:py-5 border-b border-line shrink-0 pt-[max(1rem,env(safe-area-inset-top))]">
+        <div className="flex items-center gap-4 px-5 md:px-8 py-4 md:py-5 border-b border-line shrink-0 pt-[max(1rem,env(safe-area-inset-top))]">
           <span className="hidden sm:flex w-12 h-12 rounded-[14px] bg-surface shadow-card items-center justify-center shrink-0"><Plus size={20} /></span>
           <div className="min-w-0 flex-1">
-            <h2 className="text-[17px] md:text-[20px] font-bold tracking-tight">Novo conteúdo</h2>
-            <p className="text-[12.5px] text-muted-foreground truncate">Suba a arte ou o vídeo, escreva o título e a legenda e escolha a data.</p>
+            <h2 className="text-title md:text-title font-bold tracking-tight">Novo conteúdo</h2>
+            <p className="text-caption text-muted-foreground truncate">Suba a arte ou o vídeo, escreva o título e a legenda e escolha a data.</p>
           </div>
           <button onClick={onClose} aria-label="Fechar" className="w-10 h-10 flex items-center justify-center rounded-full bg-surface-3/60 text-muted-foreground hover:text-ink hover:bg-surface-3 shrink-0">
             <X size={17} strokeWidth={2.2} />
@@ -1221,8 +1221,8 @@ function NewPostModal({ clients, activeClientId, onClose, onCreated, initialDate
                 {first ? (isVideoUrl(first)
                   ? <video src={first} controls playsInline preload="metadata" className="w-full h-full object-contain bg-black" />
                   : <img src={toDirectImageUrl(first)} alt="" className="w-full h-full object-contain" />)
-                  : <div className="flex flex-col items-center gap-2 text-fg-3 text-[13px] text-center px-6"><ImageIcon size={30} />Suba a foto, o carrossel ou o vídeo<br />no botão abaixo</div>}
-                {form.media_urls.length > 1 && <span className="absolute top-3 right-3 text-[11px] font-semibold px-2.5 py-1 rounded-full bg-black/60 text-white">1/{form.media_urls.length}</span>}
+                  : <div className="flex flex-col items-center gap-2 text-fg-3 text-body text-center px-6"><ImageIcon size={30} />Suba a foto, o carrossel ou o vídeo<br />no botão abaixo</div>}
+                {form.media_urls.length > 1 && <span className="absolute top-3 right-3 text-caption font-semibold px-3 py-1 rounded-full bg-black/60 text-white">1/{form.media_urls.length}</span>}
               </div>
               <div>
                 <label className={label}>{form.media_urls.length > 1 ? `Carrossel (${form.media_urls.length} arquivos)` : 'Arte ou vídeo'}</label>
@@ -1234,30 +1234,30 @@ function NewPostModal({ clients, activeClientId, onClose, onCreated, initialDate
               <div>
                 <label className={label}>Título <span className="text-danger">*</span></label>
                 <input value={form.title} autoFocus onChange={e => setForm(f => ({ ...f, title: e.target.value }))}
-                  placeholder="Ex: Promoção de verão" className={`${field} h-11 text-[15px] font-semibold ${err(missing.title)}`} />
+                  placeholder="Ex: Promoção de verão" className={`${field} h-11 text-body font-semibold ${err(missing.title)}`} />
               </div>
               <div>
                 <label className={label}>Legenda</label>
                 <textarea value={form.caption} onChange={e => setForm(f => ({ ...f, caption: e.target.value }))} rows={7}
-                  placeholder="Escreva a legenda do post aqui..." className={`${field} py-2.5 resize-none border-transparent focus:border-ink`} />
+                  placeholder="Escreva a legenda do post aqui..." className={`${field} py-3 resize-none border-transparent focus:border-ink`} />
               </div>
               <div>
                 <label className={label}>Tipo de conteúdo <span className="text-danger">*</span></label>
-                <div className={`flex flex-wrap gap-1.5 ${attempted && missing.type ? 'p-1 rounded-[14px] ring-1 ring-danger' : ''}`}>
+                <div className={`flex flex-wrap gap-2 ${attempted && missing.type ? 'p-1 rounded-[14px] ring-1 ring-danger' : ''}`}>
                   {CONTENT_TYPES.map(c => (
                     <button key={c.key} type="button" onClick={() => setForm(f => ({ ...f, content_type: c.key }))}
-                      className={`h-9 px-3.5 rounded-full text-[12.5px] font-medium ${form.content_type === c.key ? 'bg-ink text-on-ink font-semibold' : 'bg-surface-2 text-fg-2 hover:text-ink'}`}>{c.label}</button>
+                      className={`h-9 px-4 rounded-full text-caption font-medium ${form.content_type === c.key ? 'bg-ink text-on-ink font-semibold' : 'bg-surface-2 text-fg-2 hover:text-ink'}`}>{c.label}</button>
                   ))}
                 </div>
               </div>
               <div>
                 <label className={label}>Onde vai ser postado</label>
-                <div className="flex flex-wrap gap-1.5">
+                <div className="flex flex-wrap gap-2">
                   {POST_NETWORKS.map(n => {
                     const sel = form.platforms.includes(n.key)
                     return (
                       <button key={n.key} type="button" onClick={() => toggleNet(n.key)} aria-pressed={sel}
-                        className={`h-9 pl-2.5 pr-3 rounded-full text-[12.5px] font-medium inline-flex items-center gap-1.5 ${sel ? 'bg-ink text-on-ink' : 'bg-surface-2 text-fg-2 hover:text-ink'}`}>
+                        className={`h-9 pl-3 pr-3 rounded-full text-caption font-medium inline-flex items-center gap-2 ${sel ? 'bg-ink text-on-ink' : 'bg-surface-2 text-fg-2 hover:text-ink'}`}>
                         <span className={sel ? '[&_svg]:text-on-ink' : ''}><PlatformIcon platform={n.key} size={14} /></span>
                         {n.label}{sel && <Check size={13} strokeWidth={3} />}
                       </button>
@@ -1292,18 +1292,18 @@ function NewPostModal({ clients, activeClientId, onClose, onCreated, initialDate
               <div>
                 <label className={label}>Notas internas <span className="text-muted-foreground/60 font-normal">(opcional)</span></label>
                 <textarea value={form.notes} onChange={e => setForm(f => ({ ...f, notes: e.target.value }))} rows={2}
-                  placeholder="Briefing, links de referência, observações..." className={`${field} py-2.5 resize-none border-transparent focus:border-ink`} />
+                  placeholder="Briefing, links de referência, observações..." className={`${field} py-3 resize-none border-transparent focus:border-ink`} />
               </div>
             </div>
           </div>
         </div>
 
-        <div className="px-5 md:px-8 py-3.5 md:py-4 border-t border-line shrink-0 flex items-center gap-3 pb-[max(0.875rem,env(safe-area-inset-bottom))]">
-          <p className="flex-1 min-w-0 text-[12px] text-danger truncate">
+        <div className="px-5 md:px-8 py-4 md:py-4 border-t border-line shrink-0 flex items-center gap-3 pb-[max(0.875rem,env(safe-area-inset-bottom))]">
+          <p className="flex-1 min-w-0 text-caption text-danger truncate">
             {createErr ?? (attempted && hasMissing ? `Falta: ${[missing.title && 'título', missing.client && 'cliente', missing.type && 'tipo', missing.date && 'data'].filter(Boolean).join(', ')}` : '')}
           </p>
-          <button onClick={onClose} className="h-10 px-5 rounded-full bg-surface-3/60 text-[13px] font-medium hover:bg-surface-3">Cancelar</button>
-          <button onClick={create} disabled={saving} className="h-10 px-5 rounded-full bg-ink text-on-ink text-[13px] font-semibold disabled:opacity-40">
+          <button onClick={onClose} className="h-10 px-5 rounded-full bg-surface-3/60 text-body font-medium hover:bg-surface-3">Cancelar</button>
+          <button onClick={create} disabled={saving} className="h-10 px-5 rounded-full bg-ink text-on-ink text-body font-semibold disabled:opacity-40">
             {saving ? 'Criando...' : 'Criar conteúdo'}
           </button>
         </div>
@@ -1507,22 +1507,22 @@ function ContentCalendar({ posts, month, year, onPostClick, onPostMoved, clientC
         onClick={() => { if (!isDraggingRef.current && Date.now() - lastDragEnd.current > 400) onPostClick(post) }}
         onDragStart={e => e.preventDefault()}
         style={{ opacity: activeDrag?.id === post.id ? 0.35 : 1 }}
-        className="w-full flex items-stretch gap-2.5 md:gap-3 p-2 md:p-2.5 rounded-[16px] md:rounded-[18px] bg-surface shadow-card text-left hover:bg-surface-2/60 transition-colors select-none touch-manipulation">
+        className="w-full flex items-stretch gap-3 md:gap-3 p-2 md:p-3 rounded-[16px] md:rounded-[18px] bg-surface shadow-card text-left hover:bg-surface-2/60 transition-colors select-none touch-manipulation">
         <div className="relative w-[78px] md:w-[104px] aspect-[4/3] rounded-[12px] overflow-hidden bg-surface-2 shrink-0">
           {thumb && (video
             ? <video src={post.cover_url ? thumb : videoPosterSrc(thumb)} poster={post.cover_url ?? undefined} className="w-full h-full object-cover pointer-events-none" muted playsInline preload="metadata" draggable={false} />
             : <img src={toDirectImageUrl(thumb)} alt="" draggable={false} className="w-full h-full object-cover pointer-events-none" onError={e => { (e.currentTarget as HTMLImageElement).style.display = 'none' }} />)}
           {!thumb && <span className="absolute inset-0 flex items-center justify-center text-fg-4"><ImageIcon size={20} /></span>}
-          {video && <span className="absolute left-1.5 bottom-1.5 w-6 h-6 rounded-full bg-black/60 flex items-center justify-center"><Play size={11} className="text-white fill-white ml-0.5" /></span>}
-          {(post.media_urls?.length ?? 0) > 1 && <span className="absolute right-1.5 bottom-1.5 bg-black/60 text-[10px] text-white px-1.5 rounded">⊞ {post.media_urls!.length}</span>}
+          {video && <span className="absolute left-1.5 bottom-1.5 w-6 h-6 rounded-full bg-black/60 flex items-center justify-center"><Play size={11} className="text-white fill-white ml-1" /></span>}
+          {(post.media_urls?.length ?? 0) > 1 && <span className="absolute right-1.5 bottom-1.5 bg-black/60 text-caption text-white px-2 rounded">⊞ {post.media_urls!.length}</span>}
         </div>
-        <div className="min-w-0 flex-1 py-0.5 flex flex-col">
-          <p className="flex items-center gap-1.5 text-[12px] md:text-[12.5px] font-semibold min-w-0"><span className="w-2 h-2 rounded-full shrink-0" style={{ background: color }} /><span className="truncate">{post.clients?.name ?? 'Sem cliente'}</span></p>
-          <p className="text-[12.5px] md:text-[13.5px] leading-snug mt-0.5 line-clamp-2">{displayTitle(post.title, post.content_type)}</p>
-          <div className="mt-auto pt-1.5 flex items-center gap-2 min-w-0">
+        <div className="min-w-0 flex-1 py-1 flex flex-col">
+          <p className="flex items-center gap-2 text-caption md:text-caption font-semibold min-w-0"><span className="w-2 h-2 rounded-full shrink-0" style={{ background: color }} /><span className="truncate">{post.clients?.name ?? 'Sem cliente'}</span></p>
+          <p className="text-caption md:text-body leading-snug mt-1 line-clamp-2">{displayTitle(post.title, post.content_type)}</p>
+          <div className="mt-auto pt-2 flex items-center gap-2 min-w-0">
             <PlatformIcon platform={post.platform} />
-            {post.scheduled_time && <span className="text-[12px] text-fg-2 tabular-nums">{post.scheduled_time.slice(0, 5)}</span>}
-            <span className="ml-auto text-[10.5px] md:text-[11px] font-semibold px-2 md:px-2.5 py-0.5 md:py-1 rounded-full whitespace-nowrap truncate max-w-[130px]" style={{ color: si.color, background: alpha(si.color.startsWith('var') ? '#ffffff' : si.color, '1f') }}>{si.label}</span>
+            {post.scheduled_time && <span className="text-caption text-fg-2 tabular-nums">{post.scheduled_time.slice(0, 5)}</span>}
+            <span className="ml-auto text-caption md:text-caption font-semibold px-2 md:px-3 py-1 md:py-1 rounded-full whitespace-nowrap truncate max-w-[130px]" style={{ color: si.color, background: alpha(si.color.startsWith('var') ? '#ffffff' : si.color, '1f') }}>{si.label}</span>
           </div>
         </div>
       </button>
@@ -1531,10 +1531,10 @@ function ContentCalendar({ posts, month, year, onPostClick, onPostMoved, clientC
 
   const ghostCard = (post: ContentPost) => (
     <button key={`g-${post.id}`} type="button" onClick={() => onPostClick(post)}
-      className="w-full text-left px-3.5 py-2.5 rounded-[16px] border border-dashed border-warning/40 bg-warning/5 hover:bg-warning/10">
-      <p className="text-[11px] font-semibold text-warning">↪ Reagendado p/ {post.scheduled_date ? `${post.scheduled_date.slice(8, 10)}/${post.scheduled_date.slice(5, 7)}` : '—'}</p>
-      <p className="text-[12px] text-muted-foreground line-through truncate">{displayTitle(post.title, post.content_type)}</p>
-      {post.reschedule_reason && <p className="text-[11px] text-muted-foreground/80 truncate">{post.reschedule_reason}</p>}
+      className="w-full text-left px-4 py-3 rounded-[16px] border border-dashed border-warning/40 bg-warning/5 hover:bg-warning/10">
+      <p className="text-caption font-semibold text-warning">↪ Reagendado p/ {post.scheduled_date ? `${post.scheduled_date.slice(8, 10)}/${post.scheduled_date.slice(5, 7)}` : '—'}</p>
+      <p className="text-caption text-muted-foreground line-through truncate">{displayTitle(post.title, post.content_type)}</p>
+      {post.reschedule_reason && <p className="text-caption text-muted-foreground/80 truncate">{post.reschedule_reason}</p>}
     </button>
   )
 
@@ -1544,23 +1544,23 @@ function ContentCalendar({ posts, month, year, onPostClick, onPostMoved, clientC
   if (isMobile) {
     return (
       <div className="space-y-3">
-        <div className="bg-surface shadow-card rounded-[20px] p-2.5">
+        <div className="bg-surface shadow-card rounded-[20px] p-3">
           <div className="flex items-center justify-between pb-2">
             <button type="button" onClick={onPrevMonth} aria-label="Mês anterior" className="w-9 h-9 flex items-center justify-center"><ChevronLeft size={18} /></button>
-            <span className="text-[14.5px] font-semibold">{MONTH_NAMES[month]} {year}</span>
+            <span className="text-body font-semibold">{MONTH_NAMES[month]} {year}</span>
             <button type="button" onClick={onNextMonth} aria-label="Próximo mês" className="w-9 h-9 flex items-center justify-center"><ChevronRight size={18} /></button>
           </div>
-          <div className="grid grid-cols-7 text-center text-[9.5px] font-semibold text-muted-foreground pb-1.5 border-b border-line mb-1">
+          <div className="grid grid-cols-7 text-center text-caption font-semibold text-muted-foreground pb-2 border-b border-line mb-1">
             {DAY_NAMES.map(d => <span key={d}>{d.toUpperCase()}</span>)}
           </div>
-          <div className="grid grid-cols-7 gap-y-0.5">
+          <div className="grid grid-cols-7 gap-y-1">
             {cells.map((day, i) => {
               if (!day) return <div key={i} />
               const list = byDay[day] ?? []
               const sel = day === selDay
               return (
                 <button key={i} type="button" onClick={() => setPicked({ key: monthKeyStr, day })}
-                  className={`h-9 rounded-[10px] flex flex-col items-center justify-center gap-[2px] text-[13px] tabular-nums touch-manipulation ${sel ? 'bg-ink text-on-ink font-bold' : isToday(day) ? 'ring-1 ring-ink font-bold' : 'text-ink'}`}>
+                  className={`h-9 rounded-[10px] flex flex-col items-center justify-center gap-[2px] text-body tabular-nums touch-manipulation ${sel ? 'bg-ink text-on-ink font-bold' : isToday(day) ? 'ring-1 ring-ink font-bold' : 'text-ink'}`}>
                   {day}
                   <span className="flex gap-[2px] h-[5px]">
                     {[...new Set(list.map(colorFor))].slice(0, 3).map(c => <span key={c} className="w-[5px] h-[5px] rounded-full" style={{ background: c }} />)}
@@ -1574,21 +1574,21 @@ function ContentCalendar({ posts, month, year, onPostClick, onPostMoved, clientC
 
         <div className="flex items-center justify-between gap-3 px-1">
           <div className="min-w-0">
-            <h2 className="text-[16px] font-bold tracking-tight">{dayTitle}</h2>
-            <p className="text-[12px] text-muted-foreground">{dayCount}</p>
+            <h2 className="text-title font-bold tracking-tight">{dayTitle}</h2>
+            <p className="text-caption text-muted-foreground">{dayCount}</p>
           </div>
           <div className="flex gap-2 shrink-0">
             <button type="button" onClick={() => stepDay(-1)} className="w-8 h-8 rounded-[10px] bg-surface shadow-card flex items-center justify-center" aria-label="Dia anterior"><ChevronLeft size={15} /></button>
             <button type="button" onClick={() => stepDay(1)} className="w-8 h-8 rounded-[10px] bg-surface shadow-card flex items-center justify-center" aria-label="Próximo dia"><ChevronRight size={15} /></button>
           </div>
         </div>
-        <div className="space-y-2.5">
-          {dayPosts.length === 0 && dayGhosts.length === 0 && <p className="rounded-[18px] bg-surface shadow-card px-4 py-6 text-[13px] text-muted-foreground text-center">Nenhum conteúdo neste dia.</p>}
+        <div className="space-y-3">
+          {dayPosts.length === 0 && dayGhosts.length === 0 && <p className="rounded-[18px] bg-surface shadow-card px-4 py-6 text-body text-muted-foreground text-center">Nenhum conteúdo neste dia.</p>}
           {dayPosts.map(postCard)}
           {dayGhosts.map(ghostCard)}
         </div>
         {onNew && (
-          <button type="button" onClick={() => onNew(selDateStr)} className="w-full h-11 rounded-full bg-ink text-on-ink font-semibold text-[14px] flex items-center justify-center gap-2">
+          <button type="button" onClick={() => onNew(selDateStr)} className="w-full h-11 rounded-full bg-ink text-on-ink font-semibold text-body flex items-center justify-center gap-2">
             <Plus size={17} /> Criar conteúdo
           </button>
         )}
@@ -1600,7 +1600,7 @@ function ContentCalendar({ posts, month, year, onPostClick, onPostMoved, clientC
     <div className="grid grid-cols-1 xl:grid-cols-[minmax(0,1fr)_400px] gap-5 items-start">
       <div className="bg-surface shadow-card rounded-[22px] overflow-hidden p-2 min-w-0">
         <div className="grid grid-cols-7 border-b border-line">
-          {DAY_NAMES.map(d => <div key={d} className="text-center text-[11px] text-muted-foreground py-2 font-semibold tracking-wide">{d.toUpperCase()}</div>)}
+          {DAY_NAMES.map(d => <div key={d} className="text-center text-caption text-muted-foreground py-2 font-semibold tracking-wide">{d.toUpperCase()}</div>)}
         </div>
         <div className="grid grid-cols-7">
           {cells.map((day, i) => {
@@ -1624,8 +1624,8 @@ function ContentCalendar({ posts, month, year, onPostClick, onPostMoved, clientC
                 }`}>
                 {day && (
                   <>
-                    <div className={`text-[12px] font-semibold mb-1 px-1 ${isToday(day) ? 'inline-flex w-5 h-5 items-center justify-center rounded-full bg-ink text-on-ink px-0' : 'text-ink'}`}>{day}</div>
-                    <div className="space-y-0.5">
+                    <div className={`text-caption font-semibold mb-1 px-1 ${isToday(day) ? 'inline-flex w-5 h-5 items-center justify-center rounded-full bg-ink text-on-ink px-0' : 'text-ink'}`}>{day}</div>
+                    <div className="space-y-1">
                       {groups.slice(0, 3).map(g => {
                         const single = g.posts.length === 1 ? g.posts[0] : null
                         const fp = g.posts[0]
@@ -1640,7 +1640,7 @@ function ContentCalendar({ posts, month, year, onPostClick, onPostMoved, clientC
                             onDragStart={e => e.preventDefault()}
                             title={g.posts.map(p => displayTitle(p.title, p.content_type)).join(' · ')}
                             style={{ opacity: single && activeDrag?.id === single.id ? 0.35 : 1 }}
-                            className={`w-full flex items-center gap-1.5 h-[22px] pl-0.5 pr-1.5 rounded-[7px] bg-surface-2 hover:bg-surface-3 text-[10.5px] font-medium select-none ${single ? 'cursor-grab active:cursor-grabbing' : ''}`}>
+                            className={`w-full flex items-center gap-2 h-[22px] pl-1 pr-2 rounded-[7px] bg-surface-2 hover:bg-surface-3 text-caption font-medium select-none ${single ? 'cursor-grab active:cursor-grabbing' : ''}`}>
                             <span className="relative w-[18px] h-[18px] rounded-[5px] overflow-hidden shrink-0 flex items-center justify-center" style={{ background: alpha(g.color, '33'), boxShadow: `inset 0 0 0 1.5px ${g.color}` }}>
                               {thumb
                                 ? <img src={thumb} alt="" loading="lazy" decoding="async" draggable={false} className="w-full h-full object-cover pointer-events-none" onError={e => { (e.currentTarget as HTMLImageElement).style.display = 'none' }} />
@@ -1651,8 +1651,8 @@ function ContentCalendar({ posts, month, year, onPostClick, onPostMoved, clientC
                           </button>
                         )
                       })}
-                      {groups.length > 3 && <p className="text-[10.5px] text-muted-foreground pl-1">+{groups.length - 3} clientes</p>}
-                      {(ghostByDay[day]?.length ?? 0) > 0 && <p className="text-[10.5px] text-warning pl-1">↪ {ghostByDay[day].length} reagendado{ghostByDay[day].length > 1 ? 's' : ''}</p>}
+                      {groups.length > 3 && <p className="text-caption text-muted-foreground pl-1">+{groups.length - 3} clientes</p>}
+                      {(ghostByDay[day]?.length ?? 0) > 0 && <p className="text-caption text-warning pl-1">↪ {ghostByDay[day].length} reagendado{ghostByDay[day].length > 1 ? 's' : ''}</p>}
                     </div>
                   </>
                 )}
@@ -1665,13 +1665,13 @@ function ContentCalendar({ posts, month, year, onPostClick, onPostMoved, clientC
       <aside className="bg-surface shadow-card rounded-[22px] p-4 md:p-5 space-y-3 xl:sticky xl:top-6">
         <div className="flex items-start justify-between gap-3">
           <div>
-            <h2 className="text-[21px] font-bold tracking-tight">{dayTitle}</h2>
-            <p className="text-[13px] text-muted-foreground">{dayCount}</p>
+            <h2 className="text-title font-bold tracking-tight">{dayTitle}</h2>
+            <p className="text-body text-muted-foreground">{dayCount}</p>
           </div>
           {onNew && <button type="button" onClick={() => onNew(selDateStr)} aria-label="Criar conteúdo neste dia" className="w-10 h-10 rounded-full bg-surface-2 hover:bg-surface-3 flex items-center justify-center"><Plus size={18} /></button>}
         </div>
-        {dayPosts.length === 0 && dayGhosts.length === 0 && <p className="rounded-[16px] bg-surface-2/50 px-4 py-6 text-[13px] text-muted-foreground text-center">Nada programado. Clique duas vezes num dia para criar.</p>}
-        <div className="space-y-2.5">
+        {dayPosts.length === 0 && dayGhosts.length === 0 && <p className="rounded-[16px] bg-surface-2/50 px-4 py-6 text-body text-muted-foreground text-center">Nada programado. Clique duas vezes num dia para criar.</p>}
+        <div className="space-y-3">
           {dayPosts.map(postCard)}
           {dayGhosts.map(ghostCard)}
         </div>
@@ -1679,8 +1679,8 @@ function ContentCalendar({ posts, month, year, onPostClick, onPostMoved, clientC
 
       {activeDrag && (
         <div ref={ghostRef} style={{ position: 'fixed', left: dragPos.x - 70, top: dragPos.y - 20, width: 140, zIndex: 9999, pointerEvents: 'none', transform: 'rotate(2deg)' }}
-          className="bg-canvas border border-ink rounded-lg px-2.5 py-2 shadow-2xl opacity-95">
-          <p className="text-[11px] font-medium truncate">{activeDrag.title}</p>
+          className="bg-canvas border border-ink rounded-lg px-3 py-2 shadow-2xl opacity-95">
+          <p className="text-caption font-medium truncate">{activeDrag.title}</p>
         </div>
       )}
     </div>
@@ -1713,7 +1713,7 @@ function ContentList({ posts, showClient, onPostClick, expandPast = false }: {
   if (posts.length === 0) {
     return (
       <div className="bg-surface shadow-card rounded-[20px] flex items-center justify-center h-40">
-        <p className="text-[13px] text-muted-foreground">Nenhum post encontrado</p>
+        <p className="text-body text-muted-foreground">Nenhum post encontrado</p>
       </div>
     )
   }
@@ -1732,26 +1732,26 @@ function ContentList({ posts, showClient, onPostClick, expandPast = false }: {
     const resched = !!post.original_scheduled_date && post.original_scheduled_date !== post.scheduled_date
     return (
       <button key={post.id} onClick={() => onPostClick(post)}
-        className="w-full px-3 md:px-4 py-2.5 hover:bg-surface-2/50 transition-colors text-left flex items-center gap-3">
+        className="w-full px-3 md:px-4 py-3 hover:bg-surface-2/50 transition-colors text-left flex items-center gap-3">
         <span className="relative w-11 h-11 rounded-[11px] overflow-hidden bg-surface-2 shrink-0">
           {thumb && !isVideoUrl(thumb) && <img src={toDirectImageUrl(thumb)} alt="" className="w-full h-full object-cover" onError={e => { (e.currentTarget as HTMLImageElement).style.display = 'none' }} />}
           {thumb && isVideoUrl(thumb) && <span className="absolute inset-0 flex items-center justify-center text-fg-3"><Play size={14} /></span>}
           {!thumb && <span className="absolute inset-0 flex items-center justify-center text-fg-4"><ImageIcon size={15} /></span>}
         </span>
         <div className="flex-1 min-w-0">
-          <p className="text-[13.5px] font-medium truncate">{displayTitle(post.title, post.content_type)}</p>
-          <p className="text-[12px] text-muted-foreground flex items-center gap-1.5 min-w-0 mt-0.5">
+          <p className="text-body font-medium truncate">{displayTitle(post.title, post.content_type)}</p>
+          <p className="text-caption text-muted-foreground flex items-center gap-2 min-w-0 mt-1">
             <PlatformIcon platform={post.platform} size={12} />
             {showClient && post.clients && <span className="truncate">{post.clients.name}</span>}
             {resched && <span className="text-warning shrink-0">· reagendado</span>}
             {post.caption_edited_by_client && <span className="shrink-0">· legenda ajustada</span>}
           </p>
         </div>
-        <span className="hidden sm:inline text-[11px] font-semibold px-2.5 py-1 rounded-full whitespace-nowrap shrink-0" style={{ color: si.color, background: alpha(si.color.startsWith('var') ? '#ffffff' : si.color, '1f') }}>{si.label}</span>
+        <span className="hidden sm:inline text-caption font-semibold px-3 py-1 rounded-full whitespace-nowrap shrink-0" style={{ color: si.color, background: alpha(si.color.startsWith('var') ? '#ffffff' : si.color, '1f') }}>{si.label}</span>
         <span className="shrink-0 w-[58px] md:w-[72px] text-right">
-          <span className={`block text-[12.5px] tabular-nums ${highlightToday ? 'font-semibold text-ink' : 'text-fg-2'}`}>{highlightToday ? 'Hoje' : date ? `${date.slice(8, 10)}/${date.slice(5, 7)}` : '—'}</span>
-          {post.scheduled_time && <span className="block text-[11px] text-muted-foreground tabular-nums">{post.scheduled_time.slice(0, 5)}</span>}
-          <span className="sm:hidden block text-[10.5px] font-semibold truncate" style={{ color: si.color }}>{si.label}</span>
+          <span className={`block text-caption tabular-nums ${highlightToday ? 'font-semibold text-ink' : 'text-fg-2'}`}>{highlightToday ? 'Hoje' : date ? `${date.slice(8, 10)}/${date.slice(5, 7)}` : '—'}</span>
+          {post.scheduled_time && <span className="block text-caption text-muted-foreground tabular-nums">{post.scheduled_time.slice(0, 5)}</span>}
+          <span className="sm:hidden block text-caption font-semibold truncate" style={{ color: si.color }}>{si.label}</span>
         </span>
       </button>
     )
@@ -1759,7 +1759,7 @@ function ContentList({ posts, showClient, onPostClick, expandPast = false }: {
 
   const group = (title: string, list: ContentPost[], today = false) => list.length > 0 && (
     <section className="space-y-2">
-      <h3 className="text-[13px] font-semibold text-fg-2 px-1">{title} <span className="text-muted-foreground font-normal">{list.length}</span></h3>
+      <h3 className="text-body font-semibold text-fg-2 px-1">{title} <span className="text-muted-foreground font-normal">{list.length}</span></h3>
       <div className="bg-surface shadow-card rounded-[20px] overflow-hidden divide-y divide-line">
         {list.map(post => renderRow(post, today))}
       </div>
@@ -1772,7 +1772,7 @@ function ContentList({ posts, showClient, onPostClick, expandPast = false }: {
       {group('Próximos', futurePosts)}
       {pastPosts.length > 0 && (
         showPast ? group('Anteriores', pastPosts) : (
-          <button onClick={() => setShowPast(true)} className="w-full h-10 rounded-full bg-surface shadow-card text-[12.5px] font-medium text-fg-2 hover:text-ink flex items-center justify-center gap-1.5">
+          <button onClick={() => setShowPast(true)} className="w-full h-10 rounded-full bg-surface shadow-card text-caption font-medium text-fg-2 hover:text-ink flex items-center justify-center gap-2">
             Ver anteriores ({pastPosts.length}) <ChevronDown size={14} />
           </button>
         )
@@ -1857,13 +1857,13 @@ function MetricasView({ posts, month, year, clients, clientColor, onPostClick }:
         {tiles.map(t => (
           <div key={t.label} className={`${card} p-3 md:p-5 ${'deskOnly' in t ? 'hidden md:block' : ''}`}>
             <t.icon size={18} strokeWidth={1.8} className="md:hidden mb-2 text-fg-2" />
-            <div className="flex items-center gap-2 text-fg-2"><t.icon size={16} strokeWidth={1.7} className="hidden md:block" /><p className="text-[11px] md:text-[13px] font-medium leading-tight md:truncate max-md:min-h-[28px]">{t.label}</p></div>
+            <div className="flex items-center gap-2 text-fg-2"><t.icon size={16} strokeWidth={1.7} className="hidden md:block" /><p className="text-caption md:text-body font-medium leading-tight md:truncate max-md:min-h-[28px]">{t.label}</p></div>
             <div className="md:flex md:items-end md:justify-between gap-2 mt-1 md:mt-2">
-              <p className="text-[22px] md:text-[26px] font-extrabold tracking-tight tabular-nums leading-none">{t.value}</p>
+              <p className="text-display md:text-display font-extrabold tracking-tight tabular-nums leading-none">{t.value}</p>
               {t.d !== null && t.d !== 0 && (
-                <span className={`inline-block mt-2 md:mt-0 text-[10.5px] md:text-[11px] font-semibold px-2 py-0.5 rounded-full whitespace-nowrap ${t.d > 0 ? 'bg-success/15 text-success' : 'bg-danger/15 text-danger'}`}>{t.d > 0 ? '↑' : '↓'} {Math.abs(t.d)}%<span className="md:hidden"> vs. {MONTH_NAMES[prevM].slice(0, 3).toLowerCase()}</span></span>
+                <span className={`inline-block mt-2 md:mt-0 text-caption md:text-caption font-semibold px-2 py-1 rounded-full whitespace-nowrap ${t.d > 0 ? 'bg-success/15 text-success' : 'bg-danger/15 text-danger'}`}>{t.d > 0 ? '↑' : '↓'} {Math.abs(t.d)}%<span className="md:hidden"> vs. {MONTH_NAMES[prevM].slice(0, 3).toLowerCase()}</span></span>
               )}
-              {'note' in t && t.note && <span className="inline-block mt-2 md:mt-0 text-[10.5px] md:text-[11px] font-semibold px-2 py-0.5 rounded-full whitespace-nowrap bg-surface-2 text-fg-2">{t.note}</span>}
+              {'note' in t && t.note && <span className="inline-block mt-2 md:mt-0 text-caption md:text-caption font-semibold px-2 py-1 rounded-full whitespace-nowrap bg-surface-2 text-fg-2">{t.note}</span>}
             </div>
           </div>
         ))}
@@ -1872,10 +1872,10 @@ function MetricasView({ posts, month, year, clients, clientColor, onPostClick }:
       <div className="grid grid-cols-1 lg:grid-cols-5 gap-3 md:gap-4">
         <div className={`${card} p-4 md:p-6 lg:col-span-3`}>
           <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1 mb-3">
-            <h3 className="text-[15px] md:text-[17px] font-bold tracking-tight">Produzidos nos últimos 6 meses</h3>
-            <div className="flex items-center gap-3 text-[11px] md:text-[11.5px] text-fg-2">
-              <span className="flex items-center gap-1.5"><span className="w-2.5 h-2.5 rounded-full bg-ink" />Criados</span>
-              <span className="flex items-center gap-1.5"><span className="w-2.5 h-2.5 rounded-full bg-success" />Publicados</span>
+            <h3 className="text-body md:text-title font-bold tracking-tight">Produzidos nos últimos 6 meses</h3>
+            <div className="flex items-center gap-3 text-caption md:text-caption text-fg-2">
+              <span className="flex items-center gap-2"><span className="w-2.5 h-2.5 rounded-full bg-ink" />Criados</span>
+              <span className="flex items-center gap-2"><span className="w-2.5 h-2.5 rounded-full bg-success" />Publicados</span>
             </div>
           </div>
           <ResponsiveContainer width="100%" height={210}>
@@ -1899,23 +1899,23 @@ function MetricasView({ posts, month, year, clients, clientColor, onPostClick }:
         </div>
 
         <div className={`${card} p-4 md:p-6 lg:col-span-2`}>
-          <div className="flex items-center gap-2.5 mb-4">
+          <div className="flex items-center gap-3 mb-4">
             <Target size={18} strokeWidth={1.8} />
             <div>
-              <h3 className="text-[15px] md:text-[17px] font-bold tracking-tight">Status em {MONTH_NAMES[month].toLowerCase()}</h3>
-              <p className="text-[12px] text-muted-foreground">Situação dos conteúdos do mês ({monthList.length} no total)</p>
+              <h3 className="text-body md:text-title font-bold tracking-tight">Status em {MONTH_NAMES[month].toLowerCase()}</h3>
+              <p className="text-caption text-muted-foreground">Situação dos conteúdos do mês ({monthList.length} no total)</p>
             </div>
           </div>
-          {monthList.length === 0 ? <p className="text-[13px] text-muted-foreground py-8 text-center">Nada criado neste mês.</p> : (
+          {monthList.length === 0 ? <p className="text-body text-muted-foreground py-8 text-center">Nada criado neste mês.</p> : (
             <>
-              <div className="md:hidden space-y-3.5">
+              <div className="md:hidden space-y-4">
                 {statusGroups.map(g => {
                   const pct = Math.round((g.n / monthList.length) * 100)
                   return (
                     <div key={g.label} className="flex items-center gap-3">
                       <span className="w-9 h-9 rounded-[11px] flex items-center justify-center shrink-0" style={{ background: g.color + '22', color: g.color }}><g.icon size={16} strokeWidth={2} /></span>
                       <div className="flex-1 min-w-0">
-                        <div className="flex items-center justify-between text-[13px] mb-1.5">
+                        <div className="flex items-center justify-between text-body mb-2">
                           <span className="font-medium">{g.label}</span>
                           <span className="tabular-nums"><b>{g.n}</b> <span className="text-fg-2">({pct}%)</span></span>
                         </div>
@@ -1930,7 +1930,7 @@ function MetricasView({ posts, month, year, clients, clientColor, onPostClick }:
               </div>
               <div className="hidden md:block divide-y divide-line">
                 {statusGroups.map(g => (
-                  <div key={g.label} className="flex items-center gap-3 py-2.5 text-[13px]">
+                  <div key={g.label} className="flex items-center gap-3 py-3 text-body">
                     <span className="w-3 h-3 rounded-full shrink-0" style={{ background: g.color }} />
                     <span className="flex-1">{g.label}</span>
                     <span className="font-bold tabular-nums w-10 text-right">{g.n}</span>
@@ -1945,17 +1945,17 @@ function MetricasView({ posts, month, year, clients, clientColor, onPostClick }:
 
       <div className="grid grid-cols-1 lg:grid-cols-2 2xl:grid-cols-3 gap-3 md:gap-4">
         <div className={`${card} p-4 md:p-6`}>
-          <h3 className="text-[15px] md:text-[17px] font-bold tracking-tight mb-3">Por cliente</h3>
-          {byClient.length === 0 && <p className="text-[13px] text-muted-foreground py-6 text-center">Nada neste mês.</p>}
+          <h3 className="text-body md:text-title font-bold tracking-tight mb-3">Por cliente</h3>
+          {byClient.length === 0 && <p className="text-body text-muted-foreground py-6 text-center">Nada neste mês.</p>}
           <div className="divide-y divide-line">
             {byClient.map(c => (
-              <div key={c.id} className="flex items-center gap-3 py-2.5">
+              <div key={c.id} className="flex items-center gap-3 py-3">
                 <span className="w-2.5 h-2.5 rounded-full shrink-0" style={{ background: c.color }} />
-                <span className="text-[13px] font-medium truncate w-[38%]">{c.name}</span>
+                <span className="text-body font-medium truncate w-[38%]">{c.name}</span>
                 <div className="flex-1 h-1.5 rounded-full bg-surface-3 overflow-hidden">
                   <div className="h-full rounded-full" style={{ width: `${Math.min(100, c.quota ? (c.n / c.quota) * 100 : (c.n / (byClient[0]?.n || 1)) * 100)}%`, background: c.quota && c.n >= c.quota ? 'var(--success)' : c.color }} />
                 </div>
-                <span className={`text-[12.5px] font-semibold tabular-nums w-12 text-right ${c.quota && c.n >= c.quota ? 'text-success' : ''}`}>{c.n}{c.quota ? `/${c.quota}` : ''}</span>
+                <span className={`text-caption font-semibold tabular-nums w-12 text-right ${c.quota && c.n >= c.quota ? 'text-success' : ''}`}>{c.n}{c.quota ? `/${c.quota}` : ''}</span>
               </div>
             ))}
           </div>
@@ -1963,21 +1963,21 @@ function MetricasView({ posts, month, year, clients, clientColor, onPostClick }:
 
         <div className={`${card} p-4 md:p-6`}>
           <div className="flex items-center justify-between mb-3">
-            <h3 className="text-[15px] md:text-[17px] font-bold tracking-tight">Aprovados de primeira</h3>
-            {firstAll.total > 0 && <span className="text-[20px] font-extrabold tabular-nums">{Math.round((firstAll.first / firstAll.total) * 100)}%</span>}
+            <h3 className="text-body md:text-title font-bold tracking-tight">Aprovados de primeira</h3>
+            {firstAll.total > 0 && <span className="text-title font-extrabold tabular-nums">{Math.round((firstAll.first / firstAll.total) * 100)}%</span>}
           </div>
-          <p className="text-[12px] text-muted-foreground -mt-2 mb-2">{firstAll.total > 0 ? `${firstAll.first} de ${firstAll.total} aprovados em ${MONTH_NAMES[month].toLowerCase()} sem pedir ajuste` : 'Nenhum post aprovado neste mês.'}</p>
+          <p className="text-caption text-muted-foreground -mt-2 mb-2">{firstAll.total > 0 ? `${firstAll.first} de ${firstAll.total} aprovados em ${MONTH_NAMES[month].toLowerCase()} sem pedir ajuste` : 'Nenhum post aprovado neste mês.'}</p>
           <div className="divide-y divide-line">
             {firstByClient.map(c => {
               const pct = Math.round((c.first / c.total) * 100)
               return (
-                <div key={c.id} className="flex items-center gap-3 py-2.5">
+                <div key={c.id} className="flex items-center gap-3 py-3">
                   <span className="w-2.5 h-2.5 rounded-full shrink-0" style={{ background: c.color }} />
-                  <span className="text-[13px] font-medium truncate w-[38%]">{c.name}</span>
+                  <span className="text-body font-medium truncate w-[38%]">{c.name}</span>
                   <div className="flex-1 h-1.5 rounded-full bg-surface-3 overflow-hidden">
                     <div className="h-full rounded-full" style={{ width: `${pct}%`, background: pct >= 80 ? 'var(--success)' : pct >= 50 ? '#f5c451' : 'var(--danger)' }} />
                   </div>
-                  <span className="text-[12.5px] font-semibold tabular-nums w-[92px] whitespace-nowrap text-right">{pct}% <span className="text-muted-foreground font-normal">{c.first}/{c.total}</span></span>
+                  <span className="text-caption font-semibold tabular-nums w-[92px] whitespace-nowrap text-right">{pct}% <span className="text-muted-foreground font-normal">{c.first}/{c.total}</span></span>
                 </div>
               )
             })}
@@ -1985,21 +1985,21 @@ function MetricasView({ posts, month, year, clients, clientColor, onPostClick }:
         </div>
 
         <div className={`${card} p-4 md:p-6`}>
-          <h3 className="text-[15px] md:text-[17px] font-bold tracking-tight mb-3">{top.some(t => t.eng > 0) ? 'Melhores posts do mês' : 'Últimos publicados'}</h3>
-          {top.length === 0 && <p className="text-[13px] text-muted-foreground py-6 text-center">Nenhum post publicado neste mês.</p>}
-          <div className="space-y-1.5">
+          <h3 className="text-body md:text-title font-bold tracking-tight mb-3">{top.some(t => t.eng > 0) ? 'Melhores posts do mês' : 'Últimos publicados'}</h3>
+          {top.length === 0 && <p className="text-body text-muted-foreground py-6 text-center">Nenhum post publicado neste mês.</p>}
+          <div className="space-y-2">
             {top.map(({ p, eng }) => {
               const thumb = p.cover_url ?? p.media_urls?.[0] ?? p.media_url
               return (
-                <button key={p.id} type="button" onClick={() => onPostClick(p)} className="w-full flex items-center gap-3 p-1.5 rounded-[14px] hover:bg-surface-2/60 text-left">
+                <button key={p.id} type="button" onClick={() => onPostClick(p)} className="w-full flex items-center gap-3 p-2 rounded-[14px] hover:bg-surface-2/60 text-left">
                   <span className="w-10 h-10 rounded-[10px] overflow-hidden bg-surface-2 shrink-0">
                     {thumb && !isVideoUrl(thumb) && <img src={toDirectImageUrl(thumb)} alt="" className="w-full h-full object-cover" onError={e => { (e.currentTarget as HTMLImageElement).style.display = 'none' }} />}
                   </span>
                   <span className="min-w-0 flex-1">
-                    <span className="block text-[13px] font-medium truncate">{displayTitle(p.title, p.content_type)}</span>
-                    <span className="block text-[11.5px] text-muted-foreground truncate">{p.clients?.name ?? ''}</span>
+                    <span className="block text-body font-medium truncate">{displayTitle(p.title, p.content_type)}</span>
+                    <span className="block text-caption text-muted-foreground truncate">{p.clients?.name ?? ''}</span>
                   </span>
-                  <span className="text-[12px] text-fg-2 tabular-nums shrink-0">{eng > 0 ? `${eng.toLocaleString('pt-BR')} interações` : p.published_at ? `${p.published_at.slice(8, 10)}/${p.published_at.slice(5, 7)}` : ''}</span>
+                  <span className="text-caption text-fg-2 tabular-nums shrink-0">{eng > 0 ? `${eng.toLocaleString('pt-BR')} interações` : p.published_at ? `${p.published_at.slice(8, 10)}/${p.published_at.slice(5, 7)}` : ''}</span>
                 </button>
               )
             })}
@@ -2083,31 +2083,31 @@ function ShareModal({ client, onClose }: { client: Client; onClose: () => void }
         <div className="flex items-center justify-between">
           <div className="flex items-center gap-2">
             <Share2 size={15} className="text-ink" />
-            <h2 className="text-sm font-semibold">Compartilhar calendário — {client.name}</h2>
+            <h2 className="text-body font-semibold">Compartilhar calendário — {client.name}</h2>
           </div>
           <button onClick={onClose} className="text-muted-foreground hover:text-foreground"><X size={15} /></button>
         </div>
-        <p className="text-xs text-muted-foreground">
+        <p className="text-caption text-muted-foreground">
           Link público, sem login. Mostra só o calendário de conteúdo de <strong>{client.name}</strong> — o cliente pode ver e aprovar/reprovar cada post.
         </p>
-        <div className="bg-surface-2/70 rounded-xl px-3 py-2.5 space-y-2">
-          <p className="text-xs text-muted-foreground">
+        <div className="bg-surface-2/70 rounded-xl px-3 py-3 space-y-2">
+          <p className="text-caption text-muted-foreground">
             Cliente vê até <strong className="text-foreground">{currentLabel}</strong>. Meses seguintes liberam sozinhos perto do fim do mês.
           </p>
           {!nextAlreadyUnlocked && (
             <button
               onClick={unlockNextMonth}
               disabled={unlocking}
-              className="text-xs text-ink hover:text-ink transition-colors disabled:opacity-50"
+              className="text-caption text-ink hover:text-ink transition-colors disabled:opacity-50"
             >
               {unlocking ? 'Liberando...' : `Liberar ${nextMonthLabel} agora →`}
             </button>
           )}
         </div>
-        <label className="flex items-center justify-between gap-3 bg-surface-2/70 rounded-xl px-3 py-2.5 cursor-pointer">
-          <span className="text-xs">
+        <label className="flex items-center justify-between gap-3 bg-surface-2/70 rounded-xl px-3 py-3 cursor-pointer">
+          <span className="text-caption">
             <span className="text-foreground font-medium">Compartilhar cronograma</span>
-            <span className="block text-muted-foreground mt-0.5">Nesse mesmo link, o cliente também vê os projetos em andamento e o checklist de cada um.</span>
+            <span className="block text-muted-foreground mt-1">Nesse mesmo link, o cliente também vê os projetos em andamento e o checklist de cada um.</span>
           </span>
           <input
             type="checkbox"
@@ -2120,13 +2120,13 @@ function ShareModal({ client, onClose }: { client: Client; onClose: () => void }
         {loading ? (
           <div className="h-10 bg-canvas rounded-lg animate-pulse" />
         ) : (
-          <div className="bg-surface-2/70 rounded-xl px-3 py-2.5 text-xs text-foreground break-all">{url}</div>
+          <div className="bg-surface-2/70 rounded-xl px-3 py-3 text-caption text-foreground break-all">{url}</div>
         )}
         <div className="flex gap-2">
           <button
             onClick={copyLink}
             disabled={loading}
-            className={`flex-1 flex items-center justify-center gap-2 text-sm py-2.5 rounded-lg border transition-all disabled:opacity-50 ${
+            className={`flex-1 flex items-center justify-center gap-2 text-body py-3 rounded-lg border transition-all disabled:opacity-50 ${
               copied ? 'border-success/40 text-success bg-success/5' : 'border-line hover:bg-surface-2'
             }`}
           >
@@ -2136,7 +2136,7 @@ function ShareModal({ client, onClose }: { client: Client; onClose: () => void }
             onClick={regenerate}
             disabled={loading || regenerating}
             title="Gerar novo link (invalida o atual)"
-            className="flex items-center justify-center gap-2 text-sm px-3 py-2.5 rounded-lg border border-line text-muted-foreground hover:text-foreground hover:bg-surface-2 transition-colors disabled:opacity-50"
+            className="flex items-center justify-center gap-2 text-body px-3 py-3 rounded-lg border border-line text-muted-foreground hover:text-foreground hover:bg-surface-2 transition-colors disabled:opacity-50"
           >
             <RefreshCw size={13} className={regenerating ? 'animate-spin' : ''} />
           </button>
@@ -2352,23 +2352,23 @@ export default function ConteudoPage() {
             subtitle={isAllClients ? 'Planeje, produza e acompanhe todo o conteúdo da agência em um só lugar.' : activeClientObj?.name ?? ''}
             actions={<>
               {!isAllClients && activeClientObj && (
-                <div className="flex items-center h-9 rounded-full bg-surface shadow-card p-0.5 mr-1">
+                <div className="flex items-center h-9 rounded-full bg-surface shadow-card p-1 mr-1">
                   <button onClick={() => router.push(`/clientes/${activeClientObj.id}/hub`)} title="Hub da marca" aria-label="Hub da marca"
-                    className="h-8 px-3 rounded-full inline-flex items-center gap-1.5 text-[12.5px] font-medium text-fg-2 hover:text-ink hover:bg-surface-2">
+                    className="h-8 px-3 rounded-full inline-flex items-center gap-2 text-caption font-medium text-fg-2 hover:text-ink hover:bg-surface-2">
                     <Sparkles size={14} strokeWidth={1.8} /><span className="hidden lg:inline">Hub</span>
                   </button>
                   <span className="w-px h-4 bg-line" />
                   <button
                     onClick={() => toggleApproval(activeClientObj)}
                     title={activeClientObj.content_approval_enabled ? 'Cliente pode aprovar/reprovar posts — clique pra desativar' : 'Cliente não pode aprovar/reprovar posts — clique pra ativar'}
-                    className={`h-8 px-3 rounded-full inline-flex items-center gap-1.5 text-[12.5px] font-medium hover:bg-surface-2 ${activeClientObj.content_approval_enabled ? 'text-success' : 'text-fg-3'}`}
+                    className={`h-8 px-3 rounded-full inline-flex items-center gap-2 text-caption font-medium hover:bg-surface-2 ${activeClientObj.content_approval_enabled ? 'text-success' : 'text-fg-3'}`}
                   >
                     {activeClientObj.content_approval_enabled ? <ShieldCheck size={14} /> : <ShieldOff size={14} />}
                     <span className="hidden sm:inline">Aprovação {activeClientObj.content_approval_enabled ? 'ligada' : 'desligada'}</span>
                   </button>
                   <span className="w-px h-4 bg-line" />
                   <button onClick={() => setShowShare(true)} title="Compartilhar link com o cliente" aria-label="Compartilhar"
-                    className="h-8 px-3 rounded-full inline-flex items-center gap-1.5 text-[12.5px] font-medium text-fg-2 hover:text-ink hover:bg-surface-2">
+                    className="h-8 px-3 rounded-full inline-flex items-center gap-2 text-caption font-medium text-fg-2 hover:text-ink hover:bg-surface-2">
                     <Share2 size={14} strokeWidth={1.8} /><span className="hidden lg:inline">Link</span>
                   </button>
                 </div>
@@ -2388,15 +2388,15 @@ export default function ConteudoPage() {
             if (!late.length || statusFilter === 'aprovado') return null
             return (
               <button onClick={() => { setStatusFilter('aprovado'); setViewMode('lista') }}
-                className="inline-flex items-center gap-2.5 rounded-full bg-surface shadow-card pl-1.5 pr-4 h-10 text-left hover:bg-surface-2/60 max-w-full">
+                className="inline-flex items-center gap-3 rounded-full bg-surface shadow-card pl-2 pr-4 h-10 text-left hover:bg-surface-2/60 max-w-full">
                 <span className="w-7 h-7 rounded-full bg-success/15 flex items-center justify-center shrink-0"><Check size={16} className="text-success" /></span>
                 <div className="min-w-0">
-                  <p className="text-[13px] font-medium text-foreground truncate">
+                  <p className="text-body font-medium text-foreground truncate">
                     {late.length} post{late.length > 1 ? 's' : ''} aprovado{late.length > 1 ? 's' : ''} com a data já passada
                   </p>
                   
                 </div>
-                <span className="text-[13px] font-medium text-success shrink-0">Ver</span>
+                <span className="text-body font-medium text-success shrink-0">Ver</span>
               </button>
             )
           })()}
@@ -2407,15 +2407,15 @@ export default function ConteudoPage() {
             for (const p of pendingInternal) { const n = p.clients?.name ?? 'OWL'; byClient.set(n, (byClient.get(n) ?? 0) + 1) }
             return (
               <button onClick={showInternal}
-                className="inline-flex items-center gap-2.5 rounded-full bg-surface shadow-card pl-1.5 pr-4 h-10 text-left hover:bg-surface-2/60 max-w-full">
+                className="inline-flex items-center gap-3 rounded-full bg-surface shadow-card pl-2 pr-4 h-10 text-left hover:bg-surface-2/60 max-w-full">
                 <span className="w-7 h-7 rounded-full bg-[#a855f7]/15 flex items-center justify-center shrink-0"><ShieldCheck size={16} className="text-[#a855f7]" /></span>
                 <div className="min-w-0">
-                  <p className="text-[13px] font-medium text-foreground truncate">
+                  <p className="text-body font-medium text-foreground truncate">
                     {pendingInternal.length} post{pendingInternal.length > 1 ? 's' : ''} na aprovação interna
                   </p>
 
                 </div>
-                <span className="text-[13px] font-medium text-[#a855f7] shrink-0">Revisar</span>
+                <span className="text-body font-medium text-[#a855f7] shrink-0">Revisar</span>
               </button>
             )
           })()}
@@ -2424,10 +2424,10 @@ export default function ConteudoPage() {
 
           {/* toolbar */}
           <div className="flex flex-col md:flex-row md:items-center justify-between gap-3 mb-4">
-            <div role="tablist" className="grid grid-cols-3 md:inline-flex gap-0.5 p-1 rounded-full bg-surface shadow-card">
+            <div role="tablist" className="grid grid-cols-3 md:inline-flex gap-1 p-1 rounded-full bg-surface shadow-card">
               {([['metricas', 'Desempenho', TrendingUp], ['calendario', 'Calendário', CalendarDays], ['lista', 'Lista', List]] as const).map(([v, label, Icon]) => (
                 <button key={v} role="tab" aria-selected={viewMode === v} onClick={() => setViewMode(v)}
-                  className={`h-8 md:h-9 px-2 md:px-5 rounded-full text-[12px] md:text-[13.5px] inline-flex items-center justify-center gap-1.5 md:gap-2 ${viewMode === v ? 'bg-ink text-on-ink font-semibold' : 'text-fg-3 hover:text-ink font-medium'}`}>
+                  className={`h-8 md:h-9 px-2 md:px-5 rounded-full text-caption md:text-body inline-flex items-center justify-center gap-2 md:gap-2 ${viewMode === v ? 'bg-ink text-on-ink font-semibold' : 'text-fg-3 hover:text-ink font-medium'}`}>
                   <Icon size={14} strokeWidth={1.8} />{label}
                 </button>
               ))}
@@ -2437,11 +2437,11 @@ export default function ConteudoPage() {
               <div className={`items-center gap-2 ${viewMode === 'calendario' ? 'hidden md:flex' : 'flex'}`}>
                 <div className="flex-1 md:flex-none flex items-center justify-between h-9 md:h-11 rounded-full bg-surface shadow-card px-1">
                   <button onClick={prevMonth} aria-label="Mês anterior" className="w-9 h-9 flex items-center justify-center text-fg-2 hover:text-ink rounded-full"><ChevronLeft size={17} /></button>
-                  <span className="text-[13px] md:text-[15px] font-bold text-center min-w-[150px]">{MONTH_NAMES[currentMonth.month]} {currentMonth.year}</span>
+                  <span className="text-body md:text-body font-bold text-center min-w-[150px]">{MONTH_NAMES[currentMonth.month]} {currentMonth.year}</span>
                   <button onClick={nextMonth} aria-label="Próximo mês" className="w-9 h-9 flex items-center justify-center text-fg-2 hover:text-ink rounded-full"><ChevronRight size={17} /></button>
                 </div>
                 <button onClick={() => { const n = new Date(); setCurrentMonth({ year: n.getFullYear(), month: n.getMonth() }) }}
-                  className="h-9 md:h-11 px-4 md:px-5 rounded-full bg-surface shadow-card text-[12.5px] md:text-[13.5px] font-semibold hover:bg-surface-2">Hoje</button>
+                  className="h-9 md:h-11 px-4 md:px-5 rounded-full bg-surface shadow-card text-caption md:text-body font-semibold hover:bg-surface-2">Hoje</button>
               </div>
             )}
           </div>
@@ -2465,12 +2465,12 @@ export default function ConteudoPage() {
               <div className="relative hidden md:block md:flex-1 md:min-w-[220px]">
                 <Search size={15} className="absolute left-3.5 top-1/2 -translate-y-1/2 text-muted-foreground pointer-events-none" />
                 <input value={search} onChange={e => setSearch(e.target.value)} placeholder="Buscar conteúdo…"
-                  className="w-full bg-surface shadow-card rounded-full pl-10 pr-9 h-10 text-[13.5px] focus:outline-none placeholder:text-muted-foreground" />
+                  className="w-full bg-surface shadow-card rounded-full pl-10 pr-9 h-10 text-body focus:outline-none placeholder:text-muted-foreground" />
                 {searching && <button onClick={() => setSearch('')} className="absolute right-3 top-1/2 -translate-y-1/2 p-1 text-muted-foreground hover:text-foreground" aria-label="Limpar pesquisa"><X size={13} /></button>}
               </div>
             </div>
             {(hasFilters || endedClients.length > 0) && (
-              <div className="hidden md:flex items-center gap-3 text-[12px] text-muted-foreground px-1">
+              <div className="hidden md:flex items-center gap-3 text-caption text-muted-foreground px-1">
                 {endedClients.length > 0 && (
                   <button onClick={() => { setShowEnded(v => !v); if (showEnded && endedIds.has(activeClient)) setActiveClient('todos') }} className="hover:text-ink">
                     {showEnded ? 'Esconder encerradas' : `Mostrar encerradas (${endedClients.length})`}
@@ -2480,7 +2480,7 @@ export default function ConteudoPage() {
               </div>
             )}
             {searching && viewMode !== 'lista' && (
-              <p className="text-[11.5px] text-muted-foreground px-1">Pesquisando em todos os meses: o resultado aparece em lista.</p>
+              <p className="text-caption text-muted-foreground px-1">Pesquisando em todos os meses: o resultado aparece em lista.</p>
             )}
           </div>
 

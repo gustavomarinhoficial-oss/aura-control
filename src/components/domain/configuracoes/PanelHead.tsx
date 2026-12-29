@@ -7,8 +7,8 @@ export function PanelHead({ icon: Icon, title, sub, action }: { icon: LucideIcon
     <div className="flex items-start gap-3 mb-4">
       <div className="w-10 h-10 rounded-[12px] bg-surface-2 flex items-center justify-center text-fg-2 shrink-0"><Icon size={18} /></div>
       <div className="flex-1 min-w-0">
-        <h2 className="text-[15px] font-bold text-ink leading-tight">{title}</h2>
-        {sub && <p className="text-[11.5px] text-muted-foreground mt-0.5">{sub}</p>}
+        <h2 className="text-body font-bold text-ink leading-tight">{title}</h2>
+        {sub && <p className="text-caption text-muted-foreground mt-1">{sub}</p>}
       </div>
       {action && <div className="shrink-0">{action}</div>}
     </div>

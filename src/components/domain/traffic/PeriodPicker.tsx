@@ -24,7 +24,7 @@ function buildPresets(today: string) {
 }
 
 const dateInputCls =
-  'w-full bg-chrome border border-line rounded-lg px-3 py-2 text-sm text-white focus:outline-none focus:border-ink transition-colors [color-scheme:dark]'
+  'w-full bg-chrome border border-line rounded-lg px-3 py-2 text-body text-white focus:outline-none focus:border-ink transition-colors [color-scheme:dark]'
 
 // Painel "escolha o período": atalhos + dois calendários (De / Até).
 export function PeriodPicker({ active, busy, error, onApply, onClose }: {
@@ -53,13 +53,13 @@ export function PeriodPicker({ active, busy, error, onApply, onClose }: {
   return (
     <div className="mt-3 rounded-2xl bg-surface p-4 shadow-card">
       <div className="flex items-center justify-between mb-3">
-        <p className="text-xs font-medium text-fg-3">Escolha o período que quer ver</p>
+        <p className="text-caption font-medium text-fg-3">Escolha o período que quer ver</p>
         <button onClick={onClose} aria-label="Fechar" className="text-muted-foreground hover:text-white transition-colors">
           <X size={15} />
         </button>
       </div>
 
-      <div className="flex flex-wrap gap-1.5 mb-4">
+      <div className="flex flex-wrap gap-2 mb-4">
         {presets.map(p => {
           const isActive = active?.from === p.from && active?.to === p.to
           return (
@@ -67,7 +67,7 @@ export function PeriodPicker({ active, busy, error, onApply, onClose }: {
               key={p.label}
               onClick={() => { setFromInput(p.from); setToInput(p.to); apply(p.from, p.to) }}
               disabled={busy}
-              className={`text-xs font-medium px-3 py-1.5 rounded-full border transition-colors disabled:opacity-50 ${
+              className={`text-caption font-medium px-3 py-2 rounded-full border transition-colors disabled:opacity-50 ${
                 isActive
                   ? 'bg-ink text-on-ink border-ink'
                   : 'text-fg-2 border-line hover:border-ink'
@@ -79,14 +79,14 @@ export function PeriodPicker({ active, busy, error, onApply, onClose }: {
         })}
       </div>
 
-      <p className="text-[11px] text-muted-foreground mb-2">Ou escolha as datas no calendário:</p>
+      <p className="text-caption text-muted-foreground mb-2">Ou escolha as datas no calendário:</p>
       <div className="grid grid-cols-2 gap-3">
         <div>
-          <label className="block text-[11px] text-muted-foreground mb-1">De</label>
+          <label className="block text-caption text-muted-foreground mb-1">De</label>
           <input type="date" value={fromInput} min={earliest} max={today} onChange={e => setFromInput(e.target.value)} className={dateInputCls} />
         </div>
         <div>
-          <label className="block text-[11px] text-muted-foreground mb-1">Até</label>
+          <label className="block text-caption text-muted-foreground mb-1">Até</label>
           <input type="date" value={toInput} min={earliest} max={today} onChange={e => setToInput(e.target.value)} className={dateInputCls} />
         </div>
       </div>
@@ -94,13 +94,13 @@ export function PeriodPicker({ active, busy, error, onApply, onClose }: {
         <button
           onClick={() => apply(fromInput, toInput)}
           disabled={busy || !fromInput || !toInput}
-          className="flex items-center gap-1.5 bg-ink hover:bg-ink-hover disabled:opacity-50 disabled:cursor-not-allowed text-on-ink text-xs font-medium px-4 py-2 rounded-lg transition-colors"
+          className="flex items-center gap-2 bg-ink hover:bg-ink-hover disabled:opacity-50 disabled:cursor-not-allowed text-on-ink text-caption font-medium px-4 py-2 rounded-lg transition-colors"
         >
           {busy ? <Loader2 size={13} className="animate-spin" /> : <Check size={13} />}
           Ver período
         </button>
-        {inputDays && <span className="text-[11px] text-muted-foreground">{inputDays} {inputDays === 1 ? 'dia' : 'dias'} selecionados</span>}
-        {(localError || error) && <span className="text-xs text-danger">{localError || error}</span>}
+        {inputDays && <span className="text-caption text-muted-foreground">{inputDays} {inputDays === 1 ? 'dia' : 'dias'} selecionados</span>}
+        {(localError || error) && <span className="text-caption text-danger">{localError || error}</span>}
       </div>
     </div>
   )

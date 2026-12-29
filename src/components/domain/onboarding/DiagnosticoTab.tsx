@@ -52,9 +52,9 @@ export function DiagnosticoTab({ clientId }: { clientId: string }) {
   if (loading) return <div className="flex justify-center h-32 items-center"><Loader2 className="animate-spin" size={20} /></div>
   if (error || !data) {
     return (
-      <div className="bg-surface rounded-2xl p-6 text-sm text-danger shadow-card">
+      <div className="bg-surface rounded-2xl p-6 text-body text-danger shadow-card">
         {error || 'Erro'}
-        <p className="text-xs text-muted-foreground mt-1">Se for a primeira vez, confirme que a migração 041 foi executada.</p>
+        <p className="text-caption text-muted-foreground mt-1">Se for a primeira vez, confirme que a migração 041 foi executada.</p>
       </div>
     )
   }
@@ -100,24 +100,24 @@ export function DiagnosticoTab({ clientId }: { clientId: string }) {
       <div className="bg-surface rounded-2xl p-5 space-y-3 shadow-card">
         <div className="flex items-center justify-between gap-3 flex-wrap">
           <div>
-            <p className="text-sm font-medium">Formulário de onboarding</p>
-            <p className="text-xs text-muted-foreground mt-0.5">Mande esse link pro cliente preencher. Tudo cai aqui e no Hub da marca.</p>
+            <p className="text-body font-medium">Formulário de onboarding</p>
+            <p className="text-caption text-muted-foreground mt-1">Mande esse link pro cliente preencher. Tudo cai aqui e no Hub da marca.</p>
           </div>
-          <span className={`text-xs font-medium px-2.5 py-1 rounded-full ${statusCls}`}>{statusLabel}</span>
+          <span className={`text-caption font-medium px-3 py-1 rounded-full ${statusCls}`}>{statusLabel}</span>
         </div>
         <div className="flex items-center gap-2">
-          <input readOnly value={link} className="flex-1 min-w-0 bg-canvas border border-line rounded-lg px-3 py-2 text-xs text-muted-foreground" />
-          <button onClick={copy} className="flex items-center gap-1.5 text-xs px-3 py-2 rounded-lg border border-line hover:bg-surface-3">
+          <input readOnly value={link} className="flex-1 min-w-0 bg-canvas border border-line rounded-lg px-3 py-2 text-caption text-muted-foreground" />
+          <button onClick={copy} className="flex items-center gap-2 text-caption px-3 py-2 rounded-lg border border-line hover:bg-surface-3">
             {copied ? <Check size={13} className="text-success" /> : <Copy size={13} />} {copied ? 'Copiado' : 'Copiar'}
           </button>
-          <a href={link} target="_blank" rel="noreferrer" className="flex items-center gap-1.5 text-xs px-3 py-2 rounded-lg border border-line hover:bg-surface-3">
+          <a href={link} target="_blank" rel="noreferrer" className="flex items-center gap-2 text-caption px-3 py-2 rounded-lg border border-line hover:bg-surface-3">
             <ExternalLink size={13} /> Abrir
           </a>
           <button onClick={() => post('regenerate')} disabled={busy !== ''} title="Gerar novo link" className="p-2 rounded-lg border border-line hover:bg-surface-3 text-muted-foreground">
             <RefreshCw size={13} className={busy === 'regen' ? 'animate-spin' : ''} />
           </button>
         </div>
-        <p className="text-[11px] text-muted-foreground">
+        <p className="text-caption text-muted-foreground">
           {data.status === 'enviado' ? `Enviado em ${fmt(data.submittedAt)}` : data.updatedAt ? `Última atividade: ${fmt(data.updatedAt)}` : 'O cliente ainda não abriu o formulário.'}
           {data.appliedAt && ` · Aplicado no Hub em ${fmt(data.appliedAt)}`}
         </p>
@@ -126,37 +126,37 @@ export function DiagnosticoTab({ clientId }: { clientId: string }) {
       {sections.length > 0 && (
         <>
           <div className="flex flex-wrap items-center gap-2">
-            <button onClick={() => post('apply')} disabled={busy !== ''} className="flex items-center gap-1.5 text-xs px-3 py-2 rounded-lg border border-line hover:bg-surface-3">
+            <button onClick={() => post('apply')} disabled={busy !== ''} className="flex items-center gap-2 text-caption px-3 py-2 rounded-lg border border-line hover:bg-surface-3">
               {busy === 'apply' ? <Loader2 size={13} className="animate-spin" /> : <RefreshCw size={13} />} Reaplicar no Hub
             </button>
-            <button onClick={downloadTxt} className="flex items-center gap-1.5 text-xs px-3 py-2 rounded-lg border border-line hover:bg-surface-3">
+            <button onClick={downloadTxt} className="flex items-center gap-2 text-caption px-3 py-2 rounded-lg border border-line hover:bg-surface-3">
               <Download size={13} /> Baixar TXT
             </button>
-            <a href={`/diagnostico/${clientId}`} target="_blank" rel="noreferrer" className="flex items-center gap-1.5 text-xs px-3 py-2 rounded-lg border border-line hover:bg-surface-3">
+            <a href={`/diagnostico/${clientId}`} target="_blank" rel="noreferrer" className="flex items-center gap-2 text-caption px-3 py-2 rounded-lg border border-line hover:bg-surface-3">
               <Printer size={13} /> Baixar PDF
             </a>
-            {msg && <span className="text-xs text-muted-foreground">{msg}</span>}
+            {msg && <span className="text-caption text-muted-foreground">{msg}</span>}
           </div>
 
           {sections.map(s => (
             <div key={s.id} className="bg-surface rounded-2xl overflow-hidden shadow-card">
-              <p className="px-5 py-3 text-sm font-semibold border-b border-line">{s.title}</p>
+              <p className="px-5 py-3 text-body font-semibold border-b border-line">{s.title}</p>
               <div className="divide-y divide-line">
                 {s.entries.map(e => (
                   <div key={e.key} className="px-5 py-3">
-                    <p className="text-xs text-muted-foreground mb-1">{e.label}</p>
+                    <p className="text-caption text-muted-foreground mb-1">{e.label}</p>
                     {e.files.length > 0 ? (
                       <div className="space-y-1">
                         {e.files.map(f => (
-                          <a key={f.path} href={data.fileUrls[f.path]} target="_blank" rel="noreferrer" className="flex items-center gap-2 text-sm text-info hover:underline">
+                          <a key={f.path} href={data.fileUrls[f.path]} target="_blank" rel="noreferrer" className="flex items-center gap-2 text-body text-info hover:underline">
                             <FileText size={13} /> {f.name}
                           </a>
                         ))}
                       </div>
                     ) : e.secret ? (
-                      <p className="text-sm"><Secret text={e.text} /></p>
+                      <p className="text-body"><Secret text={e.text} /></p>
                     ) : (
-                      <p className="text-sm whitespace-pre-wrap break-words">{e.text}</p>
+                      <p className="text-body whitespace-pre-wrap break-words">{e.text}</p>
                     )}
                   </div>
                 ))}

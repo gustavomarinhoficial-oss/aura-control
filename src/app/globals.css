@@ -61,6 +61,15 @@
   --radius-lg: var(--radius);
   --radius-xl: calc(var(--radius) * 1.4);
   --shadow-card: var(--elev-1);
+  /* Escala de letras: só 4 tamanhos (pedido do Gustavo em 29/12/2026) */
+  --text-caption: 12px;
+  --text-caption--line-height: 16px;
+  --text-body: 14px;
+  --text-body--line-height: 20px;
+  --text-title: 18px;
+  --text-title--line-height: 24px;
+  --text-display: 28px;
+  --text-display--line-height: 32px;
   --shadow-float: var(--elev-2);
 }
 
@@ -268,6 +277,13 @@ button, a { -webkit-tap-highlight-color: transparent; }
 /* Brilho suave de cima para baixo nos cards (degradê preto/cinza da referência) */
 @layer utilities {
   .shadow-card:not(.bg-ink) { background-image: var(--sheen); }
+  /* Vidro em camadas: caixinhas translúcidas sobre o fundo com brilho e sombra suave, parecendo
+     flutuar. Sem desfoque (backdrop-filter) aqui: em dezenas de cards ele deixa a tela pesada. */
+  .shadow-card:not(.bg-ink):not(.bg-danger):not(.bg-success) {
+    background-color: color-mix(in srgb, var(--surface) 72%, transparent);
+    box-shadow: var(--elev-1), 0 8px 24px -8px rgba(0, 0, 0, 0.45);
+  }
+  .shadow-card.bg-surface-2 { background-color: color-mix(in srgb, var(--surface-2) 78%, transparent); }
 }
 
 /* Ocultar valores (olhinho): borra o card inteiro, não só o número */

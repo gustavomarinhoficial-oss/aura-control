@@ -50,25 +50,25 @@ function ActivationBlock({ token, a, onUpdated }: { token: string; a: PublicActi
   return (
     <div className="space-y-3">
       <div className="bg-surface rounded-2xl p-4 shadow-card">
-        <p className="text-[11px] text-muted-foreground font-semibold">Ação com influenciadores</p>
-        {a.objective && <p className="text-sm font-semibold mt-1">{a.objective}</p>}
-        <p className="text-xs text-fg-3 mt-1">
+        <p className="text-caption text-muted-foreground font-semibold">Ação com influenciadores</p>
+        {a.objective && <p className="text-body font-semibold mt-1">{a.objective}</p>}
+        <p className="text-caption text-fg-3 mt-1">
           {[a.package && `Pacote: ${a.package}`, a.period_start && `${ddmm(a.period_start)}${a.period_end ? ` a ${ddmm(a.period_end)}` : ''}`].filter(Boolean).join(' · ')}
         </p>
         <div className="flex items-end justify-between gap-3 mt-3 pt-3 border-t border-line">
           <div>
-            <p className="text-[11px] text-muted-foreground">Aprovados</p>
-            <p className={`text-lg font-bold ${over ? 'text-danger' : 'text-white'}`}>{brl(total)}</p>
+            <p className="text-caption text-muted-foreground">Aprovados</p>
+            <p className={`text-title font-bold ${over ? 'text-danger' : 'text-white'}`}>{brl(total)}</p>
           </div>
           {a.budget != null && (
             <div className="text-right">
-              <p className="text-[11px] text-muted-foreground">Verba</p>
-              <p className="text-sm font-semibold">{brl(a.budget)}</p>
+              <p className="text-caption text-muted-foreground">Verba</p>
+              <p className="text-body font-semibold">{brl(a.budget)}</p>
             </div>
           )}
         </div>
-        {over && <p className="text-[11px] text-danger mt-1.5">Os aprovados passam da verba. A gente fala com você antes de fechar.</p>}
-        <p className="text-[11px] text-muted-foreground mt-2">
+        {over && <p className="text-caption text-danger mt-2">Os aprovados passam da verba. A gente fala com você antes de fechar.</p>}
+        <p className="text-caption text-muted-foreground mt-2">
           {pending ? `Aprove ou recuse cada perfil (faltam ${pending}). Os valores são de tabela e ainda dá para negociar.` : 'Obrigado! Recebemos sua resposta e seguimos com a negociação.'}
         </p>
       </div>
@@ -97,38 +97,38 @@ function FinalistCard({ token, f, onUpdated }: { token: string; f: PublicFinalis
     <div className={`bg-surface border rounded-xl p-4 ${decided === 'aprovado' ? 'border-success/40' : decided === 'recusado' ? 'border-danger/30' : 'border-line'}`}>
       <div className="flex items-start justify-between gap-3">
         <div className="min-w-0">
-          <p className="text-sm font-semibold truncate">{f.name}</p>
+          <p className="text-body font-semibold truncate">{f.name}</p>
           {handle && (
-            <a href={`https://instagram.com/${handle}`} target="_blank" rel="noreferrer" className="text-xs text-fg-3 hover:text-white inline-flex items-center gap-1">
+            <a href={`https://instagram.com/${handle}`} target="_blank" rel="noreferrer" className="text-caption text-fg-3 hover:text-white inline-flex items-center gap-1">
               @{handle} <ExternalLink size={10} />
             </a>
           )}
-          <p className="text-[11px] text-muted-foreground mt-0.5">{[followers(f.followers) && `${followers(f.followers)} seguidores`, f.engagement && `${String(f.engagement).replace('.', ',')}% de engajamento`].filter(Boolean).join(' · ')}</p>
+          <p className="text-caption text-muted-foreground mt-1">{[followers(f.followers) && `${followers(f.followers)} seguidores`, f.engagement && `${String(f.engagement).replace('.', ',')}% de engajamento`].filter(Boolean).join(' · ')}</p>
         </div>
         <div className="text-right shrink-0">
-          <p className="text-base font-bold">{f.value ? brl(f.value) : 'a combinar'}</p>
-          {decided && <p className={`text-[11px] font-medium ${decided === 'aprovado' ? 'text-success' : 'text-danger'}`}>{decided === 'aprovado' ? 'Aprovado' : 'Recusado'}</p>}
+          <p className="text-title font-bold">{f.value ? brl(f.value) : 'a combinar'}</p>
+          {decided && <p className={`text-caption font-medium ${decided === 'aprovado' ? 'text-success' : 'text-danger'}`}>{decided === 'aprovado' ? 'Aprovado' : 'Recusado'}</p>}
         </div>
       </div>
       {f.recommendation && (
-        <p className="text-xs mt-3 bg-chrome border border-line rounded-lg px-3 py-2 flex gap-2">
-          <Star size={12} className="text-warning shrink-0 mt-0.5" fill="#f59e0b" /><span><span className="text-warning font-medium">Recomendação da OWL: </span>{f.recommendation}</span>
+        <p className="text-caption mt-3 bg-chrome border border-line rounded-lg px-3 py-2 flex gap-2">
+          <Star size={12} className="text-warning shrink-0 mt-1" fill="#f59e0b" /><span><span className="text-warning font-medium">Recomendação da OWL: </span>{f.recommendation}</span>
         </p>
       )}
-      {f.media_kit_url && <a href={f.media_kit_url} target="_blank" rel="noreferrer" className="text-[11px] text-info hover:underline mt-2 inline-block">Ver mídia kit</a>}
+      {f.media_kit_url && <a href={f.media_kit_url} target="_blank" rel="noreferrer" className="text-caption text-info hover:underline mt-2 inline-block">Ver mídia kit</a>}
       <textarea value={comment} onChange={e => setComment(e.target.value)} rows={2} placeholder="Comentário (opcional)"
-        className="w-full mt-3 bg-chrome border border-line rounded-lg px-3 py-2 text-xs focus:outline-none focus:border-ink placeholder:text-fg-4 resize-none" />
+        className="w-full mt-3 bg-chrome border border-line rounded-lg px-3 py-2 text-caption focus:outline-none focus:border-ink placeholder:text-fg-4 resize-none" />
       <div className="flex gap-2 mt-2">
         <button onClick={() => decide('recusado')} disabled={!!busy}
-          className={`flex-1 flex items-center justify-center gap-1.5 text-xs py-2.5 rounded-lg border transition-colors disabled:opacity-50 ${decided === 'recusado' ? 'bg-danger/15 border-danger/50 text-danger' : 'border-line text-fg-3 hover:text-white'}`}>
+          className={`flex-1 flex items-center justify-center gap-2 text-caption py-3 rounded-lg border transition-colors disabled:opacity-50 ${decided === 'recusado' ? 'bg-danger/15 border-danger/50 text-danger' : 'border-line text-fg-3 hover:text-white'}`}>
           {busy === 'recusado' ? <Loader2 size={13} className="animate-spin" /> : <X size={13} />} Recusar
         </button>
         <button onClick={() => decide('aprovado')} disabled={!!busy}
-          className={`flex-1 flex items-center justify-center gap-1.5 text-xs py-2.5 rounded-lg transition-colors disabled:opacity-50 ${decided === 'aprovado' ? 'bg-success text-on-ink font-semibold' : 'bg-ink text-on-ink hover:bg-white'}`}>
+          className={`flex-1 flex items-center justify-center gap-2 text-caption py-3 rounded-lg transition-colors disabled:opacity-50 ${decided === 'aprovado' ? 'bg-success text-on-ink font-semibold' : 'bg-ink text-on-ink hover:bg-white'}`}>
           {busy === 'aprovado' ? <Loader2 size={13} className="animate-spin" /> : <Check size={13} />} Aprovar
         </button>
       </div>
-      {err && <p className="text-[11px] text-danger mt-1.5">{err}</p>}
+      {err && <p className="text-caption text-danger mt-2">{err}</p>}
     </div>
   )
 }

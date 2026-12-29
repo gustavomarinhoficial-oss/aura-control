@@ -128,7 +128,7 @@ export function Sidebar() {
       <Link
         href={href}
         aria-current={active ? 'page' : undefined}
-        className={`group flex items-center gap-3 h-10 px-3 rounded-xl text-[13.5px] font-medium ${
+        className={`group flex items-center gap-3 h-10 px-3 rounded-xl text-body font-medium ${
           active ? 'bg-ink text-on-ink font-semibold' : 'text-fg-3 hover:text-ink hover:bg-surface-2'
         }`}
       >
@@ -148,26 +148,26 @@ export function Sidebar() {
           className={`w-full flex items-center gap-3 px-3 py-2 rounded-2xl text-left ${canAccessFdmc(role) ? 'hover:bg-surface-2' : 'cursor-default'}`}>
           {fdmc ? <FdmcMark /> : <AgencyLogo size={30} />}
           <div className="leading-none min-w-0 flex-1">
-            <span className="text-[20px] font-extrabold tracking-tight text-ink">{fdmc ? 'FDMC' : 'OWL'}</span>
-            <p className="text-[11.5px] text-muted-foreground mt-1 truncate">{fdmc ? 'Fogão do Meu Coração' : 'Hub · Creative Club'}</p>
+            <span className="text-title font-extrabold tracking-tight text-ink">{fdmc ? 'FDMC' : 'OWL'}</span>
+            <p className="text-caption text-muted-foreground mt-1 truncate">{fdmc ? 'Fogão do Meu Coração' : 'Hub · Creative Club'}</p>
           </div>
           {canAccessFdmc(role) && <ChevronsUpDown size={15} className="text-fg-3 shrink-0" />}
         </button>
         {switchOpen && (
           <>
             <div className="fixed inset-0 z-40" onClick={() => setSwitchOpen(false)} />
-            <div className="absolute left-3 right-3 top-full -mt-2 z-50 rounded-2xl bg-surface-2 border border-line shadow-float p-1.5">
-              <p className="px-2.5 pt-1 pb-1.5 text-[11px] font-medium text-fg-4">Trocar de perfil</p>
+            <div className="absolute left-3 right-3 top-full -mt-2 z-50 rounded-2xl bg-surface-2 border border-line shadow-float p-2">
+              <p className="px-3 pt-1 pb-2 text-caption font-medium text-fg-4">Trocar de perfil</p>
               {([
                 { key: 'owl', label: 'OWL Creative Club', sub: 'Agência', href: '/dashboard', mark: <AgencyLogo size={26} />, on: !fdmc },
                 { key: 'fdmc', label: 'Fogão do Meu Coração', sub: 'FDMC', href: '/fdmc/inicio', mark: <FdmcMark size={26} />, on: fdmc },
               ]).map(p => (
                 <button key={p.key} onClick={() => { setSwitchOpen(false); router.push(p.href) }}
-                  className={`w-full flex items-center gap-2.5 px-2.5 py-2 rounded-xl text-left hover:bg-surface-3 ${p.on ? 'bg-surface-3' : ''}`}>
+                  className={`w-full flex items-center gap-3 px-3 py-2 rounded-xl text-left hover:bg-surface-3 ${p.on ? 'bg-surface-3' : ''}`}>
                   {p.mark}
                   <span className="min-w-0 flex-1">
-                    <span className="block text-[13px] font-semibold text-ink truncate">{p.label}</span>
-                    <span className="block text-[11px] text-muted-foreground">{p.sub}</span>
+                    <span className="block text-body font-semibold text-ink truncate">{p.label}</span>
+                    <span className="block text-caption text-muted-foreground">{p.sub}</span>
                   </span>
                   {p.on && <Check size={14} className="text-ink shrink-0" />}
                 </button>
@@ -190,37 +190,37 @@ export function Sidebar() {
       <div className="px-3 pt-3 pb-4 flex flex-col gap-1">
         {canSettings && !fdmc && (
           <Link href="/configuracoes" aria-current={pathname.startsWith('/configuracoes') ? 'page' : undefined}
-            className={`flex items-center gap-3 h-11 px-3 mb-1.5 rounded-xl text-[13.5px] font-semibold shadow-card ${pathname.startsWith('/configuracoes') ? 'bg-ink text-on-ink' : 'bg-surface text-ink hover:bg-surface-2'}`}>
+            className={`flex items-center gap-3 h-11 px-3 mb-2 rounded-xl text-body font-semibold shadow-card ${pathname.startsWith('/configuracoes') ? 'bg-ink text-on-ink' : 'bg-surface text-ink hover:bg-surface-2'}`}>
             <IconGear size={19} active /> Configurações
           </Link>
         )}
         {installPrompt && (
           <button
             onClick={handleInstall}
-            className="flex items-center gap-2.5 h-9 px-2.5 w-full rounded-lg text-[13px] font-medium text-ink hover:bg-surface-2"
+            className="flex items-center gap-3 h-9 px-3 w-full rounded-lg text-body font-medium text-ink hover:bg-surface-2"
           >
             <Download size={17} strokeWidth={1.7} />
             Instalar app
           </button>
         )}
         <NotificationsToggle />
-        <div className="px-0.5 py-1"><ThemeToggle compact /></div>
+        <div className="px-1 py-1"><ThemeToggle compact /></div>
         {userName && (
-          <div className="flex items-center gap-2.5 px-2 pb-1 mt-1 border-t border-line pt-3">
+          <div className="flex items-center gap-3 px-2 pb-1 mt-1 border-t border-line pt-3">
             {avatarUrl ? (
               // eslint-disable-next-line @next/next/no-img-element
               <img src={avatarUrl} alt="" className="w-9 h-9 rounded-full object-cover shrink-0 ring-1 ring-line-strong" />
             ) : (
               <div
-                className="w-9 h-9 rounded-full flex items-center justify-center text-xs font-semibold shrink-0"
+                className="w-9 h-9 rounded-full flex items-center justify-center text-caption font-semibold shrink-0"
                 style={{ background: accentColor, color: role === 'gustavo' ? 'var(--on-ink)' : '#fff' }}
               >
                 {userName[0]?.toUpperCase()}
               </div>
             )}
             <div className="min-w-0 flex-1">
-              <p className="text-[13px] font-medium text-ink truncate">{userName}</p>
-              <p className="text-[11px] text-muted-foreground truncate">{roleLabel}</p>
+              <p className="text-body font-medium text-ink truncate">{userName}</p>
+              <p className="text-caption text-muted-foreground truncate">{roleLabel}</p>
             </div>
             <button
               onClick={handleSignOut}

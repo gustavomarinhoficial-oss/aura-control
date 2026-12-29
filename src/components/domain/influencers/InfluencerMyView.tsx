@@ -50,11 +50,11 @@ export function InfluencerMyView({ rows, activations, people, person, me, onPers
           const member = people.find(m => m.name === p)
           return (
             <button key={p} onClick={() => onPerson(p)}
-              className={`flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-sm whitespace-nowrap transition-colors shrink-0 ${on ? 'bg-ink/15 text-ink font-medium' : 'text-muted-foreground hover:text-foreground hover:bg-surface'}`}>
+              className={`flex items-center gap-2 px-3 py-2 rounded-lg text-body whitespace-nowrap transition-colors shrink-0 ${on ? 'bg-ink/15 text-ink font-medium' : 'text-muted-foreground hover:text-foreground hover:bg-surface'}`}>
               {member && (member.avatar_url
                 // eslint-disable-next-line @next/next/no-img-element
                 ? <img src={member.avatar_url} alt="" className="w-4 h-4 rounded-full object-cover" />
-                : <span className="w-4 h-4 rounded-full text-[9px] flex items-center justify-center font-semibold text-white" style={{ backgroundColor: member.color ?? '#444' }}>{member.initials ?? member.name[0]}</span>)}
+                : <span className="w-4 h-4 rounded-full text-caption flex items-center justify-center font-semibold text-white" style={{ backgroundColor: member.color ?? '#444' }}>{member.initials ?? member.name[0]}</span>)}
               {p === 'todos' ? 'Todos' : me?.name === p ? `${p} (você)` : p}
             </button>
           )
@@ -67,14 +67,14 @@ export function InfluencerMyView({ rows, activations, people, person, me, onPers
           const late = isStageLate(a, today)
           return (
             <button key={a.id} onClick={() => onOpenActivation(a)}
-              className={`w-full text-left flex items-center gap-3 bg-canvas border rounded-lg px-3 py-2.5 transition-colors ${late ? 'border-danger/40 hover:border-danger/70' : 'border-line hover:border-line-strong'}`}>
-              <span className="text-[11px] font-bold w-5 h-5 rounded-full flex items-center justify-center shrink-0" style={{ background: alpha(st.color, '25'), color: st.color }}>{a.stage}</span>
+              className={`w-full text-left flex items-center gap-3 bg-canvas border rounded-lg px-3 py-3 transition-colors ${late ? 'border-danger/40 hover:border-danger/70' : 'border-line hover:border-line-strong'}`}>
+              <span className="text-caption font-bold w-5 h-5 rounded-full flex items-center justify-center shrink-0" style={{ background: alpha(st.color, '25'), color: st.color }}>{a.stage}</span>
               <div className="min-w-0 flex-1">
-                <p className="text-sm font-medium truncate">{a.clients?.name ?? 'Sem cliente'} · {st.label}</p>
-                <p className="text-[11px] text-muted-foreground truncate">{[isAll ? a.stage_owner : null, a.objective].filter(Boolean).join(' · ') || st.todo[0]}</p>
+                <p className="text-body font-medium truncate">{a.clients?.name ?? 'Sem cliente'} · {st.label}</p>
+                <p className="text-caption text-muted-foreground truncate">{[isAll ? a.stage_owner : null, a.objective].filter(Boolean).join(' · ') || st.todo[0]}</p>
               </div>
               {a.stage_due && (
-                <span className={`text-[11px] shrink-0 flex items-center gap-1 ${late ? 'text-danger' : 'text-muted-foreground'}`}>
+                <span className={`text-caption shrink-0 flex items-center gap-1 ${late ? 'text-danger' : 'text-muted-foreground'}`}>
                   {late && <AlertCircle size={10} />}{late ? 'vencido' : `prazo ${brDate(a.stage_due)}`}
                 </span>
               )}
@@ -95,20 +95,20 @@ export function InfluencerMyView({ rows, activations, people, person, me, onPers
 
       {showTracking && (
         <div>
-          <p className="text-xs font-semibold text-muted-foreground mb-2">Acompanhamento de contatos</p>
+          <p className="text-caption font-semibold text-muted-foreground mb-2">Acompanhamento de contatos</p>
           <div className="grid grid-cols-1 md:grid-cols-4 gap-3">
             {TRACKING_GROUPS.map(g => {
               const list = rows.filter(r => g.statuses.includes(r.status))
               return (
-                <div key={g.key} className="rounded-xl p-2.5 space-y-1.5" style={{ background: alpha(g.color, '12'), border: `1px solid ${alpha(g.color, '30')}` }}>
+                <div key={g.key} className="rounded-xl p-3 space-y-2" style={{ background: alpha(g.color, '12'), border: `1px solid ${alpha(g.color, '30')}` }}>
                   <div className="flex items-center gap-2 px-1 pb-1">
                     <span className="w-2 h-2 rounded-full" style={{ backgroundColor: g.color }} />
-                    <span className="text-xs font-semibold">{g.label}</span>
-                    <span className="text-[11px] text-muted-foreground bg-canvas px-1.5 py-0.5 rounded-full">{list.length}</span>
+                    <span className="text-caption font-semibold">{g.label}</span>
+                    <span className="text-caption text-muted-foreground bg-canvas px-2 py-1 rounded-full">{list.length}</span>
                   </div>
-                  <div className="space-y-1.5 max-h-[420px] overflow-y-auto">
+                  <div className="space-y-2 max-h-[420px] overflow-y-auto">
                     {list.map(r => <ContactLine key={r.id} row={r} today={today} onOpen={onOpen} />)}
-                    {list.length === 0 && <p className="text-[11px] text-muted-foreground text-center py-3">Nenhum</p>}
+                    {list.length === 0 && <p className="text-caption text-muted-foreground text-center py-3">Nenhum</p>}
                   </div>
                 </div>
               )
@@ -124,12 +124,12 @@ function Section({ title, count, empty, children }: { title: string; count: numb
   return (
     <div>
       <div className="flex items-center gap-2 mb-2">
-        <p className="text-xs font-semibold text-muted-foreground">{title}</p>
-        <span className="text-[11px] bg-surface border border-line px-1.5 py-0.5 rounded-full text-muted-foreground">{count}</span>
+        <p className="text-caption font-semibold text-muted-foreground">{title}</p>
+        <span className="text-caption bg-surface border border-line px-2 py-1 rounded-full text-muted-foreground">{count}</span>
       </div>
       {count === 0 && empty
-        ? <p className="text-sm text-muted-foreground bg-surface-2/70 rounded-xl px-3 py-4 text-center">{empty}</p>
-        : <div className="space-y-1.5">{children}</div>}
+        ? <p className="text-body text-muted-foreground bg-surface-2/70 rounded-xl px-3 py-4 text-center">{empty}</p>
+        : <div className="space-y-2">{children}</div>}
     </div>
   )
 }

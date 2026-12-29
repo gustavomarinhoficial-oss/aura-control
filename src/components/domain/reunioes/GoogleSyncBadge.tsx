@@ -34,12 +34,12 @@ export function GoogleSyncBadge({ onSynced }: { onSynced: () => void }) {
   if (!status?.configured) return null
   const error = status.last_error
   return (
-    <div className="mt-1.5 text-xs">
-      <button onClick={syncNow} disabled={busy} title="Sincronizar agora" className="inline-flex items-center gap-1.5 text-muted-foreground hover:text-foreground disabled:opacity-60">
+    <div className="mt-2 text-caption">
+      <button onClick={syncNow} disabled={busy} title="Sincronizar agora" className="inline-flex items-center gap-2 text-muted-foreground hover:text-foreground disabled:opacity-60">
         <RefreshCw size={11} className={busy ? 'animate-spin' : ''} />
         Google Agenda: {busy ? 'sincronizando...' : status.last_ok_at ? `sincronizado ${ago(status.last_ok_at)}` : 'ainda não sincronizou'}
       </button>
-      {error && <p className="flex items-start gap-1.5 text-warning mt-1"><AlertTriangle size={11} className="mt-0.5 shrink-0" />{error}</p>}
+      {error && <p className="flex items-start gap-2 text-warning mt-1"><AlertTriangle size={11} className="mt-1 shrink-0" />{error}</p>}
     </div>
   )
 }

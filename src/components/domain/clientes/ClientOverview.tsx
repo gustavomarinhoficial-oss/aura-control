@@ -29,12 +29,12 @@ function Card({ children, className = '' }: { children: React.ReactNode; classNa
 function Head({ icon: Icon, title, count, action }: { icon: React.ElementType; title: React.ReactNode; count?: number; action?: { label: string; onClick: () => void } }) {
   return (
     <div className="flex items-center justify-between gap-3 mb-3">
-      <h3 className="flex items-center gap-2.5 text-[16px] md:text-[17px] font-bold tracking-tight min-w-0">
+      <h3 className="flex items-center gap-3 text-title md:text-title font-bold tracking-tight min-w-0">
         <Icon size={19} strokeWidth={1.7} className="text-fg-2 shrink-0" />
         <span className="truncate">{title}</span>
         {count !== undefined && <span className="text-fg-3 font-medium">({count})</span>}
       </h3>
-      {action && <button type="button" onClick={action.onClick} className="text-[13px] text-fg-2 hover:text-ink flex items-center gap-1 shrink-0">{action.label} <ArrowRight size={14} /></button>}
+      {action && <button type="button" onClick={action.onClick} className="text-body text-fg-2 hover:text-ink flex items-center gap-1 shrink-0">{action.label} <ArrowRight size={14} /></button>}
     </div>
   )
 }
@@ -124,18 +124,18 @@ export function ClientOverview({ clientId, clientName, services, charges, tasks,
     <div className="space-y-4">
       {/* números rápidos (celular) */}
       {!hideFinance && (
-        <div className="grid grid-cols-2 gap-2.5 lg:hidden" data-private="">
+        <div className="grid grid-cols-2 gap-3 lg:hidden" data-private="">
           {[
             { icon: Wallet, label: 'MRR', value: formatBRL(mrr) },
             { icon: CalendarDays, label: 'Próx. pagamento', value: next ? ddmm(next.due_date) : '—' },
             { icon: CheckCircle2, label: 'Recebido', value: formatBRL(received), sub: `${pct}% do cobrado`, tone: 'text-success' },
             { icon: FileText, label: 'Total cobrado', value: formatBRL(billed) },
           ].map(k => (
-            <Card key={k.label} className="p-3.5">
+            <Card key={k.label} className="p-4">
               <k.icon size={18} strokeWidth={1.7} className={k.tone ?? 'text-fg-2'} />
-              <p className="text-[12px] text-fg-2 mt-2">{k.label}</p>
-              <p className="text-[17px] font-bold tabular-nums truncate">{k.value}</p>
-              {k.sub && <p className="text-[11.5px] text-muted-foreground">{k.sub}</p>}
+              <p className="text-caption text-fg-2 mt-2">{k.label}</p>
+              <p className="text-title font-bold tabular-nums truncate">{k.value}</p>
+              {k.sub && <p className="text-caption text-muted-foreground">{k.sub}</p>}
             </Card>
           ))}
         </div>
@@ -145,25 +145,25 @@ export function ClientOverview({ clientId, clientName, services, charges, tasks,
         {/* Diagnóstico */}
         <Card className={`p-4 md:p-5 ${hideFinance ? 'lg:col-span-12' : 'lg:col-span-7'}`}>
           <button type="button" onClick={() => onTab('diagnostico')} className="w-full flex items-start gap-3 text-left mb-3">
-            <ClipboardList size={22} strokeWidth={1.6} className="text-fg-2 mt-0.5 shrink-0" />
+            <ClipboardList size={22} strokeWidth={1.6} className="text-fg-2 mt-1 shrink-0" />
             <span className="min-w-0 flex-1">
               <span className="flex items-center gap-2 flex-wrap">
-                <span className="text-[16px] md:text-[17px] font-bold tracking-tight">Diagnóstico (Onboarding)</span>
-                <span className={`text-[11.5px] font-semibold px-2.5 py-0.5 rounded-full ${diagStatus.cls}`}>{diagStatus.label}</span>
+                <span className="text-title md:text-title font-bold tracking-tight">Diagnóstico (Onboarding)</span>
+                <span className={`text-caption font-semibold px-3 py-1 rounded-full ${diagStatus.cls}`}>{diagStatus.label}</span>
               </span>
-              <span className="block text-[12.5px] text-muted-foreground">Principais informações do cliente e do projeto.</span>
+              <span className="block text-caption text-muted-foreground">Principais informações do cliente e do projeto.</span>
             </span>
             <ChevronRight size={18} className="text-muted-foreground shrink-0 mt-1" />
           </button>
           {diag.length === 0 ? (
-            <p className="text-[13px] text-muted-foreground py-6 text-center">{onb?.status ? 'O cliente ainda não respondeu as perguntas principais.' : 'Diagnóstico ainda não enviado. Abra para mandar o link ao cliente.'}</p>
+            <p className="text-body text-muted-foreground py-6 text-center">{onb?.status ? 'O cliente ainda não respondeu as perguntas principais.' : 'Diagnóstico ainda não enviado. Abra para mandar o link ao cliente.'}</p>
           ) : (
             <div className="divide-y divide-line border-t border-line">
               {diag.map(r => (
-                <div key={r.label} className="grid grid-cols-[22px_96px_1fr] md:grid-cols-[22px_130px_1fr] gap-2.5 items-start py-2.5">
-                  <r.icon size={16} strokeWidth={1.7} className="text-fg-2 mt-0.5" />
-                  <span className="text-[13px] font-semibold">{r.label}</span>
-                  <span className="text-[13px] text-fg-2 line-clamp-2">{r.text}</span>
+                <div key={r.label} className="grid grid-cols-[22px_96px_1fr] md:grid-cols-[22px_130px_1fr] gap-3 items-start py-3">
+                  <r.icon size={16} strokeWidth={1.7} className="text-fg-2 mt-1" />
+                  <span className="text-body font-semibold">{r.label}</span>
+                  <span className="text-body text-fg-2 line-clamp-2">{r.text}</span>
                 </div>
               ))}
             </div>
@@ -177,30 +177,30 @@ export function ClientOverview({ clientId, clientName, services, charges, tasks,
               <div data-private="">
                 <Head icon={Wallet} title="Financeiro do cliente" action={{ label: 'Abrir', onClick: () => onTab('financeiro') }} />
                 <div className="grid grid-cols-3 gap-2">
-                  <div className="col-span-3 xl:col-span-1 rounded-[16px] bg-surface-2/60 px-3.5 py-3">
-                    <p className="text-[12px] text-fg-2">MRR (mensal)</p>
-                    <p className="text-[19px] font-extrabold tabular-nums tracking-tight">{formatBRL(mrr)}</p>
+                  <div className="col-span-3 xl:col-span-1 rounded-[16px] bg-surface-2/60 px-4 py-3">
+                    <p className="text-caption text-fg-2">MRR (mensal)</p>
+                    <p className="text-title font-extrabold tabular-nums tracking-tight">{formatBRL(mrr)}</p>
                   </div>
-                  <div className="col-span-3 sm:col-span-1 xl:col-span-1 rounded-[16px] bg-surface-2/60 px-3.5 py-3">
-                    <p className="text-[12px] text-fg-2">Total cobrado</p>
-                    <p className="text-[15px] font-bold tabular-nums">{formatBRL(billed)}</p>
+                  <div className="col-span-3 sm:col-span-1 xl:col-span-1 rounded-[16px] bg-surface-2/60 px-4 py-3">
+                    <p className="text-caption text-fg-2">Total cobrado</p>
+                    <p className="text-body font-bold tabular-nums">{formatBRL(billed)}</p>
                   </div>
-                  <div className="col-span-3 sm:col-span-2 xl:col-span-1 rounded-[16px] bg-surface-2/60 px-3.5 py-3">
-                    <p className="text-[12px] text-fg-2 flex items-center gap-1"><CheckCircle2 size={12} className="text-success" /> Total recebido</p>
-                    <p className="text-[15px] font-bold tabular-nums">{formatBRL(received)}</p>
+                  <div className="col-span-3 sm:col-span-2 xl:col-span-1 rounded-[16px] bg-surface-2/60 px-4 py-3">
+                    <p className="text-caption text-fg-2 flex items-center gap-1"><CheckCircle2 size={12} className="text-success" /> Total recebido</p>
+                    <p className="text-body font-bold tabular-nums">{formatBRL(received)}</p>
                   </div>
                 </div>
                 <div className="mt-3">
                   <div className="h-2 rounded-full bg-surface-3 overflow-hidden"><div className="h-full rounded-full bg-success" style={{ width: `${pct}%` }} /></div>
-                  <p className="text-[11px] text-muted-foreground text-right mt-1">{pct}% do cobrado já recebido</p>
+                  <p className="text-caption text-muted-foreground text-right mt-1">{pct}% do cobrado já recebido</p>
                 </div>
-                <div className="grid grid-cols-3 gap-2 mt-1 text-[12px]">
-                  <div><p className="text-fg-3">Próximo pagamento</p><p className="text-[14px] font-semibold">{next ? `${ddmm(next.due_date)} ${next.due_date.slice(0, 4)}` : '—'}</p></div>
-                  <div><p className="text-fg-3">A receber (30 dias)</p><p className="text-[14px] font-semibold tabular-nums">{formatBRL(due30)}</p></div>
-                  <div className="flex items-center justify-end gap-1.5">
+                <div className="grid grid-cols-3 gap-2 mt-1 text-caption">
+                  <div><p className="text-fg-3">Próximo pagamento</p><p className="text-body font-semibold">{next ? `${ddmm(next.due_date)} ${next.due_date.slice(0, 4)}` : '—'}</p></div>
+                  <div><p className="text-fg-3">A receber (30 dias)</p><p className="text-body font-semibold tabular-nums">{formatBRL(due30)}</p></div>
+                  <div className="flex items-center justify-end gap-2">
                     {overdue.length === 0
-                      ? <><CheckCircle2 size={20} className="text-success" /><span className="text-[14px] font-semibold text-success">Em dia</span></>
-                      : <><AlertTriangle size={18} className="text-danger" /><span className="text-[14px] font-semibold text-danger">Atrasado</span></>}
+                      ? <><CheckCircle2 size={20} className="text-success" /><span className="text-body font-semibold text-success">Em dia</span></>
+                      : <><AlertTriangle size={18} className="text-danger" /><span className="text-body font-semibold text-danger">Atrasado</span></>}
                   </div>
                 </div>
               </div>
@@ -209,9 +209,9 @@ export function ClientOverview({ clientId, clientName, services, charges, tasks,
             <Card className="p-4 md:p-5">
               <Head icon={Layers} title="Serviços contratados" action={{ label: 'Ver todos', onClick: () => onTab('servicos') }} />
               <div className="flex flex-wrap gap-2">
-                {services.filter(s => s.active).length === 0 && <p className="text-[13px] text-muted-foreground">Nenhum serviço ativo.</p>}
+                {services.filter(s => s.active).length === 0 && <p className="text-body text-muted-foreground">Nenhum serviço ativo.</p>}
                 {services.filter(s => s.active).map((s, i) => (
-                  <span key={s.id} className={`text-[12.5px] font-medium px-3 py-1.5 rounded-[11px] ${i === 0 ? 'bg-success/12 text-success ring-1 ring-success/30' : 'bg-surface-2 text-fg-2'}`}>{s.name}</span>
+                  <span key={s.id} className={`text-caption font-medium px-3 py-2 rounded-[11px] ${i === 0 ? 'bg-success/12 text-success ring-1 ring-success/30' : 'bg-surface-2 text-fg-2'}`}>{s.name}</span>
                 ))}
               </div>
             </Card>
@@ -221,20 +221,20 @@ export function ClientOverview({ clientId, clientName, services, charges, tasks,
         {/* Tarefas */}
         <Card className="p-4 md:p-5 lg:col-span-5">
           <Head icon={ClipboardList} title="Tarefas do cliente" count={openTasks.length} action={{ label: 'Ver todas', onClick: () => onTab('tarefas') }} />
-          {openTasks.length === 0 && <p className="text-[13px] text-muted-foreground py-6 text-center">Nenhuma tarefa aberta.</p>}
+          {openTasks.length === 0 && <p className="text-body text-muted-foreground py-6 text-center">Nenhuma tarefa aberta.</p>}
           <div className="divide-y divide-line">
             {openTasks.slice(0, 5).map(t => {
               const late = !!t.due_date && t.due_date < today && t.status !== 'aguardando_cliente'
               const pr = t.priority === 'alta' ? { l: 'Alta', c: '#f87171' } : t.priority === 'media' ? { l: 'Média', c: '#fbbf24' } : { l: 'Baixa', c: '#60a5fa' }
               return (
-                <div key={t.id} className="flex items-center gap-3 py-2.5">
+                <div key={t.id} className="flex items-center gap-3 py-3">
                   <Circle size={18} strokeWidth={1.6} className="text-fg-3 shrink-0" />
                   <div className="min-w-0 flex-1">
-                    <p className="text-[13.5px] font-medium truncate">{t.title}</p>
-                    {t.status === 'aguardando_cliente' && <p className="text-[11.5px] text-muted-foreground">esperando cliente</p>}
+                    <p className="text-body font-medium truncate">{t.title}</p>
+                    {t.status === 'aguardando_cliente' && <p className="text-caption text-muted-foreground">esperando cliente</p>}
                   </div>
-                  <span className="text-[11px] font-semibold px-2.5 py-0.5 rounded-full shrink-0" style={{ color: pr.c, background: alpha(pr.c, '1f') }}>{pr.l}</span>
-                  <span className={`text-[12px] tabular-nums w-[52px] text-right shrink-0 ${late ? 'text-danger font-semibold' : t.due_date === today ? 'text-warning font-semibold' : 'text-fg-2'}`}>
+                  <span className="text-caption font-semibold px-3 py-1 rounded-full shrink-0" style={{ color: pr.c, background: alpha(pr.c, '1f') }}>{pr.l}</span>
+                  <span className={`text-caption tabular-nums w-[52px] text-right shrink-0 ${late ? 'text-danger font-semibold' : t.due_date === today ? 'text-warning font-semibold' : 'text-fg-2'}`}>
                     {!t.due_date ? '—' : t.due_date === today ? 'Hoje' : ddmm(t.due_date)}
                   </span>
                 </div>
@@ -246,8 +246,8 @@ export function ClientOverview({ clientId, clientName, services, charges, tasks,
         {/* Próximos eventos */}
         <Card className="p-4 md:p-5 lg:col-span-4">
           <Head icon={CalendarDays} title="Próximos eventos" />
-          {upcoming.length === 0 && <p className="text-[13px] text-muted-foreground py-6 text-center">Nada marcado.</p>}
-          <div className="space-y-2.5">
+          {upcoming.length === 0 && <p className="text-body text-muted-foreground py-6 text-center">Nada marcado.</p>}
+          <div className="space-y-3">
             {upcoming.map(m => {
               const color = m.type === 'captacao' ? '#34d399' : '#a78bfa'
               const Icon = m.type === 'captacao' ? Video : Users
@@ -257,9 +257,9 @@ export function ClientOverview({ clientId, clientName, services, charges, tasks,
                 <div key={m.id} className="flex items-start gap-3 p-3 rounded-[16px] bg-surface-2/50">
                   <span className="w-11 h-11 rounded-full flex items-center justify-center shrink-0" style={{ background: alpha(color, '22'), color }}><Icon size={19} strokeWidth={1.7} /></span>
                   <div className="min-w-0">
-                    <p className="text-[13.5px] font-semibold truncate">{m.title}</p>
-                    <p className="text-[12px] text-fg-2 flex items-center gap-1.5 mt-0.5"><Clock size={12} />{Number(m.meeting_date.slice(8, 10))} {MON[d.getMonth()]} ({WD[d.getDay()]}){m.start_time ? ` · ${m.start_time.slice(0, 5)}${m.end_time ? ` – ${m.end_time.slice(0, 5)}` : ''}` : ''}</p>
-                    {place && <p className="text-[12px] text-fg-2 flex items-center gap-1.5 truncate"><MapPin size={12} className="shrink-0" />{place}</p>}
+                    <p className="text-body font-semibold truncate">{m.title}</p>
+                    <p className="text-caption text-fg-2 flex items-center gap-2 mt-1"><Clock size={12} />{Number(m.meeting_date.slice(8, 10))} {MON[d.getMonth()]} ({WD[d.getDay()]}){m.start_time ? ` · ${m.start_time.slice(0, 5)}${m.end_time ? ` – ${m.end_time.slice(0, 5)}` : ''}` : ''}</p>
+                    {place && <p className="text-caption text-fg-2 flex items-center gap-2 truncate"><MapPin size={12} className="shrink-0" />{place}</p>}
                   </div>
                 </div>
               )
@@ -273,17 +273,17 @@ export function ClientOverview({ clientId, clientName, services, charges, tasks,
           <div className="space-y-2">
             {statusRows.map(r => (
               <button key={r.title} type="button" disabled={!('tab' in r)} onClick={() => 'tab' in r && r.tab && onTab(r.tab)}
-                className={`w-full flex items-start gap-2.5 text-left rounded-[14px] p-2 ${r.ok ? '' : 'bg-warning/10 ring-1 ring-warning/25'}`}>
+                className={`w-full flex items-start gap-3 text-left rounded-[14px] p-2 ${r.ok ? '' : 'bg-warning/10 ring-1 ring-warning/25'}`}>
                 {r.ok ? <CheckCircle2 size={20} className="text-success shrink-0" /> : <AlertTriangle size={19} className="text-warning shrink-0" />}
                 <span className="min-w-0">
-                  <span className={`block text-[13px] font-semibold ${r.ok ? '' : 'text-warning'}`}>{r.title}</span>
-                  <span className="block text-[11.5px] text-muted-foreground truncate" data-private={r.title.includes('cobrança') ? '' : undefined}><span>{r.sub}</span></span>
+                  <span className={`block text-body font-semibold ${r.ok ? '' : 'text-warning'}`}>{r.title}</span>
+                  <span className="block text-caption text-muted-foreground truncate" data-private={r.title.includes('cobrança') ? '' : undefined}><span>{r.sub}</span></span>
                 </span>
               </button>
             ))}
           </div>
           {(email || phone) && (
-            <div className="mt-3 pt-3 border-t border-line space-y-1.5 text-[12px] text-fg-2">
+            <div className="mt-3 pt-3 border-t border-line space-y-2 text-caption text-fg-2">
               {email && <p className="flex items-center gap-2 truncate"><Mail size={13} className="shrink-0" />{email}</p>}
               {phone && <p className="flex items-center gap-2"><Phone size={13} className="shrink-0" />{phone}</p>}
             </div>
@@ -293,14 +293,14 @@ export function ClientOverview({ clientId, clientName, services, charges, tasks,
         {/* Relatórios */}
         <Card className="p-4 md:p-5 lg:col-span-5">
           <Head icon={BarChart3} title="Relatórios recentes" action={{ label: 'Ver todos', onClick: () => onTab('relatorios') }} />
-          {reports.length === 0 && <p className="text-[13px] text-muted-foreground py-4 text-center">Nenhum relatório ainda.</p>}
+          {reports.length === 0 && <p className="text-body text-muted-foreground py-4 text-center">Nenhum relatório ainda.</p>}
           <div className="space-y-2">
             {reports.slice(0, 2).map(r => (
               <button key={r.id} type="button" onClick={() => onTab('relatorios')} className="w-full flex items-center gap-3 p-3 rounded-[16px] bg-surface-2/50 hover:bg-surface-2 text-left">
                 <span className="w-11 h-11 rounded-[12px] bg-surface-3 flex items-center justify-center shrink-0"><BarChart3 size={18} className="text-fg-2" /></span>
                 <span className="min-w-0 flex-1">
-                  <span className="block text-[13.5px] font-semibold">Semana {r.week_start.slice(8, 10)}/{r.week_start.slice(5, 7)} – {r.week_end.slice(8, 10)}/{r.week_end.slice(5, 7)}</span>
-                  <span className="block text-[12px] text-muted-foreground truncate">{r.data?.atual ? `${r.data.atual.tarefas_concluidas} tarefas feitas · ${r.data.atual.conteudos_publicados} conteúdos publicados` : r.summary}</span>
+                  <span className="block text-body font-semibold">Semana {r.week_start.slice(8, 10)}/{r.week_start.slice(5, 7)} – {r.week_end.slice(8, 10)}/{r.week_end.slice(5, 7)}</span>
+                  <span className="block text-caption text-muted-foreground truncate">{r.data?.atual ? `${r.data.atual.tarefas_concluidas} tarefas feitas · ${r.data.atual.conteudos_publicados} conteúdos publicados` : r.summary}</span>
                 </span>
                 <ChevronRight size={16} className="text-muted-foreground shrink-0" />
               </button>
@@ -311,17 +311,17 @@ export function ClientOverview({ clientId, clientName, services, charges, tasks,
         {/* Documentos */}
         <Card className="p-4 md:p-5 lg:col-span-7">
           <Head icon={Folder} title={`Documentos do ${clientName.length > 18 ? 'cliente' : clientName}`} count={docCount} action={{ label: 'Ver todos', onClick: () => onTab('documentos') }} />
-          <div className="grid grid-cols-2 sm:grid-cols-5 gap-2.5">
+          <div className="grid grid-cols-2 sm:grid-cols-5 gap-3">
             {FOLDERS.map(f => (
-              <button key={f.key} type="button" onClick={() => onTab('documentos')} className="flex items-center gap-2.5 p-3 rounded-[16px] bg-surface-2/50 hover:bg-surface-2 text-left min-w-0">
+              <button key={f.key} type="button" onClick={() => onTab('documentos')} className="flex items-center gap-3 p-3 rounded-[16px] bg-surface-2/50 hover:bg-surface-2 text-left min-w-0">
                 <span className="w-9 h-10 rounded-[8px] flex items-center justify-center shrink-0" style={{ background: alpha(f.color, '26'), color: f.color }}><FileText size={17} /></span>
                 <span className="min-w-0">
-                  <span className="block text-[12.5px] font-semibold truncate">{f.label}</span>
-                  <span className="block text-[11.5px] text-muted-foreground">{files[f.key]?.length ?? 0} arquivo{(files[f.key]?.length ?? 0) !== 1 ? 's' : ''}</span>
+                  <span className="block text-caption font-semibold truncate">{f.label}</span>
+                  <span className="block text-caption text-muted-foreground">{files[f.key]?.length ?? 0} arquivo{(files[f.key]?.length ?? 0) !== 1 ? 's' : ''}</span>
                 </span>
               </button>
             ))}
-            <button type="button" onClick={() => onTab('documentos')} className="col-span-2 sm:col-span-1 flex flex-col items-center justify-center gap-1 p-3 rounded-[16px] ring-1 ring-line-strong hover:bg-surface-2 text-[12.5px] font-medium">
+            <button type="button" onClick={() => onTab('documentos')} className="col-span-2 sm:col-span-1 flex flex-col items-center justify-center gap-1 p-3 rounded-[16px] ring-1 ring-line-strong hover:bg-surface-2 text-caption font-medium">
               <Plus size={18} /> Adicionar
             </button>
           </div>

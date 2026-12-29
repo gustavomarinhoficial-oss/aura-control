@@ -67,7 +67,7 @@ export default function RelatoriosTarefasPage() {
   }
 
   if (role === 'julia' || role === 'mariana') {
-    return <p className="text-sm text-muted-foreground">Só os sócios veem os relatórios de tarefas.</p>
+    return <p className="text-body text-muted-foreground">Só os sócios veem os relatórios de tarefas.</p>
   }
 
   const weekly = rows.filter(r => r.kind === 'semanal')
@@ -81,39 +81,39 @@ export default function RelatoriosTarefasPage() {
   return (
     <div className="space-y-6 max-w-3xl">
       <div>
-        <Link href="/tarefas" className="text-xs text-muted-foreground hover:text-foreground flex items-center gap-1 mb-2"><ArrowLeft size={12} /> Tarefas</Link>
-        <h1 className="text-[22px] md:text-[26px] leading-tight font-bold tracking-tight">Relatórios de tarefas</h1>
-        <p className="text-sm text-muted-foreground mt-1">
+        <Link href="/tarefas" className="text-caption text-muted-foreground hover:text-foreground flex items-center gap-1 mb-2"><ArrowLeft size={12} /> Tarefas</Link>
+        <h1 className="text-display md:text-display leading-tight font-bold tracking-tight">Relatórios de tarefas</h1>
+        <p className="text-body text-muted-foreground mt-1">
           Arquivo leve com os dados da semana (JSON). Baixe e mande para o Claude montar o PDF do jeito que quiser.
           Toda sexta às 16h sai o da semana (segunda a sexta) e os sócios recebem uma notificação.
         </p>
       </div>
 
       <div className="bg-surface rounded-2xl p-4 space-y-3 shadow-card">
-        <p className="text-sm font-medium">Gerar para qualquer período</p>
-        <div className="flex flex-wrap gap-1.5">
+        <p className="text-body font-medium">Gerar para qualquer período</p>
+        <div className="flex flex-wrap gap-2">
           {presets.map(p => (
             <button key={p.label} onClick={() => { setInicio(p.a); setFim(p.b) }}
-              className={`text-[11px] px-2.5 py-1 rounded-full border transition-colors ${inicio === p.a && fim === p.b ? 'border-ink text-ink bg-ink/10' : 'border-line text-muted-foreground hover:text-foreground'}`}>
+              className={`text-caption px-3 py-1 rounded-full border transition-colors ${inicio === p.a && fim === p.b ? 'border-ink text-ink bg-ink/10' : 'border-line text-muted-foreground hover:text-foreground'}`}>
               {p.label}
             </button>
           ))}
         </div>
         <div className="flex flex-wrap items-end gap-2">
-          <label className="text-xs text-muted-foreground">De
-            <input type="date" value={inicio} onChange={e => setInicio(e.target.value)} className="block mt-1 bg-canvas border border-line rounded-lg px-3 py-2 text-sm text-foreground" />
+          <label className="text-caption text-muted-foreground">De
+            <input type="date" value={inicio} onChange={e => setInicio(e.target.value)} className="block mt-1 bg-canvas border border-line rounded-lg px-3 py-2 text-body text-foreground" />
           </label>
-          <label className="text-xs text-muted-foreground">Até
-            <input type="date" value={fim} onChange={e => setFim(e.target.value)} className="block mt-1 bg-canvas border border-line rounded-lg px-3 py-2 text-sm text-foreground" />
+          <label className="text-caption text-muted-foreground">Até
+            <input type="date" value={fim} onChange={e => setFim(e.target.value)} className="block mt-1 bg-canvas border border-line rounded-lg px-3 py-2 text-body text-foreground" />
           </label>
           <button onClick={generate} disabled={generating || !inicio || !fim || inicio > fim}
-            className="flex items-center gap-2 bg-ink hover:bg-ink-hover text-on-ink text-sm font-medium px-4 py-2 rounded-lg disabled:opacity-50">
+            className="flex items-center gap-2 bg-ink hover:bg-ink-hover text-on-ink text-body font-medium px-4 py-2 rounded-lg disabled:opacity-50">
             {generating ? <Loader2 size={14} className="animate-spin" /> : <Download size={14} />} Gerar e baixar
           </button>
         </div>
       </div>
 
-      {error && <p className="text-sm text-danger">{error}</p>}
+      {error && <p className="text-body text-danger">{error}</p>}
 
       {loading ? (
         <div className="flex justify-center py-10"><Loader2 size={18} className="animate-spin text-muted-foreground" /></div>
@@ -130,27 +130,27 @@ export default function RelatoriosTarefasPage() {
 function ReportList({ title, rows, empty, onDelete, seenAt }: { title: string; rows: ReportRow[]; empty?: string; onDelete?: (id: string) => void; seenAt?: string }) {
   return (
     <div className="space-y-2">
-      <h2 className="text-xs font-semibold text-muted-foreground">{title} <span className="ml-1 text-muted-foreground/60">{rows.length}</span></h2>
-      {rows.length === 0 && empty && <p className="text-sm text-muted-foreground">{empty}</p>}
+      <h2 className="text-caption font-semibold text-muted-foreground">{title} <span className="ml-1 text-muted-foreground/60">{rows.length}</span></h2>
+      {rows.length === 0 && empty && <p className="text-body text-muted-foreground">{empty}</p>}
       {rows.map(r => (
         <div key={r.id} className="flex items-center gap-3 bg-surface rounded-2xl px-4 py-3 shadow-card">
           <FileText size={16} className="text-muted-foreground shrink-0" />
           <div className="flex-1 min-w-0">
-            <p className="text-sm font-medium flex items-center gap-2">
+            <p className="text-body font-medium flex items-center gap-2">
               {ddmm(r.period_start)} a {ddmm(r.period_end)}
-              {seenAt && isNewReport(r.created_at, seenAt) && <span className="text-[11px] font-bold text-white bg-danger px-1.5 py-0.5 rounded-full animate-pulse">Novo</span>}
+              {seenAt && isNewReport(r.created_at, seenAt) && <span className="text-caption font-bold text-white bg-danger px-2 py-1 rounded-full animate-pulse">Novo</span>}
             </p>
             {r.resumo && (
-              <p className="text-[11px] text-muted-foreground mt-0.5">
+              <p className="text-caption text-muted-foreground mt-1">
                 {r.resumo.concluidas} concluídas · {r.resumo.criadas} criadas · {r.resumo.atrasadas} atrasadas · {r.resumo.aguardando_cliente} aguardando cliente
               </p>
             )}
           </div>
-          <a href={`/api/task-reports/${r.id}`} className="flex items-center gap-1.5 text-xs font-medium border border-line hover:border-ink rounded-lg px-3 py-1.5">
+          <a href={`/api/task-reports/${r.id}`} className="flex items-center gap-2 text-caption font-medium border border-line hover:border-ink rounded-lg px-3 py-2">
             <Download size={12} /> Baixar
           </a>
           {onDelete && (
-            <button onClick={() => onDelete(r.id)} className="p-1.5 text-muted-foreground hover:text-danger" title="Apagar"><Trash2 size={13} /></button>
+            <button onClick={() => onDelete(r.id)} className="p-2 text-muted-foreground hover:text-danger" title="Apagar"><Trash2 size={13} /></button>
           )}
         </div>
       ))}

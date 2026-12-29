@@ -46,7 +46,7 @@ export default function ConfiguracoesPage() {
   }
 
   const show = (...tabs: (typeof tab)[]) => tab === 'geral' || tabs.includes(tab)
-  const inputCls = 'w-full bg-surface-2 rounded-[12px] px-3.5 py-2.5 text-[13px] text-foreground placeholder:text-muted-foreground focus:outline-none focus:ring-1 focus:ring-ink/30'
+  const inputCls = 'w-full bg-surface-2 rounded-[12px] px-4 py-3 text-body text-foreground placeholder:text-muted-foreground focus:outline-none focus:ring-1 focus:ring-ink/30'
 
   const INTEGRATIONS = [
     { key: 'google', label: 'Google Agenda', sub: 'Reuniões sincronizadas', icon: CalendarDays },
@@ -78,7 +78,7 @@ export default function ConfiguracoesPage() {
       <div className="flex gap-1 bg-surface rounded-[18px] shadow-card p-1 overflow-x-auto no-scrollbar">
         {([['geral', 'Geral', Settings], ['equipe', 'Equipe e acessos', Users], ['empresas', 'Empresas', Layers], ['financeiro', 'Financeiro', BarChart3], ['integracoes', 'Integrações', Link2]] as const).map(([key, label, Icon]) => (
           <button key={key} onClick={() => setTab(key)}
-            className={`flex-1 min-w-fit flex items-center justify-center gap-2 rounded-[14px] px-3 sm:px-4 py-2 sm:py-2.5 text-[12.5px] sm:text-[13px] font-semibold whitespace-nowrap transition-colors ${tab === key ? 'bg-surface-3 text-ink shadow-sm' : 'text-muted-foreground hover:text-ink'}`}>
+            className={`flex-1 min-w-fit flex items-center justify-center gap-2 rounded-[14px] px-3 sm:px-4 py-2 sm:py-3 text-caption sm:text-body font-semibold whitespace-nowrap transition-colors ${tab === key ? 'bg-surface-3 text-ink shadow-sm' : 'text-muted-foreground hover:text-ink'}`}>
             <Icon size={15} /> {label}
           </button>
         ))}
@@ -95,25 +95,25 @@ export default function ConfiguracoesPage() {
                 <div className="w-full h-[120px] rounded-[18px] bg-surface-2 flex items-center justify-center">
                   <AgencyLogo size={64} />
                 </div>
-                <PhotoButton kind="logo" onUploaded={url => saveLogo(url)} className="w-full inline-flex items-center justify-center gap-1.5 h-8 rounded-full bg-surface-2 hover:bg-surface-3 text-[12px] font-semibold">
+                <PhotoButton kind="logo" onUploaded={url => saveLogo(url)} className="w-full inline-flex items-center justify-center gap-2 h-8 rounded-full bg-surface-2 hover:bg-surface-3 text-caption font-semibold">
                   <Camera size={13} /> Trocar logo
                 </PhotoButton>
-                {logo && <button onClick={() => saveLogo(null)} className="inline-flex items-center gap-1 text-[11px] text-muted-foreground hover:text-ink"><RotateCcw size={11} /> Voltar à coruja</button>}
-                {logoError && <p className="text-[11px] text-danger text-center">{logoError}</p>}
+                {logo && <button onClick={() => saveLogo(null)} className="inline-flex items-center gap-1 text-caption text-muted-foreground hover:text-ink"><RotateCcw size={11} /> Voltar à coruja</button>}
+                {logoError && <p className="text-caption text-danger text-center">{logoError}</p>}
               </div>
               <div className="flex-1 min-w-0 space-y-3">
                 <div>
-                  <label className="block text-[12px] font-medium text-fg-2 mb-1.5">Nome da agência</label>
+                  <label className="block text-caption font-medium text-fg-2 mb-2">Nome da agência</label>
                   <input type="text" value={agencyName} onChange={e => setAgencyName(e.target.value)} placeholder="OWL Creative Club" className={inputCls} />
                 </div>
                 <div>
-                  <label className="block text-[12px] font-medium text-fg-2 mb-1.5">Chave Pix (cobrança via WhatsApp)</label>
+                  <label className="block text-caption font-medium text-fg-2 mb-2">Chave Pix (cobrança via WhatsApp)</label>
                   <div className="relative">
                     <input type="text" value={pixKey} onChange={e => setPixKey(e.target.value)} placeholder="CPF, CNPJ, e-mail, telefone ou chave aleatória" className={`${inputCls} pr-10`} />
                     {pixKey && <button onClick={() => { navigator.clipboard?.writeText(pixKey); setPixCopied(true); setTimeout(() => setPixCopied(false), 1500) }} aria-label="Copiar chave" className="absolute right-2.5 top-1/2 -translate-y-1/2 text-fg-3 hover:text-ink">{pixCopied ? <Check size={15} /> : <Copy size={15} />}</button>}
                   </div>
                 </div>
-                <button onClick={savePixSettings} className={`inline-flex items-center gap-1.5 h-9 px-4 rounded-full text-[13px] font-semibold ${pixSaved ? 'bg-success/12 text-success' : 'bg-ink text-on-ink hover:bg-ink-hover'}`}>
+                <button onClick={savePixSettings} className={`inline-flex items-center gap-2 h-9 px-4 rounded-full text-body font-semibold ${pixSaved ? 'bg-success/12 text-success' : 'bg-ink text-on-ink hover:bg-ink-hover'}`}>
                   {pixSaved ? <><Check size={13} /> Salvo</> : 'Salvar'}
                 </button>
               </div>
@@ -130,9 +130,9 @@ export default function ConfiguracoesPage() {
             <PanelHead icon={Tag} title="Categorias financeiras" sub="Categorias usadas nas despesas. Pró-labore, aplicação e reinvestimento ficam fora do lucro." />
             <div className="grid grid-cols-2 sm:grid-cols-3 gap-2">
               {Object.entries(EXPENSE_CATEGORIES).map(([k, c]) => (
-                <div key={k} className="flex items-center gap-2 rounded-[12px] bg-surface-2 px-3 py-2.5 min-w-0">
+                <div key={k} className="flex items-center gap-2 rounded-[12px] bg-surface-2 px-3 py-3 min-w-0">
                   <span className="w-2.5 h-2.5 rounded-full shrink-0" style={{ background: c.color }} />
-                  <span className="text-[12px] font-medium truncate" title={c.label}>{c.label.replace(/ \(.*\)$/, '')}</span>
+                  <span className="text-caption font-medium truncate" title={c.label}>{c.label.replace(/ \(.*\)$/, '')}</span>
                 </div>
               ))}
             </div>
@@ -145,13 +145,13 @@ export default function ConfiguracoesPage() {
         {show('empresas') && (
           <section className={panelCls}>
             <PanelHead icon={Layers} title="Empresas (unidades de negócio)" sub="Frentes que separam a visão do Financeiro." />
-            <div className="space-y-1.5">
+            <div className="space-y-2">
               {([{ key: 'owl', label: 'OWL Creative Club', hint: 'visão geral, soma todas as frentes', color: 'var(--ink)', main: true }, ...UNIT_KEYS.map(u => ({ key: u, label: BUSINESS_UNITS[u].label, hint: BUSINESS_UNITS[u].hint, color: BUSINESS_UNITS[u].color, main: false }))]).map(u => (
-                <div key={u.key} className="flex items-center gap-3 rounded-[14px] bg-surface-2 px-3 py-2.5">
+                <div key={u.key} className="flex items-center gap-3 rounded-[14px] bg-surface-2 px-3 py-3">
                   <span className="w-8 h-8 rounded-[10px] bg-surface flex items-center justify-center shrink-0"><OwlMark size={18} /></span>
                   <div className="min-w-0 flex-1">
-                    <p className="text-[13px] font-semibold flex items-center gap-2">{u.label}{u.main && <span className="text-[10.5px] font-semibold px-2 py-[1px] rounded-full bg-ink/10 text-ink">Principal</span>}</p>
-                    <p className="text-[11px] text-muted-foreground truncate">{u.hint}</p>
+                    <p className="text-body font-semibold flex items-center gap-2">{u.label}{u.main && <span className="text-caption font-semibold px-2 py-[1px] rounded-full bg-ink/10 text-ink">Principal</span>}</p>
+                    <p className="text-caption text-muted-foreground truncate">{u.hint}</p>
                   </div>
                   <span className="w-2.5 h-2.5 rounded-full shrink-0" style={{ background: u.color }} />
                 </div>
@@ -169,8 +169,8 @@ export default function ConfiguracoesPage() {
                 <div key={p.title} className="flex items-start gap-3 rounded-[14px] bg-surface-2 px-3 py-3">
                   <span className="w-9 h-9 rounded-[10px] bg-surface flex items-center justify-center text-fg-2 shrink-0"><p.icon size={16} /></span>
                   <div className="min-w-0">
-                    <p className="text-[13px] font-semibold">{p.title} <span className="font-normal text-muted-foreground">· {p.who}</span></p>
-                    <p className="text-[11.5px] text-muted-foreground mt-0.5">{p.desc}</p>
+                    <p className="text-body font-semibold">{p.title} <span className="font-normal text-muted-foreground">· {p.who}</span></p>
+                    <p className="text-caption text-muted-foreground mt-1">{p.desc}</p>
                   </div>
                 </div>
               ))}
@@ -184,13 +184,13 @@ export default function ConfiguracoesPage() {
             <PanelHead icon={Bell} title="Notificações" sub="Avisos automáticos que o Hub manda no celular." />
             <div className="divide-y divide-line">
               {PUSH_LIST.map(t => (
-                <div key={t} className="flex items-center justify-between gap-3 py-2.5 text-[12.5px]">
+                <div key={t} className="flex items-center justify-between gap-3 py-3 text-caption">
                   <span>{t}</span>
                   <CheckCircle2 size={16} className="text-success shrink-0" />
                 </div>
               ))}
             </div>
-            <p className="text-[11px] text-muted-foreground mt-3">Cada pessoa liga os avisos no próprio aparelho, pelo botão de notificações no menu.</p>
+            <p className="text-caption text-muted-foreground mt-3">Cada pessoa liga os avisos no próprio aparelho, pelo botão de notificações no menu.</p>
           </section>
         )}
 
@@ -202,13 +202,13 @@ export default function ConfiguracoesPage() {
               {INTEGRATIONS.map(it => {
                 const on = integrations?.[it.key]
                 return (
-                  <div key={it.key} className="flex items-center gap-3 rounded-[14px] bg-surface-2 px-3 py-2.5 min-w-0">
+                  <div key={it.key} className="flex items-center gap-3 rounded-[14px] bg-surface-2 px-3 py-3 min-w-0">
                     <span className="w-9 h-9 rounded-[10px] bg-surface flex items-center justify-center text-fg-2 shrink-0"><it.icon size={16} /></span>
                     <div className="min-w-0 flex-1">
-                      <p className="text-[12.5px] font-semibold truncate">{it.label}</p>
-                      {integrations === null ? <p className="text-[11px] text-muted-foreground">{it.sub}</p> : on
-                        ? <p className="text-[11px] text-success flex items-center gap-1"><CheckCircle2 size={11} /> Conectado</p>
-                        : <p className="text-[11px] text-muted-foreground flex items-center gap-1"><XCircle size={11} /> Não configurado</p>}
+                      <p className="text-caption font-semibold truncate">{it.label}</p>
+                      {integrations === null ? <p className="text-caption text-muted-foreground">{it.sub}</p> : on
+                        ? <p className="text-caption text-success flex items-center gap-1"><CheckCircle2 size={11} /> Conectado</p>
+                        : <p className="text-caption text-muted-foreground flex items-center gap-1"><XCircle size={11} /> Não configurado</p>}
                     </div>
                   </div>
                 )

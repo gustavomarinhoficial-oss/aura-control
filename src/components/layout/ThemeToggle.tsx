@@ -39,7 +39,7 @@ export function ThemeToggle({ compact = false }: { compact?: boolean }) {
   }
 
   return (
-    <div role="radiogroup" aria-label="Tema" className="flex items-center gap-0.5 p-0.5 rounded-[10px] bg-surface-2 w-full">
+    <div role="radiogroup" aria-label="Tema" className="flex items-center gap-1 p-1 rounded-[10px] bg-surface-2 w-full">
       {OPTIONS.map(({ value, label, icon: Icon }) => {
         const active = theme === value
         return (
@@ -50,7 +50,7 @@ export function ThemeToggle({ compact = false }: { compact?: boolean }) {
             aria-checked={active}
             title={label}
             onClick={() => choose(value)}
-            className={`flex-1 flex items-center justify-center gap-1.5 rounded-lg text-xs font-medium ${compact ? 'h-7' : 'h-8'} ${
+            className={`flex-1 flex items-center justify-center gap-2 rounded-lg text-caption font-medium ${compact ? 'h-7' : 'h-8'} ${
               active ? 'bg-surface text-ink shadow-card' : 'text-muted-foreground hover:text-ink'
             }`}
           >

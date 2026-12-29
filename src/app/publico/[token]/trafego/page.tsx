@@ -86,8 +86,8 @@ export default function PublicTrafficPage() {
   if (error || !data) {
     return (
       <div className="min-h-screen flex flex-col items-center justify-center bg-chrome text-center px-6">
-        <p className="text-lg font-semibold text-white">{error === 'disabled' ? 'Relatório indisponível' : 'Link inválido'}</p>
-        <p className="text-sm text-muted-foreground mt-1">
+        <p className="text-title font-semibold text-white">{error === 'disabled' ? 'Relatório indisponível' : 'Link inválido'}</p>
+        <p className="text-body text-muted-foreground mt-1">
           {error === 'disabled'
             ? 'O relatório de tráfego ainda não foi liberado. Fale com a equipe da OWL.'
             : 'Esse link não existe ou não é mais válido.'}
@@ -106,18 +106,18 @@ export default function PublicTrafficPage() {
   return (
     <div className="min-h-screen bg-chrome text-white">
       <div className="max-w-4xl mx-auto px-4 pt-[calc(1.5rem+env(safe-area-inset-top))] pb-[calc(2rem+env(safe-area-inset-bottom))]">
-        <p className="text-[11px] text-ink font-semibold">Relatório de tráfego pago</p>
-        <h1 className="text-2xl sm:text-3xl font-bold tracking-tight mt-0.5">{data.client.name}</h1>
-        {report && <p className="text-sm text-fg-3 mt-1">Período: {periodLabel(report.period_start, report.period_end)}</p>}
+        <p className="text-caption text-ink font-semibold">Relatório de tráfego pago</p>
+        <h1 className="text-display sm:text-display font-bold tracking-tight mt-1">{data.client.name}</h1>
+        {report && <p className="text-body text-fg-3 mt-1">Período: {periodLabel(report.period_start, report.period_end)}</p>}
 
         {(data.periods.length > 0 || canCustom) && (
           <div className="mt-4">
-            <p className="text-[11px] text-fg-4 mb-1.5 font-medium">Período</p>
-            <div className="flex gap-1.5 overflow-x-auto pb-1" style={{ scrollbarWidth: 'none' }}>
+            <p className="text-caption text-fg-4 mb-2 font-medium">Período</p>
+            <div className="flex gap-2 overflow-x-auto pb-1" style={{ scrollbarWidth: 'none' }}>
               {canCustom && (
                 <button
                   onClick={() => setPickerOpen(o => !o)}
-                  className={`shrink-0 flex items-center gap-1.5 text-xs font-medium px-3 py-1.5 rounded-full border transition-colors ${
+                  className={`shrink-0 flex items-center gap-2 text-caption font-medium px-3 py-2 rounded-full border transition-colors ${
                     isCustom
                       ? 'bg-ink text-on-ink border-ink'
                       : pickerOpen
@@ -136,7 +136,7 @@ export default function PublicTrafficPage() {
                   <button
                     key={p.start}
                     onClick={() => selectPeriod(p.start)}
-                    className={`shrink-0 flex items-center gap-1.5 text-xs font-medium px-3 py-1.5 rounded-full border transition-colors ${
+                    className={`shrink-0 flex items-center gap-2 text-caption font-medium px-3 py-2 rounded-full border transition-colors ${
                       active
                         ? 'bg-ink text-on-ink border-ink'
                         : 'text-fg-3 border-line hover:text-white'
@@ -171,7 +171,7 @@ export default function PublicTrafficPage() {
           />
         </div>
 
-        <p className="mt-8 text-center text-[11px] text-fg-4">
+        <p className="mt-8 text-center text-caption text-fg-4">
           Dados do Gerenciador de Anúncios da Meta{updated ? ` · atualizado em ${updated}` : ''} · OWL Creative Club
         </p>
       </div>

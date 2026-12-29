@@ -52,12 +52,12 @@ function Confetti({ name, value }: { name: string; value: number | null }) {
     <div className="fixed inset-0 z-[9999] pointer-events-none flex items-center justify-center">
       <canvas ref={canvasRef} className="absolute inset-0 w-full h-full" />
       <div className="relative text-center animate-bounce">
-        <div className="text-5xl mb-3">🎉</div>
+        <div className="text-display mb-3">🎉</div>
         <div className="bg-canvas border border-success/40 rounded-2xl px-8 py-5 shadow-2xl">
-          <p className="text-success font-bold text-lg">{name}</p>
-          <p className="text-sm text-muted-foreground mt-1">Contrato fechado!</p>
-          {value ? <p className="text-xl font-bold text-success mt-2">{formatBRL(value)}</p> : null}
-          <p className="text-xs text-muted-foreground mt-2">Cliente criado automaticamente ✓</p>
+          <p className="text-success font-bold text-title">{name}</p>
+          <p className="text-body text-muted-foreground mt-1">Contrato fechado!</p>
+          {value ? <p className="text-title font-bold text-success mt-2">{formatBRL(value)}</p> : null}
+          <p className="text-caption text-muted-foreground mt-2">Cliente criado automaticamente ✓</p>
         </div>
       </div>
     </div>
@@ -110,8 +110,8 @@ function daysInStage(l: Lead): number {
   return Math.max(0, Math.floor((new Date(localToday() + 'T12:00:00').getTime() - new Date(since.slice(0, 10) + 'T12:00:00').getTime()) / 86400000))
 }
 
-const inputCls = 'w-full bg-surface-2 border border-transparent rounded-[12px] px-3.5 py-2.5 text-[13.5px] focus:outline-none focus:border-ink placeholder:text-muted-foreground'
-const labelCls = 'text-[12px] font-medium text-fg-2 flex items-center gap-1.5 mb-1.5'
+const inputCls = 'w-full bg-surface-2 border border-transparent rounded-[12px] px-4 py-3 text-body focus:outline-none focus:border-ink placeholder:text-muted-foreground'
+const labelCls = 'text-caption font-medium text-fg-2 flex items-center gap-2 mb-2'
 
 function when(iso: string) {
   const d = new Date(iso)
@@ -332,35 +332,35 @@ export default function PipelinePage() {
       />
 
       {/* Números do funil todo */}
-      <div className="grid grid-cols-2 lg:grid-cols-4 gap-2.5 my-4 shrink-0">
+      <div className="grid grid-cols-2 lg:grid-cols-4 gap-3 my-4 shrink-0">
         {[
           { label: 'Em aberto', value: formatBRL(openValue), note: `${open.length} negócios`, icon: Clock, color: 'var(--ink)', priv: true },
           { label: 'Ganhos no mês', value: String(wonMonth.length), note: wonMonth.length ? formatBRL(wonMonth.reduce((s, l) => s + (l.estimated_value ?? 0), 0)) : 'contratos fechados', icon: Trophy, color: '#22c55e', priv: false },
           { label: 'Perdidos no mês', value: String(lostMonth.length), note: 'negócios', icon: ThumbsDown, color: '#ef4444', priv: false },
           { label: 'Parados', value: String(stale.length), note: `mais de ${STALE_DAYS} dias na etapa`, icon: AlertTriangle, color: '#f59e0b', priv: false },
         ].map(k => (
-          <div key={k.label} className="bg-surface rounded-[18px] shadow-card px-3 sm:px-4 py-3 flex items-center gap-2.5 sm:gap-3 min-w-0">
+          <div key={k.label} className="bg-surface rounded-[18px] shadow-card px-3 sm:px-4 py-3 flex items-center gap-3 sm:gap-3 min-w-0">
             <span className="w-9 h-9 rounded-full flex items-center justify-center shrink-0" style={{ background: alpha(k.color.startsWith('#') ? k.color : '#888888', '1f') }}>
               <k.icon size={16} style={{ color: k.color }} />
             </span>
             <div className="min-w-0">
-              <p className="text-[11.5px] text-muted-foreground truncate">{k.label}</p>
-              <p className="text-[15px] sm:text-[18px] md:text-[20px] font-extrabold tracking-tight leading-tight truncate" {...(k.priv && { 'data-private': true })}>{k.value}</p>
-              <p className="text-[11px] text-muted-foreground truncate">{k.note}</p>
+              <p className="text-caption text-muted-foreground truncate">{k.label}</p>
+              <p className="text-body sm:text-title md:text-title font-extrabold tracking-tight leading-tight truncate" {...(k.priv && { 'data-private': true })}>{k.value}</p>
+              <p className="text-caption text-muted-foreground truncate">{k.note}</p>
             </div>
           </div>
         ))}
       </div>
 
       {/* Funis + filtros */}
-      <div className="flex flex-col md:flex-row md:items-center gap-2.5 mb-3 shrink-0">
+      <div className="flex flex-col md:flex-row md:items-center gap-3 mb-3 shrink-0">
         <div className="flex gap-1 bg-surface shadow-card rounded-full p-1 overflow-x-auto no-scrollbar">
           {FUNNELS.map(f => {
             const n = open.filter(l => leadFunnel(l) === f.key).length
             return (
               <button key={f.key} onClick={() => setFunnel(f.key)}
-                className={`px-3.5 h-8 text-[12.5px] font-medium rounded-full transition-colors whitespace-nowrap flex items-center gap-1.5 ${funnel === f.key ? 'bg-ink text-on-ink' : 'text-muted-foreground hover:text-foreground'}`}>
-                {f.label}<span className={`text-[11px] ${funnel === f.key ? 'opacity-70' : 'text-fg-3'}`}>{n}</span>
+                className={`px-4 h-8 text-caption font-medium rounded-full transition-colors whitespace-nowrap flex items-center gap-2 ${funnel === f.key ? 'bg-ink text-on-ink' : 'text-muted-foreground hover:text-foreground'}`}>
+                {f.label}<span className={`text-caption ${funnel === f.key ? 'opacity-70' : 'text-fg-3'}`}>{n}</span>
               </button>
             )
           })}
@@ -371,7 +371,7 @@ export default function PipelinePage() {
           <div className="relative flex-1 md:w-[220px] md:flex-none">
             <Search size={14} className="absolute left-3.5 top-1/2 -translate-y-1/2 text-fg-3" />
             <input value={query} onChange={e => setQuery(e.target.value)} placeholder="Buscar negócio…"
-              className="w-full h-9 md:h-10 rounded-full bg-surface shadow-card pl-9 pr-3 text-[13px] focus:outline-none placeholder:text-muted-foreground" />
+              className="w-full h-9 md:h-10 rounded-full bg-surface shadow-card pl-9 pr-3 text-body focus:outline-none placeholder:text-muted-foreground" />
           </div>
         </div>
       </div>
@@ -383,21 +383,21 @@ export default function PipelinePage() {
       ) : statusView !== 'aberto' ? (
         // Ganhos / perdidos do funil, em lista
         <div className="bg-surface rounded-[20px] shadow-card divide-y divide-line overflow-hidden mb-6">
-          {closedList.length === 0 && <p className="text-[13px] text-muted-foreground text-center py-12">Nenhum negócio {statusView === 'ganho' ? 'ganho' : 'perdido'} em {current.label}.</p>}
+          {closedList.length === 0 && <p className="text-body text-muted-foreground text-center py-12">Nenhum negócio {statusView === 'ganho' ? 'ganho' : 'perdido'} em {current.label}.</p>}
           {closedList.map(l => (
             <div key={l.id} className="flex items-center gap-3 px-4 py-3 hover:bg-surface-2/60 cursor-pointer" onClick={() => setSelectedId(l.id)}>
               <span className={`w-8 h-8 rounded-full flex items-center justify-center shrink-0 ${statusView === 'ganho' ? 'bg-success/15 text-success' : 'bg-danger/15 text-danger'}`}>
                 {statusView === 'ganho' ? <Trophy size={14} /> : <ThumbsDown size={14} />}
               </span>
               <div className="min-w-0 flex-1">
-                <p className="text-[13.5px] font-semibold truncate">{l.company_name}</p>
-                <p className="text-[11.5px] text-muted-foreground truncate">
+                <p className="text-body font-semibold truncate">{l.company_name}</p>
+                <p className="text-caption text-muted-foreground truncate">
                   {l.contact_name ? `${l.contact_name} · ` : ''}{statusView === 'perdido' ? (l.lost_reason ?? 'Sem motivo') : funnelOf(leadFunnel(l)).stages.find(s => s.key === l.stage)?.label}
                   {l.closed_at ? ` · ${new Date(l.closed_at).toLocaleDateString('pt-BR', { day: '2-digit', month: 'short' })}` : ''}
                 </p>
               </div>
-              {l.estimated_value ? <span className="text-[12.5px] font-semibold shrink-0" data-private>{formatBRL(l.estimated_value)}</span> : null}
-              <button onClick={e => { e.stopPropagation(); reopenLead(l) }} className="shrink-0 h-8 px-3 rounded-full bg-surface-2 text-[12px] font-medium inline-flex items-center gap-1.5 hover:bg-surface-3">
+              {l.estimated_value ? <span className="text-caption font-semibold shrink-0" data-private>{formatBRL(l.estimated_value)}</span> : null}
+              <button onClick={e => { e.stopPropagation(); reopenLead(l) }} className="shrink-0 h-8 px-3 rounded-full bg-surface-2 text-caption font-medium inline-flex items-center gap-2 hover:bg-surface-3">
                 <RotateCcw size={12} /> Reabrir
               </button>
             </div>
@@ -405,7 +405,7 @@ export default function PipelinePage() {
         </div>
       ) : (
         // Quadro: as etapas dividem a largura (sem rolar para o lado); no celular, uma embaixo da outra
-        <div className="pb-6 flex flex-col gap-2.5 md:grid md:gap-2.5" style={{ gridTemplateColumns: `repeat(${STAGES.length}, minmax(0, 1fr))` }}>
+        <div className="pb-6 flex flex-col gap-3 md:grid md:gap-3" style={{ gridTemplateColumns: `repeat(${STAGES.length}, minmax(0, 1fr))` }}>
           {STAGES.map(s => {
             const cards = funnelOpen.filter(l => stageOf(l) === s.key)
             const val = cards.reduce((sum, l) => sum + (l.estimated_value ?? 0), 0)
@@ -420,36 +420,36 @@ export default function PipelinePage() {
                   <div className="flex items-center justify-between gap-2">
                     <div className="flex items-center gap-2 min-w-0">
                       <span className="w-2 h-2 rounded-full shrink-0" style={{ backgroundColor: s.color }} />
-                      <span className="text-[12.5px] font-semibold leading-tight truncate" title={s.label}>{s.label}</span>
-                      <span className="text-[11px] text-muted-foreground bg-surface-2 px-1.5 py-0.5 rounded-full shrink-0">{cards.length}</span>
+                      <span className="text-caption font-semibold leading-tight truncate" title={s.label}>{s.label}</span>
+                      <span className="text-caption text-muted-foreground bg-surface-2 px-2 py-1 rounded-full shrink-0">{cards.length}</span>
                     </div>
                     <button onClick={() => { setAddingStage(s.key); setNewForm({ ...EMPTY_FORM }) }} aria-label="Adicionar negócio"
                       className="text-muted-foreground hover:text-foreground shrink-0"><Plus size={14} /></button>
                   </div>
-                  <p className="text-[11px] text-muted-foreground pl-4 mt-0.5" data-private>{formatBRL(val)}</p>
+                  <p className="text-caption text-muted-foreground pl-4 mt-1" data-private>{formatBRL(val)}</p>
                 </div>
 
                 {isAdding && (
-                  <div className="mx-2 mb-2 bg-canvas rounded-[14px] p-2.5 space-y-1.5 shadow-card">
+                  <div className="mx-2 mb-2 bg-canvas rounded-[14px] p-3 space-y-2 shadow-card">
                     <input autoFocus placeholder="Empresa *" value={newForm.company_name}
                       onChange={e => setNewForm(f => ({ ...f, company_name: e.target.value }))}
                       onKeyDown={e => { if (e.key === 'Enter') addLead(s.key); if (e.key === 'Escape') setAddingStage(null) }}
-                      className="w-full bg-surface-2 rounded-[10px] px-2.5 py-2 text-[12.5px] focus:outline-none placeholder:text-muted-foreground" />
+                      className="w-full bg-surface-2 rounded-[10px] px-3 py-2 text-caption focus:outline-none placeholder:text-muted-foreground" />
                     <input placeholder="Contato" value={newForm.contact_name} onChange={e => setNewForm(f => ({ ...f, contact_name: e.target.value }))}
-                      className="w-full bg-surface-2 rounded-[10px] px-2.5 py-2 text-[12.5px] focus:outline-none placeholder:text-muted-foreground" />
+                      className="w-full bg-surface-2 rounded-[10px] px-3 py-2 text-caption focus:outline-none placeholder:text-muted-foreground" />
                     <input placeholder="WhatsApp" value={newForm.contact_phone} onChange={e => setNewForm(f => ({ ...f, contact_phone: e.target.value }))}
-                      className="w-full bg-surface-2 rounded-[10px] px-2.5 py-2 text-[12.5px] focus:outline-none placeholder:text-muted-foreground" />
+                      className="w-full bg-surface-2 rounded-[10px] px-3 py-2 text-caption focus:outline-none placeholder:text-muted-foreground" />
                     <MoneyInput placeholder="Valor mensal" value={newForm.estimated_value} onValueChange={v => setNewForm(f => ({ ...f, estimated_value: v }))}
-                      className="w-full bg-surface-2 rounded-[10px] px-2.5 py-2 text-[12.5px] focus:outline-none placeholder:text-muted-foreground" />
-                    <div className="flex gap-1.5 pt-0.5">
-                      <button onClick={() => setAddingStage(null)} className="flex-1 text-[12px] h-8 rounded-full bg-surface-2 hover:bg-surface-3">Cancelar</button>
+                      className="w-full bg-surface-2 rounded-[10px] px-3 py-2 text-caption focus:outline-none placeholder:text-muted-foreground" />
+                    <div className="flex gap-2 pt-1">
+                      <button onClick={() => setAddingStage(null)} className="flex-1 text-caption h-8 rounded-full bg-surface-2 hover:bg-surface-3">Cancelar</button>
                       <button onClick={() => addLead(s.key)} disabled={addSaving || !newForm.company_name.trim()}
-                        className="flex-1 text-[12px] h-8 rounded-full bg-ink text-on-ink font-semibold disabled:opacity-40">{addSaving ? '...' : 'Adicionar'}</button>
+                        className="flex-1 text-caption h-8 rounded-full bg-ink text-on-ink font-semibold disabled:opacity-40">{addSaving ? '...' : 'Adicionar'}</button>
                     </div>
                   </div>
                 )}
 
-                <div className="px-2 pb-2.5 space-y-2 flex-1">
+                <div className="px-2 pb-3 space-y-2 flex-1">
                   {cards.map(lead => {
                     const cs = currentStep(lead.stage, lead.cadence_step, lead.cadence_started_at, lead.meeting_at)
                     const days = daysInStage(lead)
@@ -460,28 +460,28 @@ export default function PipelinePage() {
                         onClick={() => { if (!isDraggingRef.current) setSelectedId(lead.id) }}
                         style={{ touchAction: 'none', opacity: activeDrag?.id === lead.id ? 0.35 : 1 }}
                         className="bg-canvas rounded-[14px] p-3 shadow-card hover:ring-1 hover:ring-line-strong cursor-grab active:cursor-grabbing select-none">
-                        <p className="text-[13px] font-semibold leading-snug line-clamp-2">{lead.company_name}</p>
-                        {lead.contact_name && <p className="text-[11.5px] text-muted-foreground truncate mt-0.5 flex items-center gap-1"><User size={10} />{lead.contact_name}</p>}
+                        <p className="text-body font-semibold leading-snug line-clamp-2">{lead.company_name}</p>
+                        {lead.contact_name && <p className="text-caption text-muted-foreground truncate mt-1 flex items-center gap-1"><User size={10} />{lead.contact_name}</p>}
                         <div className="flex items-center justify-between gap-2 mt-2">
-                          <span className="text-[12px] font-semibold" data-private>{formatBRL(lead.estimated_value ?? 0)}</span>
-                          <span className={`text-[10.5px] font-medium shrink-0 ${isStale ? 'text-danger' : 'text-fg-3'}`} title="Dias nesta etapa">
+                          <span className="text-caption font-semibold" data-private>{formatBRL(lead.estimated_value ?? 0)}</span>
+                          <span className={`text-caption font-medium shrink-0 ${isStale ? 'text-danger' : 'text-fg-3'}`} title="Dias nesta etapa">
                             {isStale && '⚠ '}{days}d
                           </span>
                         </div>
                         {lead.meeting_at && MEETING_STAGES.includes(lead.stage) && (
-                          <p className="mt-2 text-[11px] font-medium text-[#a78bfa] flex items-center gap-1"><Clock size={11} /> {fmtMeeting(lead.meeting_at)}</p>
+                          <p className="mt-2 text-caption font-medium text-[#a78bfa] flex items-center gap-1"><Clock size={11} /> {fmtMeeting(lead.meeting_at)}</p>
                         )}
                         {cs ? (
-                          <p className={`mt-2 text-[11px] font-medium leading-snug rounded-[8px] px-2 py-1 truncate ${cs.done ? 'bg-success/10 text-success' : cs.late ? 'bg-danger/12 text-danger' : 'bg-surface-2 text-fg-2'}`}>
+                          <p className={`mt-2 text-caption font-medium leading-snug rounded-[8px] px-2 py-1 truncate ${cs.done ? 'bg-success/10 text-success' : cs.late ? 'bg-danger/12 text-danger' : 'bg-surface-2 text-fg-2'}`}>
                             {cs.done ? '✓ Cadência concluída' : `${cs.late ? 'Atrasada: ' : '▸ '}${cs.step.title}${cs.due && !cs.late ? ` · ${dueLabel(cs.due)}` : ''}`}
                           </p>
                         ) : (
-                          <p className="mt-2 text-[11px] text-fg-3">Sem atividade</p>
+                          <p className="mt-2 text-caption text-fg-3">Sem atividade</p>
                         )}
                       </div>
                     )
                   })}
-                  {cards.length === 0 && !isAdding && <p className="text-[11.5px] text-fg-3 text-center py-5">Nenhum negócio</p>}
+                  {cards.length === 0 && !isAdding && <p className="text-caption text-fg-3 text-center py-5">Nenhum negócio</p>}
                 </div>
               </div>
             )
@@ -493,8 +493,8 @@ export default function PipelinePage() {
       {activeDrag && (
         <div ref={ghostRef} style={{ position: 'fixed', left: -9999, top: -9999, width: 220, zIndex: 9999, pointerEvents: 'none', transform: 'rotate(2deg)' }}
           className="bg-canvas ring-1 ring-ink rounded-[14px] p-3 shadow-2xl opacity-95">
-          <p className="text-[13px] font-semibold truncate">{activeDrag.company_name}</p>
-          {activeDrag.contact_name && <p className="text-[11.5px] text-muted-foreground mt-0.5 truncate">{activeDrag.contact_name}</p>}
+          <p className="text-body font-semibold truncate">{activeDrag.company_name}</p>
+          {activeDrag.contact_name && <p className="text-caption text-muted-foreground mt-1 truncate">{activeDrag.contact_name}</p>}
         </div>
       )}
 
@@ -512,7 +512,7 @@ export default function PipelinePage() {
       )}
 
       {toast && (
-        <div className="fixed bottom-24 lg:bottom-6 left-1/2 -translate-x-1/2 z-[70] bg-ink text-on-ink text-[13px] font-medium px-4 py-2.5 rounded-full shadow-float flex items-center gap-2">
+        <div className="fixed bottom-24 lg:bottom-6 left-1/2 -translate-x-1/2 z-[70] bg-ink text-on-ink text-body font-medium px-4 py-3 rounded-full shadow-float flex items-center gap-2">
           <Check size={14} /> {toast}
         </div>
       )}
@@ -588,19 +588,19 @@ function DealModal({ lead, myName, onClose, onMove, onStep, onSave, onWin, onLos
         <div className="px-4 md:px-7 pt-[max(0.875rem,env(safe-area-inset-top))] md:pt-5 pb-3 border-b border-line shrink-0">
           <div className="flex items-start gap-3">
             <div className="min-w-0 flex-1">
-              <h2 className="text-[19px] md:text-[23px] font-extrabold tracking-tight leading-tight truncate">{lead.company_name}</h2>
-              <p className="text-[12px] text-muted-foreground flex items-center gap-1 mt-0.5 truncate">
+              <h2 className="text-title md:text-display font-extrabold tracking-tight leading-tight truncate">{lead.company_name}</h2>
+              <p className="text-caption text-muted-foreground flex items-center gap-1 mt-1 truncate">
                 {f.label} <ChevronRight size={12} /> {f.stages[stageIdx]?.label}
-                {status !== 'aberto' && <span className={`ml-1.5 px-2 py-0.5 rounded-full text-[11px] font-semibold ${status === 'ganho' ? 'bg-success/15 text-success' : 'bg-danger/15 text-danger'}`}>{status === 'ganho' ? 'Ganho' : `Perdido${lead.lost_reason ? ` · ${lead.lost_reason}` : ''}`}</span>}
+                {status !== 'aberto' && <span className={`ml-2 px-2 py-1 rounded-full text-caption font-semibold ${status === 'ganho' ? 'bg-success/15 text-success' : 'bg-danger/15 text-danger'}`}>{status === 'ganho' ? 'Ganho' : `Perdido${lead.lost_reason ? ` · ${lead.lost_reason}` : ''}`}</span>}
               </p>
             </div>
             {status === 'aberto' ? (
               <div className="hidden md:flex items-center gap-2 shrink-0">
-                <button onClick={() => setLosing(true)} className="h-9 px-4 rounded-full border border-danger/40 text-danger text-[13px] font-semibold inline-flex items-center gap-1.5 hover:bg-danger/10"><ThumbsDown size={14} /> Perdido</button>
-                <button onClick={onWin} className="h-9 px-4 rounded-full bg-success text-white text-[13px] font-semibold inline-flex items-center gap-1.5 hover:opacity-90"><Trophy size={14} /> Ganho</button>
+                <button onClick={() => setLosing(true)} className="h-9 px-4 rounded-full border border-danger/40 text-danger text-body font-semibold inline-flex items-center gap-2 hover:bg-danger/10"><ThumbsDown size={14} /> Perdido</button>
+                <button onClick={onWin} className="h-9 px-4 rounded-full bg-success text-white text-body font-semibold inline-flex items-center gap-2 hover:opacity-90"><Trophy size={14} /> Ganho</button>
               </div>
             ) : (
-              <button onClick={onReopen} className="hidden md:inline-flex h-9 px-4 rounded-full bg-surface-2 text-[13px] font-medium items-center gap-1.5 hover:bg-surface-3 shrink-0"><RotateCcw size={13} /> Reabrir</button>
+              <button onClick={onReopen} className="hidden md:inline-flex h-9 px-4 rounded-full bg-surface-2 text-body font-medium items-center gap-2 hover:bg-surface-3 shrink-0"><RotateCcw size={13} /> Reabrir</button>
             )}
             <button onClick={onClose} aria-label="Fechar" className="w-10 h-10 -mr-1 flex items-center justify-center rounded-full hover:bg-surface-2 shrink-0"><X size={20} /></button>
           </div>
@@ -608,13 +608,13 @@ function DealModal({ lead, myName, onClose, onMove, onStep, onSave, onWin, onLos
           <div className="flex gap-1 mt-3">
             {f.stages.map((s, i) => (
               <button key={s.key} onClick={() => status === 'aberto' && onMove(s.key)} disabled={status !== 'aberto'} title={s.label}
-                className={`flex-1 min-w-0 h-8 rounded-[9px] text-[11px] font-medium px-1.5 truncate transition-colors ${i === stageIdx ? 'bg-ink text-on-ink' : i < stageIdx ? 'bg-ink/15 text-fg-2' : 'bg-surface-2 text-muted-foreground hover:text-foreground'} disabled:cursor-default`}>
+                className={`flex-1 min-w-0 h-8 rounded-[9px] text-caption font-medium px-2 truncate transition-colors ${i === stageIdx ? 'bg-ink text-on-ink' : i < stageIdx ? 'bg-ink/15 text-fg-2' : 'bg-surface-2 text-muted-foreground hover:text-foreground'} disabled:cursor-default`}>
                 <span className="hidden sm:inline">{s.label}</span><span className="sm:hidden">{i + 1}</span>
               </button>
             ))}
           </div>
           {status === 'aberto' && days > STALE_DAYS && (
-            <p className="text-[11.5px] text-danger mt-2 flex items-center gap-1.5"><AlertTriangle size={12} /> Parado há {days} dias nesta etapa (limite: {STALE_DAYS} dias)</p>
+            <p className="text-caption text-danger mt-2 flex items-center gap-2"><AlertTriangle size={12} /> Parado há {days} dias nesta etapa (limite: {STALE_DAYS} dias)</p>
           )}
         </div>
 
@@ -622,8 +622,8 @@ function DealModal({ lead, myName, onClose, onMove, onStep, onSave, onWin, onLos
         <div className="flex-1 overflow-y-auto overscroll-contain">
           <div className="grid md:grid-cols-[minmax(0,0.9fr)_minmax(0,1.1fr)] gap-5 md:gap-7 px-4 md:px-7 py-4 md:py-6">
             {/* Dados */}
-            <div className="space-y-3.5">
-              <div className="grid grid-cols-2 gap-2.5">
+            <div className="space-y-4">
+              <div className="grid grid-cols-2 gap-3">
                 <div className="col-span-2">
                   <label className={labelCls}><FileText size={11} /> Empresa</label>
                   <input value={form.company_name} onChange={e => set('company_name', e.target.value)} className={inputCls} />
@@ -671,10 +671,10 @@ function DealModal({ lead, myName, onClose, onMove, onStep, onSave, onWin, onLos
               )}
               <div>
                 <label className={labelCls}>Funil</label>
-                <div className="flex flex-wrap gap-1.5">
+                <div className="flex flex-wrap gap-2">
                   {FUNNELS.map(x => (
                     <button key={x.key} onClick={() => x.key !== f.key && onFunnel(x.key)} disabled={status !== 'aberto'}
-                      className={`text-[12px] h-8 px-3 rounded-full transition-colors ${x.key === f.key ? 'bg-ink text-on-ink font-semibold' : 'bg-surface-2 text-muted-foreground hover:text-foreground'}`}>
+                      className={`text-caption h-8 px-3 rounded-full transition-colors ${x.key === f.key ? 'bg-ink text-on-ink font-semibold' : 'bg-surface-2 text-muted-foreground hover:text-foreground'}`}>
                       {x.label}
                     </button>
                   ))}
@@ -689,30 +689,30 @@ function DealModal({ lead, myName, onClose, onMove, onStep, onSave, onWin, onLos
               )}
               {status === 'aberto' && hasOutboundGuide(lead.stage) && (
                 <div className="rounded-[18px] bg-surface p-4">
-                  <p className="text-[13px] font-bold mb-2.5">O que fazer agora</p>
+                  <p className="text-body font-bold mb-3">O que fazer agora</p>
                   <OutboundGuide key={lead.stage} stage={lead.stage} contactName={lead.contact_name} phone={lead.contact_phone} myName={myName}
                     step={lead.cadence_step} startedAt={lead.cadence_started_at} meetingAt={lead.meeting_at} onStep={onStep} />
                 </div>
               )}
               <div>
-                <p className="text-[13px] font-bold mb-2.5 flex items-center gap-1.5"><History size={14} /> Histórico</p>
+                <p className="text-body font-bold mb-3 flex items-center gap-2"><History size={14} /> Histórico</p>
                 <div className="flex gap-2 mb-3">
                   <input value={note} onChange={e => setNote(e.target.value)} onKeyDown={e => { if (e.key === 'Enter') addNote() }}
                     placeholder="Anotar algo (ligação feita, retorno combinado...)" className={`${inputCls} flex-1`} />
-                  <button onClick={addNote} disabled={!note.trim()} className="h-[42px] px-4 rounded-[12px] bg-surface-2 text-[12.5px] font-semibold disabled:opacity-40 hover:bg-surface-3">Anotar</button>
+                  <button onClick={addNote} disabled={!note.trim()} className="h-[42px] px-4 rounded-[12px] bg-surface-2 text-caption font-semibold disabled:opacity-40 hover:bg-surface-3">Anotar</button>
                 </div>
                 {events.length === 0 ? (
-                  <p className="text-[12px] text-fg-3">Sem histórico ainda. Mudanças de etapa, ganho e perda aparecem aqui sozinhas.</p>
+                  <p className="text-caption text-fg-3">Sem histórico ainda. Mudanças de etapa, ganho e perda aparecem aqui sozinhas.</p>
                 ) : (
                   <ol className="space-y-3">
                     {events.map(ev => {
                       const Icon = evIcon(ev.kind)
                       return (
-                        <li key={ev.id} className="flex gap-2.5">
+                        <li key={ev.id} className="flex gap-3">
                           <span className={`w-7 h-7 rounded-full flex items-center justify-center shrink-0 ${ev.kind === 'ganho' ? 'bg-success/15 text-success' : ev.kind === 'perdido' ? 'bg-danger/15 text-danger' : 'bg-surface-2 text-fg-2'}`}><Icon size={12} /></span>
                           <div className="min-w-0">
-                            <p className="text-[12.5px] leading-snug">{ev.text}</p>
-                            <p className="text-[11px] text-fg-3 mt-0.5">{when(ev.created_at)}{ev.author ? ` · ${ev.author}` : ''}</p>
+                            <p className="text-caption leading-snug">{ev.text}</p>
+                            <p className="text-caption text-fg-3 mt-1">{when(ev.created_at)}{ev.author ? ` · ${ev.author}` : ''}</p>
                           </div>
                         </li>
                       )
@@ -726,38 +726,38 @@ function DealModal({ lead, myName, onClose, onMove, onStep, onSave, onWin, onLos
 
         {/* Rodapé */}
         <div className="shrink-0 border-t border-line px-4 md:px-7 py-3 flex items-center gap-2 pb-[max(0.75rem,env(safe-area-inset-bottom))]">
-          <button onClick={onDelete} className="h-10 px-3.5 rounded-full border border-danger/30 text-danger/80 hover:text-danger hover:bg-danger/10 text-[12.5px] inline-flex items-center gap-1.5"><Trash2 size={13} /> <span className="hidden sm:inline">Apagar</span></button>
+          <button onClick={onDelete} className="h-10 px-4 rounded-full border border-danger/30 text-danger/80 hover:text-danger hover:bg-danger/10 text-caption inline-flex items-center gap-2"><Trash2 size={13} /> <span className="hidden sm:inline">Apagar</span></button>
           <div className="flex-1" />
           {status === 'aberto' ? (
             <div className="flex md:hidden items-center gap-2">
-              <button onClick={() => setLosing(true)} className="h-10 px-4 rounded-full border border-danger/40 text-danger text-[13px] font-semibold inline-flex items-center gap-1.5"><ThumbsDown size={14} /> Perdido</button>
-              <button onClick={onWin} className="h-10 px-4 rounded-full bg-success text-white text-[13px] font-semibold inline-flex items-center gap-1.5"><Trophy size={14} /> Ganho</button>
+              <button onClick={() => setLosing(true)} className="h-10 px-4 rounded-full border border-danger/40 text-danger text-body font-semibold inline-flex items-center gap-2"><ThumbsDown size={14} /> Perdido</button>
+              <button onClick={onWin} className="h-10 px-4 rounded-full bg-success text-white text-body font-semibold inline-flex items-center gap-2"><Trophy size={14} /> Ganho</button>
             </div>
           ) : (
-            <button onClick={onReopen} className="md:hidden h-10 px-4 rounded-full bg-surface-2 text-[13px] font-medium inline-flex items-center gap-1.5"><RotateCcw size={13} /> Reabrir</button>
+            <button onClick={onReopen} className="md:hidden h-10 px-4 rounded-full bg-surface-2 text-body font-medium inline-flex items-center gap-2"><RotateCcw size={13} /> Reabrir</button>
           )}
-          <span className="hidden md:block text-[11.5px] text-fg-3 mr-2">{isEntryFunnel(f.key) ? 'Ganho = reunião feita: vai para a Negociação' : 'Ganho = contrato fechado: vira cliente'}</span>
-          <button onClick={onClose} className="hidden md:inline-flex h-10 px-5 rounded-full bg-ink text-on-ink text-[13px] font-semibold items-center">Concluir</button>
+          <span className="hidden md:block text-caption text-fg-3 mr-2">{isEntryFunnel(f.key) ? 'Ganho = reunião feita: vai para a Negociação' : 'Ganho = contrato fechado: vira cliente'}</span>
+          <button onClick={onClose} className="hidden md:inline-flex h-10 px-5 rounded-full bg-ink text-on-ink text-body font-semibold items-center">Concluir</button>
         </div>
       </div>
 
       {/* Motivo da perda */}
       {losing && (
         <div className="fixed inset-0 z-[60] bg-black/50 flex items-end sm:items-center justify-center sm:p-4" onClick={() => setLosing(false)}>
-          <div className="bg-canvas w-full sm:max-w-md rounded-t-[24px] sm:rounded-[22px] p-5 space-y-3.5 shadow-float pb-[max(1.25rem,env(safe-area-inset-bottom))]" onClick={e => e.stopPropagation()}>
+          <div className="bg-canvas w-full sm:max-w-md rounded-t-[24px] sm:rounded-[22px] p-5 space-y-4 shadow-float pb-[max(1.25rem,env(safe-area-inset-bottom))]" onClick={e => e.stopPropagation()}>
             <div className="flex items-center justify-between">
-              <p className="text-[16px] font-bold">Por que foi perdido?</p>
+              <p className="text-title font-bold">Por que foi perdido?</p>
               <button onClick={() => setLosing(false)} className="w-8 h-8 rounded-full hover:bg-surface-2 flex items-center justify-center"><X size={16} /></button>
             </div>
-            <div className="flex flex-wrap gap-1.5">
+            <div className="flex flex-wrap gap-2">
               {LOST_REASONS.map(r => (
                 <button key={r} onClick={() => setReason(r)}
-                  className={`h-9 px-3.5 rounded-full text-[12.5px] font-medium transition-colors ${reason === r ? 'bg-danger text-white' : 'bg-surface-2 text-fg-2 hover:bg-surface-3'}`}>{r}</button>
+                  className={`h-9 px-4 rounded-full text-caption font-medium transition-colors ${reason === r ? 'bg-danger text-white' : 'bg-surface-2 text-fg-2 hover:bg-surface-3'}`}>{r}</button>
               ))}
             </div>
             <textarea rows={2} value={lostNote} onChange={e => setLostNote(e.target.value)} placeholder="Detalhe (opcional)" className={`${inputCls} resize-none`} />
             <button onClick={() => { onLose(reason, lostNote); setLosing(false) }} disabled={!reason}
-              className="w-full h-11 rounded-full bg-danger text-white text-[14px] font-semibold disabled:opacity-40">Marcar como perdido</button>
+              className="w-full h-11 rounded-full bg-danger text-white text-body font-semibold disabled:opacity-40">Marcar como perdido</button>
           </div>
         </div>
       )}
@@ -784,18 +784,18 @@ function MeetingBox({ lead, onSave }: { lead: Lead; onSave: (v: string | null) =
   }
   return (
     <div className="rounded-[18px] bg-surface p-4">
-      <p className="text-[13px] font-bold mb-1 flex items-center gap-1.5"><Clock size={14} /> Data da reunião</p>
-      <p className="text-[11.5px] text-muted-foreground mb-3">Entra na aba Reuniões e o Thomas recebe aviso 48h, 24h e 1h antes para mandar o lembrete.</p>
+      <p className="text-body font-bold mb-1 flex items-center gap-2"><Clock size={14} /> Data da reunião</p>
+      <p className="text-caption text-muted-foreground mb-3">Entra na aba Reuniões e o Thomas recebe aviso 48h, 24h e 1h antes para mandar o lembrete.</p>
       <div className="flex gap-2">
         <input type="date" value={d} onChange={e => setD(e.target.value)} className={`${inputCls} flex-1 min-w-0`} />
         <input type="time" value={t} onChange={e => setT(e.target.value)} className={`${inputCls} !w-[110px] shrink-0`} />
       </div>
-      <div className="flex items-center justify-between gap-2 mt-2.5">
+      <div className="flex items-center justify-between gap-2 mt-3">
         {lead.meeting_at && !changed ? (
-          <p className="text-[11.5px] text-success flex items-center gap-1"><Check size={12} /> Marcada para {fmtMeeting(lead.meeting_at)}</p>
+          <p className="text-caption text-success flex items-center gap-1"><Check size={12} /> Marcada para {fmtMeeting(lead.meeting_at)}</p>
         ) : <span />}
         <div className="flex items-center gap-2">
-          {lead.meeting_at && <button onClick={() => save(true)} disabled={saving} className="text-[12px] text-muted-foreground hover:text-danger">Tirar data</button>}
+          {lead.meeting_at && <button onClick={() => save(true)} disabled={saving} className="text-caption text-muted-foreground hover:text-danger">Tirar data</button>}
           {changed && d && <button onClick={() => save()} disabled={saving} className={btnPrimary}>{saving ? 'Salvando...' : 'Salvar data'}</button>}
         </div>
       </div>

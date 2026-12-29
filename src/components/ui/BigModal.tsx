@@ -17,18 +17,18 @@ export function BigModal({ icon: Icon, iconClass = '', title, subtitle, onClose,
       <div className="absolute inset-0 bg-black/60 backdrop-blur-sm pointer-events-none" />
       <div className="absolute inset-0 md:inset-auto md:left-1/2 md:top-1/2 md:-translate-x-1/2 md:-translate-y-1/2 md:max-h-[calc(100dvh-3rem)] bg-canvas md:rounded-[26px] shadow-float flex flex-col overflow-hidden animate-in zoom-in-95 fade-in duration-200"
         style={{ width: `min(${width}px, 100vw)` }}>
-        <div className="flex items-center gap-3 md:gap-4 px-4 md:px-7 py-3.5 md:py-5 border-b border-line shrink-0 pt-[max(0.875rem,env(safe-area-inset-top))]">
+        <div className="flex items-center gap-3 md:gap-4 px-4 md:px-7 py-4 md:py-5 border-b border-line shrink-0 pt-[max(0.875rem,env(safe-area-inset-top))]">
           <button type="button" onClick={onClose} aria-label="Voltar" className="md:hidden w-9 h-9 -ml-1 flex items-center justify-center rounded-full hover:bg-surface-2"><ArrowLeft size={20} /></button>
           <span className={`hidden md:flex w-14 h-14 rounded-full bg-surface shadow-card items-center justify-center shrink-0 ${iconClass}`}><Icon size={26} strokeWidth={1.6} /></span>
           <div className="min-w-0 flex-1">
-            <h2 className="text-[19px] md:text-[24px] font-extrabold tracking-tight leading-tight">{title}</h2>
-            {subtitle && <p className="text-[12px] md:text-[13.5px] text-muted-foreground truncate">{subtitle}</p>}
+            <h2 className="text-title md:text-display font-extrabold tracking-tight leading-tight">{title}</h2>
+            {subtitle && <p className="text-caption md:text-body text-muted-foreground truncate">{subtitle}</p>}
           </div>
           <button type="button" onClick={onClose} aria-label="Fechar" className="w-10 h-10 flex items-center justify-center rounded-full hover:bg-surface-2 shrink-0"><X size={20} /></button>
         </div>
         <div className="flex-1 overflow-y-auto overscroll-contain px-4 md:px-7 py-4 md:py-6">{children}</div>
         <div className="shrink-0 border-t border-line px-4 md:px-7 py-3 md:py-4 flex items-center justify-end gap-3 pb-[max(0.75rem,env(safe-area-inset-bottom))]">
-          <button type="button" onClick={onClose} className="hidden md:inline-flex h-11 px-6 items-center rounded-full border border-line-strong text-[14px] font-medium hover:bg-surface-2">Cancelar</button>
+          <button type="button" onClick={onClose} className="hidden md:inline-flex h-11 px-6 items-center rounded-full border border-line-strong text-body font-medium hover:bg-surface-2">Cancelar</button>
           {footer}
         </div>
       </div>
@@ -36,5 +36,5 @@ export function BigModal({ icon: Icon, iconClass = '', title, subtitle, onClose,
   )
 }
 
-export const bigSubmitCls = 'flex-1 md:flex-none h-12 md:h-11 px-6 rounded-full bg-ink text-on-ink text-[15px] md:text-[14px] font-semibold inline-flex items-center justify-center gap-2 disabled:opacity-60'
-export const bigInputCls = 'w-full bg-surface shadow-card rounded-[14px] px-4 py-3 text-[14px] text-foreground placeholder:text-muted-foreground focus:outline-none focus:ring-1 focus:ring-ink/30'
+export const bigSubmitCls = 'flex-1 md:flex-none h-12 md:h-11 px-6 rounded-full bg-ink text-on-ink text-body md:text-body font-semibold inline-flex items-center justify-center gap-2 disabled:opacity-60'
+export const bigInputCls = 'w-full bg-surface shadow-card rounded-[14px] px-4 py-3 text-body text-foreground placeholder:text-muted-foreground focus:outline-none focus:ring-1 focus:ring-ink/30'

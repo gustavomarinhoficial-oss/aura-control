@@ -45,10 +45,10 @@ function Delta({ cur, prev, good, compact }: { cur: number | null; prev: number 
   const color = flat || positive === null ? 'var(--fg-3)' : positive ? '#34d399' : '#f87171'
   const Icon = flat ? Minus : up ? ArrowUpRight : ArrowDownRight
   return (
-    <span className="inline-flex items-center gap-0.5 text-[11px] font-medium px-1.5 py-0.5 rounded-full" style={{ color, backgroundColor: alpha(color, '1f') }}>
+    <span className="inline-flex items-center gap-1 text-caption font-medium px-2 py-1 rounded-full" style={{ color, backgroundColor: alpha(color, '1f') }}>
       <Icon size={11} />
       {fmtDec(Math.abs(change))}%
-      <span className={`opacity-70 font-normal ml-0.5 ${compact ? 'hidden sm:inline' : ''}`}>vs período anterior</span>
+      <span className={`opacity-70 font-normal ml-1 ${compact ? 'hidden sm:inline' : ''}`}>vs período anterior</span>
     </span>
   )
 }
@@ -64,12 +64,12 @@ function BigCard({ icon: Icon, color, label, hint, value, format, delta }: {
         <span className="flex h-7 w-7 items-center justify-center rounded-lg" style={{ backgroundColor: alpha(color, '22'), color }}>
           <Icon size={15} />
         </span>
-        <p className="text-xs font-medium text-fg-3">{label}</p>
+        <p className="text-caption font-medium text-fg-3">{label}</p>
       </div>
-      <p className="text-3xl sm:text-4xl font-bold tracking-tight tabular-nums" style={{ color }}>
+      <p className="text-display sm:text-display font-bold tracking-tight tabular-nums" style={{ color }}>
         <AnimatedNumber value={value} format={format} />
       </p>
-      <p className="mt-1.5 text-xs text-muted-foreground leading-snug">{hint}</p>
+      <p className="mt-2 text-caption text-muted-foreground leading-snug">{hint}</p>
       <div className="mt-3 min-h-[22px]">{delta}</div>
     </div>
   )
@@ -83,13 +83,13 @@ function SmallCard({ icon: Icon, color, label, hint, value, format, delta, sub }
     <div className="rounded-2xl bg-surface p-4 shadow-card">
       <div className="flex items-center gap-2 mb-2">
         <Icon size={14} style={{ color }} />
-        <p className="text-[11px] font-medium text-fg-3">{label}</p>
+        <p className="text-caption font-medium text-fg-3">{label}</p>
       </div>
-      <p className="text-2xl font-bold tracking-tight tabular-nums text-white">
+      <p className="text-display font-bold tracking-tight tabular-nums text-white">
         {value === null ? '—' : <AnimatedNumber value={value} format={format} />}
       </p>
-      {sub && <p className="text-[11px] font-medium mt-0.5" style={{ color }}>{sub}</p>}
-      <p className="mt-1 text-[11px] text-muted-foreground leading-snug">{hint}</p>
+      {sub && <p className="text-caption font-medium mt-1" style={{ color }}>{sub}</p>}
+      <p className="mt-1 text-caption text-muted-foreground leading-snug">{hint}</p>
       <div className="mt-2 min-h-[22px]">{delta}</div>
     </div>
   )
@@ -119,10 +119,10 @@ function Funnel({ r }: { r: TrafficReport }) {
     <div className="rounded-2xl bg-surface p-5 shadow-card">
       <div className="flex items-center gap-2 mb-1">
         <BarChart3 size={14} className="text-fg-3" />
-        <h3 className="text-xs font-medium text-fg-3">Do anúncio ao resultado</h3>
+        <h3 className="text-caption font-medium text-fg-3">Do anúncio ao resultado</h3>
       </div>
-      <p className="text-xs text-muted-foreground mb-5">O caminho que as pessoas percorreram, da primeira vez que viram a campanha até agir.</p>
-      <div className="space-y-2.5">
+      <p className="text-caption text-muted-foreground mb-5">O caminho que as pessoas percorreram, da primeira vez que viram a campanha até agir.</p>
+      <div className="space-y-3">
         {steps.map((s, i) => {
           const width = 100 - (i * 56) / Math.max(1, n - 1)
           return (
@@ -138,10 +138,10 @@ function Funnel({ r }: { r: TrafficReport }) {
                   overflow: 'hidden',
                 }}
               >
-                <span className="text-xs sm:text-sm font-medium text-white truncate">{s.label}</span>
-                <span className="text-sm sm:text-base font-bold text-white tabular-nums whitespace-nowrap">{fmtInt(s.value)}</span>
+                <span className="text-caption sm:text-body font-medium text-white truncate">{s.label}</span>
+                <span className="text-body sm:text-title font-bold text-white tabular-nums whitespace-nowrap">{fmtInt(s.value)}</span>
               </div>
-              {s.note && <p className="mt-1 text-center text-[11px] text-muted-foreground">{s.note}</p>}
+              {s.note && <p className="mt-1 text-center text-caption text-muted-foreground">{s.note}</p>}
             </div>
           )
         })}
@@ -182,15 +182,15 @@ function Trend({ history, kind = 'period' }: { history: TrafficReport[]; kind?: 
     <div className="rounded-2xl bg-surface p-5 shadow-card">
       <div className="flex items-center justify-between flex-wrap gap-3 mb-4">
         <div>
-          <h3 className="text-xs font-medium text-fg-3">{title}</h3>
-          <p className="text-xs text-muted-foreground mt-1">{subtitle}</p>
+          <h3 className="text-caption font-medium text-fg-3">{title}</h3>
+          <p className="text-caption text-muted-foreground mt-1">{subtitle}</p>
         </div>
-        <div className="flex flex-wrap gap-1.5">
+        <div className="flex flex-wrap gap-2">
           {TREND_METRICS.map(m => (
             <button
               key={m.key}
               onClick={() => setKey(m.key)}
-              className="text-[11px] font-medium px-2.5 py-1 rounded-full border transition-colors"
+              className="text-caption font-medium px-3 py-1 rounded-full border transition-colors"
               style={key === m.key
                 ? { color: m.color, borderColor: alpha(m.color, '66'), backgroundColor: alpha(m.color, '1a') }
                 : { color: 'var(--fg-3)', borderColor: 'var(--line)' }}
@@ -201,7 +201,7 @@ function Trend({ history, kind = 'period' }: { history: TrafficReport[]; kind?: 
         </div>
       </div>
       {history.length < 2 ? (
-        <div className="flex h-40 items-center justify-center text-center text-xs text-muted-foreground px-6">
+        <div className="flex h-40 items-center justify-center text-center text-caption text-muted-foreground px-6">
           {kind === 'period' ? 'A evolução aparece a partir do segundo período.' : 'Poucos dados pra mostrar a evolução nesse período.'}
         </div>
       ) : (
@@ -261,7 +261,7 @@ function StatusBadge({ c, periodRunning }: { c: TrafficCampaign; periodRunning: 
   if (isLive(c, periodRunning)) {
     return (
       <span
-        className="shrink-0 inline-flex items-center gap-1.5 text-[11px] font-semibold tracking-wide px-2 py-0.5 rounded-full"
+        className="shrink-0 inline-flex items-center gap-2 text-caption font-semibold tracking-wide px-2 py-1 rounded-full"
         style={{ color: '#f87171', backgroundColor: '#ef44441f' }}
       >
         <LiveDot size={6} /> NO AR
@@ -271,7 +271,7 @@ function StatusBadge({ c, periodRunning }: { c: TrafficCampaign; periodRunning: 
   const ended = !!c.end_date
   return (
     <span
-      className="shrink-0 text-[11px] font-medium px-1.5 py-0.5 rounded-full"
+      className="shrink-0 text-caption font-medium px-2 py-1 rounded-full"
       style={ended ? { color: '#fbbf24', backgroundColor: '#fbbf241f' } : { color: 'var(--fg-3)', backgroundColor: '#9ca3af1f' }}
     >
       {ended ? 'Encerrada' : 'Ativa até o fim'}
@@ -306,14 +306,14 @@ function Campaigns({ r, onSelect, custom }: { r: TrafficReport; onSelect: (key: 
       <div className="flex items-center justify-between flex-wrap gap-3 mb-1">
         <div className="flex items-center gap-2">
           <Megaphone size={14} className="text-fg-3" />
-          <h3 className="text-xs font-medium text-fg-3">Campanhas do período</h3>
+          <h3 className="text-caption font-medium text-fg-3">Campanhas do período</h3>
         </div>
-        <div className="flex flex-wrap gap-1.5">
+        <div className="flex flex-wrap gap-2">
           {options.map(m => (
             <button
               key={m.key}
               onClick={() => setPick(m.key)}
-              className="text-[11px] font-medium px-2.5 py-1 rounded-full border transition-colors"
+              className="text-caption font-medium px-3 py-1 rounded-full border transition-colors"
               style={key === m.key
                 ? { color: m.color, borderColor: alpha(m.color, '66'), backgroundColor: alpha(m.color, '1a') }
                 : { color: 'var(--fg-3)', borderColor: 'var(--line)' }}
@@ -323,7 +323,7 @@ function Campaigns({ r, onSelect, custom }: { r: TrafficReport; onSelect: (key: 
           ))}
         </div>
       </div>
-      <p className="text-xs text-muted-foreground mb-4">Toque numa campanha pra ver os números só dela.</p>
+      <p className="text-caption text-muted-foreground mb-4">Toque numa campanha pra ver os números só dela.</p>
       <div className="space-y-1">
         {rows.map((c, i) => {
           const cm = computeMetrics(c)
@@ -334,26 +334,26 @@ function Campaigns({ r, onSelect, custom }: { r: TrafficReport; onSelect: (key: 
               onClick={() => onSelect(c.id ?? c.name)}
               className="group block w-full text-left rounded-xl px-3 py-3 -mx-3 hover:bg-surface transition-colors"
             >
-              <div className="flex items-baseline justify-between gap-3 mb-1.5">
+              <div className="flex items-baseline justify-between gap-3 mb-2">
                 <div className="flex items-center gap-2 min-w-0">
-                  <p className="text-sm font-medium text-white truncate">{c.name}</p>
+                  <p className="text-body font-medium text-white truncate">{c.name}</p>
                   <StatusBadge c={c} periodRunning={running} />
                 </div>
                 <div className="flex items-center gap-1 shrink-0">
-                  <p className="text-sm font-bold tabular-nums whitespace-nowrap" style={{ color: metric.color }}>{metric.fmt(c[key])}</p>
+                  <p className="text-body font-bold tabular-nums whitespace-nowrap" style={{ color: metric.color }}>{metric.fmt(c[key])}</p>
                   <ChevronRight size={14} className="text-fg-4 group-hover:text-white transition-colors" />
                 </div>
               </div>
               <div className="h-2 rounded-full bg-surface-2 overflow-hidden">
                 <div className="h-full rounded-full transition-all duration-700" style={{ width: `${(c[key] / max) * 100}%`, backgroundColor: metric.color }} />
               </div>
-              {run && <p className="mt-1 text-[11px] text-fg-3">{run}</p>}
-              <p className="mt-1 text-[11px] text-muted-foreground">
+              {run && <p className="mt-1 text-caption text-fg-3">{run}</p>}
+              <p className="mt-1 text-caption text-muted-foreground">
                 {fmtBRL(c.spend)} investidos
                 {cm.cpcLink !== null && ` · ${fmtBRL(cm.cpcLink)} por clique`}
                 {cm.costPerResult !== null && c.results > 0 && ` · ${fmtBRL(cm.costPerResult)} por resultado`}
               </p>
-              {c.note && <p className="mt-1 text-[11px] italic text-muted-foreground">{c.note}</p>}
+              {c.note && <p className="mt-1 text-caption italic text-muted-foreground">{c.note}</p>}
             </button>
           )
         })}
@@ -443,10 +443,10 @@ export function TrafficDashboard({ report, previous, history, custom = null }: {
     return (
       <div className="rounded-2xl border-dashed bg-surface px-6 py-14 text-center shadow-card">
         <BarChart3 size={28} className="mx-auto mb-3 text-fg-4" strokeWidth={1.2} />
-        <p className="text-sm font-medium text-white">
+        <p className="text-body font-medium text-white">
           {custom ? 'Não houve campanhas rodando nesse período' : 'Ainda não há números para este período'}
         </p>
-        <p className="mt-1 text-xs text-muted-foreground">
+        <p className="mt-1 text-caption text-muted-foreground">
           {custom ? 'Escolha outras datas pra ver os resultados.' : 'Assim que forem atualizados, o relatório aparece aqui.'}
         </p>
       </div>
@@ -491,9 +491,9 @@ export function TrafficDashboard({ report, previous, history, custom = null }: {
     >
       {custom && (
         <div className="rounded-2xl bg-surface px-4 py-3 shadow-card">
-          <div className="flex items-center gap-2 text-xs text-fg-2 flex-wrap">
+          <div className="flex items-center gap-2 text-caption text-fg-2 flex-wrap">
             {running ? (
-              <span className="shrink-0 inline-flex items-center gap-1.5 text-[11px] font-semibold tracking-wide px-2 py-0.5 rounded-full" style={{ color: '#f87171', backgroundColor: '#ef44441f' }}>
+              <span className="shrink-0 inline-flex items-center gap-2 text-caption font-semibold tracking-wide px-2 py-1 rounded-full" style={{ color: '#f87171', backgroundColor: '#ef44441f' }}>
                 <LiveDot size={6} /> AO VIVO
               </span>
             ) : (
@@ -509,9 +509,9 @@ export function TrafficDashboard({ report, previous, history, custom = null }: {
 
       {!custom && status !== 'closed' && (
         <div className="rounded-2xl bg-surface px-4 py-3 shadow-card">
-          <div className="flex items-center gap-2 text-xs text-fg-2">
+          <div className="flex items-center gap-2 text-caption text-fg-2">
             {running ? (
-              <span className="shrink-0 inline-flex items-center gap-1.5 text-[11px] font-semibold tracking-wide px-2 py-0.5 rounded-full" style={{ color: '#f87171', backgroundColor: '#ef44441f' }}>
+              <span className="shrink-0 inline-flex items-center gap-2 text-caption font-semibold tracking-wide px-2 py-1 rounded-full" style={{ color: '#f87171', backgroundColor: '#ef44441f' }}>
                 <LiveDot size={6} /> AO VIVO
               </span>
             ) : (
@@ -526,16 +526,16 @@ export function TrafficDashboard({ report, previous, history, custom = null }: {
               <div className="h-full rounded-full bg-warning" style={{ width: `${Math.min(100, (elapsed / total) * 100)}%` }} />
             </div>
           )}
-          <p className="mt-2 text-[11px] text-muted-foreground">A comparação com o período anterior aparece quando este fechar.</p>
+          <p className="mt-2 text-caption text-muted-foreground">A comparação com o período anterior aparece quando este fechar.</p>
         </div>
       )}
 
       {campaigns.length > 0 && (
-        <div ref={chipsRef} data-noswipe className="flex items-center gap-1.5 overflow-x-auto pb-1 -mx-1 px-1" style={{ scrollbarWidth: 'none' }}>
+        <div ref={chipsRef} data-noswipe className="flex items-center gap-2 overflow-x-auto pb-1 -mx-1 px-1" style={{ scrollbarWidth: 'none' }}>
           <button
             data-chip="all"
             onClick={() => setScope('all')}
-            className="shrink-0 text-xs font-medium px-3 py-1.5 rounded-full border transition-colors"
+            className="shrink-0 text-caption font-medium px-3 py-2 rounded-full border transition-colors"
             style={scope === 'all'
               ? { color: 'var(--on-ink)', backgroundColor: 'var(--ink)', borderColor: 'var(--ink)' }
               : { color: 'var(--fg-3)', borderColor: 'var(--line)' }}
@@ -547,7 +547,7 @@ export function TrafficDashboard({ report, previous, history, custom = null }: {
             { label: otherList.length > 0 && liveList.length > 0 ? 'Encerradas' : '', list: otherList, live: false },
           ].filter(g => g.list.length > 0).map(g => (
             <div key={g.label || 'campanhas'} className="contents">
-              <span className="shrink-0 mx-1 flex items-center gap-1.5 text-[11px] font-semibold text-fg-4">
+              <span className="shrink-0 mx-1 flex items-center gap-2 text-caption font-semibold text-fg-4">
                 <span className="h-4 w-px bg-surface-3" />
                 {g.live && <LiveDot size={6} />}
                 {g.label}
@@ -560,7 +560,7 @@ export function TrafficDashboard({ report, previous, history, custom = null }: {
                     key={campKey(c)}
                     data-chip={campKey(c)}
                     onClick={() => setScope(campKey(c))}
-                    className="shrink-0 flex items-center gap-1.5 text-xs font-medium px-3 py-1.5 rounded-full border transition-colors whitespace-nowrap"
+                    className="shrink-0 flex items-center gap-2 text-caption font-medium px-3 py-2 rounded-full border transition-colors whitespace-nowrap"
                     style={active
                       ? { color: 'var(--on-ink)', backgroundColor: 'var(--ink)', borderColor: 'var(--ink)' }
                       : live
@@ -584,24 +584,24 @@ export function TrafficDashboard({ report, previous, history, custom = null }: {
           <div className="mb-3 flex items-center justify-between gap-2">
             <button
               onClick={() => setScope('all')}
-              className="flex items-center gap-1 text-[11px] text-fg-3 hover:text-white transition-colors"
+              className="flex items-center gap-1 text-caption text-fg-3 hover:text-white transition-colors"
             >
               <ArrowLeft size={12} /> Voltar à visão geral
             </button>
             {campaigns.length > 1 && (
-              <div className="flex items-center gap-1 text-[11px] text-fg-3">
+              <div className="flex items-center gap-1 text-caption text-fg-3">
                 <button
                   onClick={() => go(-1)}
                   aria-label="Campanha anterior"
-                  className="p-1.5 rounded-lg border border-line hover:text-white hover:bg-surface-2 transition-colors"
+                  className="p-2 rounded-lg border border-line hover:text-white hover:bg-surface-2 transition-colors"
                 >
                   <ChevronLeft size={14} />
                 </button>
-                <span className="px-1.5 tabular-nums">{selIdx + 1} de {campaigns.length}</span>
+                <span className="px-2 tabular-nums">{selIdx + 1} de {campaigns.length}</span>
                 <button
                   onClick={() => go(1)}
                   aria-label="Próxima campanha"
-                  className="p-1.5 rounded-lg border border-line hover:text-white hover:bg-surface-2 transition-colors"
+                  className="p-2 rounded-lg border border-line hover:text-white hover:bg-surface-2 transition-colors"
                 >
                   <ChevronRight size={14} />
                 </button>
@@ -609,16 +609,16 @@ export function TrafficDashboard({ report, previous, history, custom = null }: {
             )}
           </div>
           <div className="flex items-center gap-2 flex-wrap">
-            <h2 className="text-lg font-bold text-white">{selected.name}</h2>
+            <h2 className="text-title font-bold text-white">{selected.name}</h2>
             <StatusBadge c={selected} periodRunning={running} />
           </div>
-          <p className="mt-1 text-xs text-fg-3">
+          <p className="mt-1 text-caption text-fg-3">
             {[
               runText(selected, running, !!custom),
               report.spend > 0 ? `${fmtDec((selected.spend / report.spend) * 100)}% do investimento do período` : null,
             ].filter(Boolean).join(' · ')}
           </p>
-          {selected.note && <p className="mt-2 text-xs italic text-fg-3">{selected.note}</p>}
+          {selected.note && <p className="mt-2 text-caption italic text-fg-3">{selected.note}</p>}
         </div>
       )}
 
@@ -687,8 +687,8 @@ export function TrafficDashboard({ report, previous, history, custom = null }: {
       {!selected && report.analysis && (
         <div className="relative rounded-2xl border border-line bg-gradient-to-br from-surface to-canvas p-5">
           <Quote size={18} className="mb-2 text-fg-4" />
-          <h3 className="text-xs font-medium text-fg-3 mb-2">Análise do período</h3>
-          <p className="text-sm leading-relaxed text-fg-2 whitespace-pre-line">{report.analysis}</p>
+          <h3 className="text-caption font-medium text-fg-3 mb-2">Análise do período</h3>
+          <p className="text-body leading-relaxed text-fg-2 whitespace-pre-line">{report.analysis}</p>
         </div>
       )}
     </div>

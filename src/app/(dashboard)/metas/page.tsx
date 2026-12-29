@@ -94,9 +94,9 @@ function Celebration({ title, onDone }: { title: string; onDone: () => void }) {
           <Trophy size={40} className="text-warning" />
         </div>
         <div className="bg-surface border border-success/40 rounded-[22px] px-8 py-5 shadow-float">
-          <p className="text-[12px] font-semibold text-success uppercase tracking-wider">Meta batida!</p>
-          <p className="text-[18px] font-extrabold mt-1">{title}</p>
-          <p className="text-[12px] text-muted-foreground mt-1">Bora comemorar 🎉</p>
+          <p className="text-caption font-semibold text-success uppercase tracking-wider">Meta batida!</p>
+          <p className="text-title font-extrabold mt-1">{title}</p>
+          <p className="text-caption text-muted-foreground mt-1">Bora comemorar 🎉</p>
         </div>
       </div>
     </div>
@@ -105,14 +105,14 @@ function Celebration({ title, onDone }: { title: string; onDone: () => void }) {
 
 function Avatars({ ids, members }: { ids: string[]; members: Member[] }) {
   const list = ids.map(id => members.find(m => m.id === id)).filter(Boolean) as Member[]
-  if (!list.length) return <span className="text-[11px] text-fg-4">—</span>
+  if (!list.length) return <span className="text-caption text-fg-4">—</span>
   return (
     <div className="flex -space-x-2">
       {list.slice(0, 4).map(m => m.avatar_url
         // eslint-disable-next-line @next/next/no-img-element
         ? <img key={m.id} src={m.avatar_url} alt={m.name} title={m.name} className="w-7 h-7 rounded-full object-cover ring-2 ring-surface" />
-        : <span key={m.id} title={m.name} className="w-7 h-7 rounded-full ring-2 ring-surface flex items-center justify-center text-[10px] font-bold text-white" style={{ background: m.color }}>{m.initials}</span>)}
-      {list.length > 4 && <span className="w-7 h-7 rounded-full ring-2 ring-surface bg-surface-3 flex items-center justify-center text-[10px] font-bold">+{list.length - 4}</span>}
+        : <span key={m.id} title={m.name} className="w-7 h-7 rounded-full ring-2 ring-surface flex items-center justify-center text-caption font-bold text-white" style={{ background: m.color }}>{m.initials}</span>)}
+      {list.length > 4 && <span className="w-7 h-7 rounded-full ring-2 ring-surface bg-surface-3 flex items-center justify-center text-caption font-bold">+{list.length - 4}</span>}
     </div>
   )
 }
@@ -210,10 +210,10 @@ export function MetasView({ workspace = 'owl' }: { workspace?: 'owl' | 'fdmc' })
   }
 
   const statusBadge = (s: 'batida' | 'caminho' | 'atencao') => s === 'batida'
-    ? <span className="inline-flex items-center gap-1 text-[11.5px] font-semibold px-2.5 py-1 rounded-full bg-warning/12 text-warning"><Trophy size={12} /> Batida</span>
+    ? <span className="inline-flex items-center gap-1 text-caption font-semibold px-3 py-1 rounded-full bg-warning/12 text-warning"><Trophy size={12} /> Batida</span>
     : s === 'caminho'
-    ? <span className="inline-flex items-center gap-1 text-[11.5px] font-semibold px-2.5 py-1 rounded-full bg-success/12 text-success"><Check size={12} /> No caminho</span>
-    : <span className="inline-flex items-center gap-1 text-[11.5px] font-semibold px-2.5 py-1 rounded-full bg-warning/10 text-warning"><AlertTriangle size={12} /> Atenção</span>
+    ? <span className="inline-flex items-center gap-1 text-caption font-semibold px-3 py-1 rounded-full bg-success/12 text-success"><Check size={12} /> No caminho</span>
+    : <span className="inline-flex items-center gap-1 text-caption font-semibold px-3 py-1 rounded-full bg-warning/10 text-warning"><AlertTriangle size={12} /> Atenção</span>
 
   return (
     <div className="space-y-4">
@@ -221,9 +221,9 @@ export function MetasView({ workspace = 'owl' }: { workspace?: 'owl' | 'fdmc' })
 
       <div className="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
         <div className="min-w-0">
-          <p className="text-[12px] text-muted-foreground">Gestão de performance</p>
-          <h1 className="text-[23px] md:text-[32px] leading-[1.1] font-extrabold tracking-[-0.025em] text-ink">Metas</h1>
-          <p className="text-[12px] md:text-[13px] text-muted-foreground mt-1">Defina, acompanhe e alcance os objetivos {fdmc ? 'do Fogão do Meu Coração' : 'da OWL'}.</p>
+          <p className="text-caption text-muted-foreground">Gestão de performance</p>
+          <h1 className="text-display md:text-display leading-[1.1] font-extrabold tracking-[-0.025em] text-ink">Metas</h1>
+          <p className="text-caption md:text-body text-muted-foreground mt-1">Defina, acompanhe e alcance os objetivos {fdmc ? 'do Fogão do Meu Coração' : 'da OWL'}.</p>
         </div>
         <PillSelect value={period} onChange={setPeriod} label="Mês" className="w-[190px]"
           options={periods.map(k => ({ value: k, label: `${k === monthKey(now) ? 'Este mês · ' : ''}${monthLabel(k)}` }))} />
@@ -236,14 +236,14 @@ export function MetasView({ workspace = 'owl' }: { workspace?: 'owl' | 'fdmc' })
           <Trophy3D className="absolute right-3 top-3 md:right-8 md:top-1/2 md:-translate-y-1/2 w-16 h-[70px] md:w-[120px] md:h-[130px] drop-shadow-[0_8px_24px_rgba(245,158,11,0.35)]" />
           <div className="flex flex-col md:flex-row md:items-center gap-4 md:gap-0 relative">
             <div className="md:pr-8 md:border-r md:border-line md:w-[280px] shrink-0 pr-16">
-              <p className="text-[12px] text-muted-foreground">Metas da equipe</p>
-              <p className="text-[20px] md:text-[24px] font-extrabold leading-tight tracking-tight">Rumo aos nossos resultados!</p>
+              <p className="text-caption text-muted-foreground">Metas da equipe</p>
+              <p className="text-title md:text-display font-extrabold leading-tight tracking-tight">Rumo aos nossos resultados!</p>
             </div>
             <div className="grid grid-cols-2 md:grid-cols-4 gap-3 md:gap-0 flex-1 md:pr-36">
               {([['Metas ativas', String(rows.length), Target, 'text-ink'], ['Progresso geral', `${avg}%`, TrendingUp, 'text-success'], ['Em andamento', String(rows.length - doneCount), Trophy, 'text-warning'], ['Concluídas', String(doneCount), CheckCircle2, 'text-success']] as const).map(([l, v, Icon, c], i) => (
                 <div key={l} className={`md:px-6 ${i ? 'md:border-l md:border-line' : ''}`}>
-                  <p className="text-[22px] md:text-[26px] font-extrabold tracking-tight flex items-center gap-2"><Icon size={18} className={c} />{v}</p>
-                  <p className="text-[11.5px] text-muted-foreground">{l}</p>
+                  <p className="text-display md:text-display font-extrabold tracking-tight flex items-center gap-2"><Icon size={18} className={c} />{v}</p>
+                  <p className="text-caption text-muted-foreground">{l}</p>
                 </div>
               ))}
             </div>
@@ -253,12 +253,12 @@ export function MetasView({ workspace = 'owl' }: { workspace?: 'owl' | 'fdmc' })
         <div className="bg-surface rounded-[22px] shadow-card p-4 md:p-5 grid grid-cols-3 md:grid-cols-4 gap-3 md:gap-0 md:items-center">
           <div className="col-span-3 md:col-span-1 flex items-center gap-3 md:pr-6">
             <span className="w-11 h-11 rounded-[14px] bg-surface-2 flex items-center justify-center shrink-0"><BarChart3 size={20} /></span>
-            <div className="min-w-0"><p className="text-[15px] font-bold">{fdmc ? 'Resumo das metas do FDMC' : 'Resumo das metas internas'}</p><p className="text-[11.5px] text-muted-foreground">Desempenho geral {fdmc ? 'do FDMC' : 'da OWL'}</p></div>
+            <div className="min-w-0"><p className="text-body font-bold">{fdmc ? 'Resumo das metas do FDMC' : 'Resumo das metas internas'}</p><p className="text-caption text-muted-foreground">Desempenho geral {fdmc ? 'do FDMC' : 'da OWL'}</p></div>
           </div>
           {([[`${onTrack}/${rows.length}`, 'Metas no caminho', Target], [`${avg}%`, 'Progresso médio', TrendingUp], [String(doneCount), 'Batidas no mês', Trophy]] as const).map(([v, l, Icon]) => (
             <div key={l} className="md:px-6 md:border-l md:border-line flex flex-col md:flex-row md:items-center gap-1 md:gap-3">
               <Icon size={20} className="text-success shrink-0 hidden md:block" />
-              <div><p className="text-[22px] font-extrabold tracking-tight leading-tight">{v}</p><p className="text-[11.5px] text-muted-foreground">{l}</p></div>
+              <div><p className="text-display font-extrabold tracking-tight leading-tight">{v}</p><p className="text-caption text-muted-foreground">{l}</p></div>
             </div>
           ))}
         </div>
@@ -270,27 +270,27 @@ export function MetasView({ workspace = 'owl' }: { workspace?: 'owl' | 'fdmc' })
           <div className="flex bg-surface rounded-[16px] shadow-card p-1">
             {([['interna', 'Metas internas', Lock], ['externa', 'Metas externas', Users]] as const).map(([k, l, Icon]) => (
               <button key={k} onClick={() => setScope(k)}
-                className={`flex items-center gap-1.5 px-3.5 sm:px-5 py-2 rounded-[12px] text-[12.5px] sm:text-[13px] font-semibold ${scope === k ? 'bg-surface-3 text-ink shadow-sm' : 'text-muted-foreground hover:text-ink'}`}>
+                className={`flex items-center gap-2 px-4 sm:px-5 py-2 rounded-[12px] text-caption sm:text-body font-semibold ${scope === k ? 'bg-surface-3 text-ink shadow-sm' : 'text-muted-foreground hover:text-ink'}`}>
                 <Icon size={14} /> {l}
               </button>
             ))}
           </div>
         )}
-        <span className="inline-flex items-center gap-1.5 text-[11.5px] text-muted-foreground bg-surface-2 rounded-full px-3 py-1.5">
+        <span className="inline-flex items-center gap-2 text-caption text-muted-foreground bg-surface-2 rounded-full px-3 py-2">
           {fdmc ? <><Lock size={12} /> Só Gustavo e Gabriel veem</> : scope === 'interna' ? <><Lock size={12} /> Só os sócios veem as metas internas</> : <><Eye size={12} /> Visível para toda a equipe</>}
         </span>
-        {partner && <button onClick={() => setShowNew(true)} className={`${btnPrimary} ml-auto h-10 px-5 text-[13.5px]`}><Plus size={16} strokeWidth={2.4} /> Nova meta</button>}
+        {partner && <button onClick={() => setShowNew(true)} className={`${btnPrimary} ml-auto h-10 px-5 text-body`}><Plus size={16} strokeWidth={2.4} /> Nova meta</button>}
       </div>
 
-      {error && <p className="text-[12.5px] text-danger bg-danger/10 rounded-[12px] px-3 py-2">{error}</p>}
+      {error && <p className="text-caption text-danger bg-danger/10 rounded-[12px] px-3 py-2">{error}</p>}
 
       {loading ? (
         <div className="flex items-center justify-center h-40"><div className="w-5 h-5 border-2 border-ink border-t-transparent rounded-full animate-spin" /></div>
       ) : rows.length === 0 ? (
         <div className="bg-surface rounded-[20px] shadow-card p-10 text-center">
           <Target size={28} className="mx-auto text-fg-3 mb-2" />
-          <p className="text-[14px] font-semibold">Nenhuma meta {fdmc ? 'do FDMC' : scope === 'interna' ? 'interna' : 'da equipe'} em {monthLabel(period)}</p>
-          {partner && <button onClick={() => setShowNew(true)} className={`${btnPrimary} mt-4 h-10 px-5 text-[13.5px]`}><Plus size={16} strokeWidth={2.4} /> Nova meta</button>}
+          <p className="text-body font-semibold">Nenhuma meta {fdmc ? 'do FDMC' : scope === 'interna' ? 'interna' : 'da equipe'} em {monthLabel(period)}</p>
+          {partner && <button onClick={() => setShowNew(true)} className={`${btnPrimary} mt-4 h-10 px-5 text-body`}><Plus size={16} strokeWidth={2.4} /> Nova meta</button>}
         </div>
       ) : (
         <div className="grid sm:grid-cols-2 xl:grid-cols-3 gap-3 md:gap-4">
@@ -303,23 +303,23 @@ export function MetasView({ workspace = 'owl' }: { workspace?: 'owl' | 'fdmc' })
                 <div className="flex items-start gap-3">
                   <span className="w-11 h-11 rounded-[14px] flex items-center justify-center shrink-0" style={{ background: `${tint}1f`, color: tint }}><Icon size={20} /></span>
                   <div className="min-w-0 flex-1">
-                    <p className="text-[15px] font-bold leading-tight flex items-center gap-1.5">{g.title || def.label}{auto && <span title="Calculada sozinha pelo Hub" className="text-fg-3"><Info size={12} /></span>}</p>
-                    <p className="text-[11.5px] text-muted-foreground mt-0.5 line-clamp-2">{g.description || def.sub}</p>
+                    <p className="text-body font-bold leading-tight flex items-center gap-2">{g.title || def.label}{auto && <span title="Calculada sozinha pelo Hub" className="text-fg-3"><Info size={12} /></span>}</p>
+                    <p className="text-caption text-muted-foreground mt-1 line-clamp-2">{g.description || def.sub}</p>
                   </div>
-                  <span className={`shrink-0 inline-flex items-center gap-1 text-[12px] font-bold px-2 py-0.5 rounded-full ${done ? 'bg-warning/12 text-warning' : 'bg-success/12 text-success'}`}>{done ? <Trophy size={11} /> : <CheckCircle2 size={11} />}{pct}%</span>
+                  <span className={`shrink-0 inline-flex items-center gap-1 text-caption font-bold px-2 py-1 rounded-full ${done ? 'bg-warning/12 text-warning' : 'bg-success/12 text-success'}`}>{done ? <Trophy size={11} /> : <CheckCircle2 size={11} />}{pct}%</span>
                 </div>
 
-                <div className="mt-4 flex items-baseline gap-1.5 min-w-0">
+                <div className="mt-4 flex items-baseline gap-2 min-w-0">
                   {editing === g.id ? (
                     <input autoFocus value={editValue} onChange={e => setEditValue(e.target.value)} onBlur={() => saveCurrent(g.id)} onKeyDown={e => { if (e.key === 'Enter') saveCurrent(g.id); if (e.key === 'Escape') setEditing(null) }}
-                      className="w-28 bg-surface-2 rounded-[10px] px-2 py-1 text-[20px] font-extrabold focus:outline-none" />
+                      className="w-28 bg-surface-2 rounded-[10px] px-2 py-1 text-title font-extrabold focus:outline-none" />
                   ) : (
                     <button disabled={!partner || auto} onClick={() => { setEditing(g.id); setEditValue(String(current)) }}
-                      className={`text-[24px] md:text-[26px] font-extrabold tracking-tight leading-none truncate ${partner && !auto ? 'hover:text-fg-2 cursor-text' : 'cursor-default'}`} title={partner && !auto ? 'Clique para atualizar' : undefined}>
+                      className={`text-display md:text-display font-extrabold tracking-tight leading-none truncate ${partner && !auto ? 'hover:text-fg-2 cursor-text' : 'cursor-default'}`} title={partner && !auto ? 'Clique para atualizar' : undefined}>
                       {fmtValue(current, def, g.unit)}
                     </button>
                   )}
-                  <span className="text-[13px] text-muted-foreground truncate">{def.direction === 'down' ? 'de até' : '/'} {fmtValue(target, def, g.unit)}</span>
+                  <span className="text-body text-muted-foreground truncate">{def.direction === 'down' ? 'de até' : '/'} {fmtValue(target, def, g.unit)}</span>
                 </div>
 
                 <div className="mt-3 h-2.5 rounded-full bg-surface-3 overflow-hidden">
@@ -328,10 +328,10 @@ export function MetasView({ workspace = 'owl' }: { workspace?: 'owl' | 'fdmc' })
 
                 <div className="mt-4 pt-3 border-t border-line flex items-center justify-between gap-2 mt-auto">
                   <div className="flex items-center gap-3 min-w-0">
-                    <span className="flex items-center gap-1.5 text-[11.5px] text-muted-foreground whitespace-nowrap"><CalendarDays size={13} /> Até {fmtDate(g.deadline || endOfMonth(g.period))}</span>
+                    <span className="flex items-center gap-2 text-caption text-muted-foreground whitespace-nowrap"><CalendarDays size={13} /> Até {fmtDate(g.deadline || endOfMonth(g.period))}</span>
                     {scope === 'externa' && <Avatars ids={g.responsible_ids ?? []} members={members} />}
                   </div>
-                  <div className="flex items-center gap-1.5 shrink-0">
+                  <div className="flex items-center gap-2 shrink-0">
                     {partner && (
                       <span className="hidden group-hover:flex items-center gap-1">
                         {!auto && <button onClick={() => { setEditing(g.id); setEditValue(String(current)) }} aria-label="Atualizar número" className="w-7 h-7 rounded-full hover:bg-surface-2 flex items-center justify-center text-fg-3 hover:text-ink"><Pencil size={13} /></button>}
@@ -364,7 +364,7 @@ function NewGoal({ fdmc, scope, period, members, onClose, onCreated }: { fdmc: b
   const [resp, setResp] = useState<string[]>([])
   const [saving, setSaving] = useState(false)
   const [error, setError] = useState('')
-  const input = 'w-full bg-surface rounded-full shadow-card h-11 px-4 text-[13px] focus:outline-none focus:ring-1 focus:ring-ink/30 placeholder:text-muted-foreground'
+  const input = 'w-full bg-surface rounded-full shadow-card h-11 px-4 text-body focus:outline-none focus:ring-1 focus:ring-ink/30 placeholder:text-muted-foreground'
 
   async function save() {
     setSaving(true); setError('')
@@ -382,38 +382,38 @@ function NewGoal({ fdmc, scope, period, members, onClose, onCreated }: { fdmc: b
     <div className="fixed inset-0 z-50 h-dvh" onClick={e => { if (e.target === e.currentTarget) onClose() }}>
       <div className="absolute inset-0 bg-black/60 backdrop-blur-sm pointer-events-none" />
       <div className="absolute inset-0 md:inset-auto md:left-1/2 md:top-1/2 md:-translate-x-1/2 md:-translate-y-1/2 md:w-[min(760px,calc(100vw-3rem))] md:max-h-[calc(100dvh-3rem)] bg-canvas md:rounded-[26px] shadow-float flex flex-col overflow-hidden animate-in zoom-in-95 fade-in duration-200">
-        <div className="flex items-center gap-3 md:gap-4 px-4 md:px-7 py-3.5 md:py-5 border-b border-line shrink-0 pt-[max(0.875rem,env(safe-area-inset-top))]">
+        <div className="flex items-center gap-3 md:gap-4 px-4 md:px-7 py-4 md:py-5 border-b border-line shrink-0 pt-[max(0.875rem,env(safe-area-inset-top))]">
           <button type="button" onClick={onClose} aria-label="Voltar" className="md:hidden w-9 h-9 -ml-1 flex items-center justify-center rounded-full hover:bg-surface-2"><ArrowLeft size={20} /></button>
           <span className="hidden md:flex w-14 h-14 rounded-full bg-surface shadow-card items-center justify-center shrink-0"><Target size={26} strokeWidth={1.6} /></span>
           <div className="min-w-0 flex-1">
-            <h2 className="text-[19px] md:text-[24px] font-extrabold tracking-tight leading-tight">Nova meta {fdmc ? 'do FDMC' : scope === 'interna' ? 'interna' : 'da equipe'}</h2>
-            <p className="text-[12px] md:text-[13.5px] text-muted-foreground truncate">{fdmc ? 'Só Gustavo e Gabriel vão ver.' : scope === 'interna' ? 'Só os sócios vão ver.' : 'Toda a equipe vai ver. Sem valores em dinheiro.'} · {monthLabel(period)}</p>
+            <h2 className="text-title md:text-display font-extrabold tracking-tight leading-tight">Nova meta {fdmc ? 'do FDMC' : scope === 'interna' ? 'interna' : 'da equipe'}</h2>
+            <p className="text-caption md:text-body text-muted-foreground truncate">{fdmc ? 'Só Gustavo e Gabriel vão ver.' : scope === 'interna' ? 'Só os sócios vão ver.' : 'Toda a equipe vai ver. Sem valores em dinheiro.'} · {monthLabel(period)}</p>
           </div>
           <button type="button" onClick={onClose} aria-label="Fechar" className="w-10 h-10 flex items-center justify-center rounded-full hover:bg-surface-2 shrink-0"><X size={20} /></button>
         </div>
         <div className="flex-1 overflow-y-auto overscroll-contain px-4 md:px-7 py-4 md:py-6 space-y-5">
           <div>
-            <label className="block text-[12px] font-medium text-fg-2 mb-1.5">O que medir</label>
+            <label className="block text-caption font-medium text-fg-2 mb-2">O que medir</label>
             <div className="grid grid-cols-2 sm:grid-cols-3 gap-2">
               {options.map(m => {
                 const Icon = ICONS[m.icon]
                 return (
                   <button key={m.key} type="button" onClick={() => setMetric(m.key)}
-                    className={`flex items-center gap-2.5 rounded-[14px] px-3 py-3 text-left text-[13px] font-semibold ${metric === m.key ? 'bg-surface-3 ring-1 ring-ink/30 text-ink' : 'bg-surface text-fg-2 hover:text-ink shadow-card'}`}>
+                    className={`flex items-center gap-3 rounded-[14px] px-3 py-3 text-left text-body font-semibold ${metric === m.key ? 'bg-surface-3 ring-1 ring-ink/30 text-ink' : 'bg-surface text-fg-2 hover:text-ink shadow-card'}`}>
                     <span className="w-8 h-8 rounded-[10px] flex items-center justify-center shrink-0" style={{ background: `${ICON_TINT[m.icon]}1f`, color: ICON_TINT[m.icon] }}><Icon size={16} /></span> <span className="truncate">{m.label}</span>
                   </button>
                 )
               })}
             </div>
-            <p className="text-[11px] text-muted-foreground mt-1.5">{def.sub}{def.key !== 'manual' ? ' · calculada sozinha pelo Hub' : ''}</p>
+            <p className="text-caption text-muted-foreground mt-2">{def.sub}{def.key !== 'manual' ? ' · calculada sozinha pelo Hub' : ''}</p>
           </div>
           <div className="grid sm:grid-cols-2 gap-3">
             <div>
-              <label className="block text-[12px] font-medium text-fg-2 mb-1.5">Nome (opcional)</label>
+              <label className="block text-caption font-medium text-fg-2 mb-2">Nome (opcional)</label>
               <input value={title} onChange={e => setTitle(e.target.value)} placeholder={def.key === 'manual' ? 'Ex.: Seguidores do Stadium' : `Meta de ${def.label}`} className={input} />
             </div>
             <div>
-              <label className="block text-[12px] font-medium text-fg-2 mb-1.5">{def.direction === 'down' ? 'Máximo aceitável' : 'Alvo'} {def.unit === 'R$' ? '(R$)' : def.unit === '%' ? '(%)' : ''}</label>
+              <label className="block text-caption font-medium text-fg-2 mb-2">{def.direction === 'down' ? 'Máximo aceitável' : 'Alvo'} {def.unit === 'R$' ? '(R$)' : def.unit === '%' ? '(%)' : ''}</label>
               <div className="flex gap-2">
                 <input value={target} onChange={e => setTarget(e.target.value)} inputMode="decimal" placeholder={def.unit === '%' ? '90' : def.unit === 'R$' ? '60000' : '10'} className={input} />
                 {metric === 'manual' && <input value={unit} onChange={e => setUnit(e.target.value)} placeholder="unidade" className={`${input} !w-28`} />}
@@ -421,34 +421,34 @@ function NewGoal({ fdmc, scope, period, members, onClose, onCreated }: { fdmc: b
             </div>
           </div>
           <div>
-            <label className="block text-[12px] font-medium text-fg-2 mb-1.5">Descrição (opcional)</label>
+            <label className="block text-caption font-medium text-fg-2 mb-2">Descrição (opcional)</label>
             <input value={description} onChange={e => setDescription(e.target.value)} placeholder="Ex.: Conquistar 4 novos clientes até o fim do mês" className={input} />
           </div>
           <div className="grid sm:grid-cols-2 gap-3">
             <div>
-              <label className="block text-[12px] font-medium text-fg-2 mb-1.5">Prazo</label>
+              <label className="block text-caption font-medium text-fg-2 mb-2">Prazo</label>
               <input type="date" value={deadline} onChange={e => setDeadline(e.target.value)} className={input} />
             </div>
           </div>
           {scope === 'externa' && (
             <div>
-              <label className="block text-[12px] font-medium text-fg-2 mb-1.5">Responsáveis</label>
-              <div className="flex flex-wrap gap-1.5">
+              <label className="block text-caption font-medium text-fg-2 mb-2">Responsáveis</label>
+              <div className="flex flex-wrap gap-2">
                 {members.map(m => (
                   <button key={m.id} type="button" onClick={() => setResp(r => r.includes(m.id) ? r.filter(x => x !== m.id) : [...r, m.id])}
-                    className={`flex items-center gap-1.5 rounded-full pl-1 pr-3 py-1 text-[12px] font-semibold ${resp.includes(m.id) ? 'bg-surface-3 ring-1 ring-ink/25 text-ink' : 'bg-surface-2 text-fg-2'}`}>
-                    <span className="w-6 h-6 rounded-full flex items-center justify-center text-[9.5px] font-bold text-white" style={{ background: m.color }}>{m.initials}</span>
+                    className={`flex items-center gap-2 rounded-full pl-1 pr-3 py-1 text-caption font-semibold ${resp.includes(m.id) ? 'bg-surface-3 ring-1 ring-ink/25 text-ink' : 'bg-surface-2 text-fg-2'}`}>
+                    <span className="w-6 h-6 rounded-full flex items-center justify-center text-caption font-bold text-white" style={{ background: m.color }}>{m.initials}</span>
                     {m.name.split(' ')[0]}
                   </button>
                 ))}
               </div>
             </div>
           )}
-          {error && <p className="text-[12px] text-danger">{error}</p>}
+          {error && <p className="text-caption text-danger">{error}</p>}
         </div>
         <div className="shrink-0 border-t border-line px-4 md:px-7 py-3 md:py-4 flex items-center justify-end gap-3 pb-[max(0.75rem,env(safe-area-inset-bottom))]">
-          <button type="button" onClick={onClose} className="hidden md:inline-flex h-11 px-6 items-center rounded-full border border-line-strong text-[14px] font-medium hover:bg-surface-2">Cancelar</button>
-          <button onClick={save} disabled={saving || !target} className="flex-1 md:flex-none h-12 md:h-11 px-6 rounded-full bg-ink text-on-ink text-[15px] md:text-[14px] font-semibold inline-flex items-center justify-center gap-2 disabled:opacity-60">
+          <button type="button" onClick={onClose} className="hidden md:inline-flex h-11 px-6 items-center rounded-full border border-line-strong text-body font-medium hover:bg-surface-2">Cancelar</button>
+          <button onClick={save} disabled={saving || !target} className="flex-1 md:flex-none h-12 md:h-11 px-6 rounded-full bg-ink text-on-ink text-body md:text-body font-semibold inline-flex items-center justify-center gap-2 disabled:opacity-60">
             <Check size={18} strokeWidth={2.4} /> {saving ? 'Criando...' : 'Criar meta'}
           </button>
         </div>

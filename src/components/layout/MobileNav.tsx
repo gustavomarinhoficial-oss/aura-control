@@ -126,12 +126,12 @@ export function MobileNav() {
             style={{ paddingBottom: 'calc(env(safe-area-inset-bottom) + 12px)' }}
             onClick={e => e.stopPropagation()}
           >
-            <div className="flex justify-center pt-2.5 pb-1">
+            <div className="flex justify-center pt-3 pb-1">
               <div className="w-9 h-[5px] bg-line-strong rounded-full" />
             </div>
 
             <div className="flex items-center justify-between px-5 pt-2 pb-3">
-              <span className="text-[17px] font-semibold text-ink">Menu</span>
+              <span className="text-title font-semibold text-ink">Menu</span>
               <button
                 onClick={() => setOpen(false)}
                 aria-label="Fechar"
@@ -146,13 +146,13 @@ export function MobileNav() {
               {MORE_NAV.map(({ href, label, icon: Icon }) => {
                 const active = pathname === href || pathname.startsWith(href + '/')
                 return (
-                  <Link key={href} href={href} className="flex flex-col items-center gap-1.5">
+                  <Link key={href} href={href} className="flex flex-col items-center gap-2">
                     <span className={`w-14 h-14 rounded-2xl flex items-center justify-center ${
                       active ? 'bg-ink text-on-ink' : 'bg-surface-2 text-ink'
                     }`}>
                       <Icon size={25} />
                     </span>
-                    <span className={`text-[11px] leading-tight text-center ${active ? 'text-ink font-semibold' : 'text-fg-3'}`}>{label}</span>
+                    <span className={`text-caption leading-tight text-center ${active ? 'text-ink font-semibold' : 'text-fg-3'}`}>{label}</span>
                   </Link>
                 )
               })}
@@ -160,7 +160,7 @@ export function MobileNav() {
 
             {/* ajustes rápidos */}
             <div className="mx-4 rounded-2xl bg-surface-2/60 p-3 space-y-2">
-              <p className="text-[12px] font-medium text-muted-foreground px-1">Aparência</p>
+              <p className="text-caption font-medium text-muted-foreground px-1">Aparência</p>
               <ThemeToggle />
               <NotificationsToggle />
             </div>
@@ -168,7 +168,7 @@ export function MobileNav() {
             <div className="px-4 pt-3">
               <button
                 onClick={handleSignOut}
-                className="w-full flex items-center justify-center gap-2 h-12 rounded-2xl text-[15px] font-medium text-danger bg-danger/10 hover:bg-danger/15"
+                className="w-full flex items-center justify-center gap-2 h-12 rounded-2xl text-body font-medium text-danger bg-danger/10 hover:bg-danger/15"
               >
                 <LogOut size={17} strokeWidth={1.8} />
                 Sair
@@ -196,7 +196,7 @@ export function MobileNav() {
               }`}
             >
               <Icon size={25} active={active} />
-              <span className={`text-[11px] ${active ? 'font-semibold' : 'font-medium'}`}>{label}</span>
+              <span className={`text-caption ${active ? 'font-semibold' : 'font-medium'}`}>{label}</span>
             </Link>
           )
         })}
@@ -208,7 +208,7 @@ export function MobileNav() {
           }`}
         >
           <MoreHorizontal size={24} strokeWidth={open || isMoreActive ? 2.2 : 1.6} />
-          <span className={`text-[11px] ${open || isMoreActive ? 'font-semibold' : 'font-medium'}`}>Mais</span>
+          <span className={`text-caption ${open || isMoreActive ? 'font-semibold' : 'font-medium'}`}>Mais</span>
         </button>
        </div>
       </nav>

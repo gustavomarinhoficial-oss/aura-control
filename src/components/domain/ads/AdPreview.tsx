@@ -57,9 +57,9 @@ export function AdPreview({ creative, clientName, logoUrl }: { creative: Creativ
   return (
     <div className="bg-black text-white rounded-xl overflow-hidden border border-line">
       {/* perfil */}
-      <div className="flex items-center gap-2.5 px-3 py-2.5">
+      <div className="flex items-center gap-3 px-3 py-3">
         <div className="w-8 h-8 rounded-full p-[1.5px] bg-gradient-to-tr from-warning via-danger to-[#a855f7] shrink-0">
-          <div className={`w-full h-full rounded-full ${logoUrl ? 'bg-white' : 'bg-black'} flex items-center justify-center overflow-hidden text-[11px] font-bold`}>
+          <div className={`w-full h-full rounded-full ${logoUrl ? 'bg-white' : 'bg-black'} flex items-center justify-center overflow-hidden text-caption font-bold`}>
             {logoUrl
               // eslint-disable-next-line @next/next/no-img-element
               ? <img src={logoUrl} alt="" className="w-full h-full object-cover" />
@@ -67,15 +67,15 @@ export function AdPreview({ creative, clientName, logoUrl }: { creative: Creativ
           </div>
         </div>
         <div className="min-w-0 flex-1 leading-tight">
-          <p className="text-[13px] font-semibold truncate">{clientName}</p>
-          <p className="text-[11px] text-fg-3">Patrocinado</p>
+          <p className="text-body font-semibold truncate">{clientName}</p>
+          <p className="text-caption text-fg-3">Patrocinado</p>
         </div>
         <MoreHorizontal size={16} className="text-fg-3" />
       </div>
 
       {/* texto principal */}
       {text && (
-        <div className="px-3 pb-2.5 text-[13px] leading-snug whitespace-pre-wrap break-words">
+        <div className="px-3 pb-3 text-body leading-snug whitespace-pre-wrap break-words">
           {longText && !expanded ? (
             <>
               {text.slice(0, 125).split('\n').slice(0, 3).join('\n')}…{' '}
@@ -88,7 +88,7 @@ export function AdPreview({ creative, clientName, logoUrl }: { creative: Creativ
       {/* mídia */}
       <div className={`relative bg-canvas ${vertical ? 'aspect-[9/16]' : 'aspect-[4/5]'}`}>
         {!current ? (
-          <div className="absolute inset-0 flex items-center justify-center text-xs text-muted-foreground">Sem mídia</div>
+          <div className="absolute inset-0 flex items-center justify-center text-caption text-muted-foreground">Sem mídia</div>
         ) : isVideoUrl(current) ? (
           <ScrollVideo key={current} src={current} poster={creative.cover_url ?? undefined} />
         ) : (
@@ -97,7 +97,7 @@ export function AdPreview({ creative, clientName, logoUrl }: { creative: Creativ
         )}
         {media.length > 1 && (
           <>
-            <span className="absolute top-2 right-2 text-[11px] bg-black/70 px-2 py-0.5 rounded-full">{index + 1}/{media.length}</span>
+            <span className="absolute top-2 right-2 text-caption bg-black/70 px-2 py-1 rounded-full">{index + 1}/{media.length}</span>
             {index > 0 && (
               <button onClick={() => setIndex(i => i - 1)} className="absolute left-2 top-1/2 -translate-y-1/2 w-7 h-7 rounded-full bg-white/85 text-black flex items-center justify-center" aria-label="Anterior"><ChevronLeft size={16} /></button>
             )}
@@ -109,19 +109,19 @@ export function AdPreview({ creative, clientName, logoUrl }: { creative: Creativ
       </div>
 
       {/* título + botão */}
-      <div className="flex items-center justify-between gap-3 px-3 py-2.5 bg-canvas border-t border-line">
+      <div className="flex items-center justify-between gap-3 px-3 py-3 bg-canvas border-t border-line">
         <div className="min-w-0">
-          {creative.headline && <p className="text-[13px] font-semibold truncate">{creative.headline}</p>}
-          {dest && <p className="text-[11px] text-fg-3 truncate">{dest}</p>}
+          {creative.headline && <p className="text-body font-semibold truncate">{creative.headline}</p>}
+          {dest && <p className="text-caption text-fg-3 truncate">{dest}</p>}
         </div>
-        <span className="shrink-0 text-[12px] font-semibold bg-[#0095f6] text-white px-3 py-1.5 rounded-lg">{CTAS[creative.cta] ?? creative.cta}</span>
+        <span className="shrink-0 text-caption font-semibold bg-[#0095f6] text-white px-3 py-2 rounded-lg">{CTAS[creative.cta] ?? creative.cta}</span>
       </div>
       {media.length > 1 && (
         <div className="flex justify-center gap-1 py-2 bg-black">
           {media.map((_, i) => <span key={i} className={`w-1.5 h-1.5 rounded-full ${i === index ? 'bg-[#0095f6]' : 'bg-surface-3'}`} />)}
         </div>
       )}
-      <p className="px-3 py-1.5 text-[11px] text-muted-foreground bg-black border-t border-line">{PLACEMENTS[creative.placement] ?? creative.placement}</p>
+      <p className="px-3 py-2 text-caption text-muted-foreground bg-black border-t border-line">{PLACEMENTS[creative.placement] ?? creative.placement}</p>
     </div>
   )
 }

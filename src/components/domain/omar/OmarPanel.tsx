@@ -38,7 +38,7 @@ interface Conversation { id: string; title: string | null; updated_at: string }
 function ToolBadge({ tool }: { tool: OmarUIMessage['toolEvents'][number] }) {
   const Icon = tool.kind === 'executing' ? Zap : Search
   return (
-    <div className="flex items-center gap-1.5 text-[11px] text-muted-foreground">
+    <div className="flex items-center gap-2 text-caption text-muted-foreground">
       {tool.status === 'running'
         ? <Loader2 size={11} className="animate-spin text-ink" />
         : <Check size={11} className="text-success" />}
@@ -55,8 +55,8 @@ function TaskCardView({ task }: { task: OmarUIMessage['taskCards'][number] }) {
         <ClipboardCheck size={15} className="text-success" />
       </div>
       <div className="flex-1 min-w-0">
-        <p className="text-sm font-medium truncate">{task.title}</p>
-        <p className="text-[11px] text-muted-foreground">
+        <p className="text-body font-medium truncate">{task.title}</p>
+        <p className="text-caption text-muted-foreground">
           {task.priority && (priorityLabel[task.priority] ?? task.priority)}
           {task.priority && task.due_date && ' · '}
           {task.due_date && formatDate(task.due_date)}
@@ -64,7 +64,7 @@ function TaskCardView({ task }: { task: OmarUIMessage['taskCards'][number] }) {
       </div>
       <Link
         href={`/tarefas?task=${task.id}`}
-        className="flex items-center gap-1 text-xs font-medium text-ink hover:text-on-ink bg-ink/10 hover:bg-ink px-2.5 py-1.5 rounded-lg transition-colors shrink-0"
+        className="flex items-center gap-1 text-caption font-medium text-ink hover:text-on-ink bg-ink/10 hover:bg-ink px-3 py-2 rounded-lg transition-colors shrink-0"
       >
         Ver tarefa
         <ArrowRight size={12} />
@@ -80,8 +80,8 @@ function MeetingCardView({ meeting }: { meeting: OmarUIMessage['meetingCards'][n
         <CalendarClock size={15} className="text-warning" />
       </div>
       <div className="flex-1 min-w-0">
-        <p className="text-sm font-medium truncate">{meeting.title}</p>
-        <p className="text-[11px] text-muted-foreground">
+        <p className="text-body font-medium truncate">{meeting.title}</p>
+        <p className="text-caption text-muted-foreground">
           {meeting.meeting_date && formatDate(meeting.meeting_date)}
           {meeting.meeting_date && meeting.start_time && ' · '}
           {meeting.start_time && meeting.start_time.slice(0, 5)}
@@ -89,7 +89,7 @@ function MeetingCardView({ meeting }: { meeting: OmarUIMessage['meetingCards'][n
       </div>
       <Link
         href={`/reunioes?meeting=${meeting.id}`}
-        className="flex items-center gap-1 text-xs font-medium text-ink hover:text-on-ink bg-ink/10 hover:bg-ink px-2.5 py-1.5 rounded-lg transition-colors shrink-0"
+        className="flex items-center gap-1 text-caption font-medium text-ink hover:text-on-ink bg-ink/10 hover:bg-ink px-3 py-2 rounded-lg transition-colors shrink-0"
       >
         Ver reunião
         <ArrowRight size={12} />
@@ -102,7 +102,7 @@ function MessageBubble({ msg }: { msg: OmarUIMessage }) {
   const isUser = msg.role === 'user'
   return (
     <div className={`flex ${isUser ? 'justify-end' : 'justify-start'}`}>
-      <div className={`max-w-[85%] rounded-xl px-3 py-2 text-sm ${
+      <div className={`max-w-[85%] rounded-xl px-3 py-2 text-body ${
         isUser ? 'bg-ink text-on-ink' : 'bg-surface text-foreground'
       }`}>
         {!isUser && msg.toolEvents.length > 0 && (
@@ -151,7 +151,7 @@ export function OmarPanel({ open, onOpenChange }: { open: boolean; onOpenChange:
           <div className="flex items-center justify-between">
             <div>
               <SheetTitle>Omar</SheetTitle>
-              <p className="text-xs text-muted-foreground">Agente de IA do OWL Hub</p>
+              <p className="text-caption text-muted-foreground">Agente de IA do OWL Hub</p>
             </div>
             <div className="flex gap-1">
               <button
@@ -174,12 +174,12 @@ export function OmarPanel({ open, onOpenChange }: { open: boolean; onOpenChange:
 
         {showHistory ? (
           <div className="flex-1 overflow-y-auto px-4 py-3 space-y-1">
-            {conversations.length === 0 && <p className="text-xs text-muted-foreground">Nenhuma conversa ainda.</p>}
+            {conversations.length === 0 && <p className="text-caption text-muted-foreground">Nenhuma conversa ainda.</p>}
             {conversations.map(c => (
               <button
                 key={c.id}
                 onClick={() => { loadConversation(c.id); setShowHistory(false) }}
-                className={`w-full text-left px-3 py-2 rounded-lg text-sm truncate transition-colors ${
+                className={`w-full text-left px-3 py-2 rounded-lg text-body truncate transition-colors ${
                   c.id === conversationId ? 'bg-ink/10 text-ink' : 'text-foreground hover:bg-surface'
                 }`}
               >
@@ -191,13 +191,13 @@ export function OmarPanel({ open, onOpenChange }: { open: boolean; onOpenChange:
           <>
             <div ref={scrollRef} className="flex-1 overflow-y-auto px-4 py-3 space-y-3">
               {messages.length === 0 && (
-                <div className="text-sm text-muted-foreground py-6 text-center">
+                <div className="text-body text-muted-foreground py-6 text-center">
                   Pergunte sobre clientes, tarefas, números — ou peça pra criar e editar tarefas.
                 </div>
               )}
               {messages.map(m => <MessageBubble key={m.id} msg={m} />)}
               {status && (
-                <div className="flex items-center gap-1.5 text-[11px] text-muted-foreground pl-1">
+                <div className="flex items-center gap-2 text-caption text-muted-foreground pl-1">
                   <Loader2 size={11} className="animate-spin" />
                   <span>{status === 'thinking' ? 'Pensando...' : status}</span>
                 </div>
@@ -205,7 +205,7 @@ export function OmarPanel({ open, onOpenChange }: { open: boolean; onOpenChange:
             </div>
 
             {speech.error && (
-              <p className="px-3 pb-1 text-[11px] text-danger">{speech.error}</p>
+              <p className="px-3 pb-1 text-caption text-danger">{speech.error}</p>
             )}
             <div className="border-t border-line p-3 flex gap-2" style={{ paddingBottom: 'calc(0.75rem + env(safe-area-inset-bottom))' }}>
               <input
@@ -213,7 +213,7 @@ export function OmarPanel({ open, onOpenChange }: { open: boolean; onOpenChange:
                 onChange={e => setInput(e.target.value)}
                 onKeyDown={e => { if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); handleSend() } }}
                 placeholder={speech.recording ? 'Ouvindo...' : 'Pergunte alguma coisa ao Omar...'}
-                className="flex-1 bg-surface border border-line rounded-lg px-3 py-2 text-sm outline-none focus:border-ink transition-colors"
+                className="flex-1 bg-surface border border-line rounded-lg px-3 py-2 text-body outline-none focus:border-ink transition-colors"
                 disabled={sending || speech.recording}
               />
               {speech.supported && (

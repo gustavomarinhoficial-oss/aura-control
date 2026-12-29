@@ -375,7 +375,7 @@ export default function ClientProfilePage() {
     return (
       <div className="text-center py-20">
         <p className="text-muted-foreground">Cliente não encontrado</p>
-        <button onClick={() => router.push('/clientes')} className="text-ink text-sm mt-2 hover:underline">Voltar</button>
+        <button onClick={() => router.push('/clientes')} className="text-ink text-body mt-2 hover:underline">Voltar</button>
       </div>
     )
   }
@@ -407,11 +407,11 @@ export default function ClientProfilePage() {
         <button onClick={() => router.push('/clientes')} aria-label="Voltar para Clientes" className="w-10 h-10 rounded-full flex items-center justify-center hover:bg-surface-2 shrink-0 -ml-2"><ArrowLeft size={20} /></button>
         <ClientAvatar name={client.name} logoUrl={client.logo_url} size={60} square className="shrink-0" />
         <div className="min-w-0 flex-1">
-          <div className="flex items-center gap-2.5 flex-wrap">
-            <h1 className="text-[24px] md:text-[32px] leading-tight font-extrabold tracking-[-0.025em] truncate">{client.name}</h1>
-            <span className={`text-[12px] font-semibold px-2.5 py-0.5 rounded-full ${statusBadge[client.status]}`}>{statusLabel[client.status]}</span>
+          <div className="flex items-center gap-3 flex-wrap">
+            <h1 className="text-display md:text-display leading-tight font-extrabold tracking-[-0.025em] truncate">{client.name}</h1>
+            <span className={`text-caption font-semibold px-3 py-1 rounded-full ${statusBadge[client.status]}`}>{statusLabel[client.status]}</span>
           </div>
-          <p className="text-[13px] md:text-[14px] text-fg-2 mt-0.5">
+          <p className="text-body md:text-body text-fg-2 mt-1">
             Cliente desde {startedLabel}
             {!isJulia && <span data-private=""> <span>· MRR: <span className="font-bold text-ink">{formatBRL(mrr)}</span></span></span>}
           </p>
@@ -429,22 +429,22 @@ export default function ClientProfilePage() {
       </div>
 
       {/* Tabs: no computador todas; no celular as 4 primeiras + Mais */}
-      <div className="hidden md:flex flex-wrap gap-0.5 p-1 rounded-full bg-surface shadow-card w-fit max-w-full">
+      <div className="hidden md:flex flex-wrap gap-1 p-1 rounded-full bg-surface shadow-card w-fit max-w-full">
         {TAB_LIST.map(([tab, lbl, Icon]) => (
           <button key={tab} onClick={() => setActiveTab(tab)}
-            className={`h-9 px-4 rounded-full text-[13.5px] inline-flex items-center gap-2 ${activeTab === tab ? 'bg-ink text-on-ink font-semibold' : 'text-fg-3 hover:text-ink font-medium'}`}>
+            className={`h-9 px-4 rounded-full text-body inline-flex items-center gap-2 ${activeTab === tab ? 'bg-ink text-on-ink font-semibold' : 'text-fg-3 hover:text-ink font-medium'}`}>
             <Icon size={16} strokeWidth={1.8} />{lbl}
           </button>
         ))}
       </div>
-      <div className="md:hidden grid grid-cols-4 gap-0.5 p-1 rounded-full bg-surface shadow-card">
+      <div className="md:hidden grid grid-cols-4 gap-1 p-1 rounded-full bg-surface shadow-card">
         {TAB_LIST.slice(0, 3).map(([tab, lbl]) => (
           <button key={tab} onClick={() => setActiveTab(tab)}
-            className={`h-9 rounded-full text-[12.5px] truncate px-1 ${activeTab === tab ? 'bg-ink text-on-ink font-semibold' : 'text-fg-3 font-medium'}`}>{tab === 'visao' ? 'Geral' : lbl}</button>
+            className={`h-9 rounded-full text-caption truncate px-1 ${activeTab === tab ? 'bg-ink text-on-ink font-semibold' : 'text-fg-3 font-medium'}`}>{tab === 'visao' ? 'Geral' : lbl}</button>
         ))}
         <HubSelect value={TAB_LIST.slice(0, 3).some(([t]) => t === activeTab) ? '' : activeTab} onChange={e => e.target.value && setActiveTab(e.target.value as typeof activeTab)}
           aria-label="Mais abas"
-          className={`h-9 rounded-full text-[12.5px] text-center appearance-none px-2 ${TAB_LIST.slice(0, 3).some(([t]) => t === activeTab) ? 'bg-transparent text-fg-3' : 'bg-ink text-on-ink font-semibold'}`}>
+          className={`h-9 rounded-full text-caption text-center appearance-none px-2 ${TAB_LIST.slice(0, 3).some(([t]) => t === activeTab) ? 'bg-transparent text-fg-3' : 'bg-ink text-on-ink font-semibold'}`}>
           <option value="">Mais ▾</option>
           {TAB_LIST.slice(3).map(([tab, lbl]) => <option key={tab} value={tab}>{lbl}</option>)}
         </HubSelect>
@@ -474,7 +474,7 @@ export default function ClientProfilePage() {
           <div className="flex justify-end">
             <button
               onClick={() => setShowNewService(v => !v)}
-              className="flex items-center gap-2 text-sm text-ink hover:text-ink transition-colors"
+              className="flex items-center gap-2 text-body text-ink hover:text-ink transition-colors"
             >
               <Plus size={14} /> Adicionar serviço
             </button>
@@ -482,37 +482,37 @@ export default function ClientProfilePage() {
 
           {showNewService && (
             <div className="bg-surface border-ink/30 rounded-2xl p-5 space-y-4 shadow-card">
-              <h3 className="text-sm font-medium">Novo serviço</h3>
+              <h3 className="text-body font-medium">Novo serviço</h3>
               <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                 <div>
-                  <label className="block text-xs text-muted-foreground mb-1">Nome *</label>
+                  <label className="block text-caption text-muted-foreground mb-1">Nome *</label>
                   <input
                     type="text"
                     value={newService.name}
                     onChange={e => setNewService(s => ({ ...s, name: e.target.value }))}
-                    className="w-full bg-canvas border border-line rounded-lg px-3 py-2 text-sm focus:outline-none focus:border-ink transition-colors"
+                    className="w-full bg-canvas border border-line rounded-lg px-3 py-2 text-body focus:outline-none focus:border-ink transition-colors"
                   />
                 </div>
                 <div>
-                  <label className="block text-xs text-muted-foreground mb-1">Valor (R$) *</label>
+                  <label className="block text-caption text-muted-foreground mb-1">Valor (R$) *</label>
                   <MoneyInput
                    
                     value={newService.amount}
                     onValueChange={v => setNewService(s => ({ ...s, amount: v }))}
-                    className="w-full bg-canvas border border-line rounded-lg px-3 py-2 text-sm focus:outline-none focus:border-ink transition-colors"
+                    className="w-full bg-canvas border border-line rounded-lg px-3 py-2 text-body focus:outline-none focus:border-ink transition-colors"
                   />
                 </div>
                 <div>
-                  <label className="block text-xs text-muted-foreground mb-1">Tipo</label>
-                  <HubSelect value={newService.type} onChange={e => setNewService(s => ({ ...s, type: e.target.value }))} className="w-full bg-canvas border border-line rounded-lg px-3 py-2 text-sm focus:outline-none focus:border-ink transition-colors">
+                  <label className="block text-caption text-muted-foreground mb-1">Tipo</label>
+                  <HubSelect value={newService.type} onChange={e => setNewService(s => ({ ...s, type: e.target.value }))} className="w-full bg-canvas border border-line rounded-lg px-3 py-2 text-body focus:outline-none focus:border-ink transition-colors">
                     <option value="recorrente">Recorrente</option>
                     <option value="avulso">Avulso</option>
                   </HubSelect>
                 </div>
                 {newService.type === 'recorrente' && (
                   <div>
-                    <label className="block text-xs text-muted-foreground mb-1">Recorrência</label>
-                    <HubSelect value={newService.recurrence} onChange={e => setNewService(s => ({ ...s, recurrence: e.target.value }))} className="w-full bg-canvas border border-line rounded-lg px-3 py-2 text-sm focus:outline-none focus:border-ink transition-colors">
+                    <label className="block text-caption text-muted-foreground mb-1">Recorrência</label>
+                    <HubSelect value={newService.recurrence} onChange={e => setNewService(s => ({ ...s, recurrence: e.target.value }))} className="w-full bg-canvas border border-line rounded-lg px-3 py-2 text-body focus:outline-none focus:border-ink transition-colors">
                       <option value="mensal">Mensal</option>
                       <option value="trimestral">Trimestral</option>
                       <option value="anual">Anual</option>
@@ -520,21 +520,21 @@ export default function ClientProfilePage() {
                   </div>
                 )}
                 <div>
-                  <label className="block text-xs text-muted-foreground mb-1">Início</label>
-                  <input type="date" value={newService.started_at} onChange={e => setNewService(s => ({ ...s, started_at: e.target.value }))} className="w-full bg-canvas border border-line rounded-lg px-3 py-2 text-sm focus:outline-none focus:border-ink transition-colors" />
+                  <label className="block text-caption text-muted-foreground mb-1">Início</label>
+                  <input type="date" value={newService.started_at} onChange={e => setNewService(s => ({ ...s, started_at: e.target.value }))} className="w-full bg-canvas border border-line rounded-lg px-3 py-2 text-body focus:outline-none focus:border-ink transition-colors" />
                 </div>
                 {newService.type === 'recorrente' && (
                   <div>
-                    <label className="block text-xs text-muted-foreground mb-1">Cobrar a partir de <span className="text-fg-4">(opcional)</span></label>
-                    <input type="date" value={newService.first_charge_date} onChange={e => setNewService(s => ({ ...s, first_charge_date: e.target.value }))} className="w-full bg-canvas border border-line rounded-lg px-3 py-2 text-sm focus:outline-none focus:border-ink transition-colors" />
-                    <p className="text-[11px] text-muted-foreground mt-1">Se o cliente entrou no meio do mês e só vai pagar mais pra frente, defina aqui.</p>
+                    <label className="block text-caption text-muted-foreground mb-1">Cobrar a partir de <span className="text-fg-4">(opcional)</span></label>
+                    <input type="date" value={newService.first_charge_date} onChange={e => setNewService(s => ({ ...s, first_charge_date: e.target.value }))} className="w-full bg-canvas border border-line rounded-lg px-3 py-2 text-body focus:outline-none focus:border-ink transition-colors" />
+                    <p className="text-caption text-muted-foreground mt-1">Se o cliente entrou no meio do mês e só vai pagar mais pra frente, defina aqui.</p>
                   </div>
                 )}
               </div>
-              {serviceError && <p className="text-xs text-danger flex items-center gap-1"><AlertCircle size={11} />{serviceError}</p>}
+              {serviceError && <p className="text-caption text-danger flex items-center gap-1"><AlertCircle size={11} />{serviceError}</p>}
               <div className="flex gap-3">
-                <button onClick={() => { setShowNewService(false); setServiceError('') }} className="flex-1 border border-line text-sm py-2 rounded-lg hover:bg-surface-2 transition-colors">Cancelar</button>
-                <button onClick={addService} disabled={savingService} className="flex-1 bg-ink hover:bg-ink-hover text-on-ink text-sm py-2 rounded-lg transition-colors disabled:opacity-60">
+                <button onClick={() => { setShowNewService(false); setServiceError('') }} className="flex-1 border border-line text-body py-2 rounded-lg hover:bg-surface-2 transition-colors">Cancelar</button>
+                <button onClick={addService} disabled={savingService} className="flex-1 bg-ink hover:bg-ink-hover text-on-ink text-body py-2 rounded-lg transition-colors disabled:opacity-60">
                   {savingService ? 'Salvando...' : 'Salvar'}
                 </button>
               </div>
@@ -542,7 +542,7 @@ export default function ClientProfilePage() {
           )}
 
           {client.services.length === 0 ? (
-            <div className="bg-surface rounded-2xl p-10 text-center text-muted-foreground text-sm shadow-card">
+            <div className="bg-surface rounded-2xl p-10 text-center text-muted-foreground text-body shadow-card">
               Nenhum serviço cadastrado
             </div>
           ) : (
@@ -553,17 +553,17 @@ export default function ClientProfilePage() {
                     <div className="px-5 py-4 space-y-3">
                       <div className="grid grid-cols-2 gap-3">
                         <div>
-                          <label className="block text-xs text-muted-foreground mb-1">Nome</label>
-                          <input type="text" value={editServiceForm.name} onChange={e => setEditServiceForm(f => ({ ...f, name: e.target.value }))} className="w-full bg-canvas border border-line rounded-lg px-3 py-2 text-sm focus:outline-none focus:border-ink transition-colors" />
+                          <label className="block text-caption text-muted-foreground mb-1">Nome</label>
+                          <input type="text" value={editServiceForm.name} onChange={e => setEditServiceForm(f => ({ ...f, name: e.target.value }))} className="w-full bg-canvas border border-line rounded-lg px-3 py-2 text-body focus:outline-none focus:border-ink transition-colors" />
                         </div>
                         <div>
-                          <label className="block text-xs text-muted-foreground mb-1">Valor (R$)</label>
-                          <MoneyInput value={editServiceForm.amount} onValueChange={v => setEditServiceForm(f => ({ ...f, amount: v }))} className="w-full bg-canvas border border-line rounded-lg px-3 py-2 text-sm focus:outline-none focus:border-ink transition-colors" />
+                          <label className="block text-caption text-muted-foreground mb-1">Valor (R$)</label>
+                          <MoneyInput value={editServiceForm.amount} onValueChange={v => setEditServiceForm(f => ({ ...f, amount: v }))} className="w-full bg-canvas border border-line rounded-lg px-3 py-2 text-body focus:outline-none focus:border-ink transition-colors" />
                         </div>
                         {s.type === 'recorrente' && (
                           <div>
-                            <label className="block text-xs text-muted-foreground mb-1">Recorrência</label>
-                            <HubSelect value={editServiceForm.recurrence} onChange={e => setEditServiceForm(f => ({ ...f, recurrence: e.target.value }))} className="w-full bg-canvas border border-line rounded-lg px-3 py-2 text-sm focus:outline-none focus:border-ink transition-colors">
+                            <label className="block text-caption text-muted-foreground mb-1">Recorrência</label>
+                            <HubSelect value={editServiceForm.recurrence} onChange={e => setEditServiceForm(f => ({ ...f, recurrence: e.target.value }))} className="w-full bg-canvas border border-line rounded-lg px-3 py-2 text-body focus:outline-none focus:border-ink transition-colors">
                               <option value="mensal">Mensal</option>
                               <option value="trimestral">Trimestral</option>
                               <option value="anual">Anual</option>
@@ -571,37 +571,37 @@ export default function ClientProfilePage() {
                           </div>
                         )}
                         <div>
-                          <label className="block text-xs text-muted-foreground mb-1">Término do contrato</label>
-                          <input type="date" value={editServiceForm.contract_end} onChange={e => setEditServiceForm(f => ({ ...f, contract_end: e.target.value }))} className="w-full bg-canvas border border-line rounded-lg px-3 py-2 text-sm focus:outline-none focus:border-ink transition-colors" />
+                          <label className="block text-caption text-muted-foreground mb-1">Término do contrato</label>
+                          <input type="date" value={editServiceForm.contract_end} onChange={e => setEditServiceForm(f => ({ ...f, contract_end: e.target.value }))} className="w-full bg-canvas border border-line rounded-lg px-3 py-2 text-body focus:outline-none focus:border-ink transition-colors" />
                         </div>
                         {s.type === 'recorrente' && (
                           <div>
-                            <label className="block text-xs text-muted-foreground mb-1">Cobrar a partir de</label>
-                            <input type="date" value={editServiceForm.first_charge_date} onChange={e => setEditServiceForm(f => ({ ...f, first_charge_date: e.target.value }))} className="w-full bg-canvas border border-line rounded-lg px-3 py-2 text-sm focus:outline-none focus:border-ink transition-colors" />
-                            <p className="text-[11px] text-muted-foreground mt-1">Cobranças pendentes antes dessa data são removidas.</p>
+                            <label className="block text-caption text-muted-foreground mb-1">Cobrar a partir de</label>
+                            <input type="date" value={editServiceForm.first_charge_date} onChange={e => setEditServiceForm(f => ({ ...f, first_charge_date: e.target.value }))} className="w-full bg-canvas border border-line rounded-lg px-3 py-2 text-body focus:outline-none focus:border-ink transition-colors" />
+                            <p className="text-caption text-muted-foreground mt-1">Cobranças pendentes antes dessa data são removidas.</p>
                           </div>
                         )}
                       </div>
                       {parseFloat(editServiceForm.amount) !== Number(s.amount) && (
                         <div className="bg-ink/10 border border-ink/30 rounded-lg px-4 py-3 space-y-2">
-                          <label className="flex items-start gap-2 text-sm cursor-pointer">
+                          <label className="flex items-start gap-2 text-body cursor-pointer">
                             <input type="checkbox" checked={editServiceForm.update_pending} onChange={e => setEditServiceForm(f => ({ ...f, update_pending: e.target.checked }))} className="mt-1 accent-ink" />
                             <span>Aplicar o novo valor nas cobranças já criadas
-                              <span className="block text-[11px] text-muted-foreground">Desmarque pra mudar só o valor das próximas cobranças geradas. Pra mexer num mês específico, edite a cobrança dele no Financeiro.</span>
+                              <span className="block text-caption text-muted-foreground">Desmarque pra mudar só o valor das próximas cobranças geradas. Pra mexer num mês específico, edite a cobrança dele no Financeiro.</span>
                             </span>
                           </label>
                           {editServiceForm.update_pending && (
                             <div>
-                              <label className="block text-xs text-ink mb-1.5">Novo valor a partir de</label>
-                              <input type="date" value={editServiceForm.effective_date} onChange={e => setEditServiceForm(f => ({ ...f, effective_date: e.target.value }))} className="w-full bg-canvas border border-line rounded-lg px-3 py-2 text-sm focus:outline-none focus:border-ink transition-colors" />
-                              <p className="text-[11px] text-muted-foreground mt-1.5">Cobranças pendentes a partir desta data serão atualizadas. As anteriores permanecem como estão.</p>
+                              <label className="block text-caption text-ink mb-2">Novo valor a partir de</label>
+                              <input type="date" value={editServiceForm.effective_date} onChange={e => setEditServiceForm(f => ({ ...f, effective_date: e.target.value }))} className="w-full bg-canvas border border-line rounded-lg px-3 py-2 text-body focus:outline-none focus:border-ink transition-colors" />
+                              <p className="text-caption text-muted-foreground mt-2">Cobranças pendentes a partir desta data serão atualizadas. As anteriores permanecem como estão.</p>
                             </div>
                           )}
                         </div>
                       )}
                       <div className="flex gap-3 pt-1">
-                        <button onClick={() => setEditingService(null)} className="flex-1 border border-line text-sm py-2 rounded-lg hover:bg-surface-2 transition-colors">Cancelar</button>
-                        <button onClick={() => saveEditService(s.id, Number(s.amount))} disabled={savingEditService} className="flex-1 bg-ink hover:bg-ink-hover text-on-ink text-sm py-2 rounded-lg transition-colors disabled:opacity-60">
+                        <button onClick={() => setEditingService(null)} className="flex-1 border border-line text-body py-2 rounded-lg hover:bg-surface-2 transition-colors">Cancelar</button>
+                        <button onClick={() => saveEditService(s.id, Number(s.amount))} disabled={savingEditService} className="flex-1 bg-ink hover:bg-ink-hover text-on-ink text-body py-2 rounded-lg transition-colors disabled:opacity-60">
                           {savingEditService ? 'Salvando...' : 'Salvar'}
                         </button>
                       </div>
@@ -609,8 +609,8 @@ export default function ClientProfilePage() {
                   ) : (
                     <div className="px-5 py-4 flex items-center justify-between">
                       <div>
-                        <p className="text-sm font-medium">{s.name}</p>
-                        <p className="text-xs text-muted-foreground mt-0.5">
+                        <p className="text-body font-medium">{s.name}</p>
+                        <p className="text-caption text-muted-foreground mt-1">
                           {s.type === 'recorrente' ? `Recorrente · ${recurrenceLabel[s.recurrence ?? 'mensal']}` : 'Avulso'}
                           {' · '}Início {formatDate(s.started_at)}
                         </p>
@@ -620,20 +620,20 @@ export default function ClientProfilePage() {
                           const isExpired = daysLeft < 0
                           const isSoon = daysLeft >= 0 && daysLeft <= 30
                           return (
-                            <span className={`flex items-center gap-1 text-[11px] mt-0.5 ${isExpired ? 'text-danger' : isSoon ? 'text-warning' : 'text-muted-foreground'}`}>
+                            <span className={`flex items-center gap-1 text-caption mt-1 ${isExpired ? 'text-danger' : isSoon ? 'text-warning' : 'text-muted-foreground'}`}>
                               <Clock size={9} />
                               {isExpired ? `Vencido há ${Math.abs(daysLeft)}d` : isSoon ? `Renova em ${daysLeft}d` : `Até ${formatDate(s.contract_end)}`}
                             </span>
                           )
                         })()}
                         {s.first_charge_date && s.first_charge_date > new Date().toISOString().split('T')[0] && (
-                          <span className="flex items-center gap-1 text-[11px] mt-0.5 text-ink">
+                          <span className="flex items-center gap-1 text-caption mt-1 text-ink">
                             <Clock size={9} /> Primeira cobrança em {formatDate(s.first_charge_date)}
                           </span>
                         )}
                       </div>
                       <div className="flex items-center gap-3">
-                        <span className="text-sm font-semibold">{formatBRL(Number(s.amount))}</span>
+                        <span className="text-body font-semibold">{formatBRL(Number(s.amount))}</span>
                         <button onClick={() => startEditService(s)} className="text-muted-foreground hover:text-ink transition-colors">
                           <Edit2 size={14} />
                         </button>
@@ -654,7 +654,7 @@ export default function ClientProfilePage() {
       {!isJulia && activeTab === 'financeiro' && (
         <div className="space-y-4">
           {chargesWithStatus.length === 0 ? (
-            <div className="bg-surface rounded-2xl p-10 text-center text-muted-foreground text-sm shadow-card">
+            <div className="bg-surface rounded-2xl p-10 text-center text-muted-foreground text-body shadow-card">
               Nenhuma cobrança registrada
             </div>
           ) : (
@@ -663,18 +663,18 @@ export default function ClientProfilePage() {
                 <thead>
                   <tr className="border-b border-line">
                     {['Descrição', 'Vencimento', 'Valor', 'Status', ''].map(h => (
-                      <th key={h} className="text-left text-xs text-muted-foreground font-medium px-5 py-3">{h}</th>
+                      <th key={h} className="text-left text-caption text-muted-foreground font-medium px-5 py-3">{h}</th>
                     ))}
                   </tr>
                 </thead>
                 <tbody>
                   {chargesWithStatus.map(c => (
                     <tr key={c.id} className="border-b border-line last:border-0">
-                      <td className="px-5 py-4 text-sm">{c.description}</td>
-                      <td className="px-5 py-4 text-sm text-muted-foreground">{formatDate(c.due_date)}</td>
-                      <td className="px-5 py-4 text-sm font-medium">{formatBRL(Number(c.amount))}</td>
+                      <td className="px-5 py-4 text-body">{c.description}</td>
+                      <td className="px-5 py-4 text-body text-muted-foreground">{formatDate(c.due_date)}</td>
+                      <td className="px-5 py-4 text-body font-medium">{formatBRL(Number(c.amount))}</td>
                       <td className="px-5 py-4">
-                        <span className={`text-xs font-medium px-2 py-1 rounded-full ${chargeStatusStyle[c.status]}`}>
+                        <span className={`text-caption font-medium px-2 py-1 rounded-full ${chargeStatusStyle[c.status]}`}>
                           {chargeStatusLabel[c.status] ?? c.status}
                         </span>
                       </td>
@@ -682,7 +682,7 @@ export default function ClientProfilePage() {
                         <div className="flex items-center gap-2">
                           <button
                             onClick={() => markPaid(c.id, !!c.paid_at)}
-                            className={`flex items-center gap-1.5 text-xs font-medium px-3 py-1.5 rounded-lg transition-colors ${
+                            className={`flex items-center gap-2 text-caption font-medium px-3 py-2 rounded-lg transition-colors ${
                               c.paid_at
                                 ? 'border border-line text-muted-foreground hover:text-foreground'
                                 : 'bg-success/10 text-success hover:bg-success/20 border border-success/20'
@@ -695,7 +695,7 @@ export default function ClientProfilePage() {
                             <button
                               onClick={() => setWhatsAppCharge(c as Charge & { status: string })}
                               title="Gerar cobrança via WhatsApp"
-                              className="flex items-center gap-1 text-xs px-2.5 py-1.5 rounded-lg border border-[#25d366]/30 text-[#25d366] hover:bg-[#25d366]/10 transition-colors"
+                              className="flex items-center gap-1 text-caption px-3 py-2 rounded-lg border border-[#25d366]/30 text-[#25d366] hover:bg-[#25d366]/10 transition-colors"
                             >
                               <MessageCircle size={11} />
                             </button>
@@ -715,7 +715,7 @@ export default function ClientProfilePage() {
       {activeTab === 'tarefas' && (
         <div className="space-y-2">
           {tasks.length === 0 ? (
-            <div className="bg-surface rounded-2xl p-10 text-center text-muted-foreground text-sm shadow-card">
+            <div className="bg-surface rounded-2xl p-10 text-center text-muted-foreground text-body shadow-card">
               Nenhuma tarefa para este cliente
             </div>
           ) : (
@@ -728,20 +728,20 @@ export default function ClientProfilePage() {
                 const statusDot = task.status === 'concluido' ? 'bg-success' : task.status === 'em_andamento' ? 'bg-warning' : 'bg-surface-3'
                 return (
                   <div key={task.id} className="bg-surface rounded-2xl px-5 py-4 flex items-start gap-4 shadow-card">
-                    <div className={`w-2 h-2 rounded-full mt-1.5 shrink-0 ${statusDot}`} />
+                    <div className={`w-2 h-2 rounded-full mt-2 shrink-0 ${statusDot}`} />
                     <div className="flex-1 min-w-0">
-                      <p className={`text-sm font-medium ${task.status === 'concluido' ? 'line-through text-muted-foreground' : ''}`}>{task.title}</p>
-                      {task.description && <p className="text-xs text-muted-foreground mt-0.5 truncate">{task.description}</p>}
-                      <div className="flex items-center gap-2 mt-1.5">
-                        <span className={`text-[11px] px-1.5 py-0.5 rounded-full ${priorityColor}`}>{task.priority}</span>
-                        <span className={`text-[11px] ${statusColor}`}>{task.status.replace('_', ' ')}</span>
+                      <p className={`text-body font-medium ${task.status === 'concluido' ? 'line-through text-muted-foreground' : ''}`}>{task.title}</p>
+                      {task.description && <p className="text-caption text-muted-foreground mt-1 truncate">{task.description}</p>}
+                      <div className="flex items-center gap-2 mt-2">
+                        <span className={`text-caption px-2 py-1 rounded-full ${priorityColor}`}>{task.priority}</span>
+                        <span className={`text-caption ${statusColor}`}>{task.status.replace('_', ' ')}</span>
                         {task.due_date && (
-                          <span className={`text-[11px] ${isOverdue ? 'text-danger' : 'text-muted-foreground'}`}>
+                          <span className={`text-caption ${isOverdue ? 'text-danger' : 'text-muted-foreground'}`}>
                             {isOverdue ? '⚠ ' : ''}{formatDate(task.due_date)}
                           </span>
                         )}
                         {task.assignees && task.assignees.length > 0 && (
-                          <span className="text-[11px] text-muted-foreground">{task.assignees.map(a => a.name).join(', ')}</span>
+                          <span className="text-caption text-muted-foreground">{task.assignees.map(a => a.name).join(', ')}</span>
                         )}
                       </div>
                     </div>
@@ -762,33 +762,33 @@ export default function ClientProfilePage() {
             </div>
           ) : weeklyReports.length === 0 ? (
             <div className="bg-surface rounded-2xl p-10 text-center shadow-card">
-              <p className="text-sm text-muted-foreground">Nenhum relatório ainda</p>
-              <p className="text-xs text-muted-foreground mt-1">O primeiro é gerado toda sexta-feira às 17h</p>
+              <p className="text-body text-muted-foreground">Nenhum relatório ainda</p>
+              <p className="text-caption text-muted-foreground mt-1">O primeiro é gerado toda sexta-feira às 17h</p>
             </div>
           ) : (
             weeklyReports.map(r => (
               <div key={r.id} className="bg-surface rounded-2xl p-5 shadow-card">
-                <p className="text-xs text-muted-foreground mb-3">{formatDate(r.week_start)} – {formatDate(r.week_end)}</p>
-                <p className="text-sm leading-relaxed whitespace-pre-wrap mb-4">{r.summary}</p>
+                <p className="text-caption text-muted-foreground mb-3">{formatDate(r.week_start)} – {formatDate(r.week_end)}</p>
+                <p className="text-body leading-relaxed whitespace-pre-wrap mb-4">{r.summary}</p>
                 <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
                   <div className="bg-surface-2/70 rounded-xl p-3">
-                    <p className="text-[11px] text-muted-foreground mb-1">Tarefas concluídas</p>
-                    <p className="text-base font-semibold">{r.data.atual.tarefas_concluidas}</p>
+                    <p className="text-caption text-muted-foreground mb-1">Tarefas concluídas</p>
+                    <p className="text-title font-semibold">{r.data.atual.tarefas_concluidas}</p>
                   </div>
                   <div className="bg-surface-2/70 rounded-xl p-3">
-                    <p className="text-[11px] text-muted-foreground mb-1">Publicados no mês</p>
-                    <p className="text-base font-semibold">
+                    <p className="text-caption text-muted-foreground mb-1">Publicados no mês</p>
+                    <p className="text-title font-semibold">
                       {r.data.atual.conteudos_publicados_mes ?? '—'}
-                      {r.data.atual.meta_conteudo_mes ? <span className="text-muted-foreground text-xs font-normal"> / {r.data.atual.meta_conteudo_mes}</span> : null}
+                      {r.data.atual.meta_conteudo_mes ? <span className="text-muted-foreground text-caption font-normal"> / {r.data.atual.meta_conteudo_mes}</span> : null}
                     </p>
                   </div>
                   <div className="bg-surface-2/70 rounded-xl p-3">
-                    <p className="text-[11px] text-muted-foreground mb-1">Conteúdo publicado</p>
-                    <p className="text-base font-semibold">{r.data.atual.conteudos_publicados}</p>
+                    <p className="text-caption text-muted-foreground mb-1">Conteúdo publicado</p>
+                    <p className="text-title font-semibold">{r.data.atual.conteudos_publicados}</p>
                   </div>
                   <div className="bg-surface-2/70 rounded-xl p-3">
-                    <p className="text-[11px] text-muted-foreground mb-1">Conteúdo atrasado</p>
-                    <p className={`text-base font-semibold ${r.data.atual.conteudos_atrasados > 0 ? 'text-danger' : ''}`}>{r.data.atual.conteudos_atrasados}</p>
+                    <p className="text-caption text-muted-foreground mb-1">Conteúdo atrasado</p>
+                    <p className={`text-title font-semibold ${r.data.atual.conteudos_atrasados > 0 ? 'text-danger' : ''}`}>{r.data.atual.conteudos_atrasados}</p>
                   </div>
                 </div>
               </div>
@@ -834,7 +834,7 @@ export default function ClientProfilePage() {
                       />
                       {folderFiles.length > 0 && (
                         <span
-                          className="absolute -top-1 -right-2 text-[11px] font-bold w-5 h-5 rounded-full flex items-center justify-center text-on-ink"
+                          className="absolute -top-1 -right-2 text-caption font-bold w-5 h-5 rounded-full flex items-center justify-center text-on-ink"
                           style={{ background: folder.color }}
                         >
                           {folderFiles.length}
@@ -846,10 +846,10 @@ export default function ClientProfilePage() {
                     </div>
                     {/* Nome e progresso */}
                     <div className="w-full">
-                      <p className="text-sm font-medium">{folder.label}</p>
+                      <p className="text-body font-medium">{folder.label}</p>
                       {pct !== null && (
                         <>
-                          <p className="text-[11px] text-muted-foreground mt-0.5">
+                          <p className="text-caption text-muted-foreground mt-1">
                             {filled}/{total} obrigatórios
                           </p>
                           <div className="w-full h-1 bg-surface-3 rounded-full overflow-hidden mt-2">
@@ -877,17 +877,17 @@ export default function ClientProfilePage() {
                 <div className="flex items-center justify-between">
                   <button
                     onClick={() => { setOpenFolder(null); setPendingFile(null); setUploadError('') }}
-                    className="flex items-center gap-1.5 text-sm text-muted-foreground hover:text-foreground transition-colors"
+                    className="flex items-center gap-2 text-body text-muted-foreground hover:text-foreground transition-colors"
                   >
                     <ChevronLeft size={15} /> Pastas
                   </button>
                   <div className="flex items-center gap-2">
                     <Folder size={16} strokeWidth={1.5} style={{ color: folder.color }} />
-                    <span className="text-sm font-semibold">{folder.label}</span>
+                    <span className="text-body font-semibold">{folder.label}</span>
                   </div>
                   <button
                     onClick={() => openFilePicker(openFolder)}
-                    className="flex items-center gap-1.5 text-xs border border-line hover:border-ink/40 text-muted-foreground hover:text-ink px-3 py-1.5 rounded-lg transition-colors"
+                    className="flex items-center gap-2 text-caption border border-line hover:border-ink/40 text-muted-foreground hover:text-ink px-3 py-2 rounded-lg transition-colors"
                   >
                     <Upload size={11} /> Novo arquivo
                   </button>
@@ -901,8 +901,8 @@ export default function ClientProfilePage() {
                         <File size={15} className="text-ink" />
                       </div>
                       <div className="flex-1 min-w-0">
-                        <p className="text-sm font-medium truncate">{pendingFile.name}</p>
-                        <p className="text-xs text-muted-foreground">
+                        <p className="text-body font-medium truncate">{pendingFile.name}</p>
+                        <p className="text-caption text-muted-foreground">
                           {pendingSlot ? `→ ${pendingSlot}` : folder.label} ·{' '}
                           {pendingFile.size > 1024 * 1024
                             ? `${(pendingFile.size / 1024 / 1024).toFixed(1)} MB`
@@ -911,21 +911,21 @@ export default function ClientProfilePage() {
                       </div>
                     </div>
                     {uploadError && (
-                      <p className="text-xs text-danger flex items-center gap-1">
+                      <p className="text-caption text-danger flex items-center gap-1">
                         <AlertCircle size={12} />{uploadError}
                       </p>
                     )}
                     <div className="flex gap-3">
                       <button
                         onClick={() => { setPendingFile(null); setPendingSlot(null); setUploadError('') }}
-                        className="flex-1 border border-line text-sm py-2 rounded-lg hover:bg-surface-2 transition-colors"
+                        className="flex-1 border border-line text-body py-2 rounded-lg hover:bg-surface-2 transition-colors"
                       >
                         Cancelar
                       </button>
                       <button
                         onClick={confirmUpload}
                         disabled={uploading}
-                        className="flex-1 bg-ink hover:bg-ink-hover text-on-ink text-sm py-2 rounded-lg transition-colors disabled:opacity-60"
+                        className="flex-1 bg-ink hover:bg-ink-hover text-on-ink text-body py-2 rounded-lg transition-colors disabled:opacity-60"
                       >
                         {uploading ? 'Enviando...' : 'Enviar'}
                       </button>
@@ -936,8 +936,8 @@ export default function ClientProfilePage() {
                 {/* Itens obrigatórios */}
                 <div className="bg-surface rounded-2xl overflow-hidden shadow-card">
                   <div className="px-5 py-3 border-b border-line flex items-center justify-between">
-                    <p className="text-xs font-medium text-muted-foreground">Documentos obrigatórios</p>
-                    <span className="text-[11px] text-muted-foreground">
+                    <p className="text-caption font-medium text-muted-foreground">Documentos obrigatórios</p>
+                    <span className="text-caption text-muted-foreground">
                       {folder.required.filter(r => filesForSlot(folderFiles, r).length > 0).length}/{folder.required.length}
                     </span>
                   </div>
@@ -948,13 +948,13 @@ export default function ClientProfilePage() {
                       return (
                         <div
                           key={slot}
-                          className={`px-5 py-3.5 flex items-center gap-3 ${done ? 'bg-surface' : 'bg-surface'}`}
+                          className={`px-5 py-4 flex items-center gap-3 ${done ? 'bg-surface' : 'bg-surface'}`}
                         >
                           {done
                             ? <CheckCircle size={14} className="text-success shrink-0" />
                             : <div className="w-3.5 h-3.5 rounded-full border-2 border-line-strong shrink-0" />
                           }
-                          <span className={`text-sm flex-1 min-w-0 truncate ${done ? 'text-foreground' : 'text-muted-foreground'}`}>
+                          <span className={`text-body flex-1 min-w-0 truncate ${done ? 'text-foreground' : 'text-muted-foreground'}`}>
                             {slot}
                           </span>
                           {done ? (
@@ -967,20 +967,20 @@ export default function ClientProfilePage() {
                                   ? size > 1024 * 1024 ? `${(size / 1024 / 1024).toFixed(1)}MB` : `${Math.round(size / 1024)}KB`
                                   : ''
                                 return (
-                                  <div key={f.name} className="flex items-center gap-1.5">
-                                    <span className="text-[11px] text-muted-foreground hidden sm:block max-w-[110px] truncate">
+                                  <div key={f.name} className="flex items-center gap-2">
+                                    <span className="text-caption text-muted-foreground hidden sm:block max-w-[110px] truncate">
                                       {original}{sizeLabel ? ` · ${sizeLabel}` : ''}
                                     </span>
                                     <button
                                       onClick={() => downloadFile(openFolder, f.name, original)}
-                                      className="text-muted-foreground hover:text-ink transition-colors p-0.5"
+                                      className="text-muted-foreground hover:text-ink transition-colors p-1"
                                       title="Baixar"
                                     >
                                       <Download size={13} />
                                     </button>
                                     <button
                                       onClick={() => deleteFile(openFolder, f.name)}
-                                      className="text-muted-foreground hover:text-danger transition-colors p-0.5"
+                                      className="text-muted-foreground hover:text-danger transition-colors p-1"
                                       title="Apagar"
                                     >
                                       <Trash2 size={13} />
@@ -992,7 +992,7 @@ export default function ClientProfilePage() {
                           ) : (
                             <button
                               onClick={() => openFilePicker(openFolder, slot)}
-                              className="shrink-0 flex items-center gap-1 text-[11px] text-muted-foreground hover:text-ink border border-line hover:border-ink/40 px-2 py-1 rounded-md transition-colors"
+                              className="shrink-0 flex items-center gap-1 text-caption text-muted-foreground hover:text-ink border border-line hover:border-ink/40 px-2 py-1 rounded-md transition-colors"
                             >
                               <Upload size={10} /> Upload
                             </button>
@@ -1007,7 +1007,7 @@ export default function ClientProfilePage() {
                 {extras.length > 0 && (
                   <div className="bg-surface rounded-2xl overflow-hidden shadow-card">
                     <div className="px-5 py-3 border-b border-line">
-                      <p className="text-xs font-medium text-muted-foreground">
+                      <p className="text-caption font-medium text-muted-foreground">
                         Outros arquivos ({extras.length})
                       </p>
                     </div>
@@ -1022,8 +1022,8 @@ export default function ClientProfilePage() {
                           <div key={f.name} className="px-5 py-3 flex items-center gap-3 bg-surface">
                             <File size={13} className="text-muted-foreground shrink-0" />
                             <div className="flex-1 min-w-0">
-                              <p className="text-sm truncate">{original}</p>
-                              {sizeLabel && <p className="text-[11px] text-muted-foreground">{sizeLabel}</p>}
+                              <p className="text-body truncate">{original}</p>
+                              {sizeLabel && <p className="text-caption text-muted-foreground">{sizeLabel}</p>}
                             </div>
                             <button
                               onClick={() => downloadFile(openFolder, f.name, original)}
@@ -1057,7 +1057,7 @@ export default function ClientProfilePage() {
       {activeTab === 'historico' && (
         <div className="space-y-2">
           {client.status_history.length === 0 ? (
-            <div className="bg-surface rounded-2xl p-10 text-center text-muted-foreground text-sm shadow-card">
+            <div className="bg-surface rounded-2xl p-10 text-center text-muted-foreground text-body shadow-card">
               Nenhuma alteração de status registrada
             </div>
           ) : (
@@ -1066,14 +1066,14 @@ export default function ClientProfilePage() {
                 <div key={h.id} className="px-5 py-4 flex items-center gap-4">
                   <div className="w-2 h-2 rounded-full bg-ink shrink-0" />
                   <div>
-                    <p className="text-sm">
+                    <p className="text-body">
                       <span className="text-muted-foreground">{statusLabel[h.old_status ?? ''] ?? '—'}</span>
                       {' → '}
                       <span className="font-medium">{statusLabel[h.new_status]}</span>
                     </p>
-                    {h.note && <p className="text-xs text-muted-foreground mt-0.5">{h.note}</p>}
+                    {h.note && <p className="text-caption text-muted-foreground mt-1">{h.note}</p>}
                   </div>
-                  <span className="ml-auto text-xs text-muted-foreground">{formatDate(h.changed_at)}</span>
+                  <span className="ml-auto text-caption text-muted-foreground">{formatDate(h.changed_at)}</span>
                 </div>
               ))}
             </div>
@@ -1117,13 +1117,13 @@ export default function ClientProfilePage() {
                         <File size={18} className="text-ink" />
                       </div>
                       <div className="flex-1 min-w-0">
-                        <p className="text-sm font-medium truncate">{editorial.pdf_name}</p>
-                        <p className="text-xs text-muted-foreground mt-0.5">
+                        <p className="text-body font-medium truncate">{editorial.pdf_name}</p>
+                        <p className="text-caption text-muted-foreground mt-1">
                           Vigência: {formatDate(editorial.valid_from)} → {formatDate(editorial.valid_until)}
                         </p>
                       </div>
                     </div>
-                    <span className={`text-xs font-medium px-2.5 py-1 rounded-full border shrink-0 ${statusColor}`}>
+                    <span className={`text-caption font-medium px-3 py-1 rounded-full border shrink-0 ${statusColor}`}>
                       {statusText}
                     </span>
                   </div>
@@ -1136,7 +1136,7 @@ export default function ClientProfilePage() {
                     const barColor = isExpired || isSoon5 ? '#ef4444' : isSoon15 ? '#f59e0b' : isSoon30 ? '#f59e0b' : '#22c55e'
                     return (
                       <div>
-                        <div className="flex items-center justify-between text-[11px] text-muted-foreground mb-1.5">
+                        <div className="flex items-center justify-between text-caption text-muted-foreground mb-2">
                           <span>Início: {formatDate(editorial.valid_from)}</span>
                           <span>{pct}% utilizado</span>
                           <span>Fim: {formatDate(editorial.valid_until)}</span>
@@ -1152,39 +1152,39 @@ export default function ClientProfilePage() {
                   <div className="flex items-center gap-2 pt-1">
                     <button
                       onClick={async () => { await loadEditorialPdf(); }}
-                      className="flex items-center gap-1.5 text-xs border border-line hover:border-ink/40 text-muted-foreground hover:text-ink px-3 py-1.5 rounded-lg transition-colors"
+                      className="flex items-center gap-2 text-caption border border-line hover:border-ink/40 text-muted-foreground hover:text-ink px-3 py-2 rounded-lg transition-colors"
                     >
                       <Eye size={12} /> Visualizar PDF
                     </button>
                     <button
                       onClick={() => editorialInputRef.current?.click()}
                       disabled={editorialUploading}
-                      className="flex items-center gap-1.5 text-xs border border-line hover:border-ink/40 text-muted-foreground hover:text-ink px-3 py-1.5 rounded-lg transition-colors disabled:opacity-50"
+                      className="flex items-center gap-2 text-caption border border-line hover:border-ink/40 text-muted-foreground hover:text-ink px-3 py-2 rounded-lg transition-colors disabled:opacity-50"
                     >
                       <Upload size={12} /> {editorialUploading ? 'Enviando...' : 'Substituir PDF'}
                     </button>
                     <button
                       onClick={deleteEditorial}
-                      className="flex items-center gap-1.5 text-xs border border-danger/20 text-danger/60 hover:text-danger hover:border-danger/40 px-3 py-1.5 rounded-lg transition-colors ml-auto"
+                      className="flex items-center gap-2 text-caption border border-danger/20 text-danger/60 hover:text-danger hover:border-danger/40 px-3 py-2 rounded-lg transition-colors ml-auto"
                     >
                       <Trash2 size={12} /> Remover
                     </button>
                   </div>
 
                   {editorialError && (
-                    <p className="text-xs text-danger flex items-center gap-1"><AlertCircle size={11} />{editorialError}</p>
+                    <p className="text-caption text-danger flex items-center gap-1"><AlertCircle size={11} />{editorialError}</p>
                   )}
                 </div>
 
                 {/* Alertas de notificação */}
                 {(isSoon30 || isExpired) && (
-                  <div className={`flex items-start gap-3 px-4 py-3 rounded-xl border text-xs ${isExpired || isSoon5 ? 'bg-danger/5 border-danger/20 text-danger' : 'bg-warning/5 border-warning/20 text-warning'}`}>
-                    <AlertCircle size={14} className="mt-0.5 shrink-0" />
+                  <div className={`flex items-start gap-3 px-4 py-3 rounded-xl border text-caption ${isExpired || isSoon5 ? 'bg-danger/5 border-danger/20 text-danger' : 'bg-warning/5 border-warning/20 text-warning'}`}>
+                    <AlertCircle size={14} className="mt-1 shrink-0" />
                     <div>
                       <p className="font-medium">
                         {isExpired ? 'Linha editorial expirada' : isSoon5 ? 'Expira em menos de 5 dias!' : isSoon15 ? 'Expira em menos de 15 dias' : 'Expira em menos de 30 dias'}
                       </p>
-                      <p className="text-muted-foreground mt-0.5">Faça o upload de um novo PDF para renovar por mais 90 dias.</p>
+                      <p className="text-muted-foreground mt-1">Faça o upload de um novo PDF para renovar por mais 90 dias.</p>
                     </div>
                   </div>
                 )}
@@ -1192,11 +1192,11 @@ export default function ClientProfilePage() {
                 {/* Visualizador inline */}
                 {editorialPdfUrl && (
                   <div className="bg-surface rounded-2xl overflow-hidden shadow-card">
-                    <div className="flex items-center justify-between px-4 py-2.5 border-b border-line">
-                      <span className="text-xs text-muted-foreground">{editorial.pdf_name}</span>
+                    <div className="flex items-center justify-between px-4 py-3 border-b border-line">
+                      <span className="text-caption text-muted-foreground">{editorial.pdf_name}</span>
                       <div className="flex items-center gap-2">
                         <a href={editorialPdfUrl} target="_blank" rel="noopener noreferrer"
-                          className="flex items-center gap-1 text-xs text-muted-foreground hover:text-ink transition-colors">
+                          className="flex items-center gap-1 text-caption text-muted-foreground hover:text-ink transition-colors">
                           <Download size={12} /> Baixar
                         </a>
                         <button onClick={() => setEditorialPdfUrl(null)} className="text-muted-foreground hover:text-foreground transition-colors">
@@ -1216,16 +1216,16 @@ export default function ClientProfilePage() {
                 <File size={22} className="text-ink" />
               </div>
               <div>
-                <p className="text-sm font-medium">Nenhuma linha editorial cadastrada</p>
-                <p className="text-xs text-muted-foreground mt-1">Faça upload de um PDF com a linha editorial dos próximos 3 meses.</p>
+                <p className="text-body font-medium">Nenhuma linha editorial cadastrada</p>
+                <p className="text-caption text-muted-foreground mt-1">Faça upload de um PDF com a linha editorial dos próximos 3 meses.</p>
               </div>
               {editorialError && (
-                <p className="text-xs text-danger flex items-center gap-1"><AlertCircle size={11} />{editorialError}</p>
+                <p className="text-caption text-danger flex items-center gap-1"><AlertCircle size={11} />{editorialError}</p>
               )}
               <button
                 onClick={() => { setEditorialError(''); editorialInputRef.current?.click() }}
                 disabled={editorialUploading}
-                className="flex items-center gap-2 bg-ink hover:bg-ink-hover text-on-ink text-sm font-medium px-4 py-2 rounded-lg transition-colors disabled:opacity-60"
+                className="flex items-center gap-2 bg-ink hover:bg-ink-hover text-on-ink text-body font-medium px-4 py-2 rounded-lg transition-colors disabled:opacity-60"
               >
                 <Upload size={14} />
                 {editorialUploading ? 'Enviando...' : 'Upload PDF'}
@@ -1244,27 +1244,27 @@ export default function ClientProfilePage() {
                 <Trash2 size={15} className="text-danger" />
               </div>
               <div>
-                <h2 className="text-sm font-semibold">Excluir cliente</h2>
-                <p className="text-xs text-muted-foreground mt-0.5">Esta ação não pode ser desfeita</p>
+                <h2 className="text-body font-semibold">Excluir cliente</h2>
+                <p className="text-caption text-muted-foreground mt-1">Esta ação não pode ser desfeita</p>
               </div>
             </div>
-            <p className="text-sm text-muted-foreground mb-1">
+            <p className="text-body text-muted-foreground mb-1">
               Você está prestes a excluir <strong className="text-foreground">{client?.name}</strong> permanentemente.
             </p>
-            <p className="text-xs text-muted-foreground mb-5">
+            <p className="text-caption text-muted-foreground mb-5">
               Todos os serviços, cobranças e histórico deste cliente serão apagados.
             </p>
             <div className="flex gap-3">
               <button
                 onClick={() => setShowDelete(false)}
-                className="flex-1 border border-line text-sm py-2.5 rounded-lg hover:bg-surface-2 transition-colors"
+                className="flex-1 border border-line text-body py-3 rounded-lg hover:bg-surface-2 transition-colors"
               >
                 Cancelar
               </button>
               <button
                 onClick={deleteClient}
                 disabled={deleting}
-                className="flex-1 bg-danger hover:bg-danger text-white text-sm py-2.5 rounded-lg transition-colors disabled:opacity-60 font-medium"
+                className="flex-1 bg-danger hover:bg-danger text-white text-body py-3 rounded-lg transition-colors disabled:opacity-60 font-medium"
               >
                 {deleting ? 'Excluindo...' : 'Sim, excluir'}
               </button>
@@ -1288,7 +1288,7 @@ export default function ClientProfilePage() {
         <div className="fixed inset-0 bg-black/40 z-50 flex items-center justify-center p-4 backdrop-blur-sm">
           <div className="bg-surface rounded-2xl w-full max-w-md p-6 shadow-float">
             <div className="flex items-center justify-between mb-5">
-              <h2 className="text-base font-semibold">Editar cliente</h2>
+              <h2 className="text-title font-semibold">Editar cliente</h2>
               <button onClick={() => setEditing(false)} className="text-muted-foreground hover:text-foreground"><X size={16} /></button>
             </div>
             <div className="space-y-3">
@@ -1298,11 +1298,11 @@ export default function ClientProfilePage() {
               <Field label="Telefone" value={form.phone ?? ''} onChange={v => setForm(f => ({ ...f, phone: v }))} />
               <Field label="Cliente desde" value={form.started_at ?? ''} onChange={v => setForm(f => ({ ...f, started_at: v }))} type="date" />
               <div>
-                <label className="block text-xs text-muted-foreground mb-1">Dia de vencimento</label>
+                <label className="block text-caption text-muted-foreground mb-1">Dia de vencimento</label>
                 <HubSelect
                   value={form.billing_day ?? ''}
                   onChange={e => setForm(f => ({ ...f, billing_day: e.target.value ? parseInt(e.target.value) : null }))}
-                  className="w-full bg-canvas border border-line rounded-lg px-3 py-2 text-sm focus:outline-none focus:border-ink transition-colors"
+                  className="w-full bg-canvas border border-line rounded-lg px-3 py-2 text-body focus:outline-none focus:border-ink transition-colors"
                 >
                   <option value="">Não definido</option>
                   {Array.from({ length: 28 }, (_, i) => i + 1).map(d => <option key={d} value={d}>Todo dia {d}</option>)}
@@ -1312,33 +1312,33 @@ export default function ClientProfilePage() {
                 <Field label="Fim do contrato (vazio = sem fim)" value={form.contract_end ?? ''} onChange={v => setForm(f => ({ ...f, contract_end: v || null }))} type="date" />
               </div>
               <div>
-                <label className="block text-xs text-muted-foreground mb-1">Meta mensal de conteúdo (posts/mês)</label>
+                <label className="block text-caption text-muted-foreground mb-1">Meta mensal de conteúdo (posts/mês)</label>
                 <input
                   type="number"
                   min="0"
                   placeholder="Ex: 20"
                   value={form.monthly_content_quota ?? ''}
                   onChange={e => setForm(f => ({ ...f, monthly_content_quota: e.target.value ? parseInt(e.target.value) : null }))}
-                  className="w-full bg-canvas border border-line rounded-lg px-3 py-2 text-sm focus:outline-none focus:border-ink transition-colors"
+                  className="w-full bg-canvas border border-line rounded-lg px-3 py-2 text-body focus:outline-none focus:border-ink transition-colors"
                 />
               </div>
               <div>
-                <label className="block text-xs text-muted-foreground mb-1">Status</label>
-                <HubSelect value={form.status} onChange={e => setForm(f => ({ ...f, status: e.target.value as Client['status'] }))} className="w-full bg-canvas border border-line rounded-lg px-3 py-2 text-sm focus:outline-none focus:border-ink transition-colors">
+                <label className="block text-caption text-muted-foreground mb-1">Status</label>
+                <HubSelect value={form.status} onChange={e => setForm(f => ({ ...f, status: e.target.value as Client['status'] }))} className="w-full bg-canvas border border-line rounded-lg px-3 py-2 text-body focus:outline-none focus:border-ink transition-colors">
                   <option value="ativo">Ativo</option>
                   <option value="pausado">Pausado</option>
                   <option value="encerrado">Encerrado (vira cliente antigo)</option>
                 </HubSelect>
                 {form.status === 'encerrado' && client.status !== 'encerrado' && (
-                  <p className="text-[11px] text-muted-foreground mt-1.5">Ao salvar, os serviços param de gerar cobrança e saem do MRR (cobranças já em aberto continuam). O cliente sai da lista e fica em Clientes → Antigos, com todo o histórico.</p>
+                  <p className="text-caption text-muted-foreground mt-2">Ao salvar, os serviços param de gerar cobrança e saem do MRR (cobranças já em aberto continuam). O cliente sai da lista e fica em Clientes → Antigos, com todo o histórico.</p>
                 )}
               </div>
               <div>
-                <label className="block text-xs text-muted-foreground mb-1">Observações</label>
-                <textarea value={form.notes ?? ''} onChange={e => setForm(f => ({ ...f, notes: e.target.value }))} rows={3} className="w-full bg-canvas border border-line rounded-lg px-3 py-2 text-sm focus:outline-none focus:border-ink transition-colors resize-none" />
+                <label className="block text-caption text-muted-foreground mb-1">Observações</label>
+                <textarea value={form.notes ?? ''} onChange={e => setForm(f => ({ ...f, notes: e.target.value }))} rows={3} className="w-full bg-canvas border border-line rounded-lg px-3 py-2 text-body focus:outline-none focus:border-ink transition-colors resize-none" />
               </div>
               <div className="pt-1">
-                <label className="flex items-center gap-2 text-xs cursor-pointer">
+                <label className="flex items-center gap-2 text-caption cursor-pointer">
                   <input
                     type="checkbox"
                     checked={!!form.content_approval_enabled}
@@ -1350,8 +1350,8 @@ export default function ClientProfilePage() {
               </div>
             </div>
             <div className="flex gap-3 mt-5">
-              <button onClick={() => setEditing(false)} className="flex-1 border border-line text-sm py-2.5 rounded-lg hover:bg-surface-2 transition-colors">Cancelar</button>
-              <button onClick={saveClient} disabled={saving} className="flex-1 bg-ink hover:bg-ink-hover text-on-ink text-sm py-2.5 rounded-lg transition-colors disabled:opacity-60">
+              <button onClick={() => setEditing(false)} className="flex-1 border border-line text-body py-3 rounded-lg hover:bg-surface-2 transition-colors">Cancelar</button>
+              <button onClick={saveClient} disabled={saving} className="flex-1 bg-ink hover:bg-ink-hover text-on-ink text-body py-3 rounded-lg transition-colors disabled:opacity-60">
                 {saving ? 'Salvando...' : 'Salvar'}
               </button>
             </div>
@@ -1395,23 +1395,23 @@ function WhatsAppMiniModal({ charge, clientName, clientPhone, onClose }: {
         <div className="flex items-center justify-between">
           <div className="flex items-center gap-2">
             <MessageCircle size={15} className="text-[#25d366]" />
-            <h2 className="text-sm font-semibold">Mensagem de cobrança</h2>
+            <h2 className="text-body font-semibold">Mensagem de cobrança</h2>
           </div>
           <button onClick={onClose} className="text-muted-foreground hover:text-foreground transition-colors"><X size={15} /></button>
         </div>
         {!pixKey && (
-          <div className="bg-warning/10 border border-warning/20 rounded-lg px-3 py-2.5">
-            <span className="text-warning text-xs">⚠️ Chave PIX não configurada. Acesse <strong>Configurações</strong>.</span>
+          <div className="bg-warning/10 border border-warning/20 rounded-lg px-3 py-3">
+            <span className="text-warning text-caption">⚠️ Chave PIX não configurada. Acesse <strong>Configurações</strong>.</span>
           </div>
         )}
         <div className="bg-surface-2/70 rounded-xl p-4">
-          <pre className="text-xs text-foreground whitespace-pre-wrap font-sans leading-relaxed">{msg}</pre>
+          <pre className="text-caption text-foreground whitespace-pre-wrap font-sans leading-relaxed">{msg}</pre>
         </div>
         <div className="flex gap-2">
-          <button onClick={copy} className={`flex-1 flex items-center justify-center gap-2 text-sm py-2.5 rounded-lg border transition-all ${copied ? 'border-success/40 text-success bg-success/5' : 'border-line text-foreground hover:bg-surface-2'}`}>
+          <button onClick={copy} className={`flex-1 flex items-center justify-center gap-2 text-body py-3 rounded-lg border transition-all ${copied ? 'border-success/40 text-success bg-success/5' : 'border-line text-foreground hover:bg-surface-2'}`}>
             {copied ? <><Check size={13} />Copiado!</> : <><Copy size={13} />Copiar</>}
           </button>
-          <button onClick={openWA} className="flex-1 flex items-center justify-center gap-2 text-sm py-2.5 rounded-lg bg-[#25d366] hover:bg-success text-white font-medium transition-colors">
+          <button onClick={openWA} className="flex-1 flex items-center justify-center gap-2 text-body py-3 rounded-lg bg-[#25d366] hover:bg-success text-white font-medium transition-colors">
             <MessageCircle size={13} />
             {clientPhone ? 'Abrir WhatsApp' : 'Abrir WhatsApp Web'}
           </button>
@@ -1424,8 +1424,8 @@ function WhatsAppMiniModal({ charge, clientName, clientPhone, onClose }: {
 function Field({ label, value, onChange, type = 'text' }: { label: string; value: string; onChange: (v: string) => void; type?: string }) {
   return (
     <div>
-      <label className="block text-xs text-muted-foreground mb-1">{label}</label>
-      <input type={type} value={value} onChange={e => onChange(e.target.value)} className="w-full bg-canvas border border-line rounded-lg px-3 py-2 text-sm focus:outline-none focus:border-ink transition-colors" />
+      <label className="block text-caption text-muted-foreground mb-1">{label}</label>
+      <input type={type} value={value} onChange={e => onChange(e.target.value)} className="w-full bg-canvas border border-line rounded-lg px-3 py-2 text-body focus:outline-none focus:border-ink transition-colors" />
     </div>
   )
 }
@@ -1446,17 +1446,17 @@ function LogoField({ name, value, onChange }: { name: string; value: string | nu
   }
   return (
     <div>
-      <label className="block text-xs text-muted-foreground mb-1">Logo</label>
+      <label className="block text-caption text-muted-foreground mb-1">Logo</label>
       <div className="flex items-center gap-3">
         <ClientAvatar name={name} logoUrl={value} size={48} className="border border-line" />
         <button type="button" onClick={() => ref.current?.click()} disabled={uploading}
-          className="text-xs px-3 py-2 rounded-lg border border-line hover:border-ink disabled:opacity-50 flex items-center gap-1.5">
+          className="text-caption px-3 py-2 rounded-lg border border-line hover:border-ink disabled:opacity-50 flex items-center gap-2">
           {uploading && <Loader2 size={12} className="animate-spin" />}{value ? 'Trocar logo' : 'Enviar logo'}
         </button>
-        {value && !uploading && <button type="button" onClick={() => onChange(null)} className="text-xs text-muted-foreground hover:text-danger">Remover</button>}
+        {value && !uploading && <button type="button" onClick={() => onChange(null)} className="text-caption text-muted-foreground hover:text-danger">Remover</button>}
         <input ref={ref} type="file" accept="image/png,image/jpeg" className="hidden" onChange={e => { pick(e.target.files?.[0]); e.target.value = '' }} />
       </div>
-      {error && <p className="text-[11px] text-danger mt-1">{error}</p>}
+      {error && <p className="text-caption text-danger mt-1">{error}</p>}
     </div>
   )
 }

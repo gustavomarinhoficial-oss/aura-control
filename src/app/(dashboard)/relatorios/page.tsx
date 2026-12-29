@@ -44,11 +44,11 @@ function StatDelta({ label, atual, anterior }: { label: string; atual: number; a
   const diff = atual - anterior
   return (
     <div className="bg-surface-2/70 rounded-xl p-3">
-      <p className="text-[11px] text-muted-foreground mb-1">{label}</p>
-      <div className="flex items-baseline gap-1.5">
-        <p className="text-lg font-semibold">{atual}</p>
+      <p className="text-caption text-muted-foreground mb-1">{label}</p>
+      <div className="flex items-baseline gap-2">
+        <p className="text-title font-semibold">{atual}</p>
         {anterior > 0 || atual > 0 ? (
-          <span className={`text-[11px] ${diff > 0 ? 'text-success' : diff < 0 ? 'text-danger' : 'text-muted-foreground'}`}>
+          <span className={`text-caption ${diff > 0 ? 'text-success' : diff < 0 ? 'text-danger' : 'text-muted-foreground'}`}>
             {diff > 0 ? '+' : ''}{diff} vs sem. anterior
           </span>
         ) : null}
@@ -107,14 +107,14 @@ export default function RelatoriosPage() {
     return (
       <div className="space-y-6">
         <div>
-          <h1 className="text-[22px] md:text-[26px] leading-tight font-bold tracking-tight">Relatórios</h1>
-          <p className="text-sm text-muted-foreground mt-1">Análise semanal gerada pelo Omar</p>
+          <h1 className="text-display md:text-display leading-tight font-bold tracking-tight">Relatórios</h1>
+          <p className="text-body text-muted-foreground mt-1">Análise semanal gerada pelo Omar</p>
         </div>
         <div className="flex flex-col items-center justify-center h-48 gap-3 text-center bg-surface rounded-2xl shadow-card">
           <FileBarChart size={28} className="text-muted-foreground" strokeWidth={1} />
           <div>
-            <p className="text-sm font-medium">Nenhum relatório ainda</p>
-            <p className="text-xs text-muted-foreground mt-0.5">O primeiro é gerado toda sexta-feira às 16h</p>
+            <p className="text-body font-medium">Nenhum relatório ainda</p>
+            <p className="text-caption text-muted-foreground mt-1">O primeiro é gerado toda sexta-feira às 16h</p>
           </div>
         </div>
       </div>
@@ -128,8 +128,8 @@ export default function RelatoriosPage() {
     <div className="space-y-6">
       <div className="flex items-center justify-between flex-wrap gap-3">
         <div>
-          <h1 className="text-[22px] md:text-[26px] leading-tight font-bold tracking-tight">Relatórios</h1>
-          <p className="text-sm text-muted-foreground mt-1">Análise semanal gerada pelo Omar</p>
+          <h1 className="text-display md:text-display leading-tight font-bold tracking-tight">Relatórios</h1>
+          <p className="text-body text-muted-foreground mt-1">Análise semanal gerada pelo Omar</p>
         </div>
 
         <div className="flex items-center gap-2">
@@ -140,7 +140,7 @@ export default function RelatoriosPage() {
           >
             <ChevronLeft size={14} />
           </button>
-          <span className="text-xs text-muted-foreground min-w-[140px] text-center">
+          <span className="text-caption text-muted-foreground min-w-[140px] text-center">
             {currentWeek && `${formatDate(currentWeek.week_start)} – ${formatDate(currentWeek.week_end)}`}
           </span>
           <button
@@ -156,7 +156,7 @@ export default function RelatoriosPage() {
       <div className="flex items-center gap-1 overflow-x-auto" style={{ scrollbarWidth: 'none' }}>
         <button
           onClick={() => setScope('geral')}
-          className={`px-3 py-1.5 rounded-lg text-sm whitespace-nowrap transition-colors shrink-0 ${
+          className={`px-3 py-2 rounded-lg text-body whitespace-nowrap transition-colors shrink-0 ${
             scope === 'geral' ? 'bg-ink/15 text-ink font-medium' : 'text-muted-foreground hover:text-foreground hover:bg-surface'
           }`}
         >
@@ -166,7 +166,7 @@ export default function RelatoriosPage() {
           <button
             key={c.id}
             onClick={() => setScope(c.id)}
-            className={`px-3 py-1.5 rounded-lg text-sm whitespace-nowrap transition-colors shrink-0 ${
+            className={`px-3 py-2 rounded-lg text-body whitespace-nowrap transition-colors shrink-0 ${
               scope === c.id ? 'bg-ink/15 text-ink font-medium' : 'text-muted-foreground hover:text-foreground hover:bg-surface'
             }`}
           >
@@ -181,16 +181,16 @@ export default function RelatoriosPage() {
         </div>
       ) : !activeReport ? (
         <div className="flex flex-col items-center justify-center h-40 gap-2 text-center bg-surface rounded-2xl shadow-card">
-          <p className="text-sm text-muted-foreground">Sem relatório desse cliente pra essa semana</p>
+          <p className="text-body text-muted-foreground">Sem relatório desse cliente pra essa semana</p>
         </div>
       ) : (
         <>
           <div className="bg-gradient-to-br from-ink/10 to-transparent border border-ink/25 rounded-xl p-5">
             <div className="flex items-center gap-2 mb-3">
               <Sparkles size={14} className="text-ink" />
-              <h2 className="text-sm font-medium text-ink">Análise do Omar</h2>
+              <h2 className="text-body font-medium text-ink">Análise do Omar</h2>
             </div>
-            <p className="text-sm leading-relaxed text-foreground whitespace-pre-wrap">{activeReport.summary}</p>
+            <p className="text-body leading-relaxed text-foreground whitespace-pre-wrap">{activeReport.summary}</p>
           </div>
 
           {isCompany && 'clientes_precisam_atencao' in activeReport.data && (
@@ -203,21 +203,21 @@ export default function RelatoriosPage() {
               </div>
 
               <div className="bg-surface rounded-2xl p-4 shadow-card">
-                <p className="text-xs text-muted-foreground mb-1">MRR atual</p>
-                <p className="text-xl font-semibold">{formatBRL((activeReport.data as CompanyData).mrr)}</p>
+                <p className="text-caption text-muted-foreground mb-1">MRR atual</p>
+                <p className="text-title font-semibold">{formatBRL((activeReport.data as CompanyData).mrr)}</p>
               </div>
 
               {(activeReport.data as CompanyData).clientes_precisam_atencao.length > 0 && (
                 <div className="bg-surface rounded-2xl p-5 shadow-card">
                   <div className="flex items-center gap-2 mb-3">
                     <Users size={13} className="text-warning" />
-                    <h3 className="text-sm font-medium">Clientes que precisam de atenção</h3>
+                    <h3 className="text-body font-medium">Clientes que precisam de atenção</h3>
                   </div>
                   <div className="space-y-2">
                     {(activeReport.data as CompanyData).clientes_precisam_atencao.map((c, i) => (
-                      <div key={i} className="flex items-center justify-between text-sm bg-surface-2/70 rounded-xl px-3 py-2">
+                      <div key={i} className="flex items-center justify-between text-body bg-surface-2/70 rounded-xl px-3 py-2">
                         <span className="font-medium">{c.cliente}</span>
-                        <span className="text-xs text-muted-foreground">
+                        <span className="text-caption text-muted-foreground">
                           {c.tarefas_atrasadas > 0 && `${c.tarefas_atrasadas} tarefa${c.tarefas_atrasadas !== 1 ? 's' : ''} atrasada${c.tarefas_atrasadas !== 1 ? 's' : ''}`}
                           {c.tarefas_atrasadas > 0 && c.conteudos_atrasados > 0 && ' · '}
                           {c.conteudos_atrasados > 0 && `${c.conteudos_atrasados} conteúdo${c.conteudos_atrasados !== 1 ? 's' : ''} atrasado${c.conteudos_atrasados !== 1 ? 's' : ''}`}

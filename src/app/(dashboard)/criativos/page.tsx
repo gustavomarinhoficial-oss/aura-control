@@ -112,11 +112,11 @@ export function CriativosView({ workspace = 'owl' }: { workspace?: 'owl' | 'fdmc
     <div className="space-y-4 md:space-y-5">
       {/* cabeçalho */}
       <div className="flex flex-col xl:flex-row xl:items-center gap-4">
-        <div className="flex items-center gap-3.5 flex-1 min-w-0">
+        <div className="flex items-center gap-4 flex-1 min-w-0">
           <span className="w-12 h-12 md:w-14 md:h-14 rounded-[16px] bg-surface shadow-card flex items-center justify-center shrink-0"><Clapperboard size={22} strokeWidth={1.7} /></span>
           <div className="min-w-0">
-            <h1 className="text-[23px] md:text-[32px] leading-tight font-extrabold tracking-tight">Criativos{workspace === 'fdmc' ? ' · FDMC' : ''}</h1>
-            <p className="text-[12px] md:text-[13px] text-muted-foreground">Anúncios de tráfego pago e a aprovação do cliente pelo link.</p>
+            <h1 className="text-display md:text-display leading-tight font-extrabold tracking-tight">Criativos{workspace === 'fdmc' ? ' · FDMC' : ''}</h1>
+            <p className="text-caption md:text-body text-muted-foreground">Anúncios de tráfego pago e a aprovação do cliente pelo link.</p>
           </div>
         </div>
         <div className={`grid gap-2 ${workspace === 'fdmc' ? 'grid-cols-1 xl:w-[260px]' : 'grid-cols-2 xl:w-[520px]'}`}>
@@ -133,8 +133,8 @@ export function CriativosView({ workspace = 'owl' }: { workspace?: 'owl' | 'fdmc
           <div key={k.label} className="bg-surface rounded-[18px] md:rounded-[20px] shadow-card p-3 md:p-4 xl:p-5 flex flex-col xl:flex-row xl:items-center gap-2 xl:gap-4 min-w-0">
             <span className="w-8 h-8 xl:w-11 xl:h-11 rounded-full bg-surface-2 flex items-center justify-center shrink-0"><k.icon size={16} strokeWidth={1.8} /></span>
             <div className="min-w-0">
-              <p className="text-[20px] md:text-[24px] xl:text-[26px] font-extrabold tabular-nums leading-none">{loading ? '–' : k.value}</p>
-              <p className="text-[10.5px] md:text-[12px] xl:text-[13px] text-fg-2 mt-1 leading-tight">{k.label}</p>
+              <p className="text-title md:text-display xl:text-display font-extrabold tabular-nums leading-none">{loading ? '–' : k.value}</p>
+              <p className="text-caption md:text-caption xl:text-body text-fg-2 mt-1 leading-tight">{k.label}</p>
             </div>
           </div>
         ))}
@@ -144,22 +144,22 @@ export function CriativosView({ workspace = 'owl' }: { workspace?: 'owl' | 'fdmc
       {selectedCampaign && (() => {
         const st = CAMPAIGN_STATUS[selectedCampaign.status]
         return (
-          <div className="bg-surface rounded-[18px] shadow-card px-4 py-3 flex items-center gap-3 flex-wrap text-[12.5px]">
+          <div className="bg-surface rounded-[18px] shadow-card px-4 py-3 flex items-center gap-3 flex-wrap text-caption">
             <Megaphone size={15} className="text-fg-2" />
             <span className="font-semibold">{selectedCampaign.name}</span>
-            <span className="text-[11px] font-semibold px-2 py-0.5 rounded-full" style={{ background: alpha(st.color, '22'), color: st.color }}>{st.label}</span>
+            <span className="text-caption font-semibold px-2 py-1 rounded-full" style={{ background: alpha(st.color, '22'), color: st.color }}>{st.label}</span>
             <span className="text-muted-foreground">{OBJECTIVES[selectedCampaign.objective]} · {formatBudget(selectedCampaign.budget_type, selectedCampaign.budget_amount)} · {formatPeriod(selectedCampaign.start_date, selectedCampaign.end_date)}</span>
-            <Link href={`${base}/${selectedCampaign.id}`} className="ml-auto inline-flex items-center gap-1.5 font-semibold hover:underline">Abrir campanha <ExternalLink size={13} /></Link>
+            <Link href={`${base}/${selectedCampaign.id}`} className="ml-auto inline-flex items-center gap-2 font-semibold hover:underline">Abrir campanha <ExternalLink size={13} /></Link>
           </div>
         )
       })()}
 
       {/* abas, busca e ações */}
-      <div className="flex flex-col lg:flex-row lg:items-center gap-2.5">
+      <div className="flex flex-col lg:flex-row lg:items-center gap-3">
         <div className="flex items-center gap-1 p-1 rounded-full bg-surface shadow-card overflow-x-auto no-scrollbar">
           {TABS.filter(t => t.key !== 'reprovado' || count(t.key) > 0).map(t => (
             <button key={t.key} type="button" onClick={() => setTab(t.key)}
-              className={`h-8 md:h-9 px-3 md:px-4 rounded-full text-[12px] md:text-[13px] whitespace-nowrap ${tab === t.key ? 'bg-ink text-on-ink font-semibold' : 'text-fg-2 hover:text-ink'}`}>
+              className={`h-8 md:h-9 px-3 md:px-4 rounded-full text-caption md:text-body whitespace-nowrap ${tab === t.key ? 'bg-ink text-on-ink font-semibold' : 'text-fg-2 hover:text-ink'}`}>
               {t.label} ({count(t.key)})
             </button>
           ))}
@@ -168,7 +168,7 @@ export function CriativosView({ workspace = 'owl' }: { workspace?: 'owl' | 'fdmc
           <label className="relative flex-1 lg:w-[260px]">
             <Search size={15} className="absolute left-3.5 top-1/2 -translate-y-1/2 text-fg-3" />
             <input value={search} onChange={e => setSearch(e.target.value)} placeholder="Buscar criativo…"
-              className="w-full h-9 md:h-10 rounded-full bg-surface shadow-card pl-10 pr-4 text-[13px] focus:outline-none" />
+              className="w-full h-9 md:h-10 rounded-full bg-surface shadow-card pl-10 pr-4 text-body focus:outline-none" />
           </label>
           {selectedCampaign ? (
             <button onClick={() => setCreativeModal({ campaignId: selectedCampaign.id })} className={`${btnPrimary} md:h-10 whitespace-nowrap`}><Plus size={15} /> Novo criativo</button>
@@ -178,7 +178,7 @@ export function CriativosView({ workspace = 'owl' }: { workspace?: 'owl' | 'fdmc
         </div>
       </div>
       {endedCount > 0 && (
-        <label className="flex items-center gap-2 text-[12px] text-muted-foreground cursor-pointer w-fit -mt-1">
+        <label className="flex items-center gap-2 text-caption text-muted-foreground cursor-pointer w-fit -mt-1">
           <input type="checkbox" checked={showEnded} onChange={e => setShowEnded(e.target.checked)} className="accent-ink" />
           Mostrar campanhas encerradas ({endedCount})
         </label>
@@ -188,9 +188,9 @@ export function CriativosView({ workspace = 'owl' }: { workspace?: 'owl' | 'fdmc
       {loading ? (
         <div className="flex justify-center py-20"><Loader2 size={20} className="animate-spin text-muted-foreground" /></div>
       ) : error ? (
-        <div className="bg-danger/10 text-danger text-sm rounded-[18px] px-4 py-3">{error}</div>
+        <div className="bg-danger/10 text-danger text-body rounded-[18px] px-4 py-3">{error}</div>
       ) : visible.length === 0 ? (
-        <div className="bg-surface rounded-[20px] flex flex-col items-center justify-center gap-3 h-52 text-[13px] text-muted-foreground shadow-card">
+        <div className="bg-surface rounded-[20px] flex flex-col items-center justify-center gap-3 h-52 text-body text-muted-foreground shadow-card">
           <Megaphone size={24} className="opacity-30" />
           {scope.length === 0 ? (selectedCampaign ? 'Nenhum criativo nesta campanha ainda.' : rows.length ? 'Nenhum criativo nas campanhas escolhidas.' : 'Nenhuma campanha ainda.') : 'Nenhum criativo com esse filtro.'}
           {selectedCampaign && scope.length === 0 && (
@@ -204,21 +204,21 @@ export function CriativosView({ workspace = 'owl' }: { workspace?: 'owl' | 'fdmc
             return (
               <div key={c.id} className="bg-surface rounded-[20px] shadow-card p-3 space-y-3 min-w-0">
                 <div className="flex items-center gap-2 min-w-0">
-                  <span className="text-[11px] font-semibold px-2.5 py-1 rounded-full shrink-0" style={{ background: alpha(a.color, '22'), color: a.color }}>{a.label}</span>
-                  <span className="text-[11.5px] text-muted-foreground truncate">{PLACEMENTS[c.placement]}</span>
+                  <span className="text-caption font-semibold px-3 py-1 rounded-full shrink-0" style={{ background: alpha(a.color, '22'), color: a.color }}>{a.label}</span>
+                  <span className="text-caption text-muted-foreground truncate">{PLACEMENTS[c.placement]}</span>
                 </div>
                 <AdPreview creative={c} clientName={client?.name ?? campaign.clients?.name ?? ''} logoUrl={client?.logo_url} />
-                <div className="px-0.5">
-                  <p className="text-[14px] font-bold tracking-tight truncate">{c.name}</p>
-                  <p className="text-[12px] text-muted-foreground truncate flex items-center gap-1.5"><Layers size={12} />{!clientFilter && campaign.clients?.name ? `${campaign.clients.name} · ` : ''}{campaign.name}</p>
+                <div className="px-1">
+                  <p className="text-body font-bold tracking-tight truncate">{c.name}</p>
+                  <p className="text-caption text-muted-foreground truncate flex items-center gap-2"><Layers size={12} />{!clientFilter && campaign.clients?.name ? `${campaign.clients.name} · ` : ''}{campaign.name}</p>
                 </div>
                 {c.client_comment && (
-                  <div className="text-[12px] bg-[#fb923c]/10 text-[#fdba74] rounded-[12px] px-3 py-2 whitespace-pre-wrap flex gap-2">
-                    <MessageSquare size={12} className="shrink-0 mt-0.5" />
+                  <div className="text-caption bg-[#fb923c]/10 text-[#fdba74] rounded-[12px] px-3 py-2 whitespace-pre-wrap flex gap-2">
+                    <MessageSquare size={12} className="shrink-0 mt-1" />
                     <span><span className="font-semibold">Cliente{c.reviewed_at ? ` (${fmtDateTime(c.reviewed_at)})` : ''}:</span> {c.client_comment}</span>
                   </div>
                 )}
-                {c.approved_at && c.approval_status === 'aprovado' && <p className="text-[11.5px] text-success px-0.5">Aprovado em {fmtDateTime(c.approved_at)}</p>}
+                {c.approved_at && c.approval_status === 'aprovado' && <p className="text-caption text-success px-1">Aprovado em {fmtDateTime(c.approved_at)}</p>}
                 <div className="flex items-center gap-2 pt-1 border-t border-line">
                   <button onClick={() => setCreativeModal({ campaignId: campaign.id, initial: c })} className={`${btnPrimary} flex-1 mt-2`}><Pencil size={14} /> Editar criativo</button>
                   <Link href={`${base}/${campaign.id}`} title="Abrir campanha" aria-label="Abrir campanha" className="mt-2 w-9 h-9 rounded-full bg-surface-3/60 hover:bg-surface-3 flex items-center justify-center"><ExternalLink size={15} /></Link>

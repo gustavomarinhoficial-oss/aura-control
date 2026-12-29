@@ -30,15 +30,15 @@ export function TodayMeetingsCard() {
     <div className="bg-surface rounded-2xl p-4 shadow-card">
       <Link href="/reunioes" className="flex items-center gap-2 mb-3 hover:opacity-80 transition-opacity">
         <CalendarClock size={14} className="text-ink" />
-        <h2 className="text-sm font-medium">Reunião hoje</h2>
+        <h2 className="text-body font-medium">Reunião hoje</h2>
       </Link>
-      <div className="space-y-2.5">
+      <div className="space-y-3">
         {mine.map(m => (
-          <Link key={m.id} href="/reunioes" className="flex items-center justify-between gap-3 text-sm hover:opacity-80 transition-opacity">
+          <Link key={m.id} href="/reunioes" className="flex items-center justify-between gap-3 text-body hover:opacity-80 transition-opacity">
             <div className="min-w-0">
               <p className="font-medium truncate">{m.title}</p>
               {(m.location || m.clients?.name) && (
-                <p className="text-xs text-muted-foreground truncate flex items-center gap-1 mt-0.5">
+                <p className="text-caption text-muted-foreground truncate flex items-center gap-1 mt-1">
                   <MapPin size={10} />{[m.clients?.name, m.location].filter(Boolean).join(' · ')}
                 </p>
               )}
@@ -48,12 +48,12 @@ export function TodayMeetingsCard() {
                 <a
                   href={m.meeting_link} target="_blank" rel="noopener noreferrer"
                   onClick={e => e.stopPropagation()}
-                  className="flex items-center gap-1 text-[11px] font-medium text-info bg-info/10 hover:bg-info/20 px-2 py-0.5 rounded-full"
+                  className="flex items-center gap-1 text-caption font-medium text-info bg-info/10 hover:bg-info/20 px-2 py-1 rounded-full"
                 >
                   <Video size={10} /> Entrar
                 </a>
               )}
-              {m.start_time && <span className="text-xs text-ink font-medium">{m.start_time.slice(0, 5)}{m.end_time ? `–${m.end_time.slice(0, 5)}` : ''}</span>}
+              {m.start_time && <span className="text-caption text-ink font-medium">{m.start_time.slice(0, 5)}{m.end_time ? `–${m.end_time.slice(0, 5)}` : ''}</span>}
             </div>
           </Link>
         ))}

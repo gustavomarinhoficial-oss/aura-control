@@ -12,7 +12,7 @@ export function PillSelect({ value, onChange, options, label, className = '' }: 
 }) {
   return (
     <HubSelect value={value} onChange={e => onChange(e.target.value)} aria-label={label}
-      className={`h-9 md:h-10 rounded-full bg-surface shadow-card pl-3.5 min-w-0 text-[12px] md:text-[13px] font-medium hover:bg-surface-2 ${className}`}>
+      className={`h-9 md:h-10 rounded-full bg-surface shadow-card pl-4 min-w-0 text-caption md:text-body font-medium hover:bg-surface-2 ${className}`}>
       {options.map(o => <option key={o.value} value={o.value}>{o.label}</option>)}
     </HubSelect>
   )

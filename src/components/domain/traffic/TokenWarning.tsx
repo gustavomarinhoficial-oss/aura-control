@@ -21,8 +21,8 @@ export function TokenWarning() {
   if (!expired && !soon) return null
 
   return (
-    <div className="flex items-start gap-3 rounded-xl border border-danger/40 bg-danger/10 px-4 py-3 text-sm text-danger">
-      <AlertTriangle size={16} className="shrink-0 mt-0.5" />
+    <div className="flex items-start gap-3 rounded-xl border border-danger/40 bg-danger/10 px-4 py-3 text-body text-danger">
+      <AlertTriangle size={16} className="shrink-0 mt-1" />
       <p>
         {expired
           ? 'O token da Meta venceu: o tráfego não atualiza mais. Gere um novo e troque o META_ADS_TOKEN na Vercel.'

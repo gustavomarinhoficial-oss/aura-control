@@ -11,7 +11,7 @@ export function ContractBadge({ end, always = false }: { end: string | null; alw
   return (
     <span
       style={{ color, backgroundColor: color + (strong ? '22' : '1a'), borderColor: alpha(color, '55') }}
-      className="inline-flex items-center gap-1 text-[10px] font-semibold px-1.5 py-0.5 rounded-full border whitespace-nowrap"
+      className="inline-flex items-center gap-1 text-caption font-semibold px-2 py-1 rounded-full border whitespace-nowrap"
     >
       <Clock size={9} /> {contractLabel(info)}
     </span>

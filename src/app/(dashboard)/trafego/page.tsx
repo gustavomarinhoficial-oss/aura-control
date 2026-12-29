@@ -184,14 +184,14 @@ export function TrafegoView({ workspace = 'owl' }: { workspace?: 'owl' | 'fdmc' 
       <TokenWarning />
       <div className="flex items-start justify-between flex-wrap gap-3">
         <div>
-          <h1 className="text-[22px] md:text-[26px] leading-tight font-bold tracking-tight">Tráfego pago{workspace === 'fdmc' ? ' · FDMC' : ''}</h1>
-          <p className="text-sm text-muted-foreground mt-1">{workspace === 'fdmc' ? 'Números das campanhas do Fogão do Meu Coração' : 'Números das campanhas e a página que o cliente vê'}</p>
+          <h1 className="text-display md:text-display leading-tight font-bold tracking-tight">Tráfego pago{workspace === 'fdmc' ? ' · FDMC' : ''}</h1>
+          <p className="text-body text-muted-foreground mt-1">{workspace === 'fdmc' ? 'Números das campanhas do Fogão do Meu Coração' : 'Números das campanhas e a página que o cliente vê'}</p>
         </div>
         <div className="flex items-center gap-2 flex-wrap">
           {workspace !== 'fdmc' && <HubSelect
             value={clientId}
             onChange={e => selectClient(e.target.value)}
-            className="bg-surface border border-line rounded-lg px-3 py-2 text-sm focus:outline-none focus:border-ink transition-colors max-w-[220px]"
+            className="bg-surface border border-line rounded-lg px-3 py-2 text-body focus:outline-none focus:border-ink transition-colors max-w-[220px]"
           >
             {clients.map(c => <option key={c.id} value={c.id}>{c.name}</option>)}
           </HubSelect>}
@@ -206,7 +206,7 @@ export function TrafegoView({ workspace = 'owl' }: { workspace?: 'owl' | 'fdmc' 
               onClick={() => bundle.canCustom && setPickerOpen(o => !o)}
               disabled={!bundle.canCustom}
               title={bundle.canCustom ? 'Clique pra escolher qualquer período no calendário' : 'Cadastre a conta de anúncios da Meta pra escolher qualquer período'}
-              className={`text-xs px-3 min-w-[190px] text-center flex items-center justify-center gap-1.5 py-2 transition-colors ${
+              className={`text-caption px-3 min-w-[190px] text-center flex items-center justify-center gap-2 py-2 transition-colors ${
                 bundle.canCustom ? 'hover:bg-surface-2 cursor-pointer' : 'cursor-default'
               } ${customData ? 'text-ink font-medium' : ''}`}
             >
@@ -237,7 +237,7 @@ export function TrafegoView({ workspace = 'owl' }: { workspace?: 'owl' | 'fdmc' 
       )}
 
       {customData && (
-        <div className="flex items-center gap-3 flex-wrap rounded-2xl bg-surface px-4 py-2.5 text-xs shadow-card">
+        <div className="flex items-center gap-3 flex-wrap rounded-2xl bg-surface px-4 py-3 text-caption shadow-card">
           <CalendarRange size={13} className="text-warning shrink-0" />
           <span className="text-muted-foreground">
             Você está vendo um período escolhido no calendário (números direto da Meta, não salvos).
@@ -253,14 +253,14 @@ export function TrafegoView({ workspace = 'owl' }: { workspace?: 'owl' | 'fdmc' 
           {bundle.report && !customData && (
             <button
               onClick={() => setEditing(true)}
-              className="flex items-center gap-2 bg-ink hover:bg-ink-hover text-on-ink text-sm font-medium px-4 py-2 rounded-lg transition-colors"
+              className="flex items-center gap-2 bg-ink hover:bg-ink-hover text-on-ink text-body font-medium px-4 py-2 rounded-lg transition-colors"
             >
               <Pencil size={14} /> Editar este período
             </button>
           )}
           <button
             onClick={() => setCreating(true)}
-            className={`flex items-center gap-2 text-sm font-medium px-4 py-2 rounded-lg transition-colors ${
+            className={`flex items-center gap-2 text-body font-medium px-4 py-2 rounded-lg transition-colors ${
               bundle.report
                 ? 'border border-line hover:bg-surface text-muted-foreground hover:text-foreground'
                 : 'bg-ink hover:bg-ink-hover text-on-ink'
@@ -271,7 +271,7 @@ export function TrafegoView({ workspace = 'owl' }: { workspace?: 'owl' | 'fdmc' 
           <button
             onClick={toggleSharing}
             title={sharing ? 'O cliente consegue abrir o relatório — clique pra desativar' : 'O cliente não consegue abrir o relatório — clique pra liberar'}
-            className={`flex items-center gap-2 border text-sm px-4 py-2 rounded-lg transition-colors font-medium ${
+            className={`flex items-center gap-2 border text-body px-4 py-2 rounded-lg transition-colors font-medium ${
               sharing
                 ? 'border-success/30 bg-success/10 text-success hover:bg-success/20'
                 : 'border-line text-muted-foreground hover:bg-surface hover:text-foreground'
@@ -284,7 +284,7 @@ export function TrafegoView({ workspace = 'owl' }: { workspace?: 'owl' | 'fdmc' 
             <>
               <button
                 onClick={copyLink}
-                className="flex items-center gap-2 border border-line hover:bg-surface text-sm px-4 py-2 rounded-lg transition-colors text-muted-foreground hover:text-foreground"
+                className="flex items-center gap-2 border border-line hover:bg-surface text-body px-4 py-2 rounded-lg transition-colors text-muted-foreground hover:text-foreground"
               >
                 {copied ? <Check size={14} className="text-success" /> : <Copy size={14} />}
                 {copied ? 'Link copiado' : 'Copiar link'}
@@ -293,7 +293,7 @@ export function TrafegoView({ workspace = 'owl' }: { workspace?: 'owl' | 'fdmc' 
                 href={publicUrl}
                 target="_blank"
                 rel="noreferrer"
-                className="flex items-center gap-2 border border-line hover:bg-surface text-sm px-4 py-2 rounded-lg transition-colors text-muted-foreground hover:text-foreground"
+                className="flex items-center gap-2 border border-line hover:bg-surface text-body px-4 py-2 rounded-lg transition-colors text-muted-foreground hover:text-foreground"
               >
                 <ExternalLink size={14} /> Abrir
               </a>
@@ -304,16 +304,16 @@ export function TrafegoView({ workspace = 'owl' }: { workspace?: 'owl' | 'fdmc' 
 
       {client && (
         <div className="flex items-center gap-2 flex-wrap bg-surface rounded-2xl px-4 py-3 shadow-card">
-          <span className="text-xs text-muted-foreground">Conta de anúncios da Meta</span>
+          <span className="text-caption text-muted-foreground">Conta de anúncios da Meta</span>
           <input
             value={accountDraft ?? client.meta_ad_account_id ?? ''}
             onChange={e => setAccountDraft(e.target.value)}
             placeholder="ID da conta (só números)"
             inputMode="numeric"
-            className="bg-canvas border border-line rounded-lg px-3 py-1.5 text-sm w-52 focus:outline-none focus:border-ink transition-colors placeholder:text-muted-foreground/50"
+            className="bg-canvas border border-line rounded-lg px-3 py-2 text-body w-52 focus:outline-none focus:border-ink transition-colors placeholder:text-muted-foreground/50"
           />
           {accountDraft !== null && (
-            <button onClick={saveAccount} className="bg-ink hover:bg-ink-hover text-on-ink text-xs font-medium px-3 py-1.5 rounded-lg transition-colors">
+            <button onClick={saveAccount} className="bg-ink hover:bg-ink-hover text-on-ink text-caption font-medium px-3 py-2 rounded-lg transition-colors">
               Salvar
             </button>
           )}
@@ -322,13 +322,13 @@ export function TrafegoView({ workspace = 'owl' }: { workspace?: 'owl' | 'fdmc' 
               onClick={syncNow}
               disabled={syncing || !bundle.report}
               title={bundle.report ? 'Puxa da Meta os números desse período' : 'Crie um período primeiro'}
-              className="flex items-center gap-1.5 border border-line hover:bg-surface-2 text-xs font-medium px-3 py-1.5 rounded-lg transition-colors disabled:opacity-50"
+              className="flex items-center gap-2 border border-line hover:bg-surface-2 text-caption font-medium px-3 py-2 rounded-lg transition-colors disabled:opacity-50"
             >
               <RefreshCw size={12} className={syncing ? 'animate-spin' : ''} />
               {syncing ? 'Sincronizando...' : 'Sincronizar com a Meta'}
             </button>
           )}
-          {syncMsg && <span className={`text-xs ${syncMsg.ok ? 'text-success' : 'text-danger'}`}>{syncMsg.text}</span>}
+          {syncMsg && <span className={`text-caption ${syncMsg.ok ? 'text-success' : 'text-danger'}`}>{syncMsg.text}</span>}
         </div>
       )}
 
@@ -339,11 +339,11 @@ export function TrafegoView({ workspace = 'owl' }: { workspace?: 'owl' | 'fdmc' 
       ) : !client ? (
         <div className="flex flex-col items-center justify-center h-48 gap-3 text-center bg-surface rounded-2xl shadow-card">
           <BarChart3 size={28} className="text-muted-foreground" strokeWidth={1} />
-          <p className="text-sm font-medium">Nenhum cliente ativo</p>
+          <p className="text-body font-medium">Nenhum cliente ativo</p>
         </div>
       ) : (
         <div>
-          <div className="flex items-center gap-2 mb-3 text-xs text-muted-foreground">
+          <div className="flex items-center gap-2 mb-3 text-caption text-muted-foreground">
             <Share2 size={12} />
             <span>É assim que {client.name} vê o relatório{sharing ? '' : ' (quando você liberar o compartilhamento)'}.</span>
           </div>
@@ -394,7 +394,7 @@ const toForm = (c: TrafficCampaign): CampaignForm => ({
   start_date: c.start_date ?? '', end_date: c.end_date ?? '', note: c.note ?? '',
 })
 
-const inputCls = 'w-full bg-canvas border border-line rounded-lg px-3 py-2 text-sm focus:outline-none focus:border-ink transition-colors placeholder:text-muted-foreground/50'
+const inputCls = 'w-full bg-canvas border border-line rounded-lg px-3 py-2 text-body focus:outline-none focus:border-ink transition-colors placeholder:text-muted-foreground/50'
 
 function ReportModal({ clientId, initial, defaults, onClose, onSaved }: {
   clientId: string
@@ -502,17 +502,17 @@ function ReportModal({ clientId, initial, defaults, onClose, onSaved }: {
     <div className="fixed inset-0 bg-black/40 z-50 flex items-center justify-center p-4 backdrop-blur-sm" onClick={e => { if (e.target === e.currentTarget) onClose() }}>
       <div className="bg-surface rounded-2xl w-full max-w-2xl max-h-[90vh] overflow-y-auto p-6 space-y-5 shadow-float">
         <div className="flex items-center justify-between">
-          <h2 className="text-sm font-semibold">{initial ? 'Editar período' : 'Novo período'}</h2>
+          <h2 className="text-body font-semibold">{initial ? 'Editar período' : 'Novo período'}</h2>
           <button onClick={onClose} className="text-muted-foreground hover:text-foreground"><X size={16} /></button>
         </div>
 
         <div className="grid grid-cols-2 gap-3">
           <div>
-            <label className="block text-[11px] text-muted-foreground mb-1.5">Início do período</label>
+            <label className="block text-caption text-muted-foreground mb-2">Início do período</label>
             <input type="date" value={periodStart} onChange={e => setPeriodStart(e.target.value)} className={inputCls} />
           </div>
           <div>
-            <label className="block text-[11px] text-muted-foreground mb-1.5">Fim do período</label>
+            <label className="block text-caption text-muted-foreground mb-2">Fim do período</label>
             <input type="date" value={periodEnd} onChange={e => setPeriodEnd(e.target.value)} className={inputCls} />
           </div>
         </div>
@@ -520,7 +520,7 @@ function ReportModal({ clientId, initial, defaults, onClose, onSaved }: {
         <div>
           <button
             onClick={() => setPasteOpen(o => !o)}
-            className="flex items-center gap-2 text-xs text-ink hover:underline"
+            className="flex items-center gap-2 text-caption text-ink hover:underline"
           >
             <ClipboardPaste size={13} /> Colar do Gerenciador de Anúncios (CSV ou tabela)
           </button>
@@ -531,20 +531,20 @@ function ReportModal({ clientId, initial, defaults, onClose, onSaved }: {
                 onChange={e => setPasteText(e.target.value)}
                 rows={5}
                 placeholder="Exporte o relatório de campanhas (colunas: Nome da campanha, Valor usado, Impressões, Alcance, Cliques no link, Resultados) e cole aqui."
-                className={`${inputCls} resize-none font-mono text-xs`}
+                className={`${inputCls} resize-none font-mono text-caption`}
               />
-              <button onClick={importPaste} className="bg-ink hover:bg-ink-hover text-on-ink text-xs font-medium px-3 py-1.5 rounded-lg transition-colors">
+              <button onClick={importPaste} className="bg-ink hover:bg-ink-hover text-on-ink text-caption font-medium px-3 py-2 rounded-lg transition-colors">
                 Importar
               </button>
             </div>
           )}
-          {importNote && <p className="mt-2 text-xs text-muted-foreground flex items-start gap-1.5"><AlertCircle size={12} className="mt-0.5 shrink-0" />{importNote}</p>}
+          {importNote && <p className="mt-2 text-caption text-muted-foreground flex items-start gap-2"><AlertCircle size={12} className="mt-1 shrink-0" />{importNote}</p>}
         </div>
 
         <div className="grid grid-cols-2 sm:grid-cols-3 gap-3">
           {totalFields.map(f => (
             <div key={f.key}>
-              <label className="block text-[11px] text-muted-foreground mb-1.5">{f.label}</label>
+              <label className="block text-caption text-muted-foreground mb-2">{f.label}</label>
               <input
                 value={totals[f.key]}
                 onChange={e => setTotals(t => ({ ...t, [f.key]: e.target.value }))}
@@ -555,22 +555,22 @@ function ReportModal({ clientId, initial, defaults, onClose, onSaved }: {
             </div>
           ))}
           <div>
-            <label className="block text-[11px] text-muted-foreground mb-1.5">O que são os &quot;resultados&quot;?</label>
+            <label className="block text-caption text-muted-foreground mb-2">O que são os &quot;resultados&quot;?</label>
             <input value={resultLabel} onChange={e => setResultLabel(e.target.value)} placeholder="Ex: Conversas iniciadas" className={inputCls} />
           </div>
         </div>
 
         <div>
           <div className="flex items-center justify-between mb-2">
-            <label className="text-[11px] text-muted-foreground">Campanhas (opcional)</label>
+            <label className="text-caption text-muted-foreground">Campanhas (opcional)</label>
             <button
               onClick={() => setCampaigns(cs => [...cs, { id: '', name: '', spend: '', impressions: '', reach: '', link_clicks: '', results: '', start_date: '', end_date: '', note: '' }])}
-              className="flex items-center gap-1 text-xs text-ink"
+              className="flex items-center gap-1 text-caption text-ink"
             >
               <Plus size={12} /> Adicionar
             </button>
           </div>
-          {campaigns.length === 0 && <p className="text-xs text-muted-foreground/60">Sem detalhamento por campanha — o cliente vê só os totais do mês.</p>}
+          {campaigns.length === 0 && <p className="text-caption text-muted-foreground/60">Sem detalhamento por campanha — o cliente vê só os totais do mês.</p>}
           <div className="space-y-2">
             {campaigns.map((c, i) => (
               <div key={i} className="bg-surface-2/70 rounded-xl p-3 space-y-2">
@@ -585,39 +585,39 @@ function ReportModal({ clientId, initial, defaults, onClose, onSaved }: {
                     ['spend', 'Valor R$'], ['impressions', 'Impressões'], ['reach', 'Alcance'], ['link_clicks', 'Cliques'], ['results', 'Resultados'],
                   ] as const).map(([k, label]) => (
                     <div key={k}>
-                      <label className="block text-[10px] text-muted-foreground mb-1">{label}</label>
-                      <input value={c[k]} onChange={e => setCampaign(i, { [k]: e.target.value })} inputMode="decimal" className={`${inputCls} px-2 py-1.5 text-xs`} />
+                      <label className="block text-caption text-muted-foreground mb-1">{label}</label>
+                      <input value={c[k]} onChange={e => setCampaign(i, { [k]: e.target.value })} inputMode="decimal" className={`${inputCls} px-2 py-2 text-caption`} />
                     </div>
                   ))}
                 </div>
                 <div className="grid grid-cols-2 gap-2">
                   <div>
-                    <label className="block text-[10px] text-muted-foreground mb-1">Começou a rodar em</label>
-                    <input type="date" value={c.start_date} onChange={e => setCampaign(i, { start_date: e.target.value })} className={`${inputCls} px-2 py-1.5 text-xs`} />
+                    <label className="block text-caption text-muted-foreground mb-1">Começou a rodar em</label>
+                    <input type="date" value={c.start_date} onChange={e => setCampaign(i, { start_date: e.target.value })} className={`${inputCls} px-2 py-2 text-caption`} />
                   </div>
                   <div>
-                    <label className="block text-[10px] text-muted-foreground mb-1">Encerrou em (vazio = no ar)</label>
-                    <input type="date" value={c.end_date} onChange={e => setCampaign(i, { end_date: e.target.value })} className={`${inputCls} px-2 py-1.5 text-xs`} />
+                    <label className="block text-caption text-muted-foreground mb-1">Encerrou em (vazio = no ar)</label>
+                    <input type="date" value={c.end_date} onChange={e => setCampaign(i, { end_date: e.target.value })} className={`${inputCls} px-2 py-2 text-caption`} />
                   </div>
                 </div>
                 <input
                   value={c.note}
                   onChange={e => setCampaign(i, { note: e.target.value })}
                   placeholder="Observação pro cliente (ex: foco ajustado, substituída pela nova versão em 28/09)"
-                  className={`${inputCls} px-2 py-1.5 text-xs`}
+                  className={`${inputCls} px-2 py-2 text-caption`}
                 />
               </div>
             ))}
           </div>
           {campaigns.length > 0 && (
-            <p className="mt-2 text-[11px] text-muted-foreground">
+            <p className="mt-2 text-caption text-muted-foreground">
               Soma das campanhas: {fmtInt(campaigns.reduce((s, c) => s + parseNum(c.link_clicks), 0))} cliques · {fmtInt(campaigns.reduce((s, c) => s + parseNum(c.impressions), 0))} impressões
             </p>
           )}
         </div>
 
         <div>
-          <label className="block text-[11px] text-muted-foreground mb-1.5">Análise do mês (aparece pro cliente)</label>
+          <label className="block text-caption text-muted-foreground mb-2">Análise do mês (aparece pro cliente)</label>
           <textarea
             value={analysis}
             onChange={e => setAnalysis(e.target.value)}
@@ -627,16 +627,16 @@ function ReportModal({ clientId, initial, defaults, onClose, onSaved }: {
           />
         </div>
 
-        {error && <p className="text-xs text-danger">{error}</p>}
+        {error && <p className="text-caption text-danger">{error}</p>}
 
         <div className="flex gap-3">
           {initial && (
-            <button onClick={remove} disabled={saving} className="border border-danger/30 text-danger/80 hover:bg-danger/10 text-sm px-4 py-2.5 rounded-lg transition-colors disabled:opacity-50">
+            <button onClick={remove} disabled={saving} className="border border-danger/30 text-danger/80 hover:bg-danger/10 text-body px-4 py-3 rounded-lg transition-colors disabled:opacity-50">
               Apagar mês
             </button>
           )}
-          <button onClick={onClose} className="flex-1 border border-line text-sm py-2.5 rounded-lg hover:bg-surface-2 transition-colors">Cancelar</button>
-          <button onClick={save} disabled={saving} className="flex-1 bg-ink hover:bg-ink-hover text-on-ink text-sm py-2.5 rounded-lg transition-colors disabled:opacity-50">
+          <button onClick={onClose} className="flex-1 border border-line text-body py-3 rounded-lg hover:bg-surface-2 transition-colors">Cancelar</button>
+          <button onClick={save} disabled={saving} className="flex-1 bg-ink hover:bg-ink-hover text-on-ink text-body py-3 rounded-lg transition-colors disabled:opacity-50">
             {saving ? 'Salvando...' : 'Salvar'}
           </button>
         </div>

@@ -33,12 +33,12 @@ export function MonthClosing({ monthName, revenue, items }: { monthName: string;
     <div className="bg-surface rounded-2xl p-5 shadow-card">
       <div className="flex items-center gap-2 mb-4">
         <ClipboardList size={14} className="text-ink" />
-        <h2 className="text-sm font-medium">Fechamento de {monthName}</h2>
+        <h2 className="text-body font-medium">Fechamento de {monthName}</h2>
       </div>
-      <div className="grid grid-cols-[1fr_auto_auto] gap-x-4 sm:gap-x-8 gap-y-2.5 items-baseline text-sm">
+      <div className="grid grid-cols-[1fr_auto_auto] gap-x-4 sm:gap-x-8 gap-y-3 items-baseline text-body">
         <span />
-        <span className="text-[11px] text-muted-foreground text-right font-medium">Realizado</span>
-        <span className="text-[11px] text-muted-foreground text-right font-medium">Previsto</span>
+        <span className="text-caption text-muted-foreground text-right font-medium">Realizado</span>
+        <span className="text-caption text-muted-foreground text-right font-medium">Previsto</span>
         {rows.map(r => {
           const isSobra = r.key === 'sobra'
           const color = (v: number) => (isSobra ? (v < 0 ? '#ef4444' : 'var(--ink)') : r.color)
@@ -46,7 +46,7 @@ export function MonthClosing({ monthName, revenue, items }: { monthName: string;
             <div key={r.key} className={`contents ${r.strong ? 'font-semibold' : ''}`}>
               <div className={r.strong ? 'pt-2 border-t border-line' : ''}>
                 <p>{r.label}</p>
-                {r.hint && <p className="text-[11px] text-muted-foreground font-normal">{r.hint}</p>}
+                {r.hint && <p className="text-caption text-muted-foreground font-normal">{r.hint}</p>}
               </div>
               <span className={`text-right ${r.strong ? 'pt-2 border-t border-line' : ''}`} style={{ color: color(real[r.key]) }}>{formatBRL(real[r.key])}</span>
               <span className={`text-right text-muted-foreground ${r.strong ? 'pt-2 border-t border-line' : ''}`} style={isSobra ? { color: color(prev[r.key]) } : undefined}>{formatBRL(prev[r.key])}</span>

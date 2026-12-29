@@ -83,17 +83,17 @@ export function NotificationsToggle({ className = '' }: { className?: string }) 
 
   if (state === 'loading') return null
 
-  const base = `flex items-center gap-2.5 h-9 px-2.5 w-full rounded-lg text-[13px] font-medium ${className}`
+  const base = `flex items-center gap-3 h-9 px-3 w-full rounded-lg text-body font-medium ${className}`
 
   if (state === 'unsupported') {
     return (
-      <p className="px-3 py-2 text-[11px] text-muted-foreground leading-snug">
+      <p className="px-3 py-2 text-caption text-muted-foreground leading-snug">
         Para receber avisos no celular, instale o Hub na tela inicial (Safari → Compartilhar → Adicionar à Tela de Início) e abra por lá.
       </p>
     )
   }
   if (state === 'blocked') {
-    return <p title="Libere nos ajustes do aparelho/navegador: Notificações → OWL Hub." className="flex items-center gap-2.5 h-9 px-2.5 text-[13px] text-muted-foreground"><BellOff size={17} strokeWidth={1.7} />Avisos bloqueados</p>
+    return <p title="Libere nos ajustes do aparelho/navegador: Notificações → OWL Hub." className="flex items-center gap-3 h-9 px-3 text-body text-muted-foreground"><BellOff size={17} strokeWidth={1.7} />Avisos bloqueados</p>
   }
 
   return (
@@ -111,15 +111,15 @@ export function NotificationsToggle({ className = '' }: { className?: string }) 
       )}
       {pickMembers && (
         <div className="px-3 py-2 space-y-2">
-          <p className="text-[11px] text-muted-foreground">Quem é você na equipe?</p>
-          <div className="flex flex-wrap gap-1.5">
+          <p className="text-caption text-muted-foreground">Quem é você na equipe?</p>
+          <div className="flex flex-wrap gap-2">
             {pickMembers.map(m => (
-              <button key={m.id} onClick={() => enable(m.id)} className="text-xs border border-line hover:border-ink rounded-full px-3 py-1">{m.name}</button>
+              <button key={m.id} onClick={() => enable(m.id)} className="text-caption border border-line hover:border-ink rounded-full px-3 py-1">{m.name}</button>
             ))}
           </div>
         </div>
       )}
-      {error && <p className="px-3 py-1 text-[11px] text-danger">{error}</p>}
+      {error && <p className="px-3 py-1 text-caption text-danger">{error}</p>}
     </div>
   )
 }

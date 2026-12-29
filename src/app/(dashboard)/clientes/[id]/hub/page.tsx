@@ -73,7 +73,7 @@ function Card({ icon: Icon, title, children }: { icon: React.ElementType; title:
     <div className="bg-surface rounded-2xl p-5 space-y-4 shadow-card">
       <div className="flex items-center gap-2">
         <Icon size={14} className="text-muted-foreground" />
-        <h3 className="text-xs font-medium text-muted-foreground">{title}</h3>
+        <h3 className="text-caption font-medium text-muted-foreground">{title}</h3>
       </div>
       {children}
     </div>
@@ -85,14 +85,14 @@ function Field({ label, value, onChange, onBlur, placeholder, rows = 3 }: {
 }) {
   return (
     <div>
-      <label className="block text-[11px] text-muted-foreground mb-1.5">{label}</label>
+      <label className="block text-caption text-muted-foreground mb-2">{label}</label>
       <textarea
         value={value}
         onChange={e => onChange(e.target.value)}
         onBlur={onBlur}
         rows={rows}
         placeholder={placeholder}
-        className="w-full bg-canvas border border-line rounded-lg px-3 py-2 text-sm focus:outline-none focus:border-ink transition-colors placeholder:text-muted-foreground/50 resize-none"
+        className="w-full bg-canvas border border-line rounded-lg px-3 py-2 text-body focus:outline-none focus:border-ink transition-colors placeholder:text-muted-foreground/50 resize-none"
       />
     </div>
   )
@@ -103,13 +103,13 @@ function LineField({ label, value, onChange, onBlur, placeholder }: {
 }) {
   return (
     <div>
-      <label className="block text-[11px] text-muted-foreground mb-1.5">{label}</label>
+      <label className="block text-caption text-muted-foreground mb-2">{label}</label>
       <input
         value={value}
         onChange={e => onChange(e.target.value)}
         onBlur={onBlur}
         placeholder={placeholder}
-        className="w-full bg-canvas border border-line rounded-lg px-3 py-2 text-sm focus:outline-none focus:border-ink transition-colors placeholder:text-muted-foreground/50"
+        className="w-full bg-canvas border border-line rounded-lg px-3 py-2 text-body focus:outline-none focus:border-ink transition-colors placeholder:text-muted-foreground/50"
       />
     </div>
   )
@@ -191,7 +191,7 @@ export default function ClientHubPage() {
   const totalGen = genCounts.reels + genCounts.feed + genCounts.carrossel
 
   if (loading) {
-    return <div className="p-6 text-sm text-muted-foreground">Carregando hub...</div>
+    return <div className="p-6 text-body text-muted-foreground">Carregando hub...</div>
   }
 
   return (
@@ -206,7 +206,7 @@ export default function ClientHubPage() {
         </button>
         <div className="flex items-center gap-2">
           <Sparkles size={16} className="text-ink" />
-          <h1 className="text-lg font-semibold">Hub da marca — {clientName}</h1>
+          <h1 className="text-title font-semibold">Hub da marca — {clientName}</h1>
         </div>
       </div>
 
@@ -214,42 +214,42 @@ export default function ClientHubPage() {
       <div className="bg-surface rounded-2xl p-5 space-y-4 shadow-card">
         <div className="flex items-center gap-2">
           <Wand2 size={14} className="text-ink" />
-          <h3 className="text-xs font-medium text-ink">Gerador de esqueleto de calendário</h3>
+          <h3 className="text-caption font-medium text-ink">Gerador de esqueleto de calendário</h3>
         </div>
 
         <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
           <div>
-            <label className="block text-[11px] text-muted-foreground mb-1.5">Mês</label>
+            <label className="block text-caption text-muted-foreground mb-2">Mês</label>
             <input
               type="month"
               value={genMonth}
               onChange={e => setGenMonth(e.target.value)}
-              className="w-full bg-canvas border border-line rounded-lg px-3 py-2 text-sm focus:outline-none focus:border-ink transition-colors"
+              className="w-full bg-canvas border border-line rounded-lg px-3 py-2 text-body focus:outline-none focus:border-ink transition-colors"
             />
           </div>
           {(Object.keys(CONTENT_TYPE_META) as Array<keyof typeof CONTENT_TYPE_META>).map(key => (
             <div key={key}>
-              <label className="block text-[11px] text-muted-foreground mb-1.5">{CONTENT_TYPE_META[key]}</label>
+              <label className="block text-caption text-muted-foreground mb-2">{CONTENT_TYPE_META[key]}</label>
               <input
                 type="number"
                 min={0}
                 value={genCounts[key]}
                 onChange={e => setGenCounts(c => ({ ...c, [key]: Math.max(0, Number(e.target.value) || 0) }))}
-                className="w-full bg-canvas border border-line rounded-lg px-3 py-2 text-sm focus:outline-none focus:border-ink transition-colors"
+                className="w-full bg-canvas border border-line rounded-lg px-3 py-2 text-body focus:outline-none focus:border-ink transition-colors"
               />
             </div>
           ))}
         </div>
 
         <div>
-          <label className="block text-[11px] text-muted-foreground mb-1.5">Dias da semana permitidos</label>
-          <div className="flex gap-1.5 flex-wrap">
+          <label className="block text-caption text-muted-foreground mb-2">Dias da semana permitidos</label>
+          <div className="flex gap-2 flex-wrap">
             {WEEKDAY_LABELS.map((label, day) => (
               <button
                 key={day}
                 type="button"
                 onClick={() => toggleWeekday(day)}
-                className={`px-3 py-1.5 rounded-lg text-xs font-medium transition-colors border ${
+                className={`px-3 py-2 rounded-lg text-caption font-medium transition-colors border ${
                   genWeekdays.includes(day)
                     ? 'bg-ink text-on-ink border-ink'
                     : 'bg-canvas text-muted-foreground border-line hover:text-foreground'
@@ -263,21 +263,21 @@ export default function ClientHubPage() {
 
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
           <div>
-            <label className="block text-[11px] text-muted-foreground mb-1.5">Foco do mês (promoção, campanha, lançamento...)</label>
+            <label className="block text-caption text-muted-foreground mb-2">Foco do mês (promoção, campanha, lançamento...)</label>
             <input
               value={genFocus}
               onChange={e => setGenFocus(e.target.value)}
               placeholder="Ex: lançamento do cardápio de verão"
-              className="w-full bg-canvas border border-line rounded-lg px-3 py-2 text-sm focus:outline-none focus:border-ink transition-colors placeholder:text-muted-foreground/50"
+              className="w-full bg-canvas border border-line rounded-lg px-3 py-2 text-body focus:outline-none focus:border-ink transition-colors placeholder:text-muted-foreground/50"
             />
           </div>
           <div>
-            <label className="block text-[11px] text-muted-foreground mb-1.5">O que evitar esse mês</label>
+            <label className="block text-caption text-muted-foreground mb-2">O que evitar esse mês</label>
             <input
               value={genAvoid}
               onChange={e => setGenAvoid(e.target.value)}
               placeholder="Ex: já fizemos muito bastidor mês passado"
-              className="w-full bg-canvas border border-line rounded-lg px-3 py-2 text-sm focus:outline-none focus:border-ink transition-colors placeholder:text-muted-foreground/50"
+              className="w-full bg-canvas border border-line rounded-lg px-3 py-2 text-body focus:outline-none focus:border-ink transition-colors placeholder:text-muted-foreground/50"
             />
           </div>
         </div>
@@ -286,16 +286,16 @@ export default function ClientHubPage() {
           <button
             onClick={generateCalendar}
             disabled={generating || totalGen === 0 || genWeekdays.length === 0}
-            className="flex items-center gap-2 bg-ink hover:bg-ink-hover disabled:opacity-50 disabled:cursor-not-allowed text-on-ink text-sm font-medium px-4 py-2 rounded-lg transition-colors"
+            className="flex items-center gap-2 bg-ink hover:bg-ink-hover disabled:opacity-50 disabled:cursor-not-allowed text-on-ink text-body font-medium px-4 py-2 rounded-lg transition-colors"
           >
             {generating ? <Loader2 size={14} className="animate-spin" /> : <Sparkles size={14} />}
             {generating ? 'Gerando...' : `Gerar ${totalGen} posts`}
           </button>
           {genWeekdays.length === 0 && (
-            <p className="text-xs text-danger">Selecione ao menos um dia da semana.</p>
+            <p className="text-caption text-danger">Selecione ao menos um dia da semana.</p>
           )}
           {genResult && (
-            <p className={`text-xs ${genResult.ok ? 'text-success' : 'text-danger'}`}>{genResult.message}</p>
+            <p className={`text-caption ${genResult.ok ? 'text-success' : 'text-danger'}`}>{genResult.message}</p>
           )}
         </div>
       </div>
@@ -327,7 +327,7 @@ export default function ClientHubPage() {
         <LineField label="Link do manual de marca (opcional — Drive, Canva etc.)" value={data.brand_manual_url} onChange={v => set('brand_manual_url', v)} onBlur={() => save()} placeholder="https://..." />
         <button
           onClick={() => router.push(`/clientes/${id}?tab=documentos`)}
-          className="flex items-center gap-2 text-xs text-ink hover:underline"
+          className="flex items-center gap-2 text-caption text-ink hover:underline"
         >
           <Folder size={12} /> Ver arquivos de logo/manual na pasta &quot;Identidade visual&quot; (Documentos)
         </button>
@@ -343,15 +343,15 @@ export default function ClientHubPage() {
         <Field label="Promoções recorrentes" value={data.recurring_promos} onChange={v => set('recurring_promos', v)} onBlur={() => save()} placeholder="Ex: happy hour toda quinta, combo de fim de semana..." rows={2} />
         <div>
           <div className="flex items-center justify-between mb-2">
-            <label className="block text-[11px] text-muted-foreground">Responsáveis no local</label>
+            <label className="block text-caption text-muted-foreground">Responsáveis no local</label>
             <button
               onClick={() => set('responsible_contacts', [...data.responsible_contacts, { name: '', role: '', contact: '' }])}
-              className="flex items-center gap-1 text-xs text-ink"
+              className="flex items-center gap-1 text-caption text-ink"
             >
               <Plus size={12} /> Adicionar
             </button>
           </div>
-          {data.responsible_contacts.length === 0 && <p className="text-xs text-muted-foreground/60">Nenhum responsável cadastrado</p>}
+          {data.responsible_contacts.length === 0 && <p className="text-caption text-muted-foreground/60">Nenhum responsável cadastrado</p>}
           <div className="space-y-2">
             {data.responsible_contacts.map((c, i) => (
               <div key={i} className="flex gap-2 items-center">
@@ -360,21 +360,21 @@ export default function ClientHubPage() {
                   onChange={e => { const arr = [...data.responsible_contacts]; arr[i] = { ...arr[i], name: e.target.value }; set('responsible_contacts', arr) }}
                   onBlur={() => save()}
                   placeholder="Nome"
-                  className="w-32 shrink-0 bg-canvas border border-line rounded-lg px-3 py-2 text-sm focus:outline-none focus:border-ink transition-colors placeholder:text-muted-foreground/50"
+                  className="w-32 shrink-0 bg-canvas border border-line rounded-lg px-3 py-2 text-body focus:outline-none focus:border-ink transition-colors placeholder:text-muted-foreground/50"
                 />
                 <input
                   value={c.role}
                   onChange={e => { const arr = [...data.responsible_contacts]; arr[i] = { ...arr[i], role: e.target.value }; set('responsible_contacts', arr) }}
                   onBlur={() => save()}
                   placeholder="Cargo"
-                  className="w-28 shrink-0 bg-canvas border border-line rounded-lg px-3 py-2 text-sm focus:outline-none focus:border-ink transition-colors placeholder:text-muted-foreground/50"
+                  className="w-28 shrink-0 bg-canvas border border-line rounded-lg px-3 py-2 text-body focus:outline-none focus:border-ink transition-colors placeholder:text-muted-foreground/50"
                 />
                 <input
                   value={c.contact}
                   onChange={e => { const arr = [...data.responsible_contacts]; arr[i] = { ...arr[i], contact: e.target.value }; set('responsible_contacts', arr) }}
                   onBlur={() => save()}
                   placeholder="Telefone/e-mail"
-                  className="flex-1 bg-canvas border border-line rounded-lg px-3 py-2 text-sm focus:outline-none focus:border-ink transition-colors placeholder:text-muted-foreground/50"
+                  className="flex-1 bg-canvas border border-line rounded-lg px-3 py-2 text-body focus:outline-none focus:border-ink transition-colors placeholder:text-muted-foreground/50"
                 />
                 <button
                   onClick={() => { const arr = data.responsible_contacts.filter((_, j) => j !== i); set('responsible_contacts', arr); save({ responsible_contacts: arr }) }}
@@ -393,12 +393,12 @@ export default function ClientHubPage() {
         <div className="flex items-center justify-end -mt-2 mb-1">
           <button
             onClick={() => set('social_media', [...data.social_media, { platform: 'Instagram', handle: '' }])}
-            className="flex items-center gap-1 text-xs text-ink"
+            className="flex items-center gap-1 text-caption text-ink"
           >
             <Plus size={12} /> Adicionar
           </button>
         </div>
-        {data.social_media.length === 0 && <p className="text-xs text-muted-foreground/60">Nenhuma rede social cadastrada</p>}
+        {data.social_media.length === 0 && <p className="text-caption text-muted-foreground/60">Nenhuma rede social cadastrada</p>}
         <div className="space-y-2">
           {data.social_media.map((s, i) => (
             <div key={i} className="flex gap-2 items-center">
@@ -406,7 +406,7 @@ export default function ClientHubPage() {
                 value={s.platform}
                 onChange={e => { const arr = [...data.social_media]; arr[i] = { ...arr[i], platform: e.target.value }; set('social_media', arr) }}
                 onBlur={() => save()}
-                className="bg-canvas border border-line rounded-lg px-2 py-2 text-xs focus:outline-none focus:border-ink transition-colors w-36 shrink-0"
+                className="bg-canvas border border-line rounded-lg px-2 py-2 text-caption focus:outline-none focus:border-ink transition-colors w-36 shrink-0"
               >
                 {SOCIAL_PLATFORMS.map(p => <option key={p} value={p}>{p}</option>)}
               </HubSelect>
@@ -415,7 +415,7 @@ export default function ClientHubPage() {
                 onChange={e => { const arr = [...data.social_media]; arr[i] = { ...arr[i], handle: e.target.value }; set('social_media', arr) }}
                 onBlur={() => save()}
                 placeholder="@usuario ou URL"
-                className="flex-1 bg-canvas border border-line rounded-lg px-3 py-2 text-sm focus:outline-none focus:border-ink transition-colors placeholder:text-muted-foreground/50"
+                className="flex-1 bg-canvas border border-line rounded-lg px-3 py-2 text-body focus:outline-none focus:border-ink transition-colors placeholder:text-muted-foreground/50"
               />
               <button
                 onClick={() => { const arr = data.social_media.filter((_, j) => j !== i); set('social_media', arr); save({ social_media: arr }) }}
@@ -433,12 +433,12 @@ export default function ClientHubPage() {
         <div className="flex items-center justify-end -mt-2 mb-1">
           <button
             onClick={() => set('links', [...data.links, { label: '', url: '' }])}
-            className="flex items-center gap-1 text-xs text-ink"
+            className="flex items-center gap-1 text-caption text-ink"
           >
             <Plus size={12} /> Adicionar
           </button>
         </div>
-        {data.links.length === 0 && <p className="text-xs text-muted-foreground/60">Nenhum link cadastrado</p>}
+        {data.links.length === 0 && <p className="text-caption text-muted-foreground/60">Nenhum link cadastrado</p>}
         <div className="space-y-2">
           {data.links.map((lk, i) => (
             <div key={i} className="flex gap-2 items-center">
@@ -447,14 +447,14 @@ export default function ClientHubPage() {
                 onChange={e => { const arr = [...data.links]; arr[i] = { ...arr[i], label: e.target.value }; set('links', arr) }}
                 onBlur={() => save()}
                 placeholder="Rótulo (ex: Site)"
-                className="w-32 shrink-0 bg-canvas border border-line rounded-lg px-3 py-2 text-sm focus:outline-none focus:border-ink transition-colors placeholder:text-muted-foreground/50"
+                className="w-32 shrink-0 bg-canvas border border-line rounded-lg px-3 py-2 text-body focus:outline-none focus:border-ink transition-colors placeholder:text-muted-foreground/50"
               />
               <input
                 value={lk.url}
                 onChange={e => { const arr = [...data.links]; arr[i] = { ...arr[i], url: e.target.value }; set('links', arr) }}
                 onBlur={() => save()}
                 placeholder="https://..."
-                className="flex-1 bg-canvas border border-line rounded-lg px-3 py-2 text-sm focus:outline-none focus:border-ink transition-colors placeholder:text-muted-foreground/50"
+                className="flex-1 bg-canvas border border-line rounded-lg px-3 py-2 text-body focus:outline-none focus:border-ink transition-colors placeholder:text-muted-foreground/50"
               />
               <button
                 onClick={() => { navigator.clipboard.writeText(lk.url) }}
@@ -479,12 +479,12 @@ export default function ClientHubPage() {
         <div className="flex items-center justify-end -mt-2 mb-1">
           <button
             onClick={() => set('passwords', [...data.passwords, { label: '', username: '', password: '', url: '' }])}
-            className="flex items-center gap-1 text-xs text-ink"
+            className="flex items-center gap-1 text-caption text-ink"
           >
             <Plus size={12} /> Adicionar
           </button>
         </div>
-        {data.passwords.length === 0 && <p className="text-xs text-muted-foreground/60">Nenhum acesso cadastrado</p>}
+        {data.passwords.length === 0 && <p className="text-caption text-muted-foreground/60">Nenhum acesso cadastrado</p>}
         <div className="space-y-3">
           {data.passwords.map((pw, i) => (
             <div key={i} className="bg-surface-2/70 rounded-xl p-3 space-y-2">
@@ -494,31 +494,31 @@ export default function ClientHubPage() {
                   onChange={e => { const arr = [...data.passwords]; arr[i] = { ...arr[i], label: e.target.value }; set('passwords', arr) }}
                   onBlur={() => save()}
                   placeholder="Rótulo (ex: Google Ads)"
-                  className="flex-1 min-w-0 bg-transparent border-b border-line pb-1 text-sm font-medium focus:outline-none focus:border-ink transition-colors placeholder:text-muted-foreground/50"
+                  className="flex-1 min-w-0 bg-transparent border-b border-line pb-1 text-body font-medium focus:outline-none focus:border-ink transition-colors placeholder:text-muted-foreground/50"
                 />
                 <button
                   onClick={() => { const arr = data.passwords.filter((_, j) => j !== i); set('passwords', arr); save({ passwords: arr }) }}
-                  className="text-muted-foreground hover:text-danger transition-colors p-0.5"
+                  className="text-muted-foreground hover:text-danger transition-colors p-1"
                 >
                   <X size={13} />
                 </button>
               </div>
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
                 <div className="min-w-0">
-                  <label className="block text-[11px] text-muted-foreground mb-1">Usuário / Email</label>
+                  <label className="block text-caption text-muted-foreground mb-1">Usuário / Email</label>
                   <div className="flex items-center gap-1">
                     <input
                       value={pw.username}
                       onChange={e => { const arr = [...data.passwords]; arr[i] = { ...arr[i], username: e.target.value }; set('passwords', arr) }}
                       onBlur={() => save()}
                       placeholder="usuario@email.com"
-                      className="flex-1 min-w-0 bg-surface border border-line rounded-md px-2 py-1.5 text-xs focus:outline-none focus:border-ink transition-colors placeholder:text-muted-foreground/50"
+                      className="flex-1 min-w-0 bg-surface border border-line rounded-md px-2 py-2 text-caption focus:outline-none focus:border-ink transition-colors placeholder:text-muted-foreground/50"
                     />
                     <button onClick={() => navigator.clipboard.writeText(pw.username)} className="text-muted-foreground hover:text-ink transition-colors p-1 shrink-0"><Copy size={12} /></button>
                   </div>
                 </div>
                 <div className="min-w-0">
-                  <label className="block text-[11px] text-muted-foreground mb-1">Senha</label>
+                  <label className="block text-caption text-muted-foreground mb-1">Senha</label>
                   <div className="flex items-center gap-1">
                     <input
                       type={revealedPasswords.has(i) ? 'text' : 'password'}
@@ -526,7 +526,7 @@ export default function ClientHubPage() {
                       onChange={e => { const arr = [...data.passwords]; arr[i] = { ...arr[i], password: e.target.value }; set('passwords', arr) }}
                       onBlur={() => save()}
                       placeholder="••••••••"
-                      className="flex-1 min-w-0 bg-surface border border-line rounded-md px-2 py-1.5 text-xs focus:outline-none focus:border-ink transition-colors placeholder:text-muted-foreground/50"
+                      className="flex-1 min-w-0 bg-surface border border-line rounded-md px-2 py-2 text-caption focus:outline-none focus:border-ink transition-colors placeholder:text-muted-foreground/50"
                     />
                     <button
                       onClick={() => setRevealedPasswords(s => { const n = new Set(s); n.has(i) ? n.delete(i) : n.add(i); return n })}
@@ -539,14 +539,14 @@ export default function ClientHubPage() {
                 </div>
               </div>
               <div className="min-w-0">
-                <label className="block text-[11px] text-muted-foreground mb-1">URL (opcional)</label>
+                <label className="block text-caption text-muted-foreground mb-1">URL (opcional)</label>
                 <div className="flex items-center gap-1">
                   <input
                     value={pw.url}
                     onChange={e => { const arr = [...data.passwords]; arr[i] = { ...arr[i], url: e.target.value }; set('passwords', arr) }}
                     onBlur={() => save()}
                     placeholder="https://..."
-                    className="flex-1 min-w-0 bg-surface border border-line rounded-md px-2 py-1.5 text-xs focus:outline-none focus:border-ink transition-colors placeholder:text-muted-foreground/50"
+                    className="flex-1 min-w-0 bg-surface border border-line rounded-md px-2 py-2 text-caption focus:outline-none focus:border-ink transition-colors placeholder:text-muted-foreground/50"
                   />
                   <button onClick={() => navigator.clipboard.writeText(pw.url)} className="text-muted-foreground hover:text-ink transition-colors p-1 shrink-0"><Copy size={12} /></button>
                 </div>

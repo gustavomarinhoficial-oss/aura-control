@@ -37,7 +37,7 @@ export function MoneyInput({ value, onValueChange, className = '', placeholder =
 
   return (
     <div className="relative">
-      <span className="absolute left-3 top-1/2 -translate-y-1/2 text-xs text-muted-foreground pointer-events-none">R$</span>
+      <span className="absolute left-3 top-1/2 -translate-y-1/2 text-caption text-muted-foreground pointer-events-none">R$</span>
       <input
         {...rest}
         type="text"

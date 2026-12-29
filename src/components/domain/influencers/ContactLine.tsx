@@ -11,20 +11,20 @@ export function ContactLine({ row, today, hint, onOpen }: { row: InfluencerRow; 
   const fol = formatFollowers(row.followers)
   return (
     <button onClick={() => onOpen(row)}
-      className="w-full text-left flex items-center gap-3 bg-surface-2/70 hover:border-line-strong rounded-xl px-3 py-2.5 transition-colors">
+      className="w-full text-left flex items-center gap-3 bg-surface-2/70 hover:border-line-strong rounded-xl px-3 py-3 transition-colors">
       <div className="w-2 h-2 rounded-full shrink-0" style={{ backgroundColor: st?.color ?? '#666' }} />
       <div className="min-w-0 flex-1">
-        <p className="text-sm font-medium truncate">
+        <p className="text-body font-medium truncate">
           {row.name}{ig && <span className="text-muted-foreground font-normal"> · {ig}</span>}
         </p>
-        <p className="text-[11px] text-muted-foreground truncate">
+        <p className="text-caption text-muted-foreground truncate">
           {[row.clients?.name ?? 'Sem cliente', st?.label, fol && `${fol} seguidores`, hint].filter(Boolean).join(' · ')}
         </p>
       </div>
       <div className="text-right shrink-0">
-        {row.value ? <p className="text-xs font-semibold">{formatBRL(row.value)}</p> : null}
+        {row.value ? <p className="text-caption font-semibold">{formatBRL(row.value)}</p> : null}
         {row.status === 'a_contatar' && row.response_due && (
-          <p className={`text-[11px] ${overdue ? 'text-danger' : row.response_due <= today ? 'text-warning' : 'text-muted-foreground'}`}>
+          <p className={`text-caption ${overdue ? 'text-danger' : row.response_due <= today ? 'text-warning' : 'text-muted-foreground'}`}>
             {overdue ? 'prazo vencido' : row.response_due === today ? 'prazo hoje' : `prazo ${brDate(row.response_due)}`}
           </p>
         )}

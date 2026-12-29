@@ -32,7 +32,7 @@ function Delta({ value, unit = '%', goodWhenUp = true }: { value: number | null;
   if (value === null || !Number.isFinite(value)) return null
   const good = value === 0 ? null : (value > 0) === goodWhenUp
   return (
-    <span className={`inline-flex items-center gap-0.5 rounded-full px-1.5 py-[1px] text-[10.5px] font-semibold ${good === null ? 'bg-ink/8 text-fg-2' : good ? 'bg-success/12 text-success' : 'bg-danger/12 text-danger'}`}>
+    <span className={`inline-flex items-center gap-1 rounded-full px-2 py-[1px] text-caption font-semibold ${good === null ? 'bg-ink/8 text-fg-2' : good ? 'bg-success/12 text-success' : 'bg-danger/12 text-danger'}`}>
       {value >= 0 ? <ArrowUp size={10} /> : <ArrowDown size={10} />}{unit === 'pp' ? fmtPP(value) : fmtPct(value)}
     </span>
   )
@@ -43,14 +43,14 @@ function Kpi({ icon: Icon, label, value, delta, foot, tone, highlight, className
   tone?: 'success' | 'danger' | 'muted'; highlight?: boolean; className?: string; hint?: string
 }) {
   return (
-    <div className={`bg-surface rounded-[18px] shadow-card p-3.5 md:p-4 min-w-0 flex flex-col ${highlight ? 'ring-1 ring-ink/15' : ''} ${className}`}>
-      <div className="flex items-center gap-1.5 text-fg-2 min-w-0">
+    <div className={`bg-surface rounded-[18px] shadow-card p-4 md:p-4 min-w-0 flex flex-col ${highlight ? 'ring-1 ring-ink/15' : ''} ${className}`}>
+      <div className="flex items-center gap-2 text-fg-2 min-w-0">
         <Icon size={14} className="shrink-0" />
-        <p className="text-[11.5px] md:text-[12px] font-medium truncate">{label}</p>
+        <p className="text-caption md:text-caption font-medium truncate">{label}</p>
         {hint && <span title={hint} className="shrink-0 text-fg-3"><Info size={11} /></span>}
       </div>
-      <p data-private="" className={`mt-2 text-[16px] md:text-[20px] font-extrabold tracking-tight leading-tight truncate ${tone === 'success' ? 'text-success' : tone === 'danger' ? 'text-danger' : tone === 'muted' ? 'text-muted-foreground' : 'text-ink'}`}>{value}</p>
-      <div className="mt-1.5 flex items-center gap-1.5 flex-wrap text-[10.5px] text-muted-foreground min-h-[18px]">{delta}{foot}</div>
+      <p data-private="" className={`mt-2 text-title md:text-title font-extrabold tracking-tight leading-tight truncate ${tone === 'success' ? 'text-success' : tone === 'danger' ? 'text-danger' : tone === 'muted' ? 'text-muted-foreground' : 'text-ink'}`}>{value}</p>
+      <div className="mt-2 flex items-center gap-2 flex-wrap text-caption text-muted-foreground min-h-[18px]">{delta}{foot}</div>
     </div>
   )
 }
@@ -77,18 +77,18 @@ function KpiBoard({ items }: { items: KpiItem[] }) {
   const shown = order.filter(id => byId.has(id))
   const hidden = all.filter(id => !shown.includes(id))
   return (
-    <div className="space-y-2.5">
+    <div className="space-y-3">
       <div className="flex items-center justify-between gap-2">
-        <p className="text-[12.5px] font-semibold text-fg-2">Números do mês</p>
-        <div className="flex items-center gap-1.5">
-          {editing && <button onClick={() => save(all)} className="h-8 px-3 rounded-full text-[12px] font-medium text-fg-3 hover:text-ink">Restaurar</button>}
+        <p className="text-caption font-semibold text-fg-2">Números do mês</p>
+        <div className="flex items-center gap-2">
+          {editing && <button onClick={() => save(all)} className="h-8 px-3 rounded-full text-caption font-medium text-fg-3 hover:text-ink">Restaurar</button>}
           <button onClick={() => setEditing(e => !e)} aria-label={editing ? 'Concluir edição' : 'Organizar números'} title={editing ? 'Concluir' : 'Organizar números'}
-            className={`h-8 rounded-full inline-flex items-center gap-1.5 text-[12px] font-semibold ${editing ? 'px-3.5 bg-ink text-on-ink' : 'w-8 justify-center bg-surface shadow-card text-fg-2 hover:text-ink'}`}>
+            className={`h-8 rounded-full inline-flex items-center gap-2 text-caption font-semibold ${editing ? 'px-4 bg-ink text-on-ink' : 'w-8 justify-center bg-surface shadow-card text-fg-2 hover:text-ink'}`}>
             {editing ? <><Check size={14} /> Pronto</> : <Pencil size={14} />}
           </button>
         </div>
       </div>
-      <div className="grid grid-cols-2 md:grid-cols-4 min-[1800px]:grid-cols-8 gap-2.5 md:gap-3">
+      <div className="grid grid-cols-2 md:grid-cols-4 min-[1800px]:grid-cols-8 gap-3 md:gap-3">
         {shown.map((id, i) => {
           const it = byId.get(id)!
           if (!editing) return <div key={id} className={`flex min-w-0 [&>*]:flex-1 ${id === 'faturamento' ? 'hidden md:flex' : ''}`}>{it.node}</div>
@@ -97,7 +97,7 @@ function KpiBoard({ items }: { items: KpiItem[] }) {
               onDragOver={e => e.preventDefault()} onDrop={() => { if (drag && drag !== id) move(drag, shown.indexOf(id)) ; setDrag(null) }}
               className={`relative flex min-w-0 [&>*]:flex-1 cursor-grab active:cursor-grabbing rounded-[18px] ring-1 ring-dashed ring-line-strong ${drag === id ? 'opacity-40' : ''}`}>
               <div className="pointer-events-none select-none">{it.node}</div>
-              <div className="absolute top-1.5 right-1.5 flex items-center gap-0.5">
+              <div className="absolute top-1.5 right-1.5 flex items-center gap-1">
                 <button onClick={() => move(id, i - 1)} disabled={i === 0} aria-label="Mover para trás" className="w-6 h-6 rounded-full bg-surface-3 text-fg-2 flex items-center justify-center disabled:opacity-30"><ChevronLeft size={13} /></button>
                 <button onClick={() => move(id, i + 1)} disabled={i === shown.length - 1} aria-label="Mover para frente" className="w-6 h-6 rounded-full bg-surface-3 text-fg-2 flex items-center justify-center disabled:opacity-30"><ChevronRight size={13} /></button>
                 <button onClick={() => save(order.filter(x => x !== id))} aria-label={`Tirar ${it.label}`} className="w-6 h-6 rounded-full bg-danger/90 text-white flex items-center justify-center"><X size={12} /></button>
@@ -110,11 +110,11 @@ function KpiBoard({ items }: { items: KpiItem[] }) {
       {editing && (
         <div className="flex flex-wrap items-center gap-2">
           {hidden.length === 0
-            ? <p className="text-[11.5px] text-muted-foreground">Arraste os cartões (ou use as setas) para mudar a ordem. Toque no × para tirar.</p>
+            ? <p className="text-caption text-muted-foreground">Arraste os cartões (ou use as setas) para mudar a ordem. Toque no × para tirar.</p>
             : <>
-                <span className="text-[11.5px] text-muted-foreground">Adicionar:</span>
+                <span className="text-caption text-muted-foreground">Adicionar:</span>
                 {hidden.map(id => (
-                  <button key={id} onClick={() => save([...shown, id])} className="h-8 px-3 rounded-full bg-surface shadow-card text-[12px] font-medium inline-flex items-center gap-1 hover:bg-surface-2">
+                  <button key={id} onClick={() => save([...shown, id])} className="h-8 px-3 rounded-full bg-surface shadow-card text-caption font-medium inline-flex items-center gap-1 hover:bg-surface-2">
                     <Plus size={13} /> {byId.get(id)?.label}
                   </button>
                 ))}
@@ -170,26 +170,26 @@ export function FinanceOverview(props: {
       {/* Mês, período e ações */}
       <div className="flex flex-wrap items-center gap-2">
         <div className="flex items-center h-9 md:h-10 rounded-full bg-surface shadow-card">
-          <button onClick={props.onPrevMonth} aria-label="Mês anterior" className="h-full px-2.5 text-fg-2 hover:text-ink"><ChevronLeft size={15} /></button>
-          <span className="flex items-center gap-1.5 text-[12px] md:text-[13px] font-semibold capitalize min-w-[118px] justify-center"><CalendarDays size={13} className="text-fg-3" />{monthName}</span>
-          <button onClick={props.onNextMonth} aria-label="Próximo mês" className="h-full px-2.5 text-fg-2 hover:text-ink"><ChevronRight size={15} /></button>
+          <button onClick={props.onPrevMonth} aria-label="Mês anterior" className="h-full px-3 text-fg-2 hover:text-ink"><ChevronLeft size={15} /></button>
+          <span className="flex items-center gap-2 text-caption md:text-body font-semibold capitalize min-w-[118px] justify-center"><CalendarDays size={13} className="text-fg-3" />{monthName}</span>
+          <button onClick={props.onNextMonth} aria-label="Próximo mês" className="h-full px-3 text-fg-2 hover:text-ink"><ChevronRight size={15} /></button>
         </div>
         <PillSelect value={period} onChange={props.onPeriod} options={PERIODS} label="Período dos gráficos" className="w-[150px] md:w-[160px]" />
         {periodDelta !== null && (
-          <span className="hidden sm:inline-flex items-center gap-1.5 text-[11.5px] text-muted-foreground">
+          <span className="hidden sm:inline-flex items-center gap-2 text-caption text-muted-foreground">
             vs. {n === 12 ? 'ano anterior' : `${n} meses anteriores`} <Delta value={periodDelta} />
           </span>
         )}
         <div className="flex flex-wrap sm:flex-nowrap items-center gap-2 ml-auto w-full sm:w-auto">
-          <Link href="/caixa" className="w-full sm:w-auto order-last sm:order-none inline-flex items-center justify-center gap-1.5 h-10 md:h-11 px-4 rounded-full bg-surface shadow-card text-[12.5px] md:text-[13px] font-semibold hover:bg-surface-2">
+          <Link href="/caixa" className="w-full sm:w-auto order-last sm:order-none inline-flex items-center justify-center gap-2 h-10 md:h-11 px-4 rounded-full bg-surface shadow-card text-caption md:text-body font-semibold hover:bg-surface-2">
             <Layers size={14} /> Reserva OWL
           </Link>
           <button onClick={() => props.onLaunch('receita')}
-            className="flex-1 sm:flex-none inline-flex items-center justify-center gap-2 h-10 md:h-11 px-4 md:px-5 rounded-full bg-success text-white text-[13px] md:text-[13.5px] font-semibold hover:brightness-110 shadow-card">
+            className="flex-1 sm:flex-none inline-flex items-center justify-center gap-2 h-10 md:h-11 px-4 md:px-5 rounded-full bg-success text-white text-body md:text-body font-semibold hover:brightness-110 shadow-card">
             <ArrowDownLeft size={16} strokeWidth={2.4} /> Nova receita
           </button>
           <button onClick={() => props.onLaunch('despesa')}
-            className="flex-1 sm:flex-none inline-flex items-center justify-center gap-2 h-10 md:h-11 px-4 md:px-5 rounded-full bg-danger text-white text-[13px] md:text-[13.5px] font-semibold hover:brightness-110 shadow-card">
+            className="flex-1 sm:flex-none inline-flex items-center justify-center gap-2 h-10 md:h-11 px-4 md:px-5 rounded-full bg-danger text-white text-body md:text-body font-semibold hover:brightness-110 shadow-card">
             <ArrowUpRight size={16} strokeWidth={2.4} /> Nova despesa
           </button>
         </div>
@@ -198,9 +198,9 @@ export function FinanceOverview(props: {
       {/* Faturamento em destaque (celular) */}
       <div className="md:hidden bg-surface rounded-[18px] shadow-card p-4 flex items-center gap-3 overflow-hidden">
         <div className="min-w-0 flex-1">
-          <p className="text-[12px] font-medium text-fg-2 flex items-center gap-1.5"><BarChart3 size={14} /> Faturamento</p>
-          <p data-private="" className="mt-1.5 text-[24px] font-extrabold tracking-tight text-success leading-tight">{formatBRL(kpi.faturamento)}</p>
-          <div className="mt-1.5 flex items-center gap-1.5 text-[10.5px] text-muted-foreground"><Delta value={d?.rev ?? null} />{vsPrev}</div>
+          <p className="text-caption font-medium text-fg-2 flex items-center gap-2"><BarChart3 size={14} /> Faturamento</p>
+          <p data-private="" className="mt-2 text-display font-extrabold tracking-tight text-success leading-tight">{formatBRL(kpi.faturamento)}</p>
+          <div className="mt-2 flex items-center gap-2 text-caption text-muted-foreground"><Delta value={d?.rev ?? null} />{vsPrev}</div>
         </div>
         {series.length > 1 && (
           <div className="w-[44%] h-16 shrink-0">
@@ -252,7 +252,7 @@ export function FinanceOverview(props: {
     ) },
     { id: 'inad', label: 'Inadimplência', node: (
       <Kpi icon={AlertTriangle} label="Inadimplência" value={formatBRL(kpi.inad)} tone={kpi.inad > 0 ? 'danger' : 'muted'}
-          foot={<span className="rounded-full bg-ink/8 px-1.5 py-[1px]">{kpi.faturamento + kpi.aReceber > 0 ? ((kpi.inad / (kpi.faturamento + kpi.aReceber)) * 100).toLocaleString('pt-BR', { maximumFractionDigits: 1 }) : '0'}% da receita{kpi.inadCount ? ` · ${kpi.inadCount}` : ''}</span>} />
+          foot={<span className="rounded-full bg-ink/8 px-2 py-[1px]">{kpi.faturamento + kpi.aReceber > 0 ? ((kpi.inad / (kpi.faturamento + kpi.aReceber)) * 100).toLocaleString('pt-BR', { maximumFractionDigits: 1 }) : '0'}% da receita{kpi.inadCount ? ` · ${kpi.inadCount}` : ''}</span>} />
     ) },
       ]} />
 
@@ -261,16 +261,16 @@ export function FinanceOverview(props: {
         <div className="bg-surface rounded-[20px] shadow-card p-4 md:p-5 min-w-0">
           <div className="flex items-start justify-between gap-3 mb-3">
             <div>
-              <h2 className="text-[14px] md:text-[15px] font-bold flex items-center gap-2"><BarChart3 size={15} /> Receitas vs. Despesas</h2>
-              <p className="text-[11.5px] text-muted-foreground mt-0.5">Comparativo {n === 12 ? 'do último ano' : `dos últimos ${n} meses`}.</p>
+              <h2 className="text-body md:text-body font-bold flex items-center gap-2"><BarChart3 size={15} /> Receitas vs. Despesas</h2>
+              <p className="text-caption text-muted-foreground mt-1">Comparativo {n === 12 ? 'do último ano' : `dos últimos ${n} meses`}.</p>
             </div>
-            <div className="flex items-center gap-3 text-[11px] text-muted-foreground shrink-0">
-              <span className="flex items-center gap-1.5"><span className="w-2.5 h-2.5 rounded-[3px] bg-[#22c55e]" />Receitas</span>
-              <span className="flex items-center gap-1.5"><span className="w-2.5 h-2.5 rounded-[3px] bg-[#ef4444]" />Despesas</span>
+            <div className="flex items-center gap-3 text-caption text-muted-foreground shrink-0">
+              <span className="flex items-center gap-2"><span className="w-2.5 h-2.5 rounded-[3px] bg-[#22c55e]" />Receitas</span>
+              <span className="flex items-center gap-2"><span className="w-2.5 h-2.5 rounded-[3px] bg-[#ef4444]" />Despesas</span>
             </div>
           </div>
           {series.length === 0 ? (
-            <div className="h-[220px] flex items-center justify-center text-[13px] text-muted-foreground">Carregando...</div>
+            <div className="h-[220px] flex items-center justify-center text-body text-muted-foreground">Carregando...</div>
           ) : (
             <div data-private="">
               <ResponsiveContainer width="100%" height={230}>
@@ -298,11 +298,11 @@ export function FinanceOverview(props: {
 
         <div className="bg-surface rounded-[20px] shadow-card p-4 md:p-5 min-w-0">
           <div className="mb-3">
-            <h2 className="text-[14px] md:text-[15px] font-bold flex items-center gap-2"><TrendingUp size={15} /> Lucro líquido</h2>
-            <p className="text-[11.5px] text-muted-foreground mt-0.5">Evolução do lucro {n === 12 ? 'no último ano' : `nos últimos ${n} meses`} (antes do pró-labore).</p>
+            <h2 className="text-body md:text-body font-bold flex items-center gap-2"><TrendingUp size={15} /> Lucro líquido</h2>
+            <p className="text-caption text-muted-foreground mt-1">Evolução do lucro {n === 12 ? 'no último ano' : `nos últimos ${n} meses`} (antes do pró-labore).</p>
           </div>
           {series.length === 0 ? (
-            <div className="h-[220px] flex items-center justify-center text-[13px] text-muted-foreground">Carregando...</div>
+            <div className="h-[220px] flex items-center justify-center text-body text-muted-foreground">Carregando...</div>
           ) : (
             <div data-private="">
               <ResponsiveContainer width="100%" height={230}>
@@ -327,9 +327,9 @@ export function FinanceOverview(props: {
       {/* Categorias + acesso rápido */}
       <div className="grid lg:grid-cols-2 gap-3 md:gap-4">
         <div className="bg-surface rounded-[20px] shadow-card p-4 md:p-5 min-w-0">
-          <h2 className="text-[14px] md:text-[15px] font-bold flex items-center gap-2 mb-3"><PieIcon size={15} /> Despesas por categoria <span className="text-[11.5px] font-normal text-muted-foreground capitalize">· {monthName}</span></h2>
+          <h2 className="text-body md:text-body font-bold flex items-center gap-2 mb-3"><PieIcon size={15} /> Despesas por categoria <span className="text-caption font-normal text-muted-foreground capitalize">· {monthName}</span></h2>
           {donut.length === 0 ? (
-            <p className="text-[13px] text-muted-foreground py-8 text-center">Nenhuma despesa neste mês.</p>
+            <p className="text-body text-muted-foreground py-8 text-center">Nenhuma despesa neste mês.</p>
           ) : (
             <div className="flex flex-col sm:flex-row items-center gap-4 sm:gap-6">
               <div className="relative w-[170px] h-[170px] shrink-0">
@@ -341,13 +341,13 @@ export function FinanceOverview(props: {
                   </PieChart>
                 </ResponsiveContainer>
                 <div className="absolute inset-0 flex flex-col items-center justify-center pointer-events-none">
-                  <p data-private="" className="text-[15px] font-extrabold tracking-tight">{formatBRL(catTotal)}</p>
-                  <p className="text-[11px] text-muted-foreground">Total</p>
+                  <p data-private="" className="text-body font-extrabold tracking-tight">{formatBRL(catTotal)}</p>
+                  <p className="text-caption text-muted-foreground">Total</p>
                 </div>
               </div>
               <div className="flex-1 w-full min-w-0 divide-y divide-line">
                 {donut.map(c => (
-                  <div key={c.key} className="flex items-center gap-2.5 py-1.5 text-[12.5px]">
+                  <div key={c.key} className="flex items-center gap-3 py-2 text-caption">
                     <span className="w-2.5 h-2.5 rounded-[3px] shrink-0" style={{ background: c.color }} />
                     <span className="flex-1 min-w-0 truncate">{c.label}</span>
                     <span className="text-muted-foreground w-12 text-right">{catTotal > 0 ? ((c.value / catTotal) * 100).toLocaleString('pt-BR', { maximumFractionDigits: 1 }) : 0}%</span>
@@ -360,7 +360,7 @@ export function FinanceOverview(props: {
         </div>
 
         <div className="bg-surface rounded-[20px] shadow-card p-4 md:p-5 min-w-0">
-          <h2 className="text-[14px] md:text-[15px] font-bold flex items-center gap-2 mb-3"><Zap size={15} /> Acesso rápido</h2>
+          <h2 className="text-body md:text-body font-bold flex items-center gap-2 mb-3"><Zap size={15} /> Acesso rápido</h2>
           <div className="grid grid-cols-2 sm:grid-cols-4 gap-2">
             {([
               { label: 'Receitas', icon: ArrowDownLeft, onClick: () => props.onGoTab('receitas') },
@@ -373,24 +373,24 @@ export function FinanceOverview(props: {
                   <a.icon size={15} className="shrink-0" />
                   <span className="flex-1 min-w-0 text-left">
                     <span className="block truncate">{a.label}</span>
-                    {a.sub && <span data-private="" className="block text-[10.5px] text-muted-foreground font-normal truncate">{a.sub}</span>}
+                    {a.sub && <span data-private="" className="block text-caption text-muted-foreground font-normal truncate">{a.sub}</span>}
                   </span>
                   <ChevronRight size={14} className="text-fg-3 shrink-0" />
                 </>
               )
-              const cls = 'flex items-center gap-2 rounded-[14px] bg-surface-2 hover:bg-surface-3 px-3 py-2.5 text-[12.5px] font-semibold min-w-0'
+              const cls = 'flex items-center gap-2 rounded-[14px] bg-surface-2 hover:bg-surface-3 px-3 py-3 text-caption font-semibold min-w-0'
               return a.href
                 ? <Link key={a.label} href={a.href} className={cls}>{inner}</Link>
                 : <button key={a.label} onClick={a.onClick} className={cls}>{inner}</button>
             })}
           </div>
 
-          <div className="flex items-center justify-between mt-4 mb-1.5">
-            <h3 className="text-[13px] font-bold flex items-center gap-2"><ListOrdered size={14} /> Principais movimentações <span className="font-normal text-muted-foreground">({shortMonth(monthStr)})</span></h3>
-            <button onClick={() => props.onGoTab('receitas')} className="text-[12px] text-muted-foreground hover:text-ink inline-flex items-center gap-1">Ver todas <ArrowRight size={12} /></button>
+          <div className="flex items-center justify-between mt-4 mb-2">
+            <h3 className="text-body font-bold flex items-center gap-2"><ListOrdered size={14} /> Principais movimentações <span className="font-normal text-muted-foreground">({shortMonth(monthStr)})</span></h3>
+            <button onClick={() => props.onGoTab('receitas')} className="text-caption text-muted-foreground hover:text-ink inline-flex items-center gap-1">Ver todas <ArrowRight size={12} /></button>
           </div>
           {movements.length === 0 ? (
-            <p className="text-[12.5px] text-muted-foreground py-4">Nada recebido ou pago neste mês ainda.</p>
+            <p className="text-caption text-muted-foreground py-4">Nada recebido ou pago neste mês ainda.</p>
           ) : (
             <div className="divide-y divide-line">
               {movements.map(m => (
@@ -399,11 +399,11 @@ export function FinanceOverview(props: {
                     {m.kind === 'in' ? <ArrowDown size={14} /> : <ArrowUp size={14} />}
                   </span>
                   <div className="min-w-0 flex-1">
-                    <p className="text-[12.5px] font-semibold truncate">{m.title}</p>
-                    <p className="text-[11px] text-muted-foreground truncate">{m.sub}</p>
+                    <p className="text-caption font-semibold truncate">{m.title}</p>
+                    <p className="text-caption text-muted-foreground truncate">{m.sub}</p>
                   </div>
-                  <p data-private="" className={`text-[12.5px] font-bold shrink-0 ${m.kind === 'in' ? 'text-success' : 'text-danger'}`}>{m.kind === 'in' ? '+ ' : '- '}{formatBRL(m.amount)}</p>
-                  <p className="text-[11px] text-muted-foreground w-14 whitespace-nowrap text-right shrink-0">{new Date(m.date.slice(0, 10) + 'T12:00:00').toLocaleDateString('pt-BR', { day: '2-digit', month: 'short' }).replace('.', '')}</p>
+                  <p data-private="" className={`text-caption font-bold shrink-0 ${m.kind === 'in' ? 'text-success' : 'text-danger'}`}>{m.kind === 'in' ? '+ ' : '- '}{formatBRL(m.amount)}</p>
+                  <p className="text-caption text-muted-foreground w-14 whitespace-nowrap text-right shrink-0">{new Date(m.date.slice(0, 10) + 'T12:00:00').toLocaleDateString('pt-BR', { day: '2-digit', month: 'short' }).replace('.', '')}</p>
                 </div>
               ))}
             </div>

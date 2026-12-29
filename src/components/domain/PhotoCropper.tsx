@@ -113,7 +113,7 @@ export function PhotoCropper({ source, kind, onDone, onCancel }: {
     <div className="fixed inset-0 z-[90] bg-black/40 flex items-center justify-center p-4 backdrop-blur-sm" onClick={e => { if (e.target === e.currentTarget && !saving) onCancel() }}>
       <div className="bg-surface rounded-2xl p-5 w-full max-w-sm space-y-4 shadow-float">
         <div className="flex items-center justify-between">
-          <h2 className="text-sm font-semibold">{kind === 'avatar' ? 'Ajustar foto' : 'Ajustar logo'}</h2>
+          <h2 className="text-body font-semibold">{kind === 'avatar' ? 'Ajustar foto' : 'Ajustar logo'}</h2>
           <button onClick={onCancel} disabled={saving} className="text-muted-foreground hover:text-foreground"><X size={15} /></button>
         </div>
 
@@ -148,14 +148,14 @@ export function PhotoCropper({ source, kind, onDone, onCancel }: {
             <Plus size={13} />
           </button>
         </div>
-        <p className="text-[11px] text-muted-foreground text-center">Arraste a foto pra posicionar. Use o zoom (ou a pinça no celular) pra aproximar.</p>
+        <p className="text-caption text-muted-foreground text-center">Arraste a foto pra posicionar. Use o zoom (ou a pinça no celular) pra aproximar.</p>
 
-        {error && <p className="text-xs text-danger">{error}</p>}
+        {error && <p className="text-caption text-danger">{error}</p>}
 
         <div className="flex gap-3">
-          <button onClick={onCancel} disabled={saving} className="flex-1 border border-line text-sm py-2.5 rounded-lg hover:bg-surface-2 transition-colors">Cancelar</button>
+          <button onClick={onCancel} disabled={saving} className="flex-1 border border-line text-body py-3 rounded-lg hover:bg-surface-2 transition-colors">Cancelar</button>
           <button onClick={save} disabled={!img || saving}
-            className="flex-1 bg-ink hover:bg-ink-hover text-on-ink text-sm py-2.5 rounded-lg transition-colors disabled:opacity-60 font-medium flex items-center justify-center gap-2">
+            className="flex-1 bg-ink hover:bg-ink-hover text-on-ink text-body py-3 rounded-lg transition-colors disabled:opacity-60 font-medium flex items-center justify-center gap-2">
             {saving && <Loader2 size={13} className="animate-spin" />}{saving ? 'Salvando...' : 'Salvar'}
           </button>
         </div>

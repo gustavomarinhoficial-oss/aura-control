@@ -143,15 +143,15 @@ export function HubSelect({ value, defaultValue, onChange, children, className =
       {open && pos && typeof document !== 'undefined' && createPortal(
         <div ref={list} role="listbox" onKeyDown={onKey}
           style={{ left: pos.left, width: pos.width, maxHeight: pos.maxH, ...(pos.up ? { bottom: window.innerHeight - pos.top } : { top: pos.top }) }}
-          className={`fixed z-[1000] overflow-y-auto overscroll-contain rounded-2xl bg-surface-2 border border-line shadow-[0_18px_50px_-12px_rgba(0,0,0,0.6)] p-1.5 animate-in fade-in zoom-in-95 duration-100 ${menuClassName}`}>
+          className={`fixed z-[1000] overflow-y-auto overscroll-contain rounded-2xl glass border border-line shadow-[0_18px_50px_-12px_rgba(0,0,0,0.6)] p-2 animate-in fade-in zoom-in-95 duration-100 ${menuClassName}`}>
           {opts.map((o, i) => (
             <div key={o.value + i}>
               {o.group && o.group !== opts[i - 1]?.group && (
-                <p className="px-2.5 pt-2.5 pb-1 text-[10.5px] font-semibold uppercase tracking-wider text-fg-4">{o.group}</p>
+                <p className="px-3 pt-3 pb-1 text-caption font-semibold uppercase tracking-wider text-fg-4">{o.group}</p>
               )}
               <button type="button" role="option" aria-selected={o.value === current} data-active={i === active ? '1' : undefined}
                 disabled={o.disabled} onMouseEnter={() => setActive(i)} onClick={() => pick(o)}
-                className={`w-full flex items-center gap-2 rounded-xl px-2.5 py-2 text-left text-[13.5px] transition-colors disabled:opacity-40 ${
+                className={`w-full flex items-center gap-2 rounded-xl px-3 py-2 text-left text-body transition-colors disabled:opacity-40 ${
                   i === active ? 'bg-surface-3' : ''} ${o.value === current ? 'font-semibold text-ink' : 'text-fg-2'}`}>
                 <span className="flex-1 min-w-0 truncate">{o.label}</span>
                 {o.value === current && <Check size={15} strokeWidth={2.2} className="shrink-0 text-ink" />}

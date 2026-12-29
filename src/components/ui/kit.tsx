@@ -12,8 +12,8 @@ export function PageHeader({ title, subtitle, actions, children }: {
     <header className="mb-2">
       <div className="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
         <div className="min-w-0">
-          <h1 className="text-[23px] md:text-[32px] leading-[1.1] font-extrabold tracking-[-0.025em] text-ink">{title}</h1>
-          {subtitle && <p className="text-[12px] md:text-[13px] text-muted-foreground mt-1">{subtitle}</p>}
+          <h1 className="text-display md:text-display leading-[1.1] font-extrabold tracking-[-0.025em] text-ink">{title}</h1>
+          {subtitle && <p className="text-caption md:text-body text-muted-foreground mt-1">{subtitle}</p>}
         </div>
         {actions && <div className="flex items-center gap-2 flex-wrap shrink-0">{actions}</div>}
       </div>
@@ -29,14 +29,14 @@ export function Section({ title, action, children, className = '', id }: {
   return (
     <section id={id} className={`scroll-mt-6 ${className}`}>
       {(title || action) && (
-        <div className="flex items-baseline justify-between gap-3 mb-2.5 px-1">
-          {title && <h2 className="text-[16px] font-bold tracking-tight text-ink">{title}</h2>}
+        <div className="flex items-baseline justify-between gap-3 mb-3 px-1">
+          {title && <h2 className="text-title font-bold tracking-tight text-ink">{title}</h2>}
           {action && (action.href ? (
-            <Link href={action.href} className="text-[13px] font-medium text-muted-foreground hover:text-ink inline-flex items-center gap-0.5">
+            <Link href={action.href} className="text-body font-medium text-muted-foreground hover:text-ink inline-flex items-center gap-1">
               {action.label}<ChevronRight size={14} />
             </Link>
           ) : (
-            <button onClick={action.onClick} className="text-[13px] font-medium text-muted-foreground hover:text-ink">{action.label}</button>
+            <button onClick={action.onClick} className="text-body font-medium text-muted-foreground hover:text-ink">{action.label}</button>
           ))}
         </div>
       )}
@@ -58,8 +58,8 @@ export function ListRow({ href, onClick, leading, title, subtitle, trailing, cla
     <>
       {leading && <div className="shrink-0">{leading}</div>}
       <div className="min-w-0 flex-1">
-        <div className="text-[14px] font-medium text-ink truncate">{title}</div>
-        {subtitle && <div className="text-[12px] text-muted-foreground truncate mt-0.5">{subtitle}</div>}
+        <div className="text-body font-medium text-ink truncate">{title}</div>
+        {subtitle && <div className="text-caption text-muted-foreground truncate mt-1">{subtitle}</div>}
       </div>
       {trailing && <div className="shrink-0 text-right">{trailing}</div>}
       {(href || onClick) && <ChevronRight size={16} className="shrink-0 text-fg-4" />}
@@ -86,7 +86,7 @@ export function Segmented<T extends string>({ value, onChange, options, classNam
 }) {
   return (
     <div className={`max-w-full overflow-x-auto no-scrollbar ${className}`}>
-      <div role="tablist" className="inline-flex items-center gap-0.5 p-1 rounded-full bg-surface shadow-card">
+      <div role="tablist" className="inline-flex items-center gap-1 p-1 rounded-full bg-surface shadow-card">
         {options.map(o => {
           const active = o.value === value
           return (
@@ -96,13 +96,13 @@ export function Segmented<T extends string>({ value, onChange, options, classNam
               aria-selected={active}
               type="button"
               onClick={() => onChange(o.value)}
-              className={`h-8 px-4 rounded-full text-[13px] font-medium whitespace-nowrap inline-flex items-center gap-1.5 ${
+              className={`h-8 px-4 rounded-full text-body font-medium whitespace-nowrap inline-flex items-center gap-2 ${
                 active ? 'bg-ink text-on-ink font-semibold' : 'text-fg-3 hover:text-ink'
               }`}
             >
               {o.label}
               {o.count !== undefined && (
-                <span className={`text-[11px] tabular-nums ${active ? 'opacity-60' : 'text-fg-4'}`}>{o.count}</span>
+                <span className={`text-caption tabular-nums ${active ? 'opacity-60' : 'text-fg-4'}`}>{o.count}</span>
               )}
             </button>
           )
@@ -119,9 +119,9 @@ export function Stat({ label, value, sub, tone, href, hide }: {
   const color = tone === 'danger' ? 'text-danger' : tone === 'success' ? 'text-success' : tone === 'warning' ? 'text-warning' : 'text-ink'
   const inner = (
     <>
-      <p className="text-[13px] font-medium text-muted-foreground">{label}</p>
-      <p className={`text-[24px] leading-tight font-bold tracking-tight tabular-nums mt-1 ${color}`} data-hide={hide ? '1' : undefined}>{value}</p>
-      {sub && <p className={`text-[12px] text-muted-foreground mt-1`}>{sub}</p>}
+      <p className="text-body font-medium text-muted-foreground">{label}</p>
+      <p className={`text-display leading-tight font-bold tracking-tight tabular-nums mt-1 ${color}`} data-hide={hide ? '1' : undefined}>{value}</p>
+      {sub && <p className={`text-caption text-muted-foreground mt-1`}>{sub}</p>}
     </>
   )
   const cls = 'block bg-surface rounded-2xl shadow-card p-4 md:p-5'
@@ -129,8 +129,8 @@ export function Stat({ label, value, sub, tone, href, hide }: {
 }
 
 /** Botão principal (preto no claro / branco no escuro) e secundário (cinza). Para usar em <button className={...}>. */
-export const btnPrimary = 'inline-flex items-center justify-center gap-1.5 h-9 px-4 rounded-full bg-ink text-on-ink text-[13px] font-semibold hover:bg-ink-hover disabled:opacity-50'
-export const btnSecondary = 'inline-flex items-center justify-center gap-1.5 h-9 px-4 rounded-full bg-surface-3/60 text-ink text-[13px] font-medium hover:bg-surface-3 disabled:opacity-50'
+export const btnPrimary = 'inline-flex items-center justify-center gap-2 h-9 px-4 rounded-full bg-ink text-on-ink text-body font-semibold hover:bg-ink-hover disabled:opacity-50'
+export const btnSecondary = 'inline-flex items-center justify-center gap-2 h-9 px-4 rounded-full bg-surface-3/60 text-ink text-body font-medium hover:bg-surface-3 disabled:opacity-50'
 export const btnIcon = 'inline-flex items-center justify-center w-9 h-9 rounded-full bg-surface-3/60 text-ink hover:bg-surface-3 disabled:opacity-50'
 
 /** Ícone dentro de um quadradinho (como na referência). */
@@ -143,7 +143,7 @@ export function Delta({ value, suffix = '' }: { value: number; suffix?: string }
   if (!isFinite(value)) return null
   const up = value >= 0
   return (
-    <span className={`inline-flex items-center gap-0.5 text-[12px] font-semibold tabular-nums px-2 py-0.5 rounded-full whitespace-nowrap shrink-0 ${up ? 'bg-success/15 text-success' : 'bg-danger/15 text-danger'}`}>
+    <span className={`inline-flex items-center gap-1 text-caption font-semibold tabular-nums px-2 py-1 rounded-full whitespace-nowrap shrink-0 ${up ? 'bg-success/15 text-success' : 'bg-danger/15 text-danger'}`}>
       {up ? '↑' : '↓'} {up ? '+' : '−'}{Math.abs(value).toLocaleString('pt-BR', { maximumFractionDigits: 1 })}%{suffix}
     </span>
   )
@@ -161,7 +161,7 @@ export function Ring({ pct, size = 64, stroke = 6, tone = 'success' }: { pct: nu
         <circle cx={size / 2} cy={size / 2} r={r} fill="none" stroke={tone === 'success' ? 'var(--success)' : 'var(--ink)'} strokeWidth={stroke}
           strokeLinecap="round" strokeDasharray={c} strokeDashoffset={c - (p / 100) * c} style={{ transition: 'stroke-dashoffset .6s ease' }} />
       </svg>
-      <span className="absolute text-[13px] font-bold tabular-nums">{Math.round(p)}%</span>
+      <span className="absolute text-body font-bold tabular-nums">{Math.round(p)}%</span>
     </span>
   )
 }

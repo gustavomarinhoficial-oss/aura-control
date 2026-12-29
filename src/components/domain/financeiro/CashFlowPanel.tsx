@@ -20,8 +20,8 @@ interface Flow {
 function Box({ label, value, color, sign }: { label: string; value: number; color?: string; sign?: string }) {
   return (
     <div className="flex-1 min-w-[120px]">
-      <p className="text-[11px] text-muted-foreground mb-1 font-medium">{label}</p>
-      <p className="text-base font-semibold" style={color ? { color } : undefined}>{sign}{formatBRL(Math.abs(value))}</p>
+      <p className="text-caption text-muted-foreground mb-1 font-medium">{label}</p>
+      <p className="text-title font-semibold" style={color ? { color } : undefined}>{sign}{formatBRL(Math.abs(value))}</p>
     </div>
   )
 }
@@ -61,17 +61,17 @@ export function CashFlowPanel({ workspace, month, version }: { workspace: 'owl' 
     if (res.ok) { setEditing(false); load() }
   }
 
-  if (error) return <p className="text-xs text-danger">{error}</p>
+  if (error) return <p className="text-caption text-danger">{error}</p>
   if (!flow) return null
 
   return (
     <div className="bg-surface rounded-2xl p-5 space-y-4 shadow-card">
       <div className="flex items-center justify-between gap-3 flex-wrap">
         <div>
-          <h2 className="text-sm font-medium">Fluxo de caixa do mês</h2>
-          <p className="text-[11px] text-muted-foreground mt-0.5">O que sobra de um mês vira o caixa do mês seguinte. Conta só o que já foi pago ou recebido.</p>
+          <h2 className="text-body font-medium">Fluxo de caixa do mês</h2>
+          <p className="text-caption text-muted-foreground mt-1">O que sobra de um mês vira o caixa do mês seguinte. Conta só o que já foi pago ou recebido.</p>
         </div>
-        <button onClick={startEdit} className="flex items-center gap-1.5 text-[11px] text-muted-foreground hover:text-foreground border border-line rounded-lg px-2.5 py-1.5">
+        <button onClick={startEdit} className="flex items-center gap-2 text-caption text-muted-foreground hover:text-foreground border border-line rounded-lg px-3 py-2">
           <Settings2 size={12} /> Ponto de partida
         </button>
       </div>
@@ -88,37 +88,37 @@ export function CashFlowPanel({ workspace, month, version }: { workspace: 'owl' 
         <Box label="Aplicado" value={flow.invested} color="#e879f9" />
         <span className="text-muted-foreground pb-1">=</span>
         <div className="flex-1 min-w-[140px] rounded-lg border border-ink/30 px-3 py-2">
-          <p className="text-[11px] text-muted-foreground mb-1 font-medium">Saldo final do mês</p>
-          <p className={`text-lg font-bold ${flow.final < 0 ? 'text-danger' : ''}`}>{formatBRL(flow.final)}</p>
+          <p className="text-caption text-muted-foreground mb-1 font-medium">Saldo final do mês</p>
+          <p className={`text-title font-bold ${flow.final < 0 ? 'text-danger' : ''}`}>{formatBRL(flow.final)}</p>
         </div>
       </div>
 
       {flow.investedTotal > 0 && (
-        <p className="flex items-center gap-1.5 text-[11px] text-muted-foreground">
+        <p className="flex items-center gap-2 text-caption text-muted-foreground">
           <PiggyBank size={12} className="text-[#e879f9]" /> Total já aplicado: <span className="text-foreground font-medium">{formatBRL(flow.investedTotal)}</span>
         </p>
       )}
 
       {editing && (
         <div className="rounded-xl bg-surface-2/70 p-3 space-y-3">
-          <p className="text-xs text-muted-foreground">Defina de onde a conta começa: o saldo que já existia e o primeiro mês que deve contar. Lançamentos de meses antes disso ficam de fora.</p>
+          <p className="text-caption text-muted-foreground">Defina de onde a conta começa: o saldo que já existia e o primeiro mês que deve contar. Lançamentos de meses antes disso ficam de fora.</p>
           <div className="grid grid-cols-2 gap-3">
             <div>
-              <label className="block text-[11px] text-muted-foreground mb-1">Saldo inicial (R$)</label>
+              <label className="block text-caption text-muted-foreground mb-1">Saldo inicial (R$)</label>
               <MoneyInput value={opening} onValueChange={v => setOpening(v)}
-                className="w-full bg-surface border border-line rounded-lg px-3 py-2 text-sm focus:outline-none focus:border-ink" />
+                className="w-full bg-surface border border-line rounded-lg px-3 py-2 text-body focus:outline-none focus:border-ink" />
             </div>
             <div>
-              <label className="block text-[11px] text-muted-foreground mb-1">Contar a partir de</label>
+              <label className="block text-caption text-muted-foreground mb-1">Contar a partir de</label>
               <input type="month" value={startMonth} onChange={e => setStartMonth(e.target.value)}
-                className="w-full bg-surface border border-line rounded-lg px-3 py-2 text-sm focus:outline-none focus:border-ink" />
+                className="w-full bg-surface border border-line rounded-lg px-3 py-2 text-body focus:outline-none focus:border-ink" />
             </div>
           </div>
           <div className="flex gap-2">
-            <button onClick={save} disabled={saving} className="flex items-center gap-1.5 bg-ink text-on-ink text-xs font-medium px-3 py-1.5 rounded-lg disabled:opacity-60">
+            <button onClick={save} disabled={saving} className="flex items-center gap-2 bg-ink text-on-ink text-caption font-medium px-3 py-2 rounded-lg disabled:opacity-60">
               {saving ? <Loader2 size={12} className="animate-spin" /> : <Check size={12} />} Salvar
             </button>
-            <button onClick={() => setEditing(false)} className="flex items-center gap-1 border border-line text-xs text-muted-foreground hover:text-foreground px-3 py-1.5 rounded-lg"><X size={12} /> Cancelar</button>
+            <button onClick={() => setEditing(false)} className="flex items-center gap-1 border border-line text-caption text-muted-foreground hover:text-foreground px-3 py-2 rounded-lg"><X size={12} /> Cancelar</button>
           </div>
         </div>
       )}

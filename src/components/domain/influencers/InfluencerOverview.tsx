@@ -59,25 +59,25 @@ export function InfluencerOverview({ rows, activations, today, onOpen, onOpenAct
 
   return (
     <div className="space-y-5 pb-6">
-      <div className="grid grid-cols-2 sm:grid-cols-3 xl:grid-cols-6 gap-2.5 sm:gap-4">
+      <div className="grid grid-cols-2 sm:grid-cols-3 xl:grid-cols-6 gap-3 sm:gap-4">
         {cards.map(c => (
-          <div key={c.label} className="bg-surface rounded-2xl p-3.5 sm:p-4 shadow-card">
-            <div className="flex items-center gap-1.5 mb-2">
+          <div key={c.label} className="bg-surface rounded-2xl p-4 sm:p-4 shadow-card">
+            <div className="flex items-center gap-2 mb-2">
               <c.icon size={13} style={{ color: c.color }} />
-              <p className="text-[11px] sm:text-xs text-muted-foreground truncate font-medium">{c.label}</p>
+              <p className="text-caption sm:text-caption text-muted-foreground truncate font-medium">{c.label}</p>
             </div>
-            <p className="text-xl font-semibold" style={{ color: c.value ? c.color : undefined }}>{c.value}</p>
-            {c.sub && <p className="text-[11px] text-muted-foreground mt-0.5">{c.sub}</p>}
+            <p className="text-title font-semibold" style={{ color: c.value ? c.color : undefined }}>{c.value}</p>
+            {c.sub && <p className="text-caption text-muted-foreground mt-1">{c.sub}</p>}
           </div>
         ))}
       </div>
 
       <div>
         <div className="flex items-center justify-between gap-2 mb-2">
-          <p className="text-xs font-semibold text-muted-foreground">Ativações por etapa</p>
-          <div className="flex gap-1.5">
-            <button onClick={onTemplates} className="flex items-center gap-1 text-xs border border-line px-2.5 py-1.5 rounded-lg text-muted-foreground hover:text-foreground"><MessageSquareText size={12} /> Mensagens-padrão</button>
-            <button onClick={onNewActivation} className="flex items-center gap-1 text-xs bg-ink text-on-ink px-2.5 py-1.5 rounded-lg hover:bg-ink-hover"><Plus size={12} /> Nova ativação</button>
+          <p className="text-caption font-semibold text-muted-foreground">Ativações por etapa</p>
+          <div className="flex gap-2">
+            <button onClick={onTemplates} className="flex items-center gap-1 text-caption border border-line px-3 py-2 rounded-lg text-muted-foreground hover:text-foreground"><MessageSquareText size={12} /> Mensagens-padrão</button>
+            <button onClick={onNewActivation} className="flex items-center gap-1 text-caption bg-ink text-on-ink px-3 py-2 rounded-lg hover:bg-ink-hover"><Plus size={12} /> Nova ativação</button>
           </div>
         </div>
         <ActivationBoard activations={activations} contacts={rows} today={today} onOpen={onOpenActivation} />
@@ -86,39 +86,39 @@ export function InfluencerOverview({ rows, activations, today, onOpen, onOpenAct
       <div>
         <div className="flex items-center gap-2 mb-2">
           <Clock size={13} className="text-warning" />
-          <p className="text-xs font-semibold text-muted-foreground">Precisa de atenção hoje</p>
-          <span className="text-[11px] bg-surface border border-line px-1.5 py-0.5 rounded-full text-muted-foreground">{attention.length + lateActs.length + clientWaiting.length}</span>
+          <p className="text-caption font-semibold text-muted-foreground">Precisa de atenção hoje</p>
+          <span className="text-caption bg-surface border border-line px-2 py-1 rounded-full text-muted-foreground">{attention.length + lateActs.length + clientWaiting.length}</span>
         </div>
         {clientWaiting.length > 0 && (
-          <div className="space-y-1.5 mb-1.5">
+          <div className="space-y-2 mb-2">
             {clientWaiting.map(a => (
-              <button key={a.id} onClick={() => onOpenActivation(a)} className="w-full text-left flex items-center gap-3 bg-canvas border border-warning/40 hover:border-warning/70 rounded-lg px-3 py-2.5">
+              <button key={a.id} onClick={() => onOpenActivation(a)} className="w-full text-left flex items-center gap-3 bg-canvas border border-warning/40 hover:border-warning/70 rounded-lg px-3 py-3">
                 <Clock size={14} className="text-warning shrink-0" />
                 <div className="min-w-0 flex-1">
-                  <p className="text-sm font-medium truncate">{a.clients?.name ?? ''}: finalistas esperando o cliente</p>
-                  <p className="text-[11px] text-muted-foreground truncate">no link desde {brDate(a.sent_to_client_at!.slice(0, 10))} · cobrar a resposta ({a.stage_owner})</p>
+                  <p className="text-body font-medium truncate">{a.clients?.name ?? ''}: finalistas esperando o cliente</p>
+                  <p className="text-caption text-muted-foreground truncate">no link desde {brDate(a.sent_to_client_at!.slice(0, 10))} · cobrar a resposta ({a.stage_owner})</p>
                 </div>
               </button>
             ))}
           </div>
         )}
         {lateActs.length > 0 && (
-          <div className="space-y-1.5 mb-1.5">
+          <div className="space-y-2 mb-2">
             {lateActs.map(a => (
-              <button key={a.id} onClick={() => onOpenActivation(a)} className="w-full text-left flex items-center gap-3 bg-canvas border border-danger/40 hover:border-danger/70 rounded-lg px-3 py-2.5">
+              <button key={a.id} onClick={() => onOpenActivation(a)} className="w-full text-left flex items-center gap-3 bg-canvas border border-danger/40 hover:border-danger/70 rounded-lg px-3 py-3">
                 <AlertCircle size={14} className="text-danger shrink-0" />
                 <div className="min-w-0 flex-1">
-                  <p className="text-sm font-medium truncate">Ativação {a.clients?.name ?? ''}</p>
-                  <p className="text-[11px] text-muted-foreground truncate">etapa {a.stage} · {stageOf(a.stage).label} · com {a.stage_owner} · prazo era {brDate(a.stage_due)}</p>
+                  <p className="text-body font-medium truncate">Ativação {a.clients?.name ?? ''}</p>
+                  <p className="text-caption text-muted-foreground truncate">etapa {a.stage} · {stageOf(a.stage).label} · com {a.stage_owner} · prazo era {brDate(a.stage_due)}</p>
                 </div>
               </button>
             ))}
           </div>
         )}
         {attention.length === 0 && lateActs.length === 0 && clientWaiting.length === 0 ? (
-          <p className="text-sm text-muted-foreground bg-surface-2/70 rounded-xl px-3 py-4 text-center">Nada pendente por hoje.</p>
+          <p className="text-body text-muted-foreground bg-surface-2/70 rounded-xl px-3 py-4 text-center">Nada pendente por hoje.</p>
         ) : attention.length === 0 ? null : (
-          <div className="space-y-1.5">
+          <div className="space-y-2">
             {attention.map(({ r, hint, act }, i) => <ContactLine key={`${r.id}-${i}`} row={r} today={today} hint={hint} onOpen={act ? openRow : onOpen} />)}
           </div>
         )}

@@ -69,19 +69,19 @@ function PanelSearch() {
         value={q} onChange={e => { setQ(e.target.value); setOpen(true) }} onFocus={() => setOpen(true)}
         onKeyDown={e => { if (e.key === 'Enter') { const first = cl[0] ? `/clientes/${cl[0].id}` : pages[0]?.href; if (first) go(first) } if (e.key === 'Escape') setOpen(false) }}
         placeholder="Buscar no painel..."
-        className="w-full h-10 rounded-full bg-surface shadow-card pl-10 pr-4 text-[13.5px] placeholder:text-muted-foreground focus:outline-none"
+        className="w-full h-10 rounded-full bg-surface shadow-card pl-10 pr-4 text-body placeholder:text-muted-foreground focus:outline-none"
       />
       {open && (pages.length > 0 || cl.length > 0) && (
-        <div className="absolute right-0 left-0 top-12 z-40 bg-surface-2 rounded-2xl shadow-float p-1.5 max-h-[360px] overflow-y-auto">
-          {cl.length > 0 && <p className="px-3 pt-1.5 pb-1 text-[11px] text-muted-foreground">Clientes</p>}
+        <div className="absolute right-0 left-0 top-12 z-40 bg-surface-2 rounded-2xl shadow-float p-2 max-h-[360px] overflow-y-auto">
+          {cl.length > 0 && <p className="px-3 pt-2 pb-1 text-caption text-muted-foreground">Clientes</p>}
           {cl.map(c => (
-            <button key={c.id} onClick={() => go(`/clientes/${c.id}`)} className="w-full flex items-center gap-2.5 px-3 py-2 rounded-xl hover:bg-surface-3/70 text-left">
-              <ClientAvatar name={c.name} logoUrl={c.logo_url} size={24} square /><span className="text-[13.5px] truncate">{c.name}</span>
+            <button key={c.id} onClick={() => go(`/clientes/${c.id}`)} className="w-full flex items-center gap-3 px-3 py-2 rounded-xl hover:bg-surface-3/70 text-left">
+              <ClientAvatar name={c.name} logoUrl={c.logo_url} size={24} square /><span className="text-body truncate">{c.name}</span>
             </button>
           ))}
-          {pages.length > 0 && <p className="px-3 pt-1.5 pb-1 text-[11px] text-muted-foreground">Telas</p>}
+          {pages.length > 0 && <p className="px-3 pt-2 pb-1 text-caption text-muted-foreground">Telas</p>}
           {pages.map(p => (
-            <button key={p.href} onClick={() => go(p.href)} className="w-full flex items-center justify-between px-3 py-2 rounded-xl hover:bg-surface-3/70 text-left text-[13.5px]">
+            <button key={p.href} onClick={() => go(p.href)} className="w-full flex items-center justify-between px-3 py-2 rounded-xl hover:bg-surface-3/70 text-left text-body">
               {p.label}<ChevronRight size={14} className="text-muted-foreground" />
             </button>
           ))}
@@ -99,17 +99,17 @@ function KpiTile({ icon: Icon, label, value, delta, foot, href, hide, children }
   icon: React.ElementType; label: string; value: string; delta?: number; foot?: string; href?: string; hide: boolean; children?: React.ReactNode
 }) {
   const body = (
-    <Card priv className="p-3.5 md:p-5 h-full flex items-center gap-3 hover:bg-surface-2/50 transition-colors">
+    <Card priv className="p-4 md:p-5 h-full flex items-center gap-3 hover:bg-surface-2/50 transition-colors">
       <div className="min-w-0 flex-1">
-        <div className="flex items-center gap-2.5">
+        <div className="flex items-center gap-3">
           <Icon size={20} strokeWidth={1.6} className="hidden md:block text-fg-2 shrink-0" />
-          <p className="text-[12.5px] md:text-[13px] font-medium text-fg-2 truncate">{label}</p>
+          <p className="text-caption md:text-body font-medium text-fg-2 truncate">{label}</p>
         </div>
-        <p className={`text-[21px] md:text-[25px] leading-tight font-extrabold tracking-[-0.02em] tabular-nums mt-2 truncate `}>{value}</p>
+        <p className={`text-title md:text-display leading-tight font-extrabold tracking-[-0.02em] tabular-nums mt-2 truncate `}>{value}</p>
         {(delta !== undefined || foot) && (
           <div className={`flex items-center gap-2 mt-2 min-w-0 `}>
             {delta !== undefined && isFinite(delta) && <Delta value={delta} />}
-            {foot && <span className={`text-[12px] text-muted-foreground truncate ${delta !== undefined && isFinite(delta) ? 'hidden md:inline' : ''}`}>{foot}</span>}
+            {foot && <span className={`text-caption text-muted-foreground truncate ${delta !== undefined && isFinite(delta) ? 'hidden md:inline' : ''}`}>{foot}</span>}
           </div>
         )}
       </div>
@@ -183,9 +183,9 @@ export function BusinessPanel({ hide, onToggleHide, alertCount, onBell, kpis, no
       {/* Cabeçalho */}
       <div className="flex items-start gap-3 md:gap-4">
         <div className="flex-1 min-w-0">
-          <p className="text-[13px] md:text-[14px] text-fg-2">{greeting()}, Gustavo</p>
-          <h1 className="text-[26px] md:text-[36px] leading-[1.1] font-extrabold tracking-[-0.03em] mt-0.5">Painel<span className="hidden sm:inline"> Empresarial</span></h1>
-          <p className="hidden md:block text-[13.5px] text-muted-foreground mt-1">Gestão completa de negócios, projetos, clientes e resultados.</p>
+          <p className="text-body md:text-body text-fg-2">{greeting()}, Gustavo</p>
+          <h1 className="text-display md:text-display leading-[1.1] font-extrabold tracking-[-0.03em] mt-1">Painel<span className="hidden sm:inline"> Empresarial</span></h1>
+          <p className="hidden md:block text-body text-muted-foreground mt-1">Gestão completa de negócios, projetos, clientes e resultados.</p>
         </div>
         <div className="flex items-center gap-2 pt-1">
           <div className="hidden md:block"><PanelSearch /></div>
@@ -203,11 +203,11 @@ export function BusinessPanel({ hide, onToggleHide, alertCount, onBell, kpis, no
       {notice}
 
       {/* Frentes + mês */}
-      <div className="flex flex-col md:flex-row md:items-center gap-2.5 md:gap-3">
-        <div role="tablist" className="grid grid-cols-4 md:inline-flex gap-0.5 p-1 rounded-full bg-surface shadow-card">
+      <div className="flex flex-col md:flex-row md:items-center gap-3 md:gap-3">
+        <div role="tablist" className="grid grid-cols-4 md:inline-flex gap-1 p-1 rounded-full bg-surface shadow-card">
           {tabs.map(t => (
             <button key={t.value} role="tab" aria-selected={unit === t.value} onClick={() => setUnit(t.value as 'all' | BusinessUnit)}
-              className={`h-8 px-2 md:px-4 rounded-full text-[12.5px] md:text-[13px] whitespace-nowrap ${unit === t.value ? 'bg-ink text-on-ink font-semibold' : 'text-fg-3 hover:text-ink font-medium'}`}>
+              className={`h-8 px-2 md:px-4 rounded-full text-caption md:text-body whitespace-nowrap ${unit === t.value ? 'bg-ink text-on-ink font-semibold' : 'text-fg-3 hover:text-ink font-medium'}`}>
               <span className="md:hidden">{t.value === 'all' ? 'Geral' : BUSINESS_UNITS[t.value as BusinessUnit].short}</span>
               <span className="hidden md:inline">{t.label}</span>
             </button>
@@ -216,7 +216,7 @@ export function BusinessPanel({ hide, onToggleHide, alertCount, onBell, kpis, no
         <div className="relative self-start md:self-auto md:ml-auto">
           <CalendarDays size={16} strokeWidth={1.7} className="absolute left-3.5 top-1/2 -translate-y-1/2 text-fg-2 pointer-events-none z-10" />
           <HubSelect value={period} onChange={e => setPeriod(e.target.value)} aria-label="Período"
-            className="h-9 md:h-10 min-w-[190px] rounded-full bg-surface shadow-card pl-10 text-[13.5px] font-medium hover:bg-surface-2">
+            className="h-9 md:h-10 min-w-[190px] rounded-full bg-surface shadow-card pl-10 text-body font-medium hover:bg-surface-2">
             <optgroup label="Período">
               <option value="last3">Últimos 3 meses</option>
               <option value="last6">Últimos 6 meses</option>
@@ -229,7 +229,7 @@ export function BusinessPanel({ hide, onToggleHide, alertCount, onBell, kpis, no
         </div>
       </div>
 
-      {error && <Card className="p-4 text-[13px] text-danger">{error}</Card>}
+      {error && <Card className="p-4 text-body text-danger">{error}</Card>}
 
       {data && (
         <div className={`space-y-4 transition-opacity ${loading ? 'opacity-60' : ''}`}>
@@ -251,7 +251,7 @@ export function BusinessPanel({ hide, onToggleHide, alertCount, onBell, kpis, no
           <div className="grid grid-cols-1 lg:grid-cols-5 gap-3 md:gap-4">
             <Card priv className="lg:col-span-3 p-5 md:p-6">
               <div className="flex items-center justify-between gap-3 flex-wrap">
-                <h2 className="text-[17px] font-bold tracking-tight">Evolução do faturamento</h2>
+                <h2 className="text-title font-bold tracking-tight">Evolução do faturamento</h2>
                 <Segmented value={range} onChange={v => setRange(v as typeof range)} options={[{ value: 'mensal', label: 'Mensal' }, { value: 'trimestral', label: 'Trimestral' }, { value: 'anual', label: 'Anual' }]} />
               </div>
               <div className={`mt-5 -ml-2 ${blur}`}>
@@ -274,7 +274,7 @@ export function BusinessPanel({ hide, onToggleHide, alertCount, onBell, kpis, no
             </Card>
 
             <Card priv className="lg:col-span-2 p-5 md:p-6">
-              <h2 className="text-[17px] font-bold tracking-tight">Receita por negócio</h2>
+              <h2 className="text-title font-bold tracking-tight">Receita por negócio</h2>
               <div className="flex flex-col sm:flex-row lg:flex-col xl:flex-row items-center gap-5 mt-4">
                 <div className="relative w-[170px] h-[170px] shrink-0">
                   <ResponsiveContainer width="100%" height="100%">
@@ -285,19 +285,19 @@ export function BusinessPanel({ hide, onToggleHide, alertCount, onBell, kpis, no
                     </PieChart>
                   </ResponsiveContainer>
                   <div className={`absolute inset-0 flex flex-col items-center justify-center ${blur}`}>
-                    <p className="text-[18px] font-extrabold tabular-nums leading-tight">{brl0(unitTotal)}</p>
-                    <p className="text-[12px] text-muted-foreground">Total</p>
+                    <p className="text-title font-extrabold tabular-nums leading-tight">{brl0(unitTotal)}</p>
+                    <p className="text-caption text-muted-foreground">Total</p>
                   </div>
                 </div>
                 <div className="flex-1 w-full space-y-3">
                   {data.byUnit.map((u, i) => (
-                    <button key={u.unit} onClick={() => setUnit(unit === u.unit ? 'all' : u.unit)} className="w-full flex items-center gap-2.5 text-left group">
+                    <button key={u.unit} onClick={() => setUnit(unit === u.unit ? 'all' : u.unit)} className="w-full flex items-center gap-3 text-left group">
                       <span className="w-2.5 h-2.5 rounded-full shrink-0" style={{ background: PIE[i % PIE.length] }} />
-                      <span className={`text-[13.5px] flex-1 truncate group-hover:text-ink ${unit === u.unit ? 'font-semibold' : 'text-fg-2'}`}>{BUSINESS_UNITS[u.unit].label}</span>
-                      <span className={`text-[13px] tabular-nums text-fg-2 ${blur}`}>{unitTotal > 0 ? `${((u.value / unitTotal) * 100).toLocaleString('pt-BR', { maximumFractionDigits: 1 })}%` : '—'}</span>
+                      <span className={`text-body flex-1 truncate group-hover:text-ink ${unit === u.unit ? 'font-semibold' : 'text-fg-2'}`}>{BUSINESS_UNITS[u.unit].label}</span>
+                      <span className={`text-body tabular-nums text-fg-2 ${blur}`}>{unitTotal > 0 ? `${((u.value / unitTotal) * 100).toLocaleString('pt-BR', { maximumFractionDigits: 1 })}%` : '—'}</span>
                     </button>
                   ))}
-                  <p className={`text-[12px] text-muted-foreground pt-1 ${blur}`}>{span > 1 ? `Recebido nos últimos ${span} meses` : `Recebido em ${MONTHS_LONG[Number(data.month.slice(5, 7)) - 1].toLowerCase()}`}</p>
+                  <p className={`text-caption text-muted-foreground pt-1 ${blur}`}>{span > 1 ? `Recebido nos últimos ${span} meses` : `Recebido em ${MONTHS_LONG[Number(data.month.slice(5, 7)) - 1].toLowerCase()}`}</p>
                 </div>
               </div>
             </Card>
@@ -307,24 +307,24 @@ export function BusinessPanel({ hide, onToggleHide, alertCount, onBell, kpis, no
           <div className="grid grid-cols-1 lg:grid-cols-2 gap-3 md:gap-4">
             <Card priv className="p-5 md:p-6">
               <div className="flex items-center justify-between mb-3">
-                <h2 className="text-[17px] font-bold tracking-tight">Principais clientes</h2>
-                <Link href="/clientes" className="text-[13px] text-fg-2 hover:text-ink flex items-center gap-1">Ver todos <ArrowRight size={14} /></Link>
+                <h2 className="text-title font-bold tracking-tight">Principais clientes</h2>
+                <Link href="/clientes" className="text-body text-fg-2 hover:text-ink flex items-center gap-1">Ver todos <ArrowRight size={14} /></Link>
               </div>
-              <div className="hidden sm:grid grid-cols-[1fr_110px_110px_70px] gap-2 px-3 py-2 rounded-xl bg-surface-2/70 text-[12px] text-muted-foreground">
+              <div className="hidden sm:grid grid-cols-[1fr_110px_110px_70px] gap-2 px-3 py-2 rounded-xl bg-surface-2/70 text-caption text-muted-foreground">
                 <span>Cliente</span><span className="text-right">Fee mensal</span><span className="text-right">Pago no mês</span><span className="text-center">Status</span>
               </div>
-              {data.topClients.length === 0 && <p className="text-[13px] text-muted-foreground text-center py-8">Nada recebido nesse mês.</p>}
+              {data.topClients.length === 0 && <p className="text-body text-muted-foreground text-center py-8">Nada recebido nesse mês.</p>}
               <div className="divide-y divide-line">
                 {data.topClients.map(c => (
-                  <Link key={c.id} href={`/clientes/${c.id}`} className="grid grid-cols-[1fr_auto] sm:grid-cols-[1fr_110px_110px_70px] gap-2 items-center px-3 py-2.5 hover:bg-surface-2/40 rounded-xl">
+                  <Link key={c.id} href={`/clientes/${c.id}`} className="grid grid-cols-[1fr_auto] sm:grid-cols-[1fr_110px_110px_70px] gap-2 items-center px-3 py-3 hover:bg-surface-2/40 rounded-xl">
                     <span className="flex items-center gap-3 min-w-0">
                       <ClientAvatar name={c.name} logoUrl={c.logo_url} size={34} square />
-                      <span className="text-[13.5px] font-semibold truncate">{c.name}</span>
+                      <span className="text-body font-semibold truncate">{c.name}</span>
                     </span>
-                    <span className={`hidden sm:block text-[13px] text-right tabular-nums text-fg-2 ${blur}`}>{c.fee > 0 ? formatBRL(c.fee) : '—'}</span>
-                    <span className={`text-[13px] text-right tabular-nums font-semibold ${blur}`}>{formatBRL(c.paid)}</span>
+                    <span className={`hidden sm:block text-body text-right tabular-nums text-fg-2 ${blur}`}>{c.fee > 0 ? formatBRL(c.fee) : '—'}</span>
+                    <span className={`text-body text-right tabular-nums font-semibold ${blur}`}>{formatBRL(c.paid)}</span>
                     <span className="hidden sm:flex justify-center">
-                      <span className={`text-[11.5px] font-medium px-2.5 py-0.5 rounded-full ${c.status === 'ativo' ? 'bg-success/15 text-success' : 'bg-surface-3 text-muted-foreground'}`}>{c.status === 'ativo' ? 'Ativo' : c.status === 'pausado' ? 'Pausado' : 'Antigo'}</span>
+                      <span className={`text-caption font-medium px-3 py-1 rounded-full ${c.status === 'ativo' ? 'bg-success/15 text-success' : 'bg-surface-3 text-muted-foreground'}`}>{c.status === 'ativo' ? 'Ativo' : c.status === 'pausado' ? 'Pausado' : 'Antigo'}</span>
                     </span>
                   </Link>
                 ))}
@@ -333,10 +333,10 @@ export function BusinessPanel({ hide, onToggleHide, alertCount, onBell, kpis, no
 
             <Card className="p-5 md:p-6">
               <div className="flex items-center justify-between mb-3">
-                <h2 className="text-[17px] font-bold tracking-tight">Próximas tarefas</h2>
-                <Link href="/tarefas" className="text-[13px] text-fg-2 hover:text-ink flex items-center gap-1">Ver todas <ChevronRight size={14} /></Link>
+                <h2 className="text-title font-bold tracking-tight">Próximas tarefas</h2>
+                <Link href="/tarefas" className="text-body text-fg-2 hover:text-ink flex items-center gap-1">Ver todas <ChevronRight size={14} /></Link>
               </div>
-              {(data.tasks ?? []).length === 0 && <p className="text-[13px] text-muted-foreground text-center py-8">Nenhuma tarefa aberta.</p>}
+              {(data.tasks ?? []).length === 0 && <p className="text-body text-muted-foreground text-center py-8">Nenhuma tarefa aberta.</p>}
               <div className="space-y-2">
                 {(data.tasks ?? []).map(t => {
                   const today = new Date().toISOString().slice(0, 10)
@@ -344,14 +344,14 @@ export function BusinessPanel({ hide, onToggleHide, alertCount, onBell, kpis, no
                   const isToday = t.due_date === today
                   const when = !t.due_date ? 'Sem prazo' : isToday ? 'Hoje' : `${t.due_date.slice(8, 10)}/${t.due_date.slice(5, 7)}`
                   return (
-                    <Link key={t.id} href="/tarefas" className="flex items-center gap-3 px-3 py-2.5 rounded-2xl bg-surface-2/50 hover:bg-surface-2">
+                    <Link key={t.id} href="/tarefas" className="flex items-center gap-3 px-3 py-3 rounded-2xl bg-surface-2/50 hover:bg-surface-2">
                       <ClientAvatar name={t.client?.name ?? t.title} logoUrl={t.client?.logo_url} size={38} square />
                       <div className="min-w-0 flex-1">
-                        <p className="text-[13.5px] font-semibold truncate">{t.title}</p>
-                        <p className="text-[12px] text-muted-foreground truncate">{t.client?.name ?? 'Interno'}{t.status === 'em_andamento' ? ' · fazendo' : t.status === 'aguardando_cliente' ? ' · esperando cliente' : ''}</p>
+                        <p className="text-body font-semibold truncate">{t.title}</p>
+                        <p className="text-caption text-muted-foreground truncate">{t.client?.name ?? 'Interno'}{t.status === 'em_andamento' ? ' · fazendo' : t.status === 'aguardando_cliente' ? ' · esperando cliente' : ''}</p>
                       </div>
-                      {t.priority === 'alta' && <span className="hidden sm:inline text-[11px] font-semibold px-2 py-0.5 rounded-full bg-danger/12 text-danger shrink-0">Alta</span>}
-                      <span className={`text-[12.5px] font-semibold tabular-nums shrink-0 ${late ? 'text-danger' : isToday ? 'text-warning' : 'text-fg-2'}`}>{when}</span>
+                      {t.priority === 'alta' && <span className="hidden sm:inline text-caption font-semibold px-2 py-1 rounded-full bg-danger/12 text-danger shrink-0">Alta</span>}
+                      <span className={`text-caption font-semibold tabular-nums shrink-0 ${late ? 'text-danger' : isToday ? 'text-warning' : 'text-fg-2'}`}>{when}</span>
                     </Link>
                   )
                 })}

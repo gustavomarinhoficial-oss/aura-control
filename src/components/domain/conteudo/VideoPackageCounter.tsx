@@ -34,7 +34,7 @@ export function VideoPackageCounter() {
     setBusy(null)
   }
 
-  if (error) return <p className="mb-4 text-xs text-danger">Contador de vídeos: {error}</p>
+  if (error) return <p className="mb-4 text-caption text-danger">Contador de vídeos: {error}</p>
   if (items.length === 0) return null
 
   return (
@@ -47,24 +47,24 @@ export function VideoPackageCounter() {
             <div className="flex items-center justify-between gap-3">
               <div className="flex items-center gap-2 min-w-0">
                 <Film size={14} className="shrink-0" />
-                <p className="text-sm font-medium truncate">Vídeos: {p.freelancer_name}</p>
+                <p className="text-body font-medium truncate">Vídeos: {p.freelancer_name}</p>
               </div>
-              <p className="text-lg font-semibold leading-none shrink-0">{p.delivered}<span className="text-muted-foreground text-sm">/{p.total_videos}</span></p>
+              <p className="text-title font-semibold leading-none shrink-0">{p.delivered}<span className="text-muted-foreground text-body">/{p.total_videos}</span></p>
             </div>
             <div className="h-1.5 rounded-full bg-surface-3 overflow-hidden">
               <div className="h-full rounded-full transition-all" style={{ width: `${pct}%`, backgroundColor: complete ? '#22c55e' : 'var(--ink)' }} />
             </div>
             <div className="flex items-center gap-2">
               <button onClick={() => change(p.id, 1)} disabled={busy === p.id}
-                className="flex items-center gap-1.5 text-xs font-medium px-3 py-1.5 rounded-lg bg-ink text-on-ink hover:bg-ink-hover disabled:opacity-50">
+                className="flex items-center gap-2 text-caption font-medium px-3 py-2 rounded-lg bg-ink text-on-ink hover:bg-ink-hover disabled:opacity-50">
                 {busy === p.id ? <Loader2 size={12} className="animate-spin" /> : <Plus size={12} />} Vídeo entregue
               </button>
               {p.delivered > 0 && (
-                <button onClick={() => change(p.id, -1)} disabled={busy === p.id} title="Desfazer o último" className="flex items-center gap-1 text-xs text-muted-foreground hover:text-foreground px-2 py-1.5">
+                <button onClick={() => change(p.id, -1)} disabled={busy === p.id} title="Desfazer o último" className="flex items-center gap-1 text-caption text-muted-foreground hover:text-foreground px-2 py-2">
                   <Undo2 size={12} /> Desfazer
                 </button>
               )}
-              {complete && <span className="text-[11px] text-success ml-auto">Pacote completo!</span>}
+              {complete && <span className="text-caption text-success ml-auto">Pacote completo!</span>}
             </div>
           </div>
         )

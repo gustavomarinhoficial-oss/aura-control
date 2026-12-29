@@ -52,14 +52,14 @@ export function PaymentMode({ value, onChange, amount, firstDate, inputCls, allo
   return (
     <div className="rounded-lg border border-line p-3 space-y-3">
       <div>
-        <p className="text-xs text-muted-foreground mb-1.5">Como é pago?</p>
-        <div className={`grid gap-1.5 ${allowInstallments ? 'grid-cols-3' : 'grid-cols-2'}`}>
+        <p className="text-caption text-muted-foreground mb-2">Como é pago?</p>
+        <div className={`grid gap-2 ${allowInstallments ? 'grid-cols-3' : 'grid-cols-2'}`}>
           {MODES.filter(m => allowInstallments || m.key !== 'parcelado').map(m => (
             <button
               key={m.key}
               type="button"
               onClick={() => set({ mode: m.key })}
-              className={`text-xs font-medium py-2 rounded-lg border transition-colors ${value.mode === m.key ? 'bg-ink text-on-ink border-ink' : 'border-line text-muted-foreground hover:text-foreground'}`}
+              className={`text-caption font-medium py-2 rounded-lg border transition-colors ${value.mode === m.key ? 'bg-ink text-on-ink border-ink' : 'border-line text-muted-foreground hover:text-foreground'}`}
             >
               {m.label}
             </button>
@@ -68,15 +68,15 @@ export function PaymentMode({ value, onChange, amount, firstDate, inputCls, allo
       </div>
 
       {value.mode === 'parcelado' && (
-        <div className="space-y-2.5">
+        <div className="space-y-3">
           <div className="grid grid-cols-2 gap-3">
             <div>
-              <label className="block text-xs text-muted-foreground mb-1">Em quantas vezes?</label>
+              <label className="block text-caption text-muted-foreground mb-1">Em quantas vezes?</label>
               <input type="number" min={2} max={MAX_INSTALLMENTS} value={value.installments} placeholder="Ex: 8"
                 onChange={e => set({ installments: e.target.value })} className={inputCls} />
             </div>
             <div>
-              <label className="block text-xs text-muted-foreground mb-1">O valor acima é...</label>
+              <label className="block text-caption text-muted-foreground mb-1">O valor acima é...</label>
               <HubSelect value={value.amountMode} onChange={e => set({ amountMode: e.target.value as PaymentState['amountMode'] })} className={inputCls}>
                 <option value="parcela">de cada parcela</option>
                 <option value="total">do total</option>
@@ -84,7 +84,7 @@ export function PaymentMode({ value, onChange, amount, firstDate, inputCls, allo
             </div>
           </div>
           {parts && (
-            <p className="text-[11px] text-muted-foreground">
+            <p className="text-caption text-muted-foreground">
               {n}x de <span className="text-foreground font-medium">{formatBRL(parts[0])}</span>
               {value.amountMode === 'total' && parts[n! - 1] !== parts[0] ? ` (última ${formatBRL(parts[n! - 1])})` : ''}
               {' · '}total <span className="text-foreground font-medium">{formatBRL(parts.reduce((s, x) => s + x, 0))}</span>
@@ -96,10 +96,10 @@ export function PaymentMode({ value, onChange, amount, firstDate, inputCls, allo
 
       {value.mode === 'recorrente' && (
         <div>
-          <label className="block text-xs text-muted-foreground mb-1">Por quantos meses? (vazio = sem prazo)</label>
+          <label className="block text-caption text-muted-foreground mb-1">Por quantos meses? (vazio = sem prazo)</label>
           <input type="number" min={1} value={value.recurrenceMonths} placeholder="Sem prazo"
             onChange={e => set({ recurrenceMonths: e.target.value })} className={inputCls} />
-          <p className="text-[11px] text-muted-foreground mt-1">
+          <p className="text-caption text-muted-foreground mt-1">
             {Number.isInteger(months) && months >= 1 && firstDate
               ? <>Repete todo mês até {formatDate(addMonthsClamped(firstDate, months - 1))} ({months} {months === 1 ? 'vez' : 'vezes'}).</>
               : 'Repete todo mês, sem data para acabar.'}

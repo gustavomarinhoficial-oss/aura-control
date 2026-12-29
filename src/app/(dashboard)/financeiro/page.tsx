@@ -109,24 +109,24 @@ function PayChargeModal({ charge, onClose, onPaid }: { charge: ChargeWithStatus;
     <div className="fixed inset-0 bg-black/40 flex items-center justify-center z-50 p-4 backdrop-blur-sm" onClick={e => { if (e.target === e.currentTarget) onClose() }}>
       <div className="bg-surface rounded-2xl w-full max-w-sm p-5 sm:p-6 space-y-4 max-h-[88dvh] overflow-y-auto overscroll-contain shadow-float">
         <div className="flex items-center justify-between">
-          <h2 className="text-sm font-semibold">Marcar como pago</h2>
+          <h2 className="text-body font-semibold">Marcar como pago</h2>
           <button onClick={onClose} className="text-muted-foreground hover:text-foreground transition-colors"><X size={16} /></button>
         </div>
-        <p className="text-xs text-muted-foreground">{charge.clients?.name} — {charge.description} — {formatBRL(Number(charge.amount))}</p>
+        <p className="text-caption text-muted-foreground">{charge.clients?.name} — {charge.description} — {formatBRL(Number(charge.amount))}</p>
         <div>
-          <label className="block text-xs text-muted-foreground mb-1.5">Dia em que o cliente pagou</label>
+          <label className="block text-caption text-muted-foreground mb-2">Dia em que o cliente pagou</label>
           <input type="date" value={date} onChange={e => setDate(e.target.value)}
-            className="w-full bg-canvas border border-line rounded-lg px-3 py-2.5 text-sm focus:outline-none focus:border-ink" />
+            className="w-full bg-canvas border border-line rounded-lg px-3 py-3 text-body focus:outline-none focus:border-ink" />
         </div>
-        <p className="text-xs">
+        <p className="text-caption">
           Vencimento oficial: <span className="font-medium">{formatDate(official)}</span>
           {date && <> · <span style={{ color: delayColor(delay) }} className="font-medium">{delayLabel(delay)}</span></>}
         </p>
-        <p className="text-[11px] text-muted-foreground">O vencimento continua sendo o do painel do cliente. O atraso fica salvo nessa cobrança.</p>
-        {error && <p className="text-xs text-destructive">{error}</p>}
+        <p className="text-caption text-muted-foreground">O vencimento continua sendo o do painel do cliente. O atraso fica salvo nessa cobrança.</p>
+        {error && <p className="text-caption text-destructive">{error}</p>}
         <div className="flex gap-3">
-          <button onClick={onClose} className="flex-1 border border-line text-sm py-2.5 rounded-lg hover:bg-surface-2 transition-colors">Cancelar</button>
-          <button onClick={confirm} disabled={busy || !date} className="flex-1 bg-success hover:bg-success text-[#04120a] font-medium text-sm py-2.5 rounded-lg transition-colors disabled:opacity-50">
+          <button onClick={onClose} className="flex-1 border border-line text-body py-3 rounded-lg hover:bg-surface-2 transition-colors">Cancelar</button>
+          <button onClick={confirm} disabled={busy || !date} className="flex-1 bg-success hover:bg-success text-[#04120a] font-medium text-body py-3 rounded-lg transition-colors disabled:opacity-50">
             {busy ? 'Salvando...' : 'Confirmar'}
           </button>
         </div>
@@ -166,22 +166,22 @@ function DeleteChargeModal({ charge, onClose, onDeleted }: {
     <div className="fixed inset-0 bg-black/40 flex items-center justify-center z-50 p-4 backdrop-blur-sm" onClick={e => { if (e.target === e.currentTarget) onClose() }}>
       <div className="bg-surface rounded-2xl w-full max-w-sm p-5 sm:p-6 space-y-4 max-h-[88dvh] overflow-y-auto overscroll-contain shadow-float">
         <div className="flex items-center justify-between">
-          <h2 className="text-sm font-semibold">Apagar cobrança</h2>
+          <h2 className="text-body font-semibold">Apagar cobrança</h2>
           <button onClick={onClose} className="text-muted-foreground hover:text-foreground transition-colors"><X size={16} /></button>
         </div>
-        <p className="text-xs text-muted-foreground">{charge.clients?.name} — {charge.description} — {formatDate(charge.due_date)}</p>
-        <p className="text-xs text-foreground">Essa cobrança é gerada automaticamente todo mês. O que você quer apagar?</p>
-        {error && <p className="text-xs text-destructive">{error}</p>}
+        <p className="text-caption text-muted-foreground">{charge.clients?.name} — {charge.description} — {formatDate(charge.due_date)}</p>
+        <p className="text-caption text-foreground">Essa cobrança é gerada automaticamente todo mês. O que você quer apagar?</p>
+        {error && <p className="text-caption text-destructive">{error}</p>}
         <div className="space-y-2">
           <button onClick={deleteThisOnly} disabled={busy}
-            className="w-full text-left border border-line hover:bg-surface-2 text-sm px-4 py-2.5 rounded-lg transition-colors disabled:opacity-50">
+            className="w-full text-left border border-line hover:bg-surface-2 text-body px-4 py-3 rounded-lg transition-colors disabled:opacity-50">
             Apagar só esse mês
-            <span className="block text-[11px] text-muted-foreground mt-0.5">Os próximos meses continuam sendo gerados normalmente.</span>
+            <span className="block text-caption text-muted-foreground mt-1">Os próximos meses continuam sendo gerados normalmente.</span>
           </button>
           <button onClick={deleteAll} disabled={busy}
-            className="w-full text-left border border-danger/30 hover:bg-danger/10 text-sm text-danger px-4 py-2.5 rounded-lg transition-colors disabled:opacity-50">
+            className="w-full text-left border border-danger/30 hover:bg-danger/10 text-body text-danger px-4 py-3 rounded-lg transition-colors disabled:opacity-50">
             Apagar toda a recorrência
-            <span className="block text-[11px] text-danger/70 mt-0.5">Apaga esse mês e os futuros, e nunca mais gera essa cobrança de novo.</span>
+            <span className="block text-caption text-danger/70 mt-1">Apaga esse mês e os futuros, e nunca mais gera essa cobrança de novo.</span>
           </button>
         </div>
       </div>
@@ -208,20 +208,20 @@ function WhatsAppModal({ charge, onClose }: { charge: ChargeWithStatus; onClose:
     <div className="fixed inset-0 bg-black/40 z-50 flex items-center justify-center p-4 backdrop-blur-sm" onClick={e => { if (e.target === e.currentTarget) onClose() }}>
       <div className="bg-surface rounded-2xl w-full max-w-lg p-5 sm:p-6 space-y-4 max-h-[88dvh] overflow-y-auto overscroll-contain shadow-float">
         <div className="flex items-center justify-between">
-          <div className="flex items-center gap-2"><MessageCircle size={15} className="text-[#25d366]" /><h2 className="text-sm font-semibold">Mensagem de cobrança</h2></div>
+          <div className="flex items-center gap-2"><MessageCircle size={15} className="text-[#25d366]" /><h2 className="text-body font-semibold">Mensagem de cobrança</h2></div>
           <button onClick={onClose} className="text-muted-foreground hover:text-foreground"><X size={15} /></button>
         </div>
-        {!pixKey && <div className="flex items-start gap-2 bg-warning/10 border border-warning/20 rounded-lg px-3 py-2.5"><span className="text-warning text-xs">⚠️ Chave PIX não configurada. Acesse <strong>Configurações</strong>.</span></div>}
-        <div className="bg-surface-2/70 rounded-xl p-4"><pre className="text-xs text-foreground whitespace-pre-wrap font-sans leading-relaxed">{msg}</pre></div>
+        {!pixKey && <div className="flex items-start gap-2 bg-warning/10 border border-warning/20 rounded-lg px-3 py-3"><span className="text-warning text-caption">⚠️ Chave PIX não configurada. Acesse <strong>Configurações</strong>.</span></div>}
+        <div className="bg-surface-2/70 rounded-xl p-4"><pre className="text-caption text-foreground whitespace-pre-wrap font-sans leading-relaxed">{msg}</pre></div>
         <div className="flex gap-2">
-          <button onClick={copyMsg} className={`flex-1 flex items-center justify-center gap-2 text-sm py-2.5 rounded-lg border transition-all ${copied ? 'border-success/40 text-success bg-success/5' : 'border-line hover:bg-surface-2'}`}>
+          <button onClick={copyMsg} className={`flex-1 flex items-center justify-center gap-2 text-body py-3 rounded-lg border transition-all ${copied ? 'border-success/40 text-success bg-success/5' : 'border-line hover:bg-surface-2'}`}>
             {copied ? <><Check size={13} /> Copiado!</> : <><Copy size={13} /> Copiar</>}
           </button>
-          <button onClick={openWA} className="flex-1 flex items-center justify-center gap-2 text-sm py-2.5 rounded-lg bg-[#25d366] hover:bg-success text-white font-medium transition-colors">
+          <button onClick={openWA} className="flex-1 flex items-center justify-center gap-2 text-body py-3 rounded-lg bg-[#25d366] hover:bg-success text-white font-medium transition-colors">
             <MessageCircle size={13} />{phone ? 'Abrir WhatsApp' : 'WhatsApp Web'}
           </button>
         </div>
-        {!phone && <p className="text-[11px] text-muted-foreground text-center">Sem telefone cadastrado — WhatsApp abrirá sem destinatário.</p>}
+        {!phone && <p className="text-caption text-muted-foreground text-center">Sem telefone cadastrado — WhatsApp abrirá sem destinatário.</p>}
       </div>
     </div>
   )
@@ -319,25 +319,25 @@ function ExpenseModal({ initial, prefill, onClose, onSaved, defaultUnit }: {
         <div className="space-y-4">
           <UnitPicker value={unit} onChange={setUnit} />
           <div>
-            <label className="block text-[12.5px] font-medium text-fg-2 mb-1.5">Descrição</label>
+            <label className="block text-caption font-medium text-fg-2 mb-2">Descrição</label>
             <input value={form.description} onChange={e => setForm(f => ({ ...f, description: e.target.value }))}
               placeholder="Ex: Pró-labore do sócio, Imposto DAS..."
               className={bigInputCls} />
           </div>
           <div className="grid grid-cols-2 gap-3">
             <div>
-              <label className="block text-[12.5px] font-medium text-fg-2 mb-1.5">Valor (R$)</label>
+              <label className="block text-caption font-medium text-fg-2 mb-2">Valor (R$)</label>
               <MoneyInput value={form.amount} onValueChange={v => setForm(f => ({ ...f, amount: v }))}
                 className={bigInputCls} />
             </div>
             <div>
-              <label className="block text-[12.5px] font-medium text-fg-2 mb-1.5">Vencimento</label>
+              <label className="block text-caption font-medium text-fg-2 mb-2">Vencimento</label>
               <input type="date" value={form.due_date} onChange={e => { const v = e.target.value; setForm(f => ({ ...f, due_date: v })); if (!paidTouched) setPaidDate(v) }}
                 className={bigInputCls} />
             </div>
           </div>
           <div>
-            <label className="block text-[12.5px] font-medium text-fg-2 mb-1.5">Categoria</label>
+            <label className="block text-caption font-medium text-fg-2 mb-2">Categoria</label>
             <HubSelect value={form.category} onChange={e => setForm(f => ({ ...f, category: e.target.value }))}
               className={bigInputCls}>
               {Object.entries(EXPENSE_CATEGORIES).map(([k, v]) => (
@@ -347,13 +347,13 @@ function ExpenseModal({ initial, prefill, onClose, onSaved, defaultUnit }: {
           </div>
           {!initial && (
             <div className="rounded-lg border border-line p-3 space-y-2">
-              <label className="flex items-center gap-2 text-sm cursor-pointer">
+              <label className="flex items-center gap-2 text-body cursor-pointer">
                 <input type="checkbox" checked={alreadyPaid} onChange={e => { setAlreadyPaid(e.target.checked); if (e.target.checked && !paidTouched) setPaidDate(form.due_date) }} className="accent-success" />
                 Já está paga
               </label>
               {alreadyPaid && (
                 <div>
-                  <label className="block text-[12.5px] font-medium text-fg-2 mb-1.5">Data do pagamento</label>
+                  <label className="block text-caption font-medium text-fg-2 mb-2">Data do pagamento</label>
                   <input type="date" value={paidDate} onChange={e => { setPaidDate(e.target.value); setPaidTouched(true) }}
                     className={bigInputCls} />
                 </div>
@@ -361,7 +361,7 @@ function ExpenseModal({ initial, prefill, onClose, onSaved, defaultUnit }: {
             </div>
           )}
           <div>
-            <label className="block text-[12.5px] font-medium text-fg-2 mb-1.5">Observações (opcional)</label>
+            <label className="block text-caption font-medium text-fg-2 mb-2">Observações (opcional)</label>
             <input value={form.notes} onChange={e => setForm(f => ({ ...f, notes: e.target.value }))}
               placeholder="Referência, número NF..."
               className={bigInputCls} />
@@ -369,32 +369,32 @@ function ExpenseModal({ initial, prefill, onClose, onSaved, defaultUnit }: {
           {isRecurringEdit ? (
             <div className="space-y-2">
               {initial!.installments_total ? (
-                <p className="text-[11px] text-info flex items-center gap-1.5">
+                <p className="text-caption text-info flex items-center gap-2">
                   <Tag size={11} />Parcela {initial!.installment_number}/{initial!.installments_total} — as outras parcelas seguem vinculadas.
                 </p>
               ) : initial!.recurrence_end_date ? (
-                <p className="text-[11px] text-warning flex items-center gap-1.5">
+                <p className="text-caption text-warning flex items-center gap-2">
                   <Tag size={11} />Recorrência encerra a partir de {formatDate(initial!.recurrence_end_date)}.
                 </p>
               ) : (
-                <p className="text-[11px] text-muted-foreground flex items-center gap-1.5">
+                <p className="text-caption text-muted-foreground flex items-center gap-2">
                   <Tag size={11} />Despesa recorrente — as parcelas futuras seguem vinculadas.
                 </p>
               )}
               {!stopping ? (
-                <button type="button" onClick={() => setStopping(true)} className="text-[11px] text-danger hover:underline">
+                <button type="button" onClick={() => setStopping(true)} className="text-caption text-danger hover:underline">
                   {initial!.installments_total ? 'Cancelar as parcelas restantes' : initial!.recurrence_end_date ? 'Mudar o fim da recorrência' : 'Encerrar recorrência'}
                 </button>
               ) : (
                 <div className="bg-danger/10 border border-danger/20 rounded-lg p-3 space-y-2">
-                  <p className="text-xs text-foreground">{initial!.recurrence_end_date ? 'Até quando essa despesa se repete? Pode adiantar ou estender.' : 'A partir de qual mês parar de gerar essa despesa?'}</p>
+                  <p className="text-caption text-foreground">{initial!.recurrence_end_date ? 'Até quando essa despesa se repete? Pode adiantar ou estender.' : 'A partir de qual mês parar de gerar essa despesa?'}</p>
                   <input type="date" value={stopFrom} onChange={e => setStopFrom(e.target.value)}
-                    className="w-full bg-canvas border border-line rounded-lg px-3 py-2 text-sm focus:outline-none focus:border-danger transition-colors" />
-                  <p className="text-[11px] text-muted-foreground">O último mês gerado é o anterior a essa data: os não pagos a partir dela saem, e se a data for mais pra frente os meses que faltam voltam. O Hub mostra até 3 meses à frente e cria os seguintes conforme o tempo passa.</p>
+                    className="w-full bg-canvas border border-line rounded-lg px-3 py-2 text-body focus:outline-none focus:border-danger transition-colors" />
+                  <p className="text-caption text-muted-foreground">O último mês gerado é o anterior a essa data: os não pagos a partir dela saem, e se a data for mais pra frente os meses que faltam voltam. O Hub mostra até 3 meses à frente e cria os seguintes conforme o tempo passa.</p>
                   <div className="flex gap-2 pt-1">
-                    <button type="button" onClick={() => setStopping(false)} className="flex-1 border border-line text-xs py-2 rounded-lg hover:bg-surface-2 transition-colors">Cancelar</button>
+                    <button type="button" onClick={() => setStopping(false)} className="flex-1 border border-line text-caption py-2 rounded-lg hover:bg-surface-2 transition-colors">Cancelar</button>
                     <button type="button" onClick={stopRecurrence} disabled={stopSaving}
-                      className="flex-1 bg-danger hover:bg-danger text-white text-xs py-2 rounded-lg transition-colors disabled:opacity-60 font-medium">
+                      className="flex-1 bg-danger hover:bg-danger text-white text-caption py-2 rounded-lg transition-colors disabled:opacity-60 font-medium">
                       {stopSaving ? 'Encerrando...' : 'Confirmar'}
                     </button>
                   </div>
@@ -414,46 +414,46 @@ function ExpenseModal({ initial, prefill, onClose, onSaved, defaultUnit }: {
               <label className="flex items-center gap-2 cursor-pointer">
                 <input type="checkbox" checked={form.recurrent} onChange={e => setForm(f => ({ ...f, recurrent: e.target.checked }))}
                   className="w-4 h-4 accent-ink" />
-                <span className="text-sm">Despesa recorrente (mensal)</span>
+                <span className="text-body">Despesa recorrente (mensal)</span>
               </label>
               {form.recurrent && (
                 <div className="pl-6">
-                  <label className="block text-[12.5px] font-medium text-fg-2 mb-1.5">Repetir até quando? (opcional)</label>
+                  <label className="block text-caption font-medium text-fg-2 mb-2">Repetir até quando? (opcional)</label>
                   <input type="date" value={form.recurrence_end_date}
                     onChange={e => setForm(f => ({ ...f, recurrence_end_date: e.target.value }))}
                     className={bigInputCls} />
-                  <p className="text-[11px] text-muted-foreground mt-1">Ex: despesa por 6 meses — coloque a data do último mês. Deixe em branco pra repetir sem prazo.</p>
+                  <p className="text-caption text-muted-foreground mt-1">Ex: despesa por 6 meses — coloque a data do último mês. Deixe em branco pra repetir sem prazo.</p>
                 </div>
               )}
             </div>
           )}
           {dateChanged && (
-            <div className="bg-ink/10 border border-ink/20 rounded-lg p-3 space-y-2.5">
-              <p className="text-xs text-foreground">A data mudou. Vale pra quais meses?</p>
-              <label className="flex items-start gap-2 text-sm cursor-pointer">
+            <div className="bg-ink/10 border border-ink/20 rounded-lg p-3 space-y-3">
+              <p className="text-caption text-foreground">A data mudou. Vale pra quais meses?</p>
+              <label className="flex items-start gap-2 text-body cursor-pointer">
                 <input type="radio" checked={moveForward} onChange={() => setMoveForward(true)} className="mt-1 accent-ink" />
-                <span>Esta e os próximos meses<span className="block text-[11px] text-muted-foreground">Os próximos vencimentos ainda não pagos passam pro dia {Number(form.due_date.slice(8, 10))}.</span></span>
+                <span>Esta e os próximos meses<span className="block text-caption text-muted-foreground">Os próximos vencimentos ainda não pagos passam pro dia {Number(form.due_date.slice(8, 10))}.</span></span>
               </label>
-              <label className="flex items-start gap-2 text-sm cursor-pointer">
+              <label className="flex items-start gap-2 text-body cursor-pointer">
                 <input type="radio" checked={!moveForward} onChange={() => setMoveForward(false)} className="mt-1 accent-ink" />
-                <span>Só esta despesa<span className="block text-[11px] text-muted-foreground">Os outros meses continuam no dia de antes.</span></span>
+                <span>Só esta despesa<span className="block text-caption text-muted-foreground">Os outros meses continuam no dia de antes.</span></span>
               </label>
             </div>
           )}
           {isRecurringEdit && amountChanged && (
-            <div className="bg-ink/10 border border-ink/20 rounded-lg p-3 space-y-2.5">
-              <p className="text-xs text-foreground">O valor mudou. Vale pra quais meses?</p>
-              <label className="flex items-start gap-2 text-sm cursor-pointer">
+            <div className="bg-ink/10 border border-ink/20 rounded-lg p-3 space-y-3">
+              <p className="text-caption text-foreground">O valor mudou. Vale pra quais meses?</p>
+              <label className="flex items-start gap-2 text-body cursor-pointer">
                 <input type="radio" checked={!applyForward} onChange={() => setApplyForward(false)} className="mt-1 accent-ink" />
-                <span>Só esta despesa<span className="block text-[11px] text-muted-foreground">Os outros meses continuam com o valor de antes.</span></span>
+                <span>Só esta despesa<span className="block text-caption text-muted-foreground">Os outros meses continuam com o valor de antes.</span></span>
               </label>
-              <label className="flex items-start gap-2 text-sm cursor-pointer">
+              <label className="flex items-start gap-2 text-body cursor-pointer">
                 <input type="radio" checked={applyForward} onChange={() => setApplyForward(true)} className="mt-1 accent-ink" />
-                <span>Esta e os próximos meses<span className="block text-[11px] text-muted-foreground">Reajuste: atualiza as parcelas futuras ainda não pagas.</span></span>
+                <span>Esta e os próximos meses<span className="block text-caption text-muted-foreground">Reajuste: atualiza as parcelas futuras ainda não pagas.</span></span>
               </label>
               {applyForward && (
                 <div>
-                  <label className="block text-[11px] text-muted-foreground mb-1">A partir de</label>
+                  <label className="block text-caption text-muted-foreground mb-1">A partir de</label>
                   <input type="date" value={effectiveDate} onChange={e => setEffectiveDate(e.target.value)}
                     className={bigInputCls} />
                 </div>
@@ -462,7 +462,7 @@ function ExpenseModal({ initial, prefill, onClose, onSaved, defaultUnit }: {
           )}
         </div>
 
-        {error && <p className="text-xs text-danger flex items-center gap-1 mt-3"><AlertCircle size={12} />{error}</p>}
+        {error && <p className="text-caption text-danger flex items-center gap-1 mt-3"><AlertCircle size={12} />{error}</p>}
     </BigModal>
   )
 }
@@ -674,7 +674,7 @@ export default function FinanceiroPage() {
 
       <PageHeader title="Financeiro" subtitle="Gestão financeira completa da OWL." actions={
         <button onClick={toggleHide} aria-label={hideValues ? 'Mostrar valores' : 'Ocultar valores'} title={hideValues ? 'Mostrar valores' : 'Ocultar valores'}
-          className="h-9 md:h-10 px-3.5 rounded-full bg-surface shadow-card flex items-center gap-1.5 text-[12.5px] font-semibold text-fg-2 hover:text-ink">
+          className="h-9 md:h-10 px-4 rounded-full bg-surface shadow-card flex items-center gap-2 text-caption font-semibold text-fg-2 hover:text-ink">
           {hideValues ? <EyeOff size={15} /> : <Eye size={15} />} {hideValues ? 'Mostrar valores' : 'Ocultar valores'}
         </button>
       } />
@@ -689,9 +689,9 @@ export default function FinanceiroPage() {
         ] as const).map(([key, lbl, short, Icon]) => {
           return (
             <button key={key} onClick={() => setUnitFilter(key)}
-              className={`min-w-0 flex flex-col sm:flex-row items-center justify-center gap-1 sm:gap-2 rounded-[14px] px-1.5 sm:px-3 py-2 sm:py-2.5 transition-colors ${unitFilter === key ? 'bg-surface-3 text-ink shadow-sm' : 'text-muted-foreground hover:text-ink'}`}>
+              className={`min-w-0 flex flex-col sm:flex-row items-center justify-center gap-1 sm:gap-2 rounded-[14px] px-2 sm:px-3 py-2 sm:py-3 transition-colors ${unitFilter === key ? 'bg-surface-3 text-ink shadow-sm' : 'text-muted-foreground hover:text-ink'}`}>
               <Icon size={15} className="shrink-0" />
-              <span className="text-[11px] sm:text-[13px] font-semibold truncate max-w-full"><span className="sm:hidden">{short}</span><span className="hidden sm:inline">{lbl}</span></span>
+              <span className="text-caption sm:text-body font-semibold truncate max-w-full"><span className="sm:hidden">{short}</span><span className="hidden sm:inline">{lbl}</span></span>
             </button>
           )
         })}
@@ -720,9 +720,9 @@ export default function FinanceiroPage() {
       <div id="fin-tabs" className="scroll-mt-4 grid grid-cols-5 gap-1 bg-surface rounded-[18px] shadow-card p-1">
         {([['visao', 'Visão geral', 'Geral', LayoutGrid], ['receitas', 'Receitas', 'Receitas', ArrowDownCircle], ['despesas', 'Despesas', 'Despesas', ArrowUpCircle], ['vencimentos', 'Vencimentos', 'Vencer', CalendarClock], ['patrimonio', 'Patrimônio', 'Bens', Landmark]] as const).map(([k, lbl, short, Icon]) => (
           <button key={k} onClick={() => setTab(k)}
-            className={`min-w-0 flex flex-col sm:flex-row items-center justify-center gap-1 sm:gap-2 rounded-[14px] px-1 sm:px-3 py-2 sm:py-2.5 transition-colors ${tab === k ? 'bg-surface-3 text-ink shadow-sm' : 'text-muted-foreground hover:text-ink'}`}>
+            className={`min-w-0 flex flex-col sm:flex-row items-center justify-center gap-1 sm:gap-2 rounded-[14px] px-1 sm:px-3 py-2 sm:py-3 transition-colors ${tab === k ? 'bg-surface-3 text-ink shadow-sm' : 'text-muted-foreground hover:text-ink'}`}>
             <Icon size={15} className="shrink-0" />
-            <span className="text-[11px] sm:text-[13px] font-semibold truncate max-w-full"><span className="sm:hidden">{short}</span><span className="hidden sm:inline">{lbl}</span></span>
+            <span className="text-caption sm:text-body font-semibold truncate max-w-full"><span className="sm:hidden">{short}</span><span className="hidden sm:inline">{lbl}</span></span>
           </button>
         ))}
       </div>
@@ -741,26 +741,26 @@ export default function FinanceiroPage() {
             <div className="bg-surface rounded-2xl divide-y divide-line shadow-card">
               {historico.slice().reverse().map(h => (
                 <div key={h.key} className="px-5 py-4 flex items-center gap-4">
-                  <span className="text-sm text-muted-foreground capitalize w-20">{h.label}</span>
-                  <div className="flex-1 grid grid-cols-2 sm:grid-cols-5 gap-4 text-sm">
+                  <span className="text-body text-muted-foreground capitalize w-20">{h.label}</span>
+                  <div className="flex-1 grid grid-cols-2 sm:grid-cols-5 gap-4 text-body">
                     <div>
-                      <p className="text-[11px] text-muted-foreground mb-0.5">Receita</p>
+                      <p className="text-caption text-muted-foreground mb-1">Receita</p>
                       <p className="font-medium text-success">{formatBRL(h.revenue)}</p>
                     </div>
                     <div>
-                      <p className="text-[11px] text-muted-foreground mb-0.5">Despesas</p>
+                      <p className="text-caption text-muted-foreground mb-1">Despesas</p>
                       <p className="font-medium text-danger">{formatBRL(h.expenses)}</p>
                     </div>
                     <div>
-                      <p className="text-[11px] text-muted-foreground mb-0.5">Pró-labore</p>
+                      <p className="text-caption text-muted-foreground mb-1">Pró-labore</p>
                       <p className="font-medium text-ink">{formatBRL(h.prolabore ?? 0)}</p>
                     </div>
                     <div>
-                      <p className="text-[11px] text-muted-foreground mb-0.5">Reinvestimento</p>
+                      <p className="text-caption text-muted-foreground mb-1">Reinvestimento</p>
                       <p className="font-medium text-[#38bdf8]">{formatBRL(h.reinvestimento ?? 0)}</p>
                     </div>
                     <div>
-                      <p className="text-[11px] text-muted-foreground mb-0.5">Lucro</p>
+                      <p className="text-caption text-muted-foreground mb-1">Lucro</p>
                       <p className={`font-medium ${h.profit >= 0 ? 'text-ink' : 'text-danger'}`}>{formatBRL(h.profit)}</p>
                     </div>
                   </div>
@@ -779,7 +779,7 @@ export default function FinanceiroPage() {
           {loading ? (
             <div className="flex items-center justify-center h-40"><div className="w-5 h-5 border-2 border-ink border-t-transparent rounded-full animate-spin" /></div>
           ) : chargesListed.length === 0 ? (
-            <div className="flex items-center justify-center h-40 text-sm text-muted-foreground">{withStatus.length === 0 ? 'Nenhuma receita neste mês' : 'Nada com esse status neste mês'}</div>
+            <div className="flex items-center justify-center h-40 text-body text-muted-foreground">{withStatus.length === 0 ? 'Nenhuma receita neste mês' : 'Nada com esse status neste mês'}</div>
           ) : (
             <div className="divide-y divide-line">
               {chargesListed.map(c => (
@@ -787,24 +787,24 @@ export default function FinanceiroPage() {
                   {/* Linha 1: cliente + valor */}
                   <div className="flex items-start justify-between gap-3">
                     <div className="min-w-0">
-                      <p className="text-sm font-medium truncate flex items-center gap-1.5">
+                      <p className="text-body font-medium truncate flex items-center gap-2">
                         {c.clients?.name ?? (unitOf(c) !== 'brands' ? BUSINESS_UNITS[unitOf(c)].label : '—')}
                         {unitFilter === 'tudo' && <UnitBadge unit={unitOf(c)} />}
                       </p>
-                      <p className="text-xs text-muted-foreground mt-0.5 truncate">{c.description}</p>
+                      <p className="text-caption text-muted-foreground mt-1 truncate">{c.description}</p>
                     </div>
                     <div className="text-right shrink-0">
                       <AmountColumns row={c} struck={c.status === 'anulado'} onEditActual={() => setHoldTarget({ kind: 'charge', id: c.id, title: `${c.clients?.name ?? ''} — ${c.description}`, mode: 'valor_real', initial: actualInitial(c) })} />
-                      <p className="text-xs text-muted-foreground mt-0.5">{formatDate(c.due_date)}</p>
+                      <p className="text-caption text-muted-foreground mt-1">{formatDate(c.due_date)}</p>
                       {c.original_due_date && c.original_due_date !== c.due_date && (
-                        <p className="text-[11px] text-warning mt-0.5">reagendada · oficial {formatDate(c.original_due_date)}</p>
+                        <p className="text-caption text-warning mt-1">reagendada · oficial {formatDate(c.original_due_date)}</p>
                       )}
                     </div>
                   </div>
                   {c.paid_at && (() => {
                     const d = paymentDelay(c)
                     return d === null ? null : (
-                      <p className="text-xs text-muted-foreground">
+                      <p className="text-caption text-muted-foreground">
                         Pago dia {formatDate(paidDay(c.paid_at))} · <span style={{ color: delayColor(d) }} className="font-medium">{delayLabel(d)}</span>
                       </p>
                     )
@@ -814,21 +814,21 @@ export default function FinanceiroPage() {
                     <StatusChip status={c.status as FinStatus} />
                     <div className="flex items-center gap-2">
                       {!c.hold_status && <button onClick={() => (c.paid_at ? markChargePaid(c.id, true) : setPayingCharge(c as ChargeWithStatus))} disabled={paying === c.id}
-                        className={`flex items-center gap-1.5 text-xs font-medium px-3 py-2 sm:py-1.5 rounded-lg transition-colors whitespace-nowrap ${c.paid_at ? 'border border-line text-muted-foreground hover:text-foreground' : 'bg-success/10 text-success hover:bg-success/20 border border-success/20'}`}>
+                        className={`flex items-center gap-2 text-caption font-medium px-3 py-2 sm:py-2 rounded-lg transition-colors whitespace-nowrap ${c.paid_at ? 'border border-line text-muted-foreground hover:text-foreground' : 'bg-success/10 text-success hover:bg-success/20 border border-success/20'}`}>
                         <Check size={12} />{c.paid_at ? 'Desfazer' : <><span className="sm:hidden">Pago</span><span className="hidden sm:inline">Marcar pago</span></>}
                       </button>}
                       {!c.paid_at && !c.hold_status && c.status !== 'encerrado' && (
                         <button onClick={() => setWhatsAppCharge(c as ChargeWithStatus)}
-                          className="flex items-center gap-1 text-xs px-2.5 py-2 sm:py-1.5 rounded-lg border border-[#25d366]/30 whitespace-nowrap text-[#25d366] hover:bg-[#25d366]/10 transition-colors">
+                          className="flex items-center gap-1 text-caption px-3 py-2 sm:py-2 rounded-lg border border-[#25d366]/30 whitespace-nowrap text-[#25d366] hover:bg-[#25d366]/10 transition-colors">
                           <MessageCircle size={12} /> Cobrar
                         </button>
                       )}
                       <button onClick={() => setEditingCharge(c as ChargeWithStatus)}
-                        className="text-muted-foreground/50 hover:text-foreground p-2 sm:p-1.5 rounded-lg hover:bg-surface-3 transition-colors">
+                        className="text-muted-foreground/50 hover:text-foreground p-2 sm:p-2 rounded-lg hover:bg-surface-3 transition-colors">
                         <Edit2 size={12} />
                       </button>
                       <button onClick={() => { if (c.service_id) setConfirmDeleteCharge(c as ChargeWithStatus); else if (confirm('Apagar esta cobrança?')) deleteCharge(c.id) }} disabled={deletingCharge === c.id}
-                        className="text-muted-foreground/50 hover:text-danger p-2 sm:p-1.5 rounded-lg hover:bg-danger/5 transition-colors">
+                        className="text-muted-foreground/50 hover:text-danger p-2 sm:p-2 rounded-lg hover:bg-danger/5 transition-colors">
                         <Trash2 size={12} />
                       </button>
                     </div>
@@ -856,20 +856,20 @@ export default function FinanceiroPage() {
           <FreelancerPackages onExpenseLaunched={load} />
           <StatusFilter value={statusFilter} onChange={setStatusFilter} counts={expCounts} />
           {expListed.length === 0 && !loading && statusFilter !== 'todos' && (
-            <div className="bg-surface rounded-2xl flex items-center justify-center h-24 text-sm text-muted-foreground shadow-card">Nada com esse status neste mês</div>
+            <div className="bg-surface rounded-2xl flex items-center justify-center h-24 text-body text-muted-foreground shadow-card">Nada com esse status neste mês</div>
           )}
           {expensesShown.length === 0 && !loading && (
-            <div className="bg-surface rounded-2xl flex flex-col items-center justify-center h-40 gap-3 text-sm text-muted-foreground shadow-card">
+            <div className="bg-surface rounded-2xl flex flex-col items-center justify-center h-40 gap-3 text-body text-muted-foreground shadow-card">
               <ArrowDownCircle size={24} className="opacity-30" />
               Nenhuma despesa neste mês
-              <button onClick={() => setShowNewExpense(true)} className="flex items-center gap-1 text-xs text-ink hover:text-ink transition-colors">
+              <button onClick={() => setShowNewExpense(true)} className="flex items-center gap-1 text-caption text-ink hover:text-ink transition-colors">
                 <Plus size={12} /> Adicionar despesa
               </button>
             </div>
           )}
           {expGroups.filter(g => g.list.length > 0).map(group => (
             <div key={group.title} className="space-y-2">
-              <p className="text-xs text-muted-foreground px-1 font-medium">{group.title}</p>
+              <p className="text-caption text-muted-foreground px-1 font-medium">{group.title}</p>
             <div className="bg-surface rounded-2xl overflow-hidden shadow-card">
               <div className="divide-y divide-line">
                 {group.list.map(e => {
@@ -880,30 +880,30 @@ export default function FinanceiroPage() {
                       {/* Linha 1: descrição + valor */}
                       <div className="flex items-start justify-between gap-3">
                         <div className="min-w-0">
-                          <p className="text-sm font-medium truncate">{e.description}</p>
+                          <p className="text-body font-medium truncate">{e.description}</p>
                           <div className="flex items-center gap-2 mt-1">
-                            <span className="text-xs px-2 py-0.5 rounded-full font-medium" style={{ background: alpha(catInfo.color, '20'), color: catInfo.color }}>
+                            <span className="text-caption px-2 py-1 rounded-full font-medium" style={{ background: alpha(catInfo.color, '20'), color: catInfo.color }}>
                               {catInfo.label}
                             </span>
                             {unitFilter === 'tudo' && <UnitBadge unit={unitOf(e)} />}
                             {e.installments_total ? (
-                              <span className="text-xs font-medium px-2 py-0.5 rounded-full bg-info/15 text-info" title={`Parcelado em ${e.installments_total}x`}>
+                              <span className="text-caption font-medium px-2 py-1 rounded-full bg-info/15 text-info" title={`Parcelado em ${e.installments_total}x`}>
                                 Parcela {e.installment_number}/{e.installments_total}
                               </span>
                             ) : !e.recurrent && (
-                              <span className="text-xs px-2 py-0.5 rounded-full bg-surface-3 text-muted-foreground">À vista</span>
+                              <span className="text-caption px-2 py-1 rounded-full bg-surface-3 text-muted-foreground">À vista</span>
                             )}
                             {e.recurrent && (
-                              <span className="text-xs text-muted-foreground flex items-center gap-1" title={e.recurrence_end_date ? `Encerra em ${formatDate(e.recurrence_end_date)}` : 'Recorrente'}>
+                              <span className="text-caption text-muted-foreground flex items-center gap-1" title={e.recurrence_end_date ? `Encerra em ${formatDate(e.recurrence_end_date)}` : 'Recorrente'}>
                                 <Tag size={10} />{e.recurrence_end_date ? `até ${formatDate(e.recurrence_end_date)}` : 'recorrente'}
                               </span>
                             )}
-                            {e.notes && <p className="text-xs text-muted-foreground truncate">{e.notes}</p>}
+                            {e.notes && <p className="text-caption text-muted-foreground truncate">{e.notes}</p>}
                           </div>
                         </div>
                         <div className="text-right shrink-0">
                           <AmountColumns row={e} struck={e.status === 'anulado'} onEditActual={() => setHoldTarget({ kind: 'expense', id: e.id, title: e.description, mode: 'valor_real', initial: actualInitial(e) })} />
-                          <p className="text-xs text-muted-foreground mt-0.5">{formatDate(e.due_date)}</p>
+                          <p className="text-caption text-muted-foreground mt-1">{formatDate(e.due_date)}</p>
                         </div>
                       </div>
                       {/* Linha 2: status + ações */}
@@ -911,13 +911,13 @@ export default function FinanceiroPage() {
                         <StatusChip status={e.status} />
                         <div className="flex items-center gap-2">
                           {!e.hold_status && <button onClick={() => markExpensePaid(e.id, isPaid)} disabled={payingExp === e.id}
-                            className={`flex items-center gap-1.5 text-xs font-medium px-3 py-2 sm:py-1.5 rounded-lg transition-colors whitespace-nowrap ${isPaid ? 'border border-line text-muted-foreground hover:text-foreground' : 'bg-success/10 text-success hover:bg-success/20 border border-success/20'}`}>
+                            className={`flex items-center gap-2 text-caption font-medium px-3 py-2 sm:py-2 rounded-lg transition-colors whitespace-nowrap ${isPaid ? 'border border-line text-muted-foreground hover:text-foreground' : 'bg-success/10 text-success hover:bg-success/20 border border-success/20'}`}>
                             <Check size={12} />{isPaid ? 'Desfazer' : <><span className="sm:hidden">Pago</span><span className="hidden sm:inline">Marcar pago</span></>}
                           </button>}
-                          <button onClick={() => setRepeatingExpense(e)} title="Repetir despesa" className="text-muted-foreground/50 hover:text-foreground p-2 sm:p-1.5 rounded-lg hover:bg-surface-3 transition-colors"><Copy size={12} /></button>
-                          <button onClick={() => setEditingExpense(e)} className="text-muted-foreground/50 hover:text-foreground p-2 sm:p-1.5 rounded-lg hover:bg-surface-3 transition-colors"><Edit2 size={12} /></button>
+                          <button onClick={() => setRepeatingExpense(e)} title="Repetir despesa" className="text-muted-foreground/50 hover:text-foreground p-2 sm:p-2 rounded-lg hover:bg-surface-3 transition-colors"><Copy size={12} /></button>
+                          <button onClick={() => setEditingExpense(e)} className="text-muted-foreground/50 hover:text-foreground p-2 sm:p-2 rounded-lg hover:bg-surface-3 transition-colors"><Edit2 size={12} /></button>
                           <button onClick={() => { if (confirm('Apagar esta despesa?')) deleteExpense(e.id) }} disabled={deletingExp === e.id}
-                            className="text-muted-foreground/50 hover:text-danger p-2 sm:p-1.5 rounded-lg hover:bg-danger/5 transition-colors"><Trash2 size={12} /></button>
+                            className="text-muted-foreground/50 hover:text-danger p-2 sm:p-2 rounded-lg hover:bg-danger/5 transition-colors"><Trash2 size={12} /></button>
                         </div>
                       </div>
                       <div className="flex items-center justify-between gap-2 flex-wrap">
@@ -945,8 +945,8 @@ export default function FinanceiroPage() {
                 { label: 'Pró-labore (pago)', value: proPago, color: 'text-ink' },
               ].map(({ label, value, color }) => (
                 <div key={label} className="bg-surface rounded-2xl p-4 shadow-card">
-                  <p className="text-xs text-muted-foreground mb-2">{label}</p>
-                  <p className={`text-lg font-semibold ${color}`}>{formatBRL(value)}</p>
+                  <p className="text-caption text-muted-foreground mb-2">{label}</p>
+                  <p className={`text-title font-semibold ${color}`}>{formatBRL(value)}</p>
                 </div>
               ))}
             </div>
@@ -957,10 +957,10 @@ export default function FinanceiroPage() {
       {/* ── Tab: Vencimentos ──────────────────────────────────────────────── */}
       {tab === 'vencimentos' && (
         <div className="space-y-4">
-          <p className="text-xs text-muted-foreground">Cobranças e despesas com vencimento nos próximos 14 dias</p>
+          <p className="text-caption text-muted-foreground">Cobranças e despesas com vencimento nos próximos 14 dias</p>
 
           {vencimentosCharges.length === 0 && vencimentosExp.length === 0 && (
-            <div className="bg-surface rounded-2xl flex items-center justify-center h-40 text-sm text-muted-foreground shadow-card">
+            <div className="bg-surface rounded-2xl flex items-center justify-center h-40 text-body text-muted-foreground shadow-card">
               <div className="flex flex-col items-center gap-2">
                 <Clock size={24} className="opacity-30" />
                 Nenhum vencimento nos próximos 14 dias
@@ -972,18 +972,18 @@ export default function FinanceiroPage() {
             <div className="bg-surface rounded-2xl overflow-hidden shadow-card">
               <div className="px-5 py-3 border-b border-line flex items-center gap-2">
                 <ArrowUpCircle size={13} className="text-success" />
-                <span className="text-xs font-medium text-success">Receitas a receber</span>
+                <span className="text-caption font-medium text-success">Receitas a receber</span>
               </div>
               <div className="divide-y divide-line">
                 {vencimentosCharges.map(c => (
                   <div key={c.id} className="px-5 py-3 flex items-center justify-between">
                     <div>
-                      <p className="text-sm font-medium">{c.clients?.name ?? '—'}</p>
-                      <p className="text-xs text-muted-foreground">{c.description}</p>
+                      <p className="text-body font-medium">{c.clients?.name ?? '—'}</p>
+                      <p className="text-caption text-muted-foreground">{c.description}</p>
                     </div>
                     <div className="text-right">
-                      <p className="text-sm font-medium">{formatBRL(effAmount(c))}</p>
-                      <p className="text-xs text-muted-foreground">{formatDate(c.due_date)}</p>
+                      <p className="text-body font-medium">{formatBRL(effAmount(c))}</p>
+                      <p className="text-caption text-muted-foreground">{formatDate(c.due_date)}</p>
                     </div>
                   </div>
                 ))}
@@ -995,7 +995,7 @@ export default function FinanceiroPage() {
             <div className="bg-surface rounded-2xl overflow-hidden shadow-card">
               <div className="px-5 py-3 border-b border-line flex items-center gap-2">
                 <ArrowDownCircle size={13} className="text-danger" />
-                <span className="text-xs font-medium text-danger">Despesas a pagar</span>
+                <span className="text-caption font-medium text-danger">Despesas a pagar</span>
               </div>
               <div className="divide-y divide-line">
                 {vencimentosExp.map(e => {
@@ -1003,12 +1003,12 @@ export default function FinanceiroPage() {
                   return (
                     <div key={e.id} className="px-5 py-3 flex items-center justify-between">
                       <div>
-                        <p className="text-sm font-medium">{e.description}</p>
-                        <span className="text-[11px] px-1.5 py-0.5 rounded-full" style={{ background: alpha(catInfo.color, '20'), color: catInfo.color }}>{catInfo.label}</span>
+                        <p className="text-body font-medium">{e.description}</p>
+                        <span className="text-caption px-2 py-1 rounded-full" style={{ background: alpha(catInfo.color, '20'), color: catInfo.color }}>{catInfo.label}</span>
                       </div>
                       <div className="text-right">
-                        <p className="text-sm font-medium">{formatBRL(effAmount(e))}</p>
-                        <p className="text-xs text-muted-foreground">{formatDate(e.due_date)}</p>
+                        <p className="text-body font-medium">{formatBRL(effAmount(e))}</p>
+                        <p className="text-caption text-muted-foreground">{formatDate(e.due_date)}</p>
                       </div>
                     </div>
                   )
