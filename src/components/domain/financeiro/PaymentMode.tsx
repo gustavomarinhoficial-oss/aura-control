@@ -2,6 +2,7 @@
 
 import { formatBRL, formatDate } from '@/lib/utils/format'
 import { addMonthsClamped, installmentAmounts, parseInstallments, MAX_INSTALLMENTS } from '@/lib/finance/installments'
+import { HubSelect } from '@/components/ui/HubSelect'
 
 // "Como é pago": à vista, parcelado em N vezes ou recorrente (todo mês). Evita fazer conta de mês na cabeça.
 
@@ -76,10 +77,10 @@ export function PaymentMode({ value, onChange, amount, firstDate, inputCls, allo
             </div>
             <div>
               <label className="block text-xs text-muted-foreground mb-1">O valor acima é...</label>
-              <select value={value.amountMode} onChange={e => set({ amountMode: e.target.value as PaymentState['amountMode'] })} className={inputCls}>
+              <HubSelect value={value.amountMode} onChange={e => set({ amountMode: e.target.value as PaymentState['amountMode'] })} className={inputCls}>
                 <option value="parcela">de cada parcela</option>
                 <option value="total">do total</option>
-              </select>
+              </HubSelect>
             </div>
           </div>
           {parts && (

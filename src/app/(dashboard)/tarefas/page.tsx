@@ -17,6 +17,7 @@ import { createClient } from '@/lib/supabase/client'
 import { isNewReport, reportsSeenAt } from '@/lib/tasks/reportSeen'
 import type { Task, TaskStatus, Member, TaskItem } from '@/lib/supabase/types'
 import { alpha } from '@/lib/utils'
+import { HubSelect } from '@/components/ui/HubSelect'
 
 interface Client { id: string; name: string; logo_url?: string | null }
 
@@ -1465,11 +1466,11 @@ function NewTaskModal({ clients, leads, members, workspace, templates, initialMo
         <div className="flex items-start gap-2 mb-3 sm:mb-4">
           {mode !== 'modelo' && templates.length > 0 && (
             <div className="flex-1 min-w-0">
-              <select value={templateId} onChange={e => (e.target.value ? pickTemplate(e.target.value) : setTemplateId(''))}
+              <HubSelect value={templateId} onChange={e => (e.target.value ? pickTemplate(e.target.value) : setTemplateId(''))}
                 className={`w-full bg-surface-2 border border-transparent rounded-full h-10 px-4 text-[13px] focus:outline-none focus:border-ink ${templateId ? 'text-foreground' : 'text-muted-foreground'}`}>
                 <option value="">Usar modelo…</option>
                 {templates.map(t => <option key={t.id} value={t.id}>{t.title}</option>)}
-              </select>
+              </HubSelect>
               {template && <p className="text-[11px] text-muted-foreground mt-1">Copia título, descrição{(template.items_total ?? 0) > 0 ? ` e os ${template.items_total} itens do checklist` : ''}. Escolha cliente, prazo e responsáveis.</p>}
             </div>
           )}
@@ -1506,7 +1507,7 @@ function NewTaskModal({ clients, leads, members, workspace, templates, initialMo
           <div className="grid md:grid-cols-2 gap-4 md:gap-5">
           <div>
             <label className={TL}>Cliente {clientRequired && '*'}</label>
-            <select
+            <HubSelect
               name="client_id"
               value={form.client_id}
               onChange={e => set('client_id', e.target.value)}
@@ -1522,7 +1523,7 @@ function NewTaskModal({ clients, leads, members, workspace, templates, initialMo
                   {leads.map(l => <option key={l.id} value={leadOptionValue(l.id)}>(Lead) {l.company_name}</option>)}
                 </optgroup>
               )}
-            </select>
+            </HubSelect>
             {form.client_id === 'varias' && (
               <div className="mt-2 rounded-xl bg-surface-2/70 p-3">
                 <div className="flex items-center justify-between mb-2">
@@ -1719,7 +1720,7 @@ function EditTaskModal({ task, clients, leads, members, onClose, onSaved }: {
           <div className="grid md:grid-cols-2 gap-4 md:gap-5">
           <div>
             <label className={TL}>Cliente</label>
-            <select value={form.client_id} onChange={e => set('client_id', e.target.value)} className={inputCls}>
+            <HubSelect value={form.client_id} onChange={e => set('client_id', e.target.value)} className={inputCls}>
               <option value="">— Nenhum cliente —</option>
               {clients.filter(c => isOwlClient(c.name)).map(c => <option key={c.id} value={c.id}>{c.name} · tarefa interna</option>)}
               <option value="todos">🌐 Todos os clientes</option>
@@ -1729,7 +1730,7 @@ function EditTaskModal({ task, clients, leads, members, onClose, onSaved }: {
                   {leads.map(l => <option key={l.id} value={leadOptionValue(l.id)}>(Lead) {l.company_name}</option>)}
                 </optgroup>
               )}
-            </select>
+            </HubSelect>
           </div>
           <div>
             <label className={TL}>Responsáveis</label>
@@ -1769,20 +1770,20 @@ function EditTaskModal({ task, clients, leads, members, onClose, onSaved }: {
           <div className="grid grid-cols-2 gap-4 md:gap-5 items-start">
           <div>
             <label className={TL}>Prioridade</label>
-            <select value={form.priority} onChange={e => set('priority', e.target.value)} className={inputCls}>
+            <HubSelect value={form.priority} onChange={e => set('priority', e.target.value)} className={inputCls}>
               <option value="baixa">Baixa</option>
               <option value="media">Média</option>
               <option value="alta">Alta</option>
-            </select>
+            </HubSelect>
           </div>
           <div>
             <label className={TL}>Status</label>
-            <select value={form.status} onChange={e => set('status', e.target.value)} className={inputCls}>
+            <HubSelect value={form.status} onChange={e => set('status', e.target.value)} className={inputCls}>
               <option value="pendente">A fazer</option>
               <option value="em_andamento">Em andamento</option>
               <option value="aguardando_cliente">Aguardando cliente</option>
               <option value="concluido">Concluído</option>
-            </select>
+            </HubSelect>
             {form.status === 'aguardando_cliente' && (
               <div className="mt-2">
                 <label className={TL}>Data de retorno * <span className="text-muted-foreground/60">(quando cobrar o cliente)</span></label>

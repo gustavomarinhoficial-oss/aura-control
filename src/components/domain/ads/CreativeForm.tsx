@@ -5,6 +5,7 @@ import { X, Loader2, Upload, ArrowLeft, ArrowRight, Trash2, Film, ImageIcon } fr
 import { AdPreview } from './AdPreview'
 import { inputCls, Field } from './CampaignForm'
 import { PLACEMENTS, CTAS, DESTINATIONS, APPROVAL_STATUS, isVideoUrl, type AdCreative } from '@/lib/ads/constants'
+import { HubSelect } from '@/components/ui/HubSelect'
 
 const MAX_FILES = 10
 const MAX_VIDEO_MB = 500
@@ -196,17 +197,17 @@ export function CreativeForm({ campaignId, clientName, logoUrl, initial, onClose
                 <input value={form.headline} onChange={e => set('headline', e.target.value)} placeholder="Ex.: Reserve sua mesa" className={inputCls} />
               </Field>
               <Field label="Botão (CTA)">
-                <select value={form.cta} onChange={e => set('cta', e.target.value as Form['cta'])} className={inputCls}>
+                <HubSelect value={form.cta} onChange={e => set('cta', e.target.value as Form['cta'])} className={inputCls}>
                   {Object.entries(CTAS).map(([k, v]) => <option key={k} value={k}>{v}</option>)}
-                </select>
+                </HubSelect>
               </Field>
             </div>
             <div className="grid grid-cols-[140px_1fr] gap-3">
               <Field label="Destino">
-                <select value={form.destination_type} onChange={e => set('destination_type', e.target.value as Form['destination_type'])} className={inputCls}>
+                <HubSelect value={form.destination_type} onChange={e => set('destination_type', e.target.value as Form['destination_type'])} className={inputCls}>
                   <option value="">Nenhum</option>
                   {Object.entries(DESTINATIONS).map(([k, v]) => <option key={k} value={k}>{v}</option>)}
-                </select>
+                </HubSelect>
               </Field>
               <Field label={form.destination_type === 'whatsapp' ? 'Número do WhatsApp' : form.destination_type === 'instagram' ? 'Perfil' : 'Link'}>
                 <input value={form.destination} onChange={e => set('destination', e.target.value)} disabled={!form.destination_type} placeholder={destPlaceholder} className={`${inputCls} disabled:opacity-40`} />
@@ -214,9 +215,9 @@ export function CreativeForm({ campaignId, clientName, logoUrl, initial, onClose
             </div>
             {initial && (
               <Field label="Status de aprovação">
-                <select value={form.approval_status} onChange={e => set('approval_status', e.target.value as Form['approval_status'])} className={inputCls}>
+                <HubSelect value={form.approval_status} onChange={e => set('approval_status', e.target.value as Form['approval_status'])} className={inputCls}>
                   {Object.entries(APPROVAL_STATUS).map(([k, v]) => <option key={k} value={k}>{v.label}</option>)}
-                </select>
+                </HubSelect>
                 {initial.approval_status !== form.approval_status && form.approval_status === 'aguardando' && (
                   <p className="text-[11px] text-muted-foreground mt-1">Vai voltar para o cliente aprovar de novo.</p>
                 )}

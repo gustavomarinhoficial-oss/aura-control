@@ -3,6 +3,7 @@
 import { useState } from 'react'
 import { X } from 'lucide-react'
 import { currentPeriod } from '@/lib/utils/format'
+import { HubSelect } from '@/components/ui/HubSelect'
 
 interface Props { onClose: () => void; onCreated: () => void }
 
@@ -43,13 +44,13 @@ export function NewGoalModal({ onClose, onCreated }: Props) {
         <form onSubmit={handleSubmit} className="p-6 space-y-4">
           <div>
             <label className="block text-xs text-muted-foreground mb-1.5">Período</label>
-            <select
+            <HubSelect
               value={form.period}
               onChange={e => set('period', e.target.value)}
               className="w-full bg-canvas border border-line rounded-lg px-3 py-2.5 text-sm text-foreground focus:outline-none focus:border-ink transition-colors capitalize"
             >
               {months.map(m => <option key={m.val} value={m.val} className="capitalize">{m.label}</option>)}
-            </select>
+            </HubSelect>
           </div>
           <div>
             <label className="block text-xs text-muted-foreground mb-1.5">Tipo de meta</label>

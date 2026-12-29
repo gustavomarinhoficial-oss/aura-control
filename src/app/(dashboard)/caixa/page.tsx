@@ -7,6 +7,7 @@ import { ResponsiveContainer, AreaChart, Area, XAxis, YAxis, CartesianGrid, Tool
 import { btnPrimary } from '@/components/ui/kit'
 import { formatBRL, formatDate } from '@/lib/utils/format'
 import { MoneyInput } from '@/components/ui/MoneyInput'
+import { HubSelect } from '@/components/ui/HubSelect'
 
 interface CashMovement {
   id: string
@@ -435,13 +436,13 @@ function CaixaTab() {
 
             <div>
               <label className="block text-xs text-muted-foreground mb-1.5">Tipo</label>
-              <select
+              <HubSelect
                 value={form.type}
                 onChange={e => { const type = e.target.value; setForm(f => ({ ...f, type, direction: TYPE_META[type].defaultDirection })) }}
                 className="w-full bg-canvas border border-line rounded-lg px-3 py-2.5 text-sm focus:outline-none focus:border-ink"
               >
                 {Object.entries(TYPE_META).map(([key, meta]) => <option key={key} value={key}>{meta.label}</option>)}
-              </select>
+              </HubSelect>
             </div>
 
             <div>
@@ -651,13 +652,13 @@ function AntecipadaTab() {
 
             <div>
               <label className="block text-xs text-muted-foreground mb-1.5">Tipo</label>
-              <select
+              <HubSelect
                 value={form.type}
                 onChange={e => { const type = e.target.value as AdvanceMovement['type']; setForm(f => ({ ...f, type, direction: ADVANCE_TYPE_META[type].defaultDirection })) }}
                 className="w-full bg-canvas border border-line rounded-lg px-3 py-2.5 text-sm focus:outline-none focus:border-ink"
               >
                 {Object.entries(ADVANCE_TYPE_META).map(([key, meta]) => <option key={key} value={key}>{meta.label}</option>)}
-              </select>
+              </HubSelect>
             </div>
 
             <div>

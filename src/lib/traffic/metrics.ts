@@ -1,3 +1,4 @@
+import { maskMoney } from '@/lib/utils/format'
 export interface TrafficCampaign {
   id?: string
   name: string
@@ -122,5 +123,5 @@ export function periodStatus(start: string, end: string, today = todayStr()): 'f
 }
 
 export const fmtInt = (n: number) => new Intl.NumberFormat('pt-BR', { maximumFractionDigits: 0 }).format(Math.round(n))
-export const fmtBRL = (n: number) => new Intl.NumberFormat('pt-BR', { style: 'currency', currency: 'BRL' }).format(n)
+export const fmtBRL = (n: number) => maskMoney(new Intl.NumberFormat('pt-BR', { style: 'currency', currency: 'BRL' }).format(n))
 export const fmtDec = (n: number, digits = 1) => new Intl.NumberFormat('pt-BR', { minimumFractionDigits: digits, maximumFractionDigits: digits }).format(n)

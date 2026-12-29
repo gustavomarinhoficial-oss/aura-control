@@ -8,6 +8,7 @@ import { MoneyInput } from '@/components/ui/MoneyInput'
 import { UnitPicker } from '@/components/domain/financeiro/UnitPicker'
 import { unitOf, type BusinessUnit } from '@/lib/finance/units'
 import { weekendToMonday } from '@/lib/finance/businessDay'
+import { HubSelect } from '@/components/ui/HubSelect'
 
 interface Props {
   onClose: () => void
@@ -75,14 +76,14 @@ export function NewChargeModal({ onClose, onCreated, defaultMonth, initial, defa
           ) : (
             <div>
               <label className="block text-[12.5px] font-medium text-fg-2 mb-1.5">Cliente {clientOptional ? '(opcional)' : '*'}</label>
-              <select
+              <HubSelect
                 value={form.client_id}
                 onChange={e => set('client_id', e.target.value)}
                 className={bigInputCls}
               >
                 <option value="">{clientOptional ? 'Sem cliente (não cadastrado)' : 'Selecionar cliente...'}</option>
                 {clients.map(c => <option key={c.id} value={c.id}>{c.name}</option>)}
-              </select>
+              </HubSelect>
             </div>
           )}
           <Field label="Descrição *" value={form.description} onChange={v => set('description', v)} placeholder={form.business_unit === 'creators' ? 'Ex: Comissão @creator × Marca — campanha de Natal' : form.business_unit === 'films' ? 'Ex: Cobertura do evento X — 14/12' : 'Ex: Gestão de tráfego — Agosto'} />

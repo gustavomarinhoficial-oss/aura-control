@@ -9,6 +9,7 @@ import { AgencyLogo } from '@/components/ui/AgencyLogo'
 import { IconHome, IconPeople, IconPhoto, IconCheck, IconMoney, IconMegaphone, IconSparkles, IconStar, IconFunnel, IconTarget, IconCalendar, IconGear, type NavIcon } from '@/components/ui/NavIcons'
 import { NotificationsToggle } from '@/components/domain/NotificationsToggle'
 import { ThemeToggle } from '@/components/layout/ThemeToggle'
+import { useHideValues } from '@/lib/useHideValues'
 import { LayoutDashboard, Users, DollarSign, Target, LogOut, CheckSquare, Settings, CalendarClock, Kanban, Layers, Newspaper, Brain, Download, FileBarChart, Handshake, Megaphone, Clapperboard, ChevronsUpDown, Check } from 'lucide-react'
 
 const ALL_NAV = [
@@ -59,6 +60,7 @@ const ROLE_COLOR: Record<Role, string> = {
 }
 
 export function Sidebar() {
+  useHideValues() // olhinho vale para o Hub inteiro (todas as telas)
   const pathname = usePathname()
   const router   = useRouter()
   const supabase = createClient()

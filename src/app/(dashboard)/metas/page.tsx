@@ -11,6 +11,7 @@ import { Trophy3D } from '@/components/ui/Trophy3D'
 import { useRole } from '@/lib/hooks/useRole'
 import { isFinanceRestricted } from '@/lib/roles'
 import { METRICS, FDMC_METRICS, metricOf, progressOf, type GoalScope, type MetricDef } from '@/lib/goals/metrics'
+import { maskMoney } from '@/lib/utils/format'
 
 interface Goal {
   id: string; period: string; metric: string; scope: GoalScope; title: string | null; description: string | null
@@ -44,7 +45,7 @@ const endOfMonth = (k: string) => { const [y, m] = k.split('-').map(Number); ret
 const fmtDate = (d: string) => new Date(d + 'T12:00:00').toLocaleDateString('pt-BR')
 
 function fmtValue(v: number, def: MetricDef, unit?: string | null) {
-  if (def.unit === 'R$') return `R$ ${Math.round(v).toLocaleString('pt-BR')}`
+  if (def.unit === 'R$') return maskMoney(`R$ ${Math.round(v).toLocaleString('pt-BR')}`)
   if (def.unit === '%') return `${v.toLocaleString('pt-BR', { maximumFractionDigits: 1 })}%`
   return `${v.toLocaleString('pt-BR', { maximumFractionDigits: 1 })}${unit ? ` ${unit}` : ''}`
 }

@@ -11,6 +11,7 @@ import {
   isField, isUnanswered, isVisible, missingRequired, visibleSections,
   type Answers, type Field, type Guide, type UploadedFile,
 } from '@/lib/onboarding/form'
+import { HubSelect } from '@/components/ui/HubSelect'
 
 type SaveState = 'idle' | 'saving' | 'saved' | 'error'
 
@@ -317,14 +318,14 @@ export default function OnboardingPage() {
                     )}
                     {f.type === 'password' && <SecretInput value={(v as string) ?? ''} onChange={x => update(f.key, x)} />}
                     {f.type === 'select' && (
-                      <select
+                      <HubSelect
                         value={(v as string) ?? ''}
                         onChange={e => update(f.key, e.target.value)}
                         className={`${inputCls} ${hasErr ? 'border-danger' : ''}`}
                       >
                         <option value="">Selecione...</option>
                         {f.options?.map(o => <option key={o.value} value={o.value}>{o.label}</option>)}
-                      </select>
+                      </HubSelect>
                     )}
                     {f.type === 'radio' && (
                       <div className="flex flex-wrap gap-2">

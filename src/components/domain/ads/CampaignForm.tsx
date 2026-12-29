@@ -4,6 +4,7 @@ import { useState } from 'react'
 import { X, Loader2 } from 'lucide-react'
 import { MoneyInput } from '@/components/ui/MoneyInput'
 import { OBJECTIVES, CAMPAIGN_STATUS, BUDGET_TYPES, campaignName, type AdCampaign } from '@/lib/ads/constants'
+import { HubSelect } from '@/components/ui/HubSelect'
 
 export const inputCls = 'w-full bg-canvas border border-line rounded-lg px-3 py-2 text-sm focus:outline-none focus:border-ink transition-colors placeholder:text-muted-foreground/50'
 
@@ -60,10 +61,10 @@ export function CampaignForm({ clients, initial, defaultClientId, onClose, onSav
 
         {!initial && (
           <Field label="Cliente">
-            <select value={form.client_id} onChange={e => set('client_id', e.target.value)} className={inputCls}>
+            <HubSelect value={form.client_id} onChange={e => set('client_id', e.target.value)} className={inputCls}>
               <option value="">Escolha o cliente…</option>
               {clients.map(c => <option key={c.id} value={c.id}>{c.name}</option>)}
-            </select>
+            </HubSelect>
           </Field>
         )}
         <Field label="Nome da campanha">
@@ -72,21 +73,21 @@ export function CampaignForm({ clients, initial, defaultClientId, onClose, onSav
         </Field>
         <div className="grid grid-cols-2 gap-3">
           <Field label="Objetivo">
-            <select value={form.objective} onChange={e => set('objective', e.target.value as typeof form.objective)} className={inputCls}>
+            <HubSelect value={form.objective} onChange={e => set('objective', e.target.value as typeof form.objective)} className={inputCls}>
               {Object.entries(OBJECTIVES).map(([k, v]) => <option key={k} value={k}>{v}</option>)}
-            </select>
+            </HubSelect>
           </Field>
           <Field label="Status">
-            <select value={form.status} onChange={e => set('status', e.target.value as typeof form.status)} className={inputCls}>
+            <HubSelect value={form.status} onChange={e => set('status', e.target.value as typeof form.status)} className={inputCls}>
               {Object.entries(CAMPAIGN_STATUS).map(([k, v]) => <option key={k} value={k}>{v.label}</option>)}
-            </select>
+            </HubSelect>
           </Field>
         </div>
         <div className="grid grid-cols-2 gap-3">
           <Field label="Verba">
-            <select value={form.budget_type} onChange={e => set('budget_type', e.target.value as typeof form.budget_type)} className={inputCls}>
+            <HubSelect value={form.budget_type} onChange={e => set('budget_type', e.target.value as typeof form.budget_type)} className={inputCls}>
               {Object.entries(BUDGET_TYPES).map(([k, v]) => <option key={k} value={k}>{v}</option>)}
-            </select>
+            </HubSelect>
           </Field>
           <Field label={form.budget_type === 'diaria' ? 'Valor por dia' : 'Valor total'}>
             <MoneyInput value={form.budget_amount} onValueChange={v => set('budget_amount', v)} className={inputCls} />

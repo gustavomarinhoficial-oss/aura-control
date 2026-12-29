@@ -7,6 +7,7 @@ import {
   Settings, AtSign, Globe, Lock, Camera, Plus, X, Copy, Eye, EyeOff,
   Folder, Loader2, Wand2,
 } from 'lucide-react'
+import { HubSelect } from '@/components/ui/HubSelect'
 
 type SocialEntry = { platform: string; handle: string }
 type LinkEntry = { label: string; url: string }
@@ -401,14 +402,14 @@ export default function ClientHubPage() {
         <div className="space-y-2">
           {data.social_media.map((s, i) => (
             <div key={i} className="flex gap-2 items-center">
-              <select
+              <HubSelect
                 value={s.platform}
                 onChange={e => { const arr = [...data.social_media]; arr[i] = { ...arr[i], platform: e.target.value }; set('social_media', arr) }}
                 onBlur={() => save()}
                 className="bg-canvas border border-line rounded-lg px-2 py-2 text-xs focus:outline-none focus:border-ink transition-colors w-36 shrink-0"
               >
                 {SOCIAL_PLATFORMS.map(p => <option key={p} value={p}>{p}</option>)}
-              </select>
+              </HubSelect>
               <input
                 value={s.handle}
                 onChange={e => { const arr = [...data.social_media]; arr[i] = { ...arr[i], handle: e.target.value }; set('social_media', arr) }}

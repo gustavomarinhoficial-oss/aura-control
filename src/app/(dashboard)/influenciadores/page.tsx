@@ -17,6 +17,7 @@ import { NewActivationModal } from '@/components/domain/influencers/NewActivatio
 import { TemplatesModal } from '@/components/domain/influencers/TemplatesModal'
 import { type Activation, type Template, DEFAULT_TEMPLATES, stageOf } from '@/lib/influencers/activations'
 import { alpha } from '@/lib/utils'
+import { HubSelect } from '@/components/ui/HubSelect'
 
 interface Client { id: string; name: string }
 
@@ -320,11 +321,11 @@ export default function InfluenciadoresPage() {
             <input placeholder="Nicho (ex: restaurantes)"
               value={newForm.niche} onChange={e => setNewForm(f => ({ ...f, niche: e.target.value }))}
               className="w-full bg-canvas border border-line rounded-lg px-2.5 py-1.5 text-xs focus:outline-none focus:border-ink placeholder:text-muted-foreground" />
-            <select value={newForm.client_id} onChange={e => setNewForm(f => ({ ...f, client_id: e.target.value }))}
+            <HubSelect value={newForm.client_id} onChange={e => setNewForm(f => ({ ...f, client_id: e.target.value }))}
               className="w-full bg-canvas border border-line rounded-lg px-2.5 py-1.5 text-xs focus:outline-none focus:border-ink text-foreground">
               <option value="">Sem cliente vinculado</option>
               {clients.map(c => <option key={c.id} value={c.id}>{c.name}</option>)}
-            </select>
+            </HubSelect>
             <MoneyInput placeholder="Valor negociado"
               value={newForm.value} onValueChange={v => setNewForm(f => ({ ...f, value: v }))}
               className="w-full bg-canvas border border-line rounded-lg px-2.5 py-1.5 text-xs focus:outline-none focus:border-ink placeholder:text-muted-foreground" />
@@ -407,14 +408,14 @@ export default function InfluenciadoresPage() {
           </p>
         </div>
         <div className="flex items-center gap-2">
-          <select
+          <HubSelect
             value={activeClient}
             onChange={e => setActiveClient(e.target.value)}
             className="bg-surface border border-line rounded-lg px-3 py-2 text-sm text-foreground focus:outline-none focus:border-ink transition-colors"
           >
             <option value="todas">Todas as empresas</option>
             {clients.map(c => <option key={c.id} value={c.id}>{c.name}</option>)}
-          </select>
+          </HubSelect>
           <button
             onClick={() => { setView('contatos'); setAddingStatus('a_contatar'); setNewForm({ ...EMPTY_FORM, client_id: activeClient !== 'todas' ? activeClient : '' }) }}
             className="flex items-center gap-2 px-4 py-2 bg-ink hover:bg-ink-hover text-on-ink text-sm rounded-lg transition-colors"
@@ -576,26 +577,26 @@ export default function InfluenciadoresPage() {
                 <div className="grid grid-cols-2 gap-2">
                   <div>
                     <label className="text-xs text-muted-foreground flex items-center gap-1.5 mb-1.5"><Building2 size={10} /> Cliente</label>
-                    <select value={editForm.client_id} onChange={e => setEditForm(f => ({ ...f, client_id: e.target.value }))}
+                    <HubSelect value={editForm.client_id} onChange={e => setEditForm(f => ({ ...f, client_id: e.target.value }))}
                       className="w-full bg-surface border border-line rounded-lg px-3 py-2 text-sm focus:outline-none focus:border-ink text-foreground">
                       <option value="">Sem cliente vinculado</option>
                       {clients.map(c => <option key={c.id} value={c.id}>{c.name}</option>)}
-                    </select>
+                    </HubSelect>
                   </div>
                   <div>
                     <label className="text-xs text-muted-foreground flex items-center gap-1.5 mb-1.5"><User size={10} /> Responsável</label>
-                    <select value={editForm.responsible} onChange={e => setEditForm(f => ({ ...f, responsible: e.target.value }))}
+                    <HubSelect value={editForm.responsible} onChange={e => setEditForm(f => ({ ...f, responsible: e.target.value }))}
                       className="w-full bg-surface border border-line rounded-lg px-3 py-2 text-sm focus:outline-none focus:border-ink text-foreground">
                       <option value="">{DEFAULT_RESPONSIBLE} (padrão)</option>
                       {members.map(m => <option key={m.id} value={m.name}>{m.name}</option>)}
                       {editForm.responsible && !members.some(m => m.name === editForm.responsible) && <option value={editForm.responsible}>{editForm.responsible}</option>}
-                    </select>
+                    </HubSelect>
                   </div>
                 </div>
 
                 <div>
                   <label className="text-xs text-muted-foreground flex items-center gap-1.5 mb-1.5"><Tag size={10} /> Ativação</label>
-                  <select value={editForm.activation_id} onChange={e => {
+                  <HubSelect value={editForm.activation_id} onChange={e => {
                     const v = e.target.value
                     const act = activations.find(a => a.id === v)
                     setEditForm(f => ({ ...f, activation_id: v, client_id: act?.client_id ?? f.client_id }))
@@ -605,7 +606,7 @@ export default function InfluenciadoresPage() {
                     {activations.filter(a => a.status === 'andamento' || a.id === editForm.activation_id).filter(a => !editForm.client_id || a.client_id === editForm.client_id || a.id === editForm.activation_id).map(a => (
                       <option key={a.id} value={a.id}>{a.clients?.name ?? 'Sem cliente'} · etapa {a.stage} ({stageOf(a.stage).short}){a.objective ? ` · ${a.objective.slice(0, 30)}` : ''}</option>
                     ))}
-                  </select>
+                  </HubSelect>
                   {selected.activation_id && (
                     <button onClick={() => { setOpenActId(selected.activation_id!); setSelected(null) }} className="text-[11px] text-info hover:underline mt-1">Abrir a ativação</button>
                   )}

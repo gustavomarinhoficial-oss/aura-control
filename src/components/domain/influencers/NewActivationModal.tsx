@@ -4,6 +4,7 @@ import { useState } from 'react'
 import { X } from 'lucide-react'
 import { MoneyInput } from '@/components/ui/MoneyInput'
 import { type Activation, stageOf } from '@/lib/influencers/activations'
+import { HubSelect } from '@/components/ui/HubSelect'
 
 const input = 'w-full bg-surface border border-line rounded-lg px-3 py-2 text-sm focus:outline-none focus:border-ink placeholder:text-muted-foreground text-foreground'
 
@@ -35,10 +36,10 @@ export function NewActivationModal({ clients, defaultClientId, onClose, onCreate
         <div className="px-5 py-4 space-y-3">
           <div>
             <label className="text-xs text-muted-foreground block mb-1.5">Cliente *</label>
-            <select value={f.client_id} onChange={e => set('client_id', e.target.value)} className={input}>
+            <HubSelect value={f.client_id} onChange={e => set('client_id', e.target.value)} className={input}>
               <option value="">Escolha o cliente</option>
               {clients.map(c => <option key={c.id} value={c.id}>{c.name}</option>)}
-            </select>
+            </HubSelect>
           </div>
           <div>
             <label className="text-xs text-muted-foreground block mb-1.5">Objetivo</label>

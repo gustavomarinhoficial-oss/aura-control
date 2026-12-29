@@ -15,6 +15,7 @@ import { FUNNELS, funnelOf, isEntryFunnel, LOST_REASONS, STALE_DAYS, type Funnel
 import { OutboundGuide, hasOutboundGuide } from '@/components/domain/pipeline/OutboundGuide'
 import { currentStep, dueLabel, localToday } from '@/lib/pipeline/outboundPlaybook'
 import { alpha } from '@/lib/utils'
+import { HubSelect } from '@/components/ui/HubSelect'
 
 // ── Confete ao fechar contrato ──────────────────────────────────────────────
 function Confetti({ name, value }: { name: string; value: number | null }) {
@@ -649,10 +650,10 @@ function DealModal({ lead, myName, onClose, onMove, onStep, onSave, onWin, onLos
                 </div>
                 <div>
                   <label className={labelCls}><MapPin size={11} /> Origem</label>
-                  <select value={form.origem} onChange={e => set('origem', e.target.value)} className={inputCls}>
+                  <HubSelect value={form.origem} onChange={e => set('origem', e.target.value)} className={inputCls}>
                     <option value="">Selecionar</option>
                     {[...new Set([...ORIGEM_OPTIONS, ...(form.origem ? [form.origem] : [])])].map(o => <option key={o} value={o}>{o}</option>)}
-                  </select>
+                  </HubSelect>
                 </div>
                 <div>
                   <label className={labelCls}><User size={11} /> Responsável</label>

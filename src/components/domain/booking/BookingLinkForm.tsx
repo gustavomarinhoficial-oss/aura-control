@@ -8,6 +8,7 @@ import {
   type BookingLink, type Busy, type SlotRules, type SlotState, type Weekly,
 } from '@/lib/booking/slots'
 import type { Member } from '@/lib/supabase/types'
+import { HubSelect } from '@/components/ui/HubSelect'
 
 const WEEK = [['1', 'Seg'], ['2', 'Ter'], ['3', 'Qua'], ['4', 'Qui'], ['5', 'Sex'], ['6', 'Sáb'], ['0', 'Dom']] as const
 
@@ -137,10 +138,10 @@ export function BookingLinkForm({ clients, members, initial, defaultMembers, onC
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
             <div>
               <Label>Cliente</Label>
-              <select value={form.client_id} onChange={e => set('client_id', e.target.value)} className={inputCls}>
+              <HubSelect value={form.client_id} onChange={e => set('client_id', e.target.value)} className={inputCls}>
                 <option value="">Link aberto (a pessoa informa a empresa)</option>
                 {clients.map(c => <option key={c.id} value={c.id}>{c.name}</option>)}
-              </select>
+              </HubSelect>
             </div>
             <div>
               <Label>Nome do compromisso</Label>
@@ -164,9 +165,9 @@ export function BookingLinkForm({ clients, members, initial, defaultMembers, onC
             {form.member_ids.length > 1 && (
               <div className="mt-3">
                 <Label>Para marcar, precisam estar livres</Label>
-                <select value={Math.min(form.min_people, form.member_ids.length)} onChange={e => set('min_people', Number(e.target.value))} className={inputCls}>
+                <HubSelect value={Math.min(form.min_people, form.member_ids.length)} onChange={e => set('min_people', Number(e.target.value))} className={inputCls}>
                   {form.member_ids.map((_, i) => i + 1).map(v => <option key={v} value={v}>{v === form.member_ids.length ? `Todas as ${v} pessoas` : v === 1 ? 'Pelo menos 1 pessoa' : `Pelo menos ${v} pessoas`}</option>)}
-                </select>
+                </HubSelect>
               </div>
             )}
             <p className="text-[11px] text-muted-foreground mt-1.5">Outra captação no mesmo horário sempre bloqueia. Reunião só bloqueia se não sobrar gente livre (sem participante definido, conta como 1 pessoa ocupada).</p>
@@ -175,27 +176,27 @@ export function BookingLinkForm({ clients, members, initial, defaultMembers, onC
           <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
             <div>
               <Label>Duração</Label>
-              <select value={form.duration_min} onChange={e => set('duration_min', Number(e.target.value))} className={inputCls}>
+              <HubSelect value={form.duration_min} onChange={e => set('duration_min', Number(e.target.value))} className={inputCls}>
                 {withCurrent(DURATIONS, form.duration_min).map(v => <option key={v} value={v}>{formatDuration(v)}</option>)}
-              </select>
+              </HubSelect>
             </div>
             <div>
               <Label>Horários a cada</Label>
-              <select value={form.step_min} onChange={e => set('step_min', Number(e.target.value))} className={inputCls}>
+              <HubSelect value={form.step_min} onChange={e => set('step_min', Number(e.target.value))} className={inputCls}>
                 {withCurrent(STEPS, form.step_min).map(v => <option key={v} value={v}>{formatDuration(v)}</option>)}
-              </select>
+              </HubSelect>
             </div>
             <div>
               <Label>Folga antes/depois</Label>
-              <select value={form.buffer_min} onChange={e => set('buffer_min', Number(e.target.value))} className={inputCls}>
+              <HubSelect value={form.buffer_min} onChange={e => set('buffer_min', Number(e.target.value))} className={inputCls}>
                 {withCurrent(BUFFERS, form.buffer_min).map(v => <option key={v} value={v}>{v === 0 ? 'Nenhuma' : formatDuration(v)}</option>)}
-              </select>
+              </HubSelect>
             </div>
             <div>
               <Label>Marcar até</Label>
-              <select value={form.notice_hours} onChange={e => set('notice_hours', Number(e.target.value))} className={inputCls}>
+              <HubSelect value={form.notice_hours} onChange={e => set('notice_hours', Number(e.target.value))} className={inputCls}>
                 {NOTICES.map(([v, l]) => <option key={v} value={v}>{l}</option>)}
-              </select>
+              </HubSelect>
             </div>
           </div>
 
@@ -206,10 +207,10 @@ export function BookingLinkForm({ clients, members, initial, defaultMembers, onC
             </div>
             <div>
               <Label>Quantas captações podem ser marcadas</Label>
-              <select value={form.max_bookings ?? ''} onChange={e => set('max_bookings', e.target.value ? Number(e.target.value) : null)} className={inputCls}>
+              <HubSelect value={form.max_bookings ?? ''} onChange={e => set('max_bookings', e.target.value ? Number(e.target.value) : null)} className={inputCls}>
                 {withCurrent(LIMITS, form.max_bookings ?? 1).map(v => <option key={v} value={v}>{v === 1 ? 'Só 1' : v}</option>)}
                 <option value="">Sem limite</option>
-              </select>
+              </HubSelect>
             </div>
           </div>
 
@@ -225,9 +226,9 @@ export function BookingLinkForm({ clients, members, initial, defaultMembers, onC
             {!form.end_date && (
               <div>
                 <Label>Sem data final, mostrar</Label>
-                <select value={form.window_days} onChange={e => set('window_days', Number(e.target.value))} className={inputCls}>
+                <HubSelect value={form.window_days} onChange={e => set('window_days', Number(e.target.value))} className={inputCls}>
                   {withCurrent(WINDOWS, form.window_days).map(v => <option key={v} value={v}>Próximos {v} dias</option>)}
-                </select>
+                </HubSelect>
               </div>
             )}
           </div>

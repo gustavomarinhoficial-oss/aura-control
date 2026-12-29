@@ -1,11 +1,12 @@
 'use client'
 
 import Link from 'next/link'
-import { CalendarDays, ChevronLeft, ChevronRight, ArrowUp, ArrowDown, Layers, PiggyBank, BarChart3, CreditCard, Percent, Target, Users, AlertTriangle, TrendingUp, PieChart as PieIcon, Zap, ListOrdered, ArrowRight, ArrowDownLeft, ArrowUpRight, FileText, Info } from 'lucide-react'
+import { useEffect, useState } from 'react'
+import { CalendarDays, ChevronLeft, ChevronRight, ArrowUp, ArrowDown, Layers, PiggyBank, BarChart3, CreditCard, Percent, Target, Users, AlertTriangle, TrendingUp, PieChart as PieIcon, Zap, ListOrdered, ArrowRight, ArrowDownLeft, ArrowUpRight, FileText, Info, Pencil, Check, X, Plus, GripVertical } from 'lucide-react'
 import {
   ResponsiveContainer, BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip, AreaChart, Area, LabelList, PieChart, Pie, Cell,
 } from 'recharts'
-import { formatBRL } from '@/lib/utils/format'
+import { formatBRL, maskMoney } from '@/lib/utils/format'
 import { PillSelect } from '@/components/ui/PillSelect'
 
 export interface HistPoint { label: string; key: string; revenue: number; expenses: number; prolabore: number; reinvestimento?: number; profit: number }
@@ -17,7 +18,7 @@ export const PERIODS = [
   { value: '12', label: 'Último ano' },
 ]
 
-const k = (v: number) => (Math.abs(v) >= 1000 ? `R$ ${(v / 1000).toLocaleString('pt-BR', { maximumFractionDigits: Math.abs(v) >= 10000 ? 0 : 1 })}K` : `R$ ${Math.round(v)}`)
+const k = (v: number) => maskMoney(Math.abs(v) >= 1000 ? `R$ ${(v / 1000).toLocaleString('pt-BR', { maximumFractionDigits: Math.abs(v) >= 10000 ? 0 : 1 })}K` : `R$ ${Math.round(v)}`)
 const pct = (cur: number, prev: number) => (prev > 0 ? ((cur - prev) / prev) * 100 : null)
 const fmtPct = (v: number) => `${v >= 0 ? '+' : ''}${v.toLocaleString('pt-BR', { maximumFractionDigits: 1 })}%`
 const fmtPP = (v: number) => `${v >= 0 ? '+' : ''}${v.toLocaleString('pt-BR', { maximumFractionDigits: 1 })} p.p.`
@@ -50,6 +51,76 @@ function Kpi({ icon: Icon, label, value, delta, foot, tone, highlight, className
       </div>
       <p data-private="" className={`mt-2 text-[16px] md:text-[20px] font-extrabold tracking-tight leading-tight truncate ${tone === 'success' ? 'text-success' : tone === 'danger' ? 'text-danger' : tone === 'muted' ? 'text-muted-foreground' : 'text-ink'}`}>{value}</p>
       <div className="mt-1.5 flex items-center gap-1.5 flex-wrap text-[10.5px] text-muted-foreground min-h-[18px]">{delta}{foot}</div>
+    </div>
+  )
+}
+
+// ── Quadro de números editável: ordem e quais aparecem ficam salvos neste aparelho ──
+const KPI_KEY = 'aura_fin_kpis'
+type KpiItem = { id: string; label: string; node: React.ReactNode }
+function KpiBoard({ items }: { items: KpiItem[] }) {
+  const all = items.map(i => i.id)
+  const [order, setOrder] = useState<string[]>(all)
+  const [editing, setEditing] = useState(false)
+  const [drag, setDrag] = useState<string | null>(null)
+  useEffect(() => {
+    try {
+      const saved = JSON.parse(localStorage.getItem(KPI_KEY) ?? 'null')
+      // eslint-disable-next-line react-hooks/set-state-in-effect
+      if (Array.isArray(saved)) setOrder(saved.filter((id: string) => all.includes(id)))
+    } catch {}
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [])
+  const save = (next: string[]) => { setOrder(next); try { localStorage.setItem(KPI_KEY, JSON.stringify(next)) } catch {} }
+  const move = (id: string, to: number) => { const n = order.filter(x => x !== id); n.splice(Math.max(0, Math.min(to, n.length)), 0, id); save(n) }
+  const byId = new Map(items.map(i => [i.id, i]))
+  const shown = order.filter(id => byId.has(id))
+  const hidden = all.filter(id => !shown.includes(id))
+  return (
+    <div className="space-y-2.5">
+      <div className="flex items-center justify-between gap-2">
+        <p className="text-[12.5px] font-semibold text-fg-2">Números do mês</p>
+        <div className="flex items-center gap-1.5">
+          {editing && <button onClick={() => save(all)} className="h-8 px-3 rounded-full text-[12px] font-medium text-fg-3 hover:text-ink">Restaurar</button>}
+          <button onClick={() => setEditing(e => !e)} aria-label={editing ? 'Concluir edição' : 'Organizar números'} title={editing ? 'Concluir' : 'Organizar números'}
+            className={`h-8 rounded-full inline-flex items-center gap-1.5 text-[12px] font-semibold ${editing ? 'px-3.5 bg-ink text-on-ink' : 'w-8 justify-center bg-surface shadow-card text-fg-2 hover:text-ink'}`}>
+            {editing ? <><Check size={14} /> Pronto</> : <Pencil size={14} />}
+          </button>
+        </div>
+      </div>
+      <div className="grid grid-cols-2 md:grid-cols-4 min-[1800px]:grid-cols-8 gap-2.5 md:gap-3">
+        {shown.map((id, i) => {
+          const it = byId.get(id)!
+          if (!editing) return <div key={id} className={`flex min-w-0 [&>*]:flex-1 ${id === 'faturamento' ? 'hidden md:flex' : ''}`}>{it.node}</div>
+          return (
+            <div key={id} draggable onDragStart={() => setDrag(id)} onDragEnd={() => setDrag(null)}
+              onDragOver={e => e.preventDefault()} onDrop={() => { if (drag && drag !== id) move(drag, shown.indexOf(id)) ; setDrag(null) }}
+              className={`relative flex min-w-0 [&>*]:flex-1 cursor-grab active:cursor-grabbing rounded-[18px] ring-1 ring-dashed ring-line-strong ${drag === id ? 'opacity-40' : ''}`}>
+              <div className="pointer-events-none select-none">{it.node}</div>
+              <div className="absolute top-1.5 right-1.5 flex items-center gap-0.5">
+                <button onClick={() => move(id, i - 1)} disabled={i === 0} aria-label="Mover para trás" className="w-6 h-6 rounded-full bg-surface-3 text-fg-2 flex items-center justify-center disabled:opacity-30"><ChevronLeft size={13} /></button>
+                <button onClick={() => move(id, i + 1)} disabled={i === shown.length - 1} aria-label="Mover para frente" className="w-6 h-6 rounded-full bg-surface-3 text-fg-2 flex items-center justify-center disabled:opacity-30"><ChevronRight size={13} /></button>
+                <button onClick={() => save(order.filter(x => x !== id))} aria-label={`Tirar ${it.label}`} className="w-6 h-6 rounded-full bg-danger/90 text-white flex items-center justify-center"><X size={12} /></button>
+              </div>
+              <GripVertical size={14} className="absolute bottom-2 right-2 text-fg-4 hidden md:block" />
+            </div>
+          )
+        })}
+      </div>
+      {editing && (
+        <div className="flex flex-wrap items-center gap-2">
+          {hidden.length === 0
+            ? <p className="text-[11.5px] text-muted-foreground">Arraste os cartões (ou use as setas) para mudar a ordem. Toque no × para tirar.</p>
+            : <>
+                <span className="text-[11.5px] text-muted-foreground">Adicionar:</span>
+                {hidden.map(id => (
+                  <button key={id} onClick={() => save([...shown, id])} className="h-8 px-3 rounded-full bg-surface shadow-card text-[12px] font-medium inline-flex items-center gap-1 hover:bg-surface-2">
+                    <Plus size={13} /> {byId.get(id)?.label}
+                  </button>
+                ))}
+              </>}
+        </div>
+      )}
     </div>
   )
 }
@@ -148,26 +219,42 @@ export function FinanceOverview(props: {
         )}
       </div>
 
-      {/* Números do mês */}
-      <div className="grid grid-cols-2 md:grid-cols-4 min-[1800px]:grid-cols-8 gap-2.5 md:gap-3">
-        <Kpi icon={PiggyBank} label="Sobra do mês" highlight hint="Previsto: tudo do mês (recebido ou não) menos despesas e pró-labore"
+      {/* Números do mês (lápis: arrastar, tirar e adicionar) */}
+      <KpiBoard items={[
+    { id: 'sobra', label: 'Sobra do mês', node: (
+      <Kpi icon={PiggyBank} label="Sobra do mês" highlight hint="Previsto: tudo do mês (recebido ou não) menos despesas e pró-labore"
           value={formatBRL(kpi.sobra)} tone={kpi.sobra >= 0 ? 'success' : 'danger'}
           foot={<span data-private="">hoje {formatBRL(kpi.sobraHoje)}</span>} />
-        <Kpi icon={BarChart3} label="Faturamento" className="hidden md:flex" value={formatBRL(kpi.faturamento)} tone="success"
+    ) },
+    { id: 'faturamento', label: 'Faturamento', node: (
+      <Kpi icon={BarChart3} label="Faturamento" value={formatBRL(kpi.faturamento)} tone="success"
           delta={<Delta value={d?.rev ?? null} />} foot={kpi.aReceber > 0 ? <span data-private="">{formatBRL(kpi.aReceber)} a receber</span> : vsPrev} />
-        <Kpi icon={CreditCard} label="Despesa" value={formatBRL(kpi.despesa)} tone="danger"
+    ) },
+    { id: 'despesa', label: 'Despesa', node: (
+      <Kpi icon={CreditCard} label="Despesa" value={formatBRL(kpi.despesa)} tone="danger"
           delta={<Delta value={d?.exp ?? null} goodWhenUp={false} />} foot={kpi.despesaPendente > 0 ? <span data-private="">{formatBRL(kpi.despesaPendente)} pendente</span> : vsPrev} />
-        <Kpi icon={Layers} label="Lucro" value={formatBRL(kpi.lucro)} tone={kpi.lucro < 0 ? 'danger' : undefined}
+    ) },
+    { id: 'lucro', label: 'Lucro', node: (
+      <Kpi icon={Layers} label="Lucro" value={formatBRL(kpi.lucro)} tone={kpi.lucro < 0 ? 'danger' : undefined}
           delta={<Delta value={d?.profit ?? null} />} foot={vsPrev} />
-        <Kpi icon={Percent} label="Margem de lucro" hint="Lucro ÷ faturamento, antes do pró-labore" value={`${kpi.margem.toLocaleString('pt-BR', { maximumFractionDigits: 1 })}%`} tone={kpi.margem < 0 ? 'danger' : undefined}
+    ) },
+    { id: 'margem', label: 'Margem de lucro', node: (
+      <Kpi icon={Percent} label="Margem de lucro" hint="Lucro ÷ faturamento, antes do pró-labore" value={`${kpi.margem.toLocaleString('pt-BR', { maximumFractionDigits: 1 })}%`} tone={kpi.margem < 0 ? 'danger' : undefined}
           delta={<Delta value={d?.marg ?? null} unit="pp" />} />
-        <Kpi icon={Target} label="Margem após pró-labore" hint="O que fica na empresa depois do pró-labore (só o já recebido e pago)" value={`${kpi.margemPro.toLocaleString('pt-BR', { maximumFractionDigits: 1 })}%`} tone={kpi.margemPro < 0 ? 'danger' : undefined}
+    ) },
+    { id: 'margemPro', label: 'Margem após pró-labore', node: (
+      <Kpi icon={Target} label="Margem após pró-labore" hint="O que fica na empresa depois do pró-labore (só o já recebido e pago)" value={`${kpi.margemPro.toLocaleString('pt-BR', { maximumFractionDigits: 1 })}%`} tone={kpi.margemPro < 0 ? 'danger' : undefined}
           delta={<Delta value={d?.margPro ?? null} unit="pp" />} />
-        <Kpi icon={Users} label="Pró-labore" value={formatBRL(kpi.pro)}
+    ) },
+    { id: 'pro', label: 'Pró-labore', node: (
+      <Kpi icon={Users} label="Pró-labore" value={formatBRL(kpi.pro)}
           foot={<span data-private="">{kpi.proPendente > 0 ? `${formatBRL(kpi.proPendente)} pendente` : 'tudo pago'}</span>} />
-        <Kpi icon={AlertTriangle} label="Inadimplência" value={formatBRL(kpi.inad)} tone={kpi.inad > 0 ? 'danger' : 'muted'}
+    ) },
+    { id: 'inad', label: 'Inadimplência', node: (
+      <Kpi icon={AlertTriangle} label="Inadimplência" value={formatBRL(kpi.inad)} tone={kpi.inad > 0 ? 'danger' : 'muted'}
           foot={<span className="rounded-full bg-ink/8 px-1.5 py-[1px]">{kpi.faturamento + kpi.aReceber > 0 ? ((kpi.inad / (kpi.faturamento + kpi.aReceber)) * 100).toLocaleString('pt-BR', { maximumFractionDigits: 1 }) : '0'}% da receita{kpi.inadCount ? ` · ${kpi.inadCount}` : ''}</span>} />
-      </div>
+    ) },
+      ]} />
 
       {/* Gráficos */}
       <div className="grid lg:grid-cols-2 gap-3 md:gap-4">

@@ -11,6 +11,7 @@ import { DealFields } from './DealFields'
 import { isDeal, resultsSummary, summaryText } from '@/lib/influencers/deals'
 import type { MemberLite } from './InfluencerMyView'
 import { alpha } from '@/lib/utils'
+import { HubSelect } from '@/components/ui/HubSelect'
 
 const input = 'w-full bg-surface border border-line rounded-lg px-3 py-2 text-sm focus:outline-none focus:border-ink placeholder:text-muted-foreground text-foreground'
 
@@ -189,10 +190,10 @@ export function ActivationPanel({ activation, contacts, clients, members, templa
             </div>
             <div className="flex items-center gap-2 flex-wrap">
               <span className="text-xs text-muted-foreground">Responsável:</span>
-              <select value={a.stage_owner ?? st.owner} onChange={e => patch({ stage_owner: e.target.value })}
+              <HubSelect value={a.stage_owner ?? st.owner} onChange={e => patch({ stage_owner: e.target.value })}
                 className="bg-surface border border-line rounded-lg px-2 py-1 text-xs text-foreground focus:outline-none">
                 {owners.map(o => <option key={o} value={o}>{o}</option>)}
-              </select>
+              </HubSelect>
               {st.support && <span className="text-[11px] text-muted-foreground">apoio: {st.support}</span>}
               {st.alt && <span className="text-[11px] text-muted-foreground">ou {st.alt}</span>}
             </div>
@@ -231,9 +232,9 @@ export function ActivationPanel({ activation, contacts, clients, members, templa
           {tpl && message && (
             <div className="space-y-2">
               {tpl.to === 'influenciador' && candidates.length > 0 && (
-                <select value={msgContact?.id ?? ''} onChange={e => setMsgContactId(e.target.value)} className={`${input} !py-1.5 !text-xs`}>
+                <HubSelect value={msgContact?.id ?? ''} onChange={e => setMsgContactId(e.target.value)} className={`${input} !py-1.5 !text-xs`}>
                   {candidates.map(c => <option key={c.id} value={c.id}>Para: {c.name}{igHandle(c) && igHandle(c) !== c.name ? ` (${igHandle(c)})` : ''}</option>)}
-                </select>
+                </HubSelect>
               )}
               <MessageBox title={tpl.title} text={message} />
             </div>
@@ -400,9 +401,9 @@ export function ActivationPanel({ activation, contacts, clients, members, templa
             <p className="text-xs font-semibold text-muted-foreground">Dados da ativação</p>
             <div>
               <label className="text-xs text-muted-foreground block mb-1">Cliente</label>
-              <select value={form.client_id} onChange={e => setForm(f => ({ ...f, client_id: e.target.value }))} className={input}>
+              <HubSelect value={form.client_id} onChange={e => setForm(f => ({ ...f, client_id: e.target.value }))} className={input}>
                 {clients.map(c => <option key={c.id} value={c.id}>{c.name}</option>)}
-              </select>
+              </HubSelect>
             </div>
             <div>
               <label className="text-xs text-muted-foreground block mb-1">Objetivo</label>

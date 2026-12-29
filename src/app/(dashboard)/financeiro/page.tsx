@@ -28,6 +28,7 @@ import { useHideValues } from '@/lib/useHideValues'
 import { Eye, EyeOff, Layers, Briefcase, Users, Clapperboard, LayoutGrid, CalendarClock, Landmark, ArrowUpRight } from 'lucide-react'
 import { FinanceOverview, PERIODS, type Movement } from '@/components/domain/financeiro/FinanceOverview'
 import { PageHeader } from '@/components/ui/kit'
+import { HubSelect } from '@/components/ui/HubSelect'
 
 // ── tipos ──────────────────────────────────────────────────────────────────
 type ChargeService = { active: boolean; contract_end?: string | null } | null
@@ -337,12 +338,12 @@ function ExpenseModal({ initial, prefill, onClose, onSaved, defaultUnit }: {
           </div>
           <div>
             <label className="block text-[12.5px] font-medium text-fg-2 mb-1.5">Categoria</label>
-            <select value={form.category} onChange={e => setForm(f => ({ ...f, category: e.target.value }))}
+            <HubSelect value={form.category} onChange={e => setForm(f => ({ ...f, category: e.target.value }))}
               className={bigInputCls}>
               {Object.entries(EXPENSE_CATEGORIES).map(([k, v]) => (
                 <option key={k} value={k}>{v.label}</option>
               ))}
-            </select>
+            </HubSelect>
           </div>
           {!initial && (
             <div className="rounded-lg border border-line p-3 space-y-2">
@@ -669,7 +670,7 @@ export default function FinanceiroPage() {
 
   // ── UI ───────────────────────────────────────────────────────────────────
   return (
-    <div className="space-y-6" data-private-rest="">
+    <div className="space-y-6">
 
       <PageHeader title="Financeiro" subtitle="Gestão financeira completa da OWL." actions={
         <button onClick={toggleHide} aria-label={hideValues ? 'Mostrar valores' : 'Ocultar valores'} title={hideValues ? 'Mostrar valores' : 'Ocultar valores'}

@@ -4,7 +4,7 @@ import { ALL_STAGES } from '@/lib/pipeline/funnels'
 import { useEffect, useState, useCallback } from 'react'
 import { formatBRL, formatDate } from '@/lib/utils/format'
 import { LineChart, Line, XAxis, YAxis, Tooltip, ResponsiveContainer, Area, AreaChart, BarChart, Bar, CartesianGrid } from 'recharts'
-import { Users, TrendingUp, DollarSign, AlertCircle, ArrowUpRight, CheckSquare, Bell, Clock, X, Kanban, Pencil, Check, CalendarDays, Layers, ImageIcon, AlertTriangle, Eye, EyeOff, Download, Sun, Repeat, ChevronRight } from 'lucide-react'
+import { Users, TrendingUp, DollarSign, AlertCircle, ArrowUpRight, CheckSquare, Bell, Clock, X, Kanban, Pencil, Check, CalendarDays, Layers, ImageIcon, AlertTriangle, Eye, EyeOff, Download, Sun, Repeat, ChevronRight, ChevronDown } from 'lucide-react'
 import Link from 'next/link'
 import { Section, Panel, GroupedList, IconBox } from '@/components/ui/kit'
 import { useHideValues } from '@/lib/useHideValues'
@@ -257,6 +257,7 @@ function GustavoDashboard() {
   const [alerts, setAlerts]     = useState<AlertData>({ overdue: [], upcoming: [], renewals: [] })
   const [leads, setLeads]       = useState<Lead[]>([])
   const [dismissed, setDismissed] = useState(false)
+  const [alertsOpen, setAlertsOpen] = useState(false)
   const [loading, setLoading]   = useState(true)
   const [loadError, setLoadError] = useState('')
   const [hideNums, toggleHide] = useHideValues()
@@ -338,33 +339,20 @@ function GustavoDashboard() {
     <div className="space-y-8 md:space-y-10">
       <BusinessPanel hide={hideNums} onToggleHide={toggleHide} alertCount={totalAlerts}
         kpis={{ mrr: data.mrr, activeClients: data.activeClients, mrrChurn: data.mrrChurn, pipeline: pipelineTotal, pipelineLeads: activeLeads.length }}
-        onBell={() => { setDismissed(false); setTimeout(() => document.getElementById('atencao')?.scrollIntoView({ behavior: 'smooth', block: 'start' }), 50) }} />
+        onBell={() => { setDismissed(false); setAlertsOpen(o => !o) }}
+        notice={totalAlerts > 0 && !dismissed ? (
+          <AttentionStrip rows={alertRows} open={alertsOpen} onToggle={() => setAlertsOpen(o => !o)} onDismiss={() => { setDismissed(true); setAlertsOpen(false) }}
+            summary={[
+              alerts.overdue.length ? { n: alerts.overdue.length, label: alerts.overdue.length === 1 ? 'atrasado' : 'atrasados', tone: 'text-danger', amount: alerts.overdue.reduce((t, c) => t + Number(c.amount ?? 0), 0) } : null,
+              alerts.upcoming.length ? { n: alerts.upcoming.length, label: alerts.upcoming.length === 1 ? 'vence em breve' : 'vencem em breve', tone: 'text-warning' } : null,
+              alerts.renewals.length ? { n: alerts.renewals.length, label: alerts.renewals.length === 1 ? 'contrato' : 'contratos', tone: 'text-warning' } : null,
+              editorialAlerts.length ? { n: editorialAlerts.length, label: editorialAlerts.length === 1 ? 'editorial' : 'editoriais', tone: 'text-ink' } : null,
+            ].filter((x): x is { n: number; label: string; tone: string; amount?: number } => !!x)} />
+        ) : null} />
 
       <Section title="Hoje">
         <CeoBriefingHeader statsOnly />
       </Section>
-
-      {totalAlerts > 0 && !dismissed && (
-        <Section id="atencao" title={<span className="inline-flex items-center gap-2"><Bell size={16} className="text-warning" />Atenção <span className="text-[13px] font-medium text-muted-foreground">{totalAlerts}</span></span>} action={{ label: 'Dispensar', onClick: () => setDismissed(true) }}>
-          <GroupedList>
-            {alertRows.map(r => {
-              const inner = (
-                <>
-                  <span className={`w-2 h-2 rounded-full shrink-0 ${r.dot}`} />
-                  <div className="min-w-0 flex-1">
-                    <p className={`text-[13px] font-semibold ${r.labelColor}`}>{r.label}</p>
-                    <p className="text-[13px] text-muted-foreground truncate">{r.text}</p>
-                  </div>
-                  {r.amount !== undefined && <span className={`text-[14px] font-semibold tabular-nums shrink-0 ${r.labelColor === 'text-danger' ? 'text-danger' : 'text-ink'} ${blur}`}>{formatBRL(r.amount)}</span>}
-                </>
-              )
-              return r.href
-                ? <Link key={r.key} href={r.href} className="flex items-center gap-3 px-4 py-3 hover:bg-surface-2/60">{inner}</Link>
-                : <div key={r.key} className="flex items-center gap-3 px-4 py-3">{inner}</div>
-            })}
-          </GroupedList>
-        </Section>
-      )}
 
       <TodayMeetingsCard />
 
@@ -1283,4 +1271,53 @@ export default function DashboardPage() {
   if (role === 'julia')   return <JuliaDashboard />
   if (role === 'mariana') return <MarianaDashboard />
   return <GustavoDashboard />
+}
+
+// ── Faixa fina de "Atenção" no topo: uma linha com o resumo, abre a lista ao clicar ──
+type AlertRow = { key: string; dot: string; label: string; labelColor: string; text: string; amount?: number; href?: string }
+function AttentionStrip({ rows, summary, open, onToggle, onDismiss }: {
+  rows: AlertRow[]; summary: { n: number; label: string; tone: string; amount?: number }[]; open: boolean; onToggle: () => void; onDismiss: () => void
+}) {
+  return (
+    <div className="rounded-2xl bg-surface shadow-card overflow-hidden">
+      <div className="flex items-center gap-2 pl-3.5 pr-1.5 h-11">
+        <button onClick={onToggle} aria-expanded={open} className="flex-1 min-w-0 flex items-center gap-2.5 text-left h-full">
+          <Bell size={15} strokeWidth={1.8} className="text-warning shrink-0" />
+          <span className="min-w-0 flex-1 truncate text-[13px]">
+            {summary.map((s, i) => (
+              <span key={s.label}>
+                {i > 0 && <span className="text-fg-4 mx-1.5">·</span>}
+                <span className={`font-semibold ${s.tone}`}>{s.n} {s.label}</span>
+                {s.amount !== undefined && s.amount > 0 && <span className="text-muted-foreground"> {formatBRL(s.amount)}</span>}
+              </span>
+            ))}
+          </span>
+          <span className="text-[12.5px] font-medium text-fg-3 shrink-0 inline-flex items-center gap-0.5">
+            <span className="hidden sm:inline">{open ? 'Fechar' : 'Ver'}</span>
+            <ChevronDown size={15} className={`transition-transform ${open ? 'rotate-180' : ''}`} />
+          </span>
+        </button>
+        <button onClick={onDismiss} aria-label="Dispensar avisos" title="Dispensar" className="w-8 h-8 rounded-full flex items-center justify-center text-fg-4 hover:text-ink hover:bg-surface-2 shrink-0">
+          <X size={14} />
+        </button>
+      </div>
+      {open && (
+        <div className="border-t border-border max-h-[320px] overflow-y-auto divide-y divide-border">
+          {rows.map(r => {
+            const inner = (
+              <>
+                <span className={`w-2 h-2 rounded-full shrink-0 ${r.dot}`} />
+                <span className={`text-[12.5px] font-semibold shrink-0 ${r.labelColor}`}>{r.label}</span>
+                <span className="text-[12.5px] text-muted-foreground truncate min-w-0 flex-1">{r.text}</span>
+                {r.amount !== undefined && <span className={`text-[13px] font-semibold tabular-nums shrink-0 ${r.labelColor === 'text-danger' ? 'text-danger' : 'text-ink'}`}>{formatBRL(r.amount)}</span>}
+              </>
+            )
+            return r.href
+              ? <Link key={r.key} href={r.href} className="flex items-center gap-2.5 px-3.5 py-2.5 hover:bg-surface-2/60">{inner}</Link>
+              : <div key={r.key} className="flex items-center gap-2.5 px-3.5 py-2.5">{inner}</div>
+          })}
+        </div>
+      )}
+    </div>
+  )
 }

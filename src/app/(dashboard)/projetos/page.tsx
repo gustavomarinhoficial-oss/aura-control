@@ -9,6 +9,7 @@ import {
   Share2, Copy, RefreshCw,
 } from 'lucide-react'
 import Link from 'next/link'
+import { HubSelect } from '@/components/ui/HubSelect'
 
 // ── tipos ────────────────────────────────────────────────────────────────────
 interface CheckItem { id: string; title: string; done: boolean; date?: string | null }
@@ -265,28 +266,28 @@ function DetailPanel({
           <div className="grid grid-cols-2 gap-4">
             <div>
               <label className="block text-[11px] text-muted-foreground mb-1.5 font-medium">Responsável</label>
-              <select
+              <HubSelect
                 value={form.owner ?? ''}
                 onChange={e => { setForm(f => ({ ...f, owner: e.target.value || null })); save({ owner: e.target.value || null }) }}
                 className="w-full bg-surface border border-line rounded-lg px-2 py-2 text-sm focus:outline-none focus:border-ink transition-colors"
               >
                 <option value="">Sem dono</option>
                 {PARTNERS.map(p => <option key={p} value={p}>{p}</option>)}
-              </select>
+              </HubSelect>
             </div>
             <div>
               <label className="block text-[11px] text-muted-foreground mb-1.5 font-medium">Status</label>
-              <select
+              <HubSelect
                 value={form.status}
                 onChange={e => { setForm(f => ({ ...f, status: e.target.value })); save({ status: e.target.value }) }}
                 className="w-full bg-surface border border-line rounded-lg px-2 py-2 text-sm focus:outline-none focus:border-ink transition-colors"
               >
                 {COLUMNS.map(c => <option key={c.key} value={c.key}>{c.label}</option>)}
-              </select>
+              </HubSelect>
             </div>
             <div>
               <label className="block text-[11px] text-muted-foreground mb-1.5 font-medium">Cliente</label>
-              <select
+              <HubSelect
                 value={form.lead_id ? leadOptionValue(form.lead_id) : (form.client_id ?? '')}
                 onChange={e => {
                   const { client_id, lead_id } = decodeEntitySelect(e.target.value)
@@ -302,7 +303,7 @@ function DetailPanel({
                     {leads.map(l => <option key={l.id} value={leadOptionValue(l.id)}>(Lead) {l.company_name}</option>)}
                   </optgroup>
                 )}
-              </select>
+              </HubSelect>
             </div>
             <div>
               <label className="block text-[11px] text-muted-foreground mb-1.5 font-medium">Prazo</label>
@@ -581,28 +582,28 @@ function NewProjectModal({ clients, leads, onClose, onCreated }: {
           <div className="grid grid-cols-2 gap-3">
             <div>
               <label className="block text-xs text-muted-foreground mb-1">Responsável</label>
-              <select
+              <HubSelect
                 value={form.owner}
                 onChange={e => setForm(f => ({ ...f, owner: e.target.value }))}
                 className="w-full bg-canvas border border-line rounded-lg px-2 py-2 text-sm focus:outline-none focus:border-ink transition-colors"
               >
                 <option value="">Sem dono</option>
                 {PARTNERS.map(p => <option key={p} value={p}>{p}</option>)}
-              </select>
+              </HubSelect>
             </div>
             <div>
               <label className="block text-xs text-muted-foreground mb-1">Coluna inicial</label>
-              <select
+              <HubSelect
                 value={form.status}
                 onChange={e => setForm(f => ({ ...f, status: e.target.value }))}
                 className="w-full bg-canvas border border-line rounded-lg px-2 py-2 text-sm focus:outline-none focus:border-ink transition-colors"
               >
                 {COLUMNS.map(c => <option key={c.key} value={c.key}>{c.label}</option>)}
-              </select>
+              </HubSelect>
             </div>
             <div>
               <label className="block text-xs text-muted-foreground mb-1">Cliente (opcional)</label>
-              <select
+              <HubSelect
                 value={form.client_id}
                 onChange={e => setForm(f => ({ ...f, client_id: e.target.value }))}
                 className="w-full bg-canvas border border-line rounded-lg px-2 py-2 text-sm focus:outline-none focus:border-ink transition-colors"
@@ -614,7 +615,7 @@ function NewProjectModal({ clients, leads, onClose, onCreated }: {
                     {leads.map(l => <option key={l.id} value={leadOptionValue(l.id)}>(Lead) {l.company_name}</option>)}
                   </optgroup>
                 )}
-              </select>
+              </HubSelect>
             </div>
           </div>
           <div>
@@ -822,14 +823,14 @@ export default function ProjetosPage() {
             <p className="text-xs text-muted-foreground mt-0.5">{total} ativos · {done} concluídos{overdue > 0 ? ` · ${overdue} atrasados` : ''}</p>
           </div>
           <div className="flex items-center gap-2">
-            <select
+            <HubSelect
               value={activeClient}
               onChange={e => setActiveClient(e.target.value)}
               className="bg-surface border border-line rounded-lg px-3 py-2 text-sm text-foreground focus:outline-none focus:border-ink transition-colors"
             >
               <option value="todas">Todas as empresas</option>
               {clients.map(c => <option key={c.id} value={c.id}>{c.name}</option>)}
-            </select>
+            </HubSelect>
             {activeClientObj && (
               <button
                 onClick={() => setShowShare(true)}

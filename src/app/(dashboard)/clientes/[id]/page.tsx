@@ -22,6 +22,7 @@ import type { Client, Service, ClientStatusHistory, Charge, Task } from '@/lib/s
 import { MoneyInput } from '@/components/ui/MoneyInput'
 import { ClientAvatar } from '@/components/domain/ClientAvatar'
 import { uploadImage } from '@/lib/utils/uploadImage'
+import { HubSelect } from '@/components/ui/HubSelect'
 
 interface EditorialLine {
   id: string
@@ -441,12 +442,12 @@ export default function ClientProfilePage() {
           <button key={tab} onClick={() => setActiveTab(tab)}
             className={`h-9 rounded-full text-[12.5px] truncate px-1 ${activeTab === tab ? 'bg-ink text-on-ink font-semibold' : 'text-fg-3 font-medium'}`}>{tab === 'visao' ? 'Geral' : lbl}</button>
         ))}
-        <select value={TAB_LIST.slice(0, 3).some(([t]) => t === activeTab) ? '' : activeTab} onChange={e => e.target.value && setActiveTab(e.target.value as typeof activeTab)}
+        <HubSelect value={TAB_LIST.slice(0, 3).some(([t]) => t === activeTab) ? '' : activeTab} onChange={e => e.target.value && setActiveTab(e.target.value as typeof activeTab)}
           aria-label="Mais abas"
           className={`h-9 rounded-full text-[12.5px] text-center appearance-none px-2 ${TAB_LIST.slice(0, 3).some(([t]) => t === activeTab) ? 'bg-transparent text-fg-3' : 'bg-ink text-on-ink font-semibold'}`}>
           <option value="">Mais ▾</option>
           {TAB_LIST.slice(3).map(([tab, lbl]) => <option key={tab} value={tab}>{lbl}</option>)}
-        </select>
+        </HubSelect>
       </div>
 
       {/* Tab: Visão geral */}
@@ -503,19 +504,19 @@ export default function ClientProfilePage() {
                 </div>
                 <div>
                   <label className="block text-xs text-muted-foreground mb-1">Tipo</label>
-                  <select value={newService.type} onChange={e => setNewService(s => ({ ...s, type: e.target.value }))} className="w-full bg-canvas border border-line rounded-lg px-3 py-2 text-sm focus:outline-none focus:border-ink transition-colors">
+                  <HubSelect value={newService.type} onChange={e => setNewService(s => ({ ...s, type: e.target.value }))} className="w-full bg-canvas border border-line rounded-lg px-3 py-2 text-sm focus:outline-none focus:border-ink transition-colors">
                     <option value="recorrente">Recorrente</option>
                     <option value="avulso">Avulso</option>
-                  </select>
+                  </HubSelect>
                 </div>
                 {newService.type === 'recorrente' && (
                   <div>
                     <label className="block text-xs text-muted-foreground mb-1">Recorrência</label>
-                    <select value={newService.recurrence} onChange={e => setNewService(s => ({ ...s, recurrence: e.target.value }))} className="w-full bg-canvas border border-line rounded-lg px-3 py-2 text-sm focus:outline-none focus:border-ink transition-colors">
+                    <HubSelect value={newService.recurrence} onChange={e => setNewService(s => ({ ...s, recurrence: e.target.value }))} className="w-full bg-canvas border border-line rounded-lg px-3 py-2 text-sm focus:outline-none focus:border-ink transition-colors">
                       <option value="mensal">Mensal</option>
                       <option value="trimestral">Trimestral</option>
                       <option value="anual">Anual</option>
-                    </select>
+                    </HubSelect>
                   </div>
                 )}
                 <div>
@@ -562,11 +563,11 @@ export default function ClientProfilePage() {
                         {s.type === 'recorrente' && (
                           <div>
                             <label className="block text-xs text-muted-foreground mb-1">Recorrência</label>
-                            <select value={editServiceForm.recurrence} onChange={e => setEditServiceForm(f => ({ ...f, recurrence: e.target.value }))} className="w-full bg-canvas border border-line rounded-lg px-3 py-2 text-sm focus:outline-none focus:border-ink transition-colors">
+                            <HubSelect value={editServiceForm.recurrence} onChange={e => setEditServiceForm(f => ({ ...f, recurrence: e.target.value }))} className="w-full bg-canvas border border-line rounded-lg px-3 py-2 text-sm focus:outline-none focus:border-ink transition-colors">
                               <option value="mensal">Mensal</option>
                               <option value="trimestral">Trimestral</option>
                               <option value="anual">Anual</option>
-                            </select>
+                            </HubSelect>
                           </div>
                         )}
                         <div>
@@ -1298,14 +1299,14 @@ export default function ClientProfilePage() {
               <Field label="Cliente desde" value={form.started_at ?? ''} onChange={v => setForm(f => ({ ...f, started_at: v }))} type="date" />
               <div>
                 <label className="block text-xs text-muted-foreground mb-1">Dia de vencimento</label>
-                <select
+                <HubSelect
                   value={form.billing_day ?? ''}
                   onChange={e => setForm(f => ({ ...f, billing_day: e.target.value ? parseInt(e.target.value) : null }))}
                   className="w-full bg-canvas border border-line rounded-lg px-3 py-2 text-sm focus:outline-none focus:border-ink transition-colors"
                 >
                   <option value="">Não definido</option>
                   {Array.from({ length: 28 }, (_, i) => i + 1).map(d => <option key={d} value={d}>Todo dia {d}</option>)}
-                </select>
+                </HubSelect>
               </div>
               <div>
                 <Field label="Fim do contrato (vazio = sem fim)" value={form.contract_end ?? ''} onChange={v => setForm(f => ({ ...f, contract_end: v || null }))} type="date" />
@@ -1323,11 +1324,11 @@ export default function ClientProfilePage() {
               </div>
               <div>
                 <label className="block text-xs text-muted-foreground mb-1">Status</label>
-                <select value={form.status} onChange={e => setForm(f => ({ ...f, status: e.target.value as Client['status'] }))} className="w-full bg-canvas border border-line rounded-lg px-3 py-2 text-sm focus:outline-none focus:border-ink transition-colors">
+                <HubSelect value={form.status} onChange={e => setForm(f => ({ ...f, status: e.target.value as Client['status'] }))} className="w-full bg-canvas border border-line rounded-lg px-3 py-2 text-sm focus:outline-none focus:border-ink transition-colors">
                   <option value="ativo">Ativo</option>
                   <option value="pausado">Pausado</option>
                   <option value="encerrado">Encerrado (vira cliente antigo)</option>
-                </select>
+                </HubSelect>
                 {form.status === 'encerrado' && client.status !== 'encerrado' && (
                   <p className="text-[11px] text-muted-foreground mt-1.5">Ao salvar, os serviços param de gerar cobrança e saem do MRR (cobranças já em aberto continuam). O cliente sai da lista e fica em Clientes → Antigos, com todo o histórico.</p>
                 )}

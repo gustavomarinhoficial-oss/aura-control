@@ -18,6 +18,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger } from '@/components/u
 import type { Meeting, MeetingStatus, MeetingType, Member } from '@/lib/supabase/types'
 import { alpha } from '@/lib/utils'
 import { btnPrimary, btnSecondary } from '@/components/ui/kit'
+import { HubSelect } from '@/components/ui/HubSelect'
 
 const statusConfig: Record<MeetingStatus, { label: string; icon: React.ElementType; color: string }> = {
   agendada:  { label: 'Agendada',  icon: Clock,        color: 'text-warning' },
@@ -185,7 +186,7 @@ function MeetingForm({ initial, clients, leads, members, onSubmit, submitLabel, 
       </div>
       <div>
         <label className="block text-xs text-muted-foreground mb-1">Cliente (opcional)</label>
-        <select
+        <HubSelect
           value={entityValue} onChange={e => setEntityValue(e.target.value)}
           className="w-full bg-canvas border border-line rounded-lg px-3 py-2.5 text-sm focus:outline-none focus:border-ink transition-colors"
         >
@@ -196,7 +197,7 @@ function MeetingForm({ initial, clients, leads, members, onSubmit, submitLabel, 
               {leads.map(l => <option key={l.id} value={leadOptionValue(l.id)}>(Lead) {l.company_name}</option>)}
             </optgroup>
           )}
-        </select>
+        </HubSelect>
       </div>
       <div className="grid grid-cols-3 gap-3">
         <div>

@@ -17,6 +17,7 @@ import { AvailableCashCard } from '@/components/domain/financeiro/AvailableCashC
 import { counts, effAmount, parseActual } from '@/lib/finance/hold'
 import { StatusFilter, StatusChip, HoldReason, AmountColumns, HoldButtons, HoldDialog, OnHoldSummary, type StatusFilterValue } from '@/components/domain/financeiro/HoldControls'
 import { alpha } from '@/lib/utils'
+import { HubSelect } from '@/components/ui/HubSelect'
 
 // ── tipos ──────────────────────────────────────────────────────────────────
 interface FdmcEntry {
@@ -667,9 +668,9 @@ function EntryModal({ type, initial, prefill, defaultDate, onClose, onSaved }: {
           <p className="text-[11px] text-muted-foreground -mt-1">A data do lançamento define em qual mês ele conta. Se o dinheiro {type === 'receita' ? 'caiu' : 'saiu'} em outro dia, marque abaixo e informe a data real.</p>
           <div>
             <label className="block text-xs text-muted-foreground mb-1">Categoria</label>
-            <select value={form.category} onChange={e => setForm(f => ({ ...f, category: e.target.value }))} className={inputCls}>
+            <HubSelect value={form.category} onChange={e => setForm(f => ({ ...f, category: e.target.value }))} className={inputCls}>
               {Object.entries(cats).map(([k, v]) => <option key={k} value={k}>{v.label}</option>)}
-            </select>
+            </HubSelect>
           </div>
 
           <div className="rounded-lg border border-line p-3 space-y-2">

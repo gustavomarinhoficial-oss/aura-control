@@ -13,6 +13,7 @@ import {
   type TrafficBundle, type TrafficCampaign, type TrafficReport,
 } from '@/lib/traffic/metrics'
 import { parseAdsExport, parseNum } from '@/lib/traffic/import'
+import { HubSelect } from '@/components/ui/HubSelect'
 
 interface Client { id: string; name: string; status: string; priority?: number | null; traffic_sharing_enabled?: boolean | null; meta_ad_account_id?: string | null }
 
@@ -187,13 +188,13 @@ export function TrafegoView({ workspace = 'owl' }: { workspace?: 'owl' | 'fdmc' 
           <p className="text-sm text-muted-foreground mt-1">{workspace === 'fdmc' ? 'Números das campanhas do Fogão do Meu Coração' : 'Números das campanhas e a página que o cliente vê'}</p>
         </div>
         <div className="flex items-center gap-2 flex-wrap">
-          {workspace !== 'fdmc' && <select
+          {workspace !== 'fdmc' && <HubSelect
             value={clientId}
             onChange={e => selectClient(e.target.value)}
             className="bg-surface border border-line rounded-lg px-3 py-2 text-sm focus:outline-none focus:border-ink transition-colors max-w-[220px]"
           >
             {clients.map(c => <option key={c.id} value={c.id}>{c.name}</option>)}
-          </select>}
+          </HubSelect>}
           <div className="flex items-center gap-1 bg-surface border border-line rounded-lg">
             <button
               onClick={() => goPeriod(1)}

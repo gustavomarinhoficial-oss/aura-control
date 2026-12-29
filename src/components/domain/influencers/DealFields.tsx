@@ -6,6 +6,7 @@ import { MoneyInput } from '@/components/ui/MoneyInput'
 import { formatBRL } from '@/lib/utils/format'
 import { type InfluencerRow, brDate } from '@/lib/influencers/contacts'
 import { CONTRACT_STATUSES, CONTENT_STATUSES, PAYMENT_SUGGESTION, isDeal, isContentLate, suggestInstallments, dealValue } from '@/lib/influencers/deals'
+import { HubSelect } from '@/components/ui/HubSelect'
 
 const input = 'w-full bg-canvas border border-line rounded-lg px-2.5 py-1.5 text-xs focus:outline-none focus:border-ink placeholder:text-muted-foreground text-foreground'
 const label = 'text-[11px] text-muted-foreground block mb-0.5'
@@ -33,10 +34,10 @@ export function DealFields({ c, stage, today, canFinance, onSave, onUpdated }: {
           </div>
           <div>
             <span className={label}>Contrato</span>
-            <select value={c.contract_status ?? ''} onChange={e => onSave({ contract_status: e.target.value || null })} className={input}>
+            <HubSelect value={c.contract_status ?? ''} onChange={e => onSave({ contract_status: e.target.value || null })} className={input}>
               <option value="">—</option>
               {CONTRACT_STATUSES.map(s => <option key={s.key} value={s.key}>{s.label}</option>)}
-            </select>
+            </HubSelect>
           </div>
         </div>
         <div>
@@ -71,11 +72,11 @@ export function DealFields({ c, stage, today, canFinance, onSave, onUpdated }: {
           <div className="grid grid-cols-2 gap-2">
             <div>
               <span className={label}>Status do conteúdo</span>
-              <select value={c.content_status ?? ''} onChange={e => onSave({ content_status: e.target.value || null })} className={input}
+              <HubSelect value={c.content_status ?? ''} onChange={e => onSave({ content_status: e.target.value || null })} className={input}
                 style={{ color: CONTENT_STATUSES.find(s => s.key === c.content_status)?.color }}>
                 <option value="">Esperando o vídeo</option>
                 {CONTENT_STATUSES.map(s => <option key={s.key} value={s.key}>{s.label}</option>)}
-              </select>
+              </HubSelect>
             </div>
             <LinkField title="Link da postagem" value={c.post_url} onSave={v => onSave({ post_url: v })} />
           </div>

@@ -12,6 +12,7 @@ import {
   type AdCampaign, type AdCreative, type CampaignStatus,
 } from '@/lib/ads/constants'
 import { alpha } from '@/lib/utils'
+import { HubSelect } from '@/components/ui/HubSelect'
 
 interface ClientInfo { id: string; name: string; logo_url?: string | null; share_slug: string | null; share_token: string | null; content_approval_enabled: boolean | null }
 
@@ -92,10 +93,10 @@ export default function CampaignPage() {
             <h1 className="text-lg font-semibold tracking-tight">{campaign.name}</h1>
           </div>
           <div className="flex items-center gap-2 flex-wrap">
-            <select value={campaign.status} disabled={busy} onChange={e => changeStatus(e.target.value as CampaignStatus)}
+            <HubSelect value={campaign.status} disabled={busy} onChange={e => changeStatus(e.target.value as CampaignStatus)}
               className="text-xs font-medium rounded-lg px-2.5 py-1.5 border focus:outline-none" style={{ background: alpha(st.color, '1a'), color: st.color, borderColor: alpha(st.color, '55') }}>
               {Object.entries(CAMPAIGN_STATUS).map(([key, v]) => <option key={key} value={key} style={{ background: 'var(--surface)', color: 'var(--ink)' }}>{v.label}</option>)}
-            </select>
+            </HubSelect>
             <button onClick={() => setEditingCampaign(true)} className="text-xs px-2.5 py-1.5 rounded-lg border border-line hover:border-ink flex items-center gap-1.5"><Pencil size={12} /> Editar</button>
             <button onClick={removeCampaign} disabled={busy} className="text-xs px-2.5 py-1.5 rounded-lg border border-line text-muted-foreground hover:text-danger hover:border-danger/40"><Trash2 size={12} /></button>
           </div>

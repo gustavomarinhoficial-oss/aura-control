@@ -1,4 +1,4 @@
-﻿import { NextResponse } from 'next/server'
+import { NextResponse } from 'next/server'
 import { isInternalClient } from '@/lib/internalClient'
 import { countable } from '@/lib/finance/hold'
 import { createServiceClient } from '@/lib/supabase/server'
@@ -9,12 +9,14 @@ export async function GET() {
   const currentMonth = `${today.getFullYear()}-${String(today.getMonth() + 1).padStart(2, '0')}`
   const monthStart = `${currentMonth}-01`
   const monthEnd = new Date(today.getFullYear(), today.getMonth() + 1, 0).toISOString().split('T')[0]
-  // Churn conta no mês em que a receita deixa de entrar: quem encerrou em novembro (e pagou novembro)
-  // é churn de dezembro. Datas no fuso de São Paulo.
+  // Churn do mês = quem saiu neste mês + quem encerrou no último dia do mês passado
+  // (contrato que acabou no fim do mês passado deixa de pagar a partir deste).
+  // Datas no fuso de São Paulo.
   const todaySP = today.toLocaleDateString('en-CA', { timeZone: 'America/Sao_Paulo' })
   const [ty, tm] = todaySP.split('-').map(Number)
-  const churnFrom = `${tm === 1 ? ty - 1 : ty}-${String(tm === 1 ? 12 : tm - 1).padStart(2, '0')}-01`
-  const churnUntil = `${todaySP.slice(0, 7)}-01`
+  const lastDayPrev = new Date(Date.UTC(ty, tm - 1, 0)).toISOString().slice(0, 10)
+  const churnFrom = lastDayPrev
+  const churnUntil = `${tm === 12 ? ty + 1 : ty}-${String(tm === 12 ? 1 : tm + 1).padStart(2, '0')}-01`
   const next7 = new Date(today)
   next7.setDate(next7.getDate() + 7)
 

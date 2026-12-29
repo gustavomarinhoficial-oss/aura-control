@@ -2,6 +2,7 @@
 
 import { useState } from 'react'
 import { X } from 'lucide-react'
+import { HubSelect } from '@/components/ui/HubSelect'
 
 interface Props {
   onClose: () => void
@@ -41,14 +42,14 @@ export function NewClientModal({ onClose, onCreated }: Props) {
           <Field label="Cliente desde" value={form.started_at} onChange={v => set('started_at', v)} type="date" />
           <div>
             <label className="block text-xs text-muted-foreground mb-1.5">Dia de vencimento</label>
-            <select
+            <HubSelect
               value={form.billing_day}
               onChange={e => set('billing_day', e.target.value)}
               className="w-full bg-canvas border border-line rounded-lg px-3 py-2.5 text-sm text-foreground focus:outline-none focus:border-ink transition-colors"
             >
               <option value="">Não definido</option>
               {Array.from({ length: 28 }, (_, i) => i + 1).map(d => <option key={d} value={d}>Todo dia {d}</option>)}
-            </select>
+            </HubSelect>
             <p className="text-[11px] text-muted-foreground mt-1">Dia do mês em que as cobranças vencem para este cliente.</p>
           </div>
           <div>

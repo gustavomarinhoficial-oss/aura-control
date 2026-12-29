@@ -120,8 +120,8 @@ export function Stat({ label, value, sub, tone, href, hide }: {
   const inner = (
     <>
       <p className="text-[13px] font-medium text-muted-foreground">{label}</p>
-      <p className={`text-[24px] leading-tight font-bold tracking-tight tabular-nums mt-1 ${color} ${hide ? 'blur-sm select-none' : ''}`}>{value}</p>
-      {sub && <p className={`text-[12px] text-muted-foreground mt-1 ${hide ? 'blur-sm select-none' : ''}`}>{sub}</p>}
+      <p className={`text-[24px] leading-tight font-bold tracking-tight tabular-nums mt-1 ${color}`} data-hide={hide ? '1' : undefined}>{value}</p>
+      {sub && <p className={`text-[12px] text-muted-foreground mt-1`}>{sub}</p>}
     </>
   )
   const cls = 'block bg-surface rounded-2xl shadow-card p-4 md:p-5'

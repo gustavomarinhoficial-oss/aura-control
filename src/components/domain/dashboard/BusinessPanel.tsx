@@ -10,6 +10,7 @@ import { formatBRL } from '@/lib/utils/format'
 import { BUSINESS_UNITS, UNIT_KEYS, type BusinessUnit } from '@/lib/finance/units'
 import { ClientAvatar } from '@/components/domain/ClientAvatar'
 import { Delta, Ring, Segmented } from '@/components/ui/kit'
+import { HubSelect } from '@/components/ui/HubSelect'
 
 interface PanelData {
   month: string
@@ -120,25 +121,28 @@ function KpiTile({ icon: Icon, label, value, delta, foot, href, hide, children }
 
 export interface PanelKpis { mrr: number; activeClients: number; mrrChurn: number; pipeline: number; pipelineLeads: number }
 
-export function BusinessPanel({ hide, onToggleHide, alertCount, onBell, kpis }: { hide: boolean; onToggleHide: () => void; alertCount: number; onBell: () => void; kpis?: PanelKpis | null }) {
-  const [month, setMonth] = useState(thisMonth)
+export function BusinessPanel({ hide, onToggleHide, alertCount, onBell, kpis, notice }: { hide: boolean; onToggleHide: () => void; alertCount: number; onBell: () => void; kpis?: PanelKpis | null; notice?: React.ReactNode }) {
+  // período: um mês (AAAA-MM) ou 'last3' | 'last6' | 'last12'
+  const [period, setPeriod] = useState(thisMonth)
+  const span = period.startsWith('last') ? Number(period.slice(4)) : 1
+  const month = span > 1 ? thisMonth() : period
   const [unit, setUnit] = useState<'all' | BusinessUnit>('all')
   const [range, setRange] = useState<'mensal' | 'trimestral' | 'anual'>('mensal')
   const [data, setData] = useState<PanelData | null>(null)
   const [error, setError] = useState('')
   const [loadedKey, setLoadedKey] = useState('')
-  const loading = loadedKey !== `${month}|${unit}`
+  const loading = loadedKey !== `${month}|${unit}|${span}`
 
   useEffect(() => {
     let alive = true
-    const key = `${month}|${unit}`
-    fetch(`/api/painel?month=${month}&unit=${unit}`)
+    const key = `${month}|${unit}|${span}`
+    fetch(`/api/painel?month=${month}&unit=${unit}${span > 1 ? `&span=${span}` : ''}`)
       .then(r => r.json())
       .then(d => { if (!alive) return; if (d.error) setError(d.error); else { setData(d); setError('') } })
       .catch(() => alive && setError('Não deu pra carregar o painel'))
       .finally(() => alive && setLoadedKey(key))
     return () => { alive = false }
-  }, [month, unit])
+  }, [month, unit, span])
 
   const monthOptions = useMemo(() => {
     const out: { key: string; label: string }[] = []
@@ -169,7 +173,7 @@ export function BusinessPanel({ hide, onToggleHide, alertCount, onBell, kpis }: 
   }, [data, range])
 
   const blur = ''
-  const prevLabel = data ? short(data.series[data.series.length - 2].key) + '/' + data.series[data.series.length - 2].key.slice(0, 4) : ''
+  const prevLabel = span > 1 ? `${span} meses anteriores` : data ? short(data.series[data.series.length - 2].key) + '/' + data.series[data.series.length - 2].key.slice(0, 4) : ''
   const unitTotal = data ? data.byUnit.reduce((s, u) => s + u.value, 0) : 0
   const reservePct = data && data.reserveTarget > 0 ? (data.reserve / data.reserveTarget) * 100 : 0
   const tabs = [{ value: 'all', label: 'Geral' }, ...UNIT_KEYS.map(u => ({ value: u, label: BUSINESS_UNITS[u].label }))]
@@ -196,6 +200,8 @@ export function BusinessPanel({ hide, onToggleHide, alertCount, onBell, kpis }: 
         </div>
       </div>
 
+      {notice}
+
       {/* Frentes + mês */}
       <div className="flex flex-col md:flex-row md:items-center gap-2.5 md:gap-3">
         <div role="tablist" className="grid grid-cols-4 md:inline-flex gap-0.5 p-1 rounded-full bg-surface shadow-card">
@@ -207,13 +213,20 @@ export function BusinessPanel({ hide, onToggleHide, alertCount, onBell, kpis }: 
             </button>
           ))}
         </div>
-        <label className="relative self-start md:self-auto md:ml-auto h-9 md:h-10 rounded-full bg-surface shadow-card flex items-center gap-2.5 pl-4 pr-3 cursor-pointer">
-          <CalendarDays size={16} strokeWidth={1.7} className="text-fg-2" />
-          <select value={month} onChange={e => setMonth(e.target.value)} className="appearance-none bg-transparent text-[13.5px] font-medium pr-6 focus:outline-none cursor-pointer">
-            {monthOptions.map(o => <option key={o.key} value={o.key}>{o.label}</option>)}
-          </select>
-          <ChevronDown size={15} className="absolute right-3.5 pointer-events-none text-muted-foreground" />
-        </label>
+        <div className="relative self-start md:self-auto md:ml-auto">
+          <CalendarDays size={16} strokeWidth={1.7} className="absolute left-3.5 top-1/2 -translate-y-1/2 text-fg-2 pointer-events-none z-10" />
+          <HubSelect value={period} onChange={e => setPeriod(e.target.value)} aria-label="Período"
+            className="h-9 md:h-10 min-w-[190px] rounded-full bg-surface shadow-card pl-10 text-[13.5px] font-medium hover:bg-surface-2">
+            <optgroup label="Período">
+              <option value="last3">Últimos 3 meses</option>
+              <option value="last6">Últimos 6 meses</option>
+              <option value="last12">Últimos 12 meses</option>
+            </optgroup>
+            <optgroup label="Mês">
+              {monthOptions.map(o => <option key={o.key} value={o.key}>{o.label}</option>)}
+            </optgroup>
+          </HubSelect>
+        </div>
       </div>
 
       {error && <Card className="p-4 text-[13px] text-danger">{error}</Card>}
@@ -284,7 +297,7 @@ export function BusinessPanel({ hide, onToggleHide, alertCount, onBell, kpis }: 
                       <span className={`text-[13px] tabular-nums text-fg-2 ${blur}`}>{unitTotal > 0 ? `${((u.value / unitTotal) * 100).toLocaleString('pt-BR', { maximumFractionDigits: 1 })}%` : '—'}</span>
                     </button>
                   ))}
-                  <p className={`text-[12px] text-muted-foreground pt-1 ${blur}`}>Recebido em {MONTHS_LONG[Number(data.month.slice(5, 7)) - 1].toLowerCase()}</p>
+                  <p className={`text-[12px] text-muted-foreground pt-1 ${blur}`}>{span > 1 ? `Recebido nos últimos ${span} meses` : `Recebido em ${MONTHS_LONG[Number(data.month.slice(5, 7)) - 1].toLowerCase()}`}</p>
                 </div>
               </div>
             </Card>

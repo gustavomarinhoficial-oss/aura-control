@@ -22,6 +22,7 @@ import {
 import { alpha } from '@/lib/utils'
 import { useLogoColors } from '@/lib/logoColor'
 import { PillSelect } from '@/components/ui/PillSelect'
+import { HubSelect } from '@/components/ui/HubSelect'
 
 // â"€â"€ tipos â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€
 interface Client { id: string; name: string; status: string; logo_url?: string | null; content_unlocked_month?: string | null; monthly_content_quota?: number | null; project_sharing_enabled?: boolean; content_approval_enabled?: boolean; priority?: number | null }
@@ -944,26 +945,26 @@ function PostPanel({ post, clients, onClose, onSaved, onDeleted }: {
             {/* status */}
             <div>
               <label className="block text-[11px] text-muted-foreground mb-1.5 font-medium">Status</label>
-              <select
+              <HubSelect
                 value={form.status}
                 onChange={e => changeStatus(e.target.value)}
                 className="w-full bg-surface-2 border border-transparent rounded-[12px] px-3 h-10 text-[13px] focus:outline-none focus:border-ink transition-colors"
                 style={{ color: si.color }}
               >
                 {STATUSES.filter(s => !STATUS_OPTIONS_EXCLUDE.includes(s.key) || s.key === form.status).map(s => <option key={s.key} value={s.key}>{s.label}</option>)}
-              </select>
+              </HubSelect>
             </div>
             {/* cliente */}
             <div>
               <label className="block text-[11px] text-muted-foreground mb-1.5 font-medium">Cliente</label>
-              <select
+              <HubSelect
                 value={form.client_id ?? ''}
                 onChange={e => { const v = e.target.value || null; setForm(f => ({ ...f, client_id: v })); save({ client_id: v }) }}
                 className="w-full bg-surface-2 border border-transparent rounded-[12px] px-3 h-10 text-[13px] focus:outline-none focus:border-ink transition-colors"
               >
                 <option value="">OWL Creative Club</option>
                 {clients.map(c => <option key={c.id} value={c.id}>{c.name}</option>)}
-              </select>
+              </HubSelect>
             </div>
             {/* data agendada */}
             <div>
@@ -1267,17 +1268,17 @@ function NewPostModal({ clients, activeClientId, onClose, onCreated, initialDate
               <div className="grid grid-cols-2 gap-4">
                 <div>
                   <label className={label}>Cliente <span className="text-danger">*</span></label>
-                  <select value={form.client_id} onChange={e => setForm(f => ({ ...f, client_id: e.target.value }))} className={`${field} h-10 ${err(missing.client)}`}>
+                  <HubSelect value={form.client_id} onChange={e => setForm(f => ({ ...f, client_id: e.target.value }))} className={`${field} h-10 ${err(missing.client)}`}>
                     <option value="" disabled>Selecione...</option>
                     <option value={NO_CLIENT_VALUE}>OWL Creative Club (interno)</option>
                     {clients.map(c => <option key={c.id} value={c.id}>{c.name}</option>)}
-                  </select>
+                  </HubSelect>
                 </div>
                 <div>
                   <label className={label}>Status</label>
-                  <select value={form.status} onChange={e => setForm(f => ({ ...f, status: e.target.value }))} className={`${field} h-10 border-transparent focus:border-ink`}>
+                  <HubSelect value={form.status} onChange={e => setForm(f => ({ ...f, status: e.target.value }))} className={`${field} h-10 border-transparent focus:border-ink`}>
                     {STATUSES.filter(st => !STATUS_OPTIONS_EXCLUDE.includes(st.key)).map(st => <option key={st.key} value={st.key}>{st.label}</option>)}
-                  </select>
+                  </HubSelect>
                 </div>
                 <div>
                   <label className={label}>Data de publicação <span className="text-danger">*</span></label>

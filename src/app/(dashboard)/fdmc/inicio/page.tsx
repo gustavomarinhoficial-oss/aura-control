@@ -6,13 +6,14 @@ import { ArrowDownRight, ArrowUpRight, CalendarDays, CheckCircle2, ChevronRight,
 import { PageHeader } from '@/components/ui/kit'
 import { AvailableCashCard } from '@/components/domain/financeiro/AvailableCashCard'
 import { metricOf, progressOf } from '@/lib/goals/metrics'
+import { maskMoney } from '@/lib/utils/format'
 
 interface Entry { id: string; type: 'receita' | 'despesa'; description: string; amount: number; entry_date: string; paid_at: string | null; hold_status?: string | null }
 interface Task { id: string; title: string; status: string; due_date: string | null; is_template?: boolean }
 interface Meeting { id: string; title: string; meeting_date: string; start_time: string | null }
 interface Goal { id: string; title: string | null; metric: string; period: string; target_value: number; current_value: number }
 
-const brl = (v: number) => `R$ ${Math.round(v).toLocaleString('pt-BR')}`
+const brl = (v: number) => maskMoney(`R$ ${Math.round(v).toLocaleString('pt-BR')}`)
 const todayBR = () => new Date().toLocaleDateString('en-CA', { timeZone: 'America/Sao_Paulo' })
 const fmtDay = (d: string) => new Date(d + 'T12:00:00').toLocaleDateString('pt-BR', { weekday: 'short', day: '2-digit', month: '2-digit' })
 

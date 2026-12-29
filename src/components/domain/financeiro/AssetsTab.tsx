@@ -6,6 +6,7 @@ import { formatBRL, formatDate } from '@/lib/utils/format'
 import { MoneyInput } from '@/components/ui/MoneyInput'
 import { addMonthsClamped, installmentAmounts, parseInstallments, MAX_INSTALLMENTS } from '@/lib/finance/installments'
 import { alpha } from '@/lib/utils'
+import { HubSelect } from '@/components/ui/HubSelect'
 
 // Patrimônio da empresa: os bens (câmeras, lentes, iluminação...) e quanto deles já foi pago
 
@@ -100,15 +101,15 @@ export function AssetsTab({ onChanged }: { onChanged?: () => void }) {
 
       <div className="flex items-center justify-between gap-3 flex-wrap">
         <div className="flex gap-2 flex-wrap">
-          <select value={category} onChange={e => setCategory(e.target.value)} className="bg-surface border border-line rounded-lg px-3 py-1.5 text-xs">
+          <HubSelect value={category} onChange={e => setCategory(e.target.value)} className="bg-surface border border-line rounded-lg px-3 py-1.5 text-xs">
             <option value="todas">Todas as categorias</option>
             {Object.entries(CATEGORIES).map(([k, v]) => <option key={k} value={k}>{v.label}</option>)}
-          </select>
-          <select value={condition} onChange={e => setCondition(e.target.value)} className="bg-surface border border-line rounded-lg px-3 py-1.5 text-xs">
+          </HubSelect>
+          <HubSelect value={condition} onChange={e => setCondition(e.target.value)} className="bg-surface border border-line rounded-lg px-3 py-1.5 text-xs">
             <option value="ativos">Ativos</option>
             <option value="todos">Todos os estados</option>
             {Object.entries(CONDITIONS).map(([k, v]) => <option key={k} value={k}>{v.label}</option>)}
-          </select>
+          </HubSelect>
         </div>
         <button onClick={() => setEditing('new')} className="flex items-center gap-1.5 bg-ink hover:bg-ink-hover text-on-ink text-xs font-medium px-3 py-2 rounded-lg">
           <Plus size={13} /> Novo bem
@@ -264,15 +265,15 @@ function AssetModal({ initial, onClose, onSaved }: { initial: Asset | null; onCl
           <div className="grid grid-cols-2 gap-3">
             <div>
               <label className="block text-xs text-muted-foreground mb-1">Categoria</label>
-              <select value={form.category} onChange={e => set({ category: e.target.value })} className={inputCls}>
+              <HubSelect value={form.category} onChange={e => set({ category: e.target.value })} className={inputCls}>
                 {Object.entries(CATEGORIES).map(([k, v]) => <option key={k} value={k}>{v.label}</option>)}
-              </select>
+              </HubSelect>
             </div>
             <div>
               <label className="block text-xs text-muted-foreground mb-1">Estado</label>
-              <select value={form.condition} onChange={e => set({ condition: e.target.value })} className={inputCls}>
+              <HubSelect value={form.condition} onChange={e => set({ condition: e.target.value })} className={inputCls}>
                 {Object.entries(CONDITIONS).map(([k, v]) => <option key={k} value={k}>{v.label}</option>)}
-              </select>
+              </HubSelect>
             </div>
           </div>
           <div className="grid grid-cols-2 gap-3">

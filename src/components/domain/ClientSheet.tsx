@@ -5,6 +5,7 @@ import { X, Plus, CheckCircle, XCircle, AlertCircle, Clock, Edit2, Check } from 
 import { formatBRL, formatDate } from '@/lib/utils/format'
 import type { Client, Service, ClientStatusHistory } from '@/lib/supabase/types'
 import { MoneyInput } from '@/components/ui/MoneyInput'
+import { HubSelect } from '@/components/ui/HubSelect'
 
 type FullClient = Client & { services: Service[]; status_history: ClientStatusHistory[] }
 
@@ -167,24 +168,24 @@ export function ClientSheet({ clientId, onClose, onRefresh }: Props) {
                 <EditField label="Cliente desde" value={form.started_at ?? ''} onChange={v => setForm(f => ({ ...f, started_at: v }))} type="date" />
                 <div>
                   <label className="block text-xs text-muted-foreground mb-1">Dia de vencimento</label>
-                  <select
+                  <HubSelect
                     value={form.billing_day ?? ''}
                     onChange={e => setForm(f => ({ ...f, billing_day: e.target.value ? parseInt(e.target.value) : null }))}
                     className="w-full bg-surface border border-line rounded-lg px-3 py-2 text-sm text-foreground focus:outline-none focus:border-ink transition-colors"
                   >
                     <option value="">Não definido</option>
                     {Array.from({ length: 28 }, (_, i) => i + 1).map(d => <option key={d} value={d}>Todo dia {d}</option>)}
-                  </select>
+                  </HubSelect>
                 </div>
                 <div>
                   <label className="block text-xs text-muted-foreground mb-1">Status</label>
-                  <select
+                  <HubSelect
                     value={form.status}
                     onChange={e => setForm(f => ({ ...f, status: e.target.value as Client['status'] }))}
                     className="w-full bg-surface border border-line rounded-lg px-3 py-2 text-sm text-foreground focus:outline-none focus:border-ink transition-colors"
                   >
                     {statusOpts.map(s => <option key={s} value={s}>{statusLabel[s]}</option>)}
-                  </select>
+                  </HubSelect>
                 </div>
                 <div>
                   <label className="block text-xs text-muted-foreground mb-1">Observações</label>
@@ -226,19 +227,19 @@ export function ClientSheet({ clientId, onClose, onRefresh }: Props) {
                 <div className="grid grid-cols-2 gap-3">
                   <div>
                     <label className="block text-xs text-muted-foreground mb-1">Tipo</label>
-                    <select value={newService.type} onChange={e => setNewService(s => ({ ...s, type: e.target.value }))} className="w-full bg-canvas border border-line rounded-lg px-2 py-2 text-sm text-foreground focus:outline-none focus:border-ink transition-colors">
+                    <HubSelect value={newService.type} onChange={e => setNewService(s => ({ ...s, type: e.target.value }))} className="w-full bg-canvas border border-line rounded-lg px-2 py-2 text-sm text-foreground focus:outline-none focus:border-ink transition-colors">
                       <option value="recorrente">Recorrente</option>
                       <option value="avulso">Avulso</option>
-                    </select>
+                    </HubSelect>
                   </div>
                   {newService.type === 'recorrente' && (
                     <div>
                       <label className="block text-xs text-muted-foreground mb-1">Recorrência</label>
-                      <select value={newService.recurrence} onChange={e => setNewService(s => ({ ...s, recurrence: e.target.value }))} className="w-full bg-canvas border border-line rounded-lg px-2 py-2 text-sm text-foreground focus:outline-none focus:border-ink transition-colors">
+                      <HubSelect value={newService.recurrence} onChange={e => setNewService(s => ({ ...s, recurrence: e.target.value }))} className="w-full bg-canvas border border-line rounded-lg px-2 py-2 text-sm text-foreground focus:outline-none focus:border-ink transition-colors">
                         <option value="mensal">Mensal</option>
                         <option value="trimestral">Trimestral</option>
                         <option value="anual">Anual</option>
-                      </select>
+                      </HubSelect>
                     </div>
                   )}
                 </div>
@@ -328,7 +329,7 @@ export function ClientSheet({ clientId, onClose, onRefresh }: Props) {
                           {s.type === 'recorrente' && (
                             <div>
                               <label className="block text-[11px] text-muted-foreground mb-1">Recorrência</label>
-                              <select
+                              <HubSelect
                                 value={editServiceForm.recurrence}
                                 onChange={e => setEditServiceForm(f => ({ ...f, recurrence: e.target.value }))}
                                 className="w-full bg-canvas border border-line rounded-lg px-2 py-1.5 text-sm focus:outline-none focus:border-ink transition-colors"
@@ -336,7 +337,7 @@ export function ClientSheet({ clientId, onClose, onRefresh }: Props) {
                                 <option value="mensal">Mensal</option>
                                 <option value="trimestral">Trimestral</option>
                                 <option value="anual">Anual</option>
-                              </select>
+                              </HubSelect>
                             </div>
                           )}
                         </div>

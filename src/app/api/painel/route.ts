@@ -20,6 +20,9 @@ export async function GET(request: Request) {
   const month = monthParam && /^\d{4}-\d{2}$/.test(monthParam) ? monthParam : monthKey(today)
   const unitParam = url.searchParams.get('unit')
   const unit: BusinessUnit | 'all' = isUnit(unitParam) ? unitParam : 'all'
+  // ?span=3|6|12: soma os últimos N meses até o mês escolhido (compara com os N anteriores)
+  const spanParam = Number(url.searchParams.get('span'))
+  const span = [3, 6, 12].includes(spanParam) ? spanParam : 1
 
   const [y, m] = month.split('-').map(Number)
   // 24 meses até o mês escolhido (para mensal, trimestral e anual)
@@ -58,10 +61,13 @@ export async function GET(request: Request) {
     const exp = expenseBy(k)
     return { key: k, revenue, expenses: exp, profit: revenue - exp }
   })
-  const cur = series[series.length - 1]
-  const prev = series[series.length - 2]
+  const sum = (rows: typeof series) => rows.reduce((a, r) => ({ ...a, revenue: a.revenue + r.revenue, expenses: a.expenses + r.expenses, profit: a.profit + r.profit }), { key: '', revenue: 0, expenses: 0, profit: 0 })
+  const periodKeys = keys.slice(-span)
+  const cur = sum(series.slice(-span))
+  const prev = sum(series.slice(-2 * span, -span))
+  const inPeriod = (d: unknown) => periodKeys.some(k => String(d).startsWith(k))
 
-  const byUnit = UNIT_KEYS.map(u => ({ unit: u, value: revenueBy(month, u) }))
+  const byUnit = UNIT_KEYS.map(u => ({ unit: u, value: periodKeys.reduce((s, k) => s + revenueBy(k, u), 0) }))
 
   // Principais clientes: o que pagaram no mês (na frente escolhida) + mensalidade recorrente
   const clients = new Map((clientsRes.data ?? []).map(c => [c.id, c]))
@@ -69,7 +75,7 @@ export async function GET(request: Request) {
   for (const s of servicesRes.data ?? []) fee.set(s.client_id, (fee.get(s.client_id) ?? 0) + Number(s.amount))
   const paid = new Map<string, number>()
   for (const c of charges) {
-    if (!c.client_id || !String(c.paid_at).startsWith(month) || !inUnit(c)) continue
+    if (!c.client_id || !inPeriod(c.paid_at) || !inUnit(c)) continue
     paid.set(c.client_id, (paid.get(c.client_id) ?? 0) + Number(c.amount))
   }
   const ids = new Set([...paid.keys(), ...(unit === 'all' || unit === 'brands' ? fee.keys() : [])])
@@ -88,7 +94,7 @@ export async function GET(request: Request) {
   const reserve = (movRes.data ?? []).reduce((s, r) => s + Number(r.amount), 0)
 
   return NextResponse.json({
-    month, unit,
+    month, unit, span,
     revenue: cur.revenue, prevRevenue: prev.revenue,
     profit: cur.profit, prevProfit: prev.profit, expenses: cur.expenses,
     cash: Number(cashRes.data?.amount ?? 0), cashUpdatedAt: cashRes.data?.updated_at ?? null,
