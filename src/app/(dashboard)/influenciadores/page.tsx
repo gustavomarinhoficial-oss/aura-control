@@ -475,7 +475,7 @@ export default function InfluenciadoresPage() {
       ) : view === 'kanban' ? (
         <InfluencerKanban
           rows={filteredInfluencers.filter(r => { const q = query.trim().toLowerCase(); return !q || `${r.name} ${r.instagram ?? ''} ${r.niche ?? ''} ${r.clients?.name ?? ''}`.toLowerCase().includes(q) })}
-          activations={filteredActivations} members={members} onGuide={setGuide} onOpen={openEdit} onOpenActivation={a => setOpenActId(a.id)} onNewActivation={() => setShowNewAct(true)} />
+          activations={filteredActivations} members={members} me={me ? firstName(me.name) : undefined} onGuide={setGuide} onOpen={openEdit} onOpenActivation={a => setOpenActId(a.id)} onNewActivation={() => setShowNewAct(true)} />
       ) : view === 'geral' ? (
         <InfluencerOverview rows={filteredInfluencers} activations={filteredActivations} today={today} onOpen={openEdit}
           onOpenActivation={a => setOpenActId(a.id)} onNewActivation={() => setShowNewAct(true)} onTemplates={() => setShowTemplates(true)} />

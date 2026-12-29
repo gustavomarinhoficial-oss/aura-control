@@ -151,25 +151,25 @@ export function Sidebar() {
     <>
     {collapsed && (
       <button type="button" onClick={() => setCollapsed(false)} title="Mostrar menu" aria-label="Mostrar menu"
-        className="hidden lg:flex fixed left-4 top-4 z-40 w-11 h-11 rounded-full glass border border-line shadow-float items-center justify-center text-fg-2 hover:text-ink">
-        <PanelLeftOpen size={20} strokeWidth={1.8} />
+        className="menu-pill-in hidden lg:flex fixed left-4 top-5 z-40 h-10 pl-3 pr-4 gap-2 rounded-full bg-surface-2 hover:bg-surface-3 border border-line-strong shadow-float items-center text-caption font-semibold text-ink">
+        <PanelLeftOpen size={18} strokeWidth={1.8} /> Menu
       </button>
     )}
-    <aside className={`fixed left-0 top-0 h-full w-[240px] bg-chrome/70 backdrop-blur-2xl border-r border-line hidden lg:flex flex-col z-40 transition-transform duration-300 ${collapsed ? '-translate-x-full pointer-events-none' : ''}`}>
-      <button type="button" onClick={() => setCollapsed(true)} title="Recolher menu" aria-label="Recolher menu"
-        className="absolute -right-3.5 top-[38px] z-10 w-7 h-7 rounded-full bg-surface-2 border border-line shadow-card flex items-center justify-center text-fg-2 hover:text-ink hover:bg-surface-3">
-        <PanelLeftClose size={14} strokeWidth={2} />
-      </button>
+    <aside className={`fixed left-0 top-0 h-full w-[240px] bg-chrome/70 backdrop-blur-2xl border-r border-line hidden lg:flex flex-col z-40 sidebar-slide ${collapsed ? '-translate-x-full opacity-0 pointer-events-none' : ''}`}>
       {/* Marca: Gustavo e Gabriel trocam de perfil (OWL ↔ Fogão do Meu Coração) por aqui */}
-      <div className="px-3 pt-5 pb-4 relative">
+      <div className="px-3 pt-5 pb-4 relative flex items-center gap-1">
         <button type="button" disabled={!canAccessFdmc(role)} onClick={() => setSwitchOpen(o => !o)}
-          className={`w-full flex items-center gap-3 px-3 py-2 rounded-2xl text-left ${canAccessFdmc(role) ? 'hover:bg-surface-2' : 'cursor-default'}`}>
+          className={`flex-1 min-w-0 flex items-center gap-3 px-3 py-2 rounded-2xl text-left ${canAccessFdmc(role) ? 'hover:bg-surface-2' : 'cursor-default'}`}>
           {fdmc ? <FdmcMark /> : <AgencyLogo size={30} />}
           <div className="leading-none min-w-0 flex-1">
             <span className="text-title font-extrabold tracking-tight text-ink">{fdmc ? 'FDMC' : 'OWL'}</span>
             <p className="text-caption text-muted-foreground mt-1 truncate">{fdmc ? 'Fogão do Meu Coração' : 'Hub · Creative Club'}</p>
           </div>
           {canAccessFdmc(role) && <ChevronsUpDown size={15} className="text-fg-3 shrink-0" />}
+        </button>
+        <button type="button" onClick={() => setCollapsed(true)} title="Recolher menu" aria-label="Recolher menu"
+          className="w-9 h-9 rounded-[12px] shrink-0 flex items-center justify-center text-fg-2 hover:text-ink hover:bg-surface-2 border border-transparent hover:border-line">
+          <PanelLeftClose size={18} strokeWidth={1.8} />
         </button>
         {switchOpen && (
           <>

@@ -32,8 +32,8 @@ export function Avatar({ name, photo, size = 36 }: { name: string; photo?: strin
 
 const PREVIEW = 6
 
-export function InfluencerKanban({ rows, activations, members = [], onOpen, onOpenActivation, onNewActivation, onGuide }: {
-  rows: InfluencerRow[]; activations: Activation[]; members?: MemberLite[]; onGuide?: (n: number) => void
+export function InfluencerKanban({ rows, activations, members = [], me, onOpen, onOpenActivation, onNewActivation, onGuide }: {
+  rows: InfluencerRow[]; activations: Activation[]; members?: MemberLite[]; me?: string; onGuide?: (n: number) => void
   onOpen: (r: InfluencerRow) => void; onOpenActivation: (a: Activation) => void; onNewActivation: () => void
 }) {
   const [expanded, setExpanded] = useState<Set<number>>(new Set())
@@ -48,10 +48,21 @@ export function InfluencerKanban({ rows, activations, members = [], onOpen, onOp
           const count = st.n === 1 ? briefs.length : list.length
           const open = expanded.has(st.n)
           const shown = open ? list : list.slice(0, PREVIEW)
+          const mine = !!me && [st.owner, st.alt, st.support].some(n => n && n.toLowerCase() === me.toLowerCase())
           return (
-            <div key={st.n} className="rounded-[18px] flex flex-col min-w-0 border"
-              style={{ background: `color-mix(in srgb, ${st.color} 7%, var(--surface))`, borderColor: `color-mix(in srgb, ${st.color} 22%, transparent)` }}>
-              <div className="px-3 pt-3 pb-2 rounded-t-[18px]" style={{ background: `color-mix(in srgb, ${st.color} 16%, transparent)` }}>
+            <div key={st.n} className={`rounded-[18px] flex flex-col min-w-0 border transition-opacity ${me && !mine ? 'opacity-60 hover:opacity-100' : ''} ${mine ? 'border-2' : ''}`}
+              style={{
+                background: `color-mix(in srgb, ${st.color} ${mine ? 14 : 7}%, var(--surface))`,
+                borderColor: mine ? st.color : `color-mix(in srgb, ${st.color} 22%, transparent)`,
+                boxShadow: mine && count > 0 ? `0 0 0 4px color-mix(in srgb, ${st.color} 18%, transparent), 0 0 28px color-mix(in srgb, ${st.color} 35%, transparent)` : undefined,
+              }}>
+              {mine && (
+                <div className="flex items-center justify-center gap-2 py-1.5 text-caption font-bold text-white rounded-t-[16px]" style={{ background: st.color }}>
+                  {count > 0 && <span className="relative flex w-2 h-2"><span className="absolute inset-0 rounded-full bg-white animate-ping" /><span className="relative w-2 h-2 rounded-full bg-white" /></span>}
+                  {count > 0 ? `Seu foco · ${count} para fazer` : 'Sua etapa · nada pendente'}
+                </div>
+              )}
+              <div className={`px-3 pt-3 pb-2 ${mine ? "" : "rounded-t-[18px]"}`} style={{ background: `color-mix(in srgb, ${st.color} 16%, transparent)` }}>
                 <div className="flex items-center gap-2">
                   <span className="w-5 h-5 rounded-full flex items-center justify-center text-caption font-bold text-white shrink-0" style={{ background: st.color }}>{st.n}</span>
                   <button type="button" onClick={() => onGuide?.(st.n)} title="Ver o passo a passo desta etapa" className="text-caption font-semibold leading-tight flex-1 min-w-0 text-left truncate hover:underline">{st.short}</button>

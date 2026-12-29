@@ -291,7 +291,13 @@ button, a { -webkit-tap-highlight-color: transparent; }
 
 /* Menu lateral recolhível (computador): o conteúdo ocupa a tela toda quando o menu some */
 @media (min-width: 1024px) {
-  .main-shell { margin-left: 240px; transition: margin-left .3s ease; }
+  .main-shell { margin-left: 240px; transition: margin-left .42s cubic-bezier(.32,.72,0,1); }
+  .main-inner { transition: padding-left .42s cubic-bezier(.32,.72,0,1); }
   html[data-sidebar='collapsed'] .main-shell { margin-left: 0; }
-  html[data-sidebar='collapsed'] .main-inner { max-width: none; padding-left: 5rem; }
+  html[data-sidebar='collapsed'] .main-inner { padding-left: 8.5rem; }
 }
+
+/* menu lateral: recolher e voltar no mesmo ritmo do conteúdo */
+.sidebar-slide { transition: transform .42s cubic-bezier(.32,.72,0,1), opacity .3s ease; }
+@keyframes menu-pill-in { from { opacity: 0; transform: translateX(-12px) scale(.96); } to { opacity: 1; transform: none; } }
+.menu-pill-in { animation: menu-pill-in .35s cubic-bezier(.32,.72,0,1) .18s both; }
