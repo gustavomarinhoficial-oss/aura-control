@@ -28,6 +28,7 @@ const isOwlClient = (name: string) => name.normalize('NFD').replace(/[\u0300-\u0
 interface Lead { id: string; company_name: string }
 
 // "14:30:00" -> "14h30"; "09:00" -> "9h"
+const TASK_GROUP = 'bg-surface rounded-[18px] shadow-card overflow-hidden divide-y divide-line'
 const TL = 'block text-[12.5px] md:text-[13px] font-medium text-fg-2 mb-1.5'
 
 function formatTime(t: string | null | undefined): string {
@@ -238,6 +239,13 @@ export function TarefasView({ workspace = 'owl' }: { workspace?: 'owl' | 'fdmc' 
   const [pulseTask, setPulseTask] = useState<string | null>(null)
   const [showDoneWeek, setShowDoneWeek] = useState(false)
   const [pickedDay, setPickedDay] = useState<string | null>(null)
+  // grupos abertos/fechados (fica salvo neste aparelho)
+  const [collapsed, setCollapsed] = useState<Record<string, boolean>>({})
+  useEffect(() => {
+    // eslint-disable-next-line react-hooks/set-state-in-effect
+    try { setCollapsed(JSON.parse(localStorage.getItem('aura_task_groups') ?? '{}')) } catch {}
+  }, [])
+  const toggleSection = (key: string) => setCollapsed(c => { const n = { ...c, [key]: !c[key] }; try { localStorage.setItem('aura_task_groups', JSON.stringify(n)) } catch {}; return n })
   // Concluir com um clique: a tarefa fica marcada por ~2,5s e depois sai da lista
   const [leaving, setLeaving] = useState<Record<string, true>>({})
   const [toast, setToast] = useState<{ id: string; title: string; prev: TaskStatus } | null>(null)
@@ -568,34 +576,6 @@ export function TarefasView({ workspace = 'owl' }: { workspace?: 'owl' | 'fdmc' 
       />
 
       <div className="space-y-3">
-        {/* Filtro por pessoa: abre sempre em quem está logado; dá pra ver as dos outros e "Todas" */}
-        {people.length > 0 && (
-          <div className="flex flex-wrap items-center gap-2 md:gap-2.5">
-            {people.map(member => {
-              const on = activeOwner === member.name
-              const mine = me?.id === member.id
-              return (
-                <button key={member.id} onClick={() => setOwnerChoice(member.name)}
-                  className={`relative flex items-center gap-2 md:gap-2.5 h-10 md:h-[54px] pl-1.5 md:pl-2 pr-3.5 md:pr-4 rounded-full md:rounded-[16px] text-left ${
-                    on ? 'bg-ink text-on-ink md:bg-surface md:text-ink md:ring-2 md:ring-ink' : 'bg-surface shadow-card text-fg-2 hover:text-ink'}`}>
-                  <MemberAvatar member={member} size={28} />
-                  <span className="leading-tight">
-                    <span className="block text-[13px] md:text-[14px] font-semibold capitalize">{firstName(member.name)}</span>
-                    <span className={`hidden md:block text-[11.5px] ${on ? 'text-fg-2' : 'text-muted-foreground'}`}>{mine ? 'Minhas tarefas' : `${ownerOpenCount(member.name)} abertas`}</span>
-                  </span>
-                  {on && <span className="hidden md:flex ml-1 w-5 h-5 rounded-full bg-ink text-on-ink items-center justify-center"><Check size={12} strokeWidth={3} /></span>}
-                </button>
-              )
-            })}
-            <span className="hidden md:block w-px h-8 bg-line mx-1" />
-            <button onClick={() => setOwnerChoice('todos')}
-              className={`flex items-center gap-2 h-10 md:h-[54px] px-4 rounded-full md:rounded-[16px] text-[13px] md:text-[14px] font-medium ${
-                activeOwner === 'todos' ? 'bg-ink text-on-ink font-semibold' : 'bg-surface shadow-card text-fg-2 hover:text-ink'}`}>
-              <Layers size={17} strokeWidth={1.7} /> <span className="md:hidden">Todas</span><span className="hidden md:inline">Todas as tarefas</span>
-            </button>
-          </div>
-        )}
-
         {/* Números da pessoa escolhida */}
         <div className="grid grid-cols-4 gap-2 md:gap-3">
           {([
@@ -604,20 +584,42 @@ export function TarefasView({ workspace = 'owl' }: { workspace?: 'owl' | 'fdmc' 
             ['Concluídas', stats.concluidas, CheckCircle2, 'var(--success)', false],
             ['Atrasadas', stats.atrasadas, AlarmClock, 'var(--danger)', stats.atrasadas > 0],
           ] as const).map(([label, n, Icon, color, alert]) => (
-            <div key={label} className="rounded-[18px] shadow-card p-3 md:p-4 flex flex-col md:flex-row md:items-center gap-2 md:gap-3 min-w-0"
+            <div key={label} className="rounded-[16px] shadow-card px-3 py-2.5 md:px-4 md:py-3 flex flex-col md:flex-row md:items-center gap-1.5 md:gap-3 min-w-0"
               style={{ background: alert ? 'color-mix(in srgb, var(--danger) 9%, var(--surface))' : 'var(--surface)' }}>
-              <span className="w-8 h-8 md:w-11 md:h-11 rounded-full flex items-center justify-center shrink-0" style={{ background: alpha(color, '22'), color }}>
+              <span className="w-7 h-7 md:w-9 md:h-9 rounded-full flex items-center justify-center shrink-0" style={{ background: alpha(color, '22'), color }}>
                 <Icon size={18} strokeWidth={1.8} />
               </span>
               <span className="min-w-0">
-                <span className="block text-[20px] md:text-[26px] leading-none font-bold tabular-nums">{n}</span>
+                <span className="block text-[18px] md:text-[22px] leading-none font-bold tabular-nums">{n}</span>
                 <span className="block text-[11px] md:text-[13px] text-muted-foreground mt-1 truncate">{label === 'Concluídas' ? <><span className="md:hidden">Feitas</span><span className="hidden md:inline">Concluídas na semana</span></> : label === 'Andamento' ? <><span className="md:hidden">Fazendo</span><span className="hidden md:inline">Em andamento</span></> : label}</span>
               </span>
             </div>
           ))}
         </div>
 
-        <div role="tablist" className="grid grid-cols-5 md:inline-flex gap-0.5 p-1 rounded-full bg-surface shadow-card">
+        <div className="flex flex-col md:flex-row md:items-center gap-2.5">
+          {people.length > 0 && (
+            <HubSelect value={activeOwner} onChange={e => setOwnerChoice(e.target.value)} aria-label="De quem são as tarefas"
+              className="h-10 md:min-w-[230px] rounded-full bg-surface shadow-card pl-1.5 text-[13.5px] font-semibold hover:bg-surface-2">
+              {people.map(member => (
+                <option key={member.id} value={member.name}>
+                  <span className="inline-flex items-center gap-2 align-middle">
+                    <MemberAvatar member={member} size={26} />
+                    {me?.id === member.id ? <span>Minhas tarefas</span> : <span className="capitalize">{firstName(member.name)}</span>}
+                    <span className="text-[12px] font-normal text-muted-foreground">{ownerOpenCount(member.name)}</span>
+                  </span>
+                </option>
+              ))}
+              <option value="todos">
+                <span className="inline-flex items-center gap-2 align-middle">
+                  <span className="w-[26px] h-[26px] rounded-full bg-surface-3 flex items-center justify-center"><Layers size={14} strokeWidth={1.8} /></span>
+                  <span>Todas as tarefas</span>
+                  <span className="text-[12px] font-normal text-muted-foreground">{ownerOpenCount('todos')}</span>
+                </span>
+              </option>
+            </HubSelect>
+          )}
+          <div role="tablist" className="grid grid-cols-5 md:inline-flex gap-0.5 p-1 rounded-full bg-surface shadow-card">
           {([
             ['todas', 'Abertas', 'Abertas', 0],
             ['aguardando', 'Espera', 'Aguardando cliente', waitingTasks.length],
@@ -631,6 +633,7 @@ export function TarefasView({ workspace = 'owl' }: { workspace?: 'owl' | 'fdmc' 
               {n > 0 && <span className="hidden md:inline text-[11px] opacity-60 tabular-nums">{n}</span>}
             </button>
           ))}
+        </div>
         </div>
       </div>
 
@@ -672,13 +675,13 @@ export function TarefasView({ workspace = 'owl' }: { workspace?: 'owl' | 'fdmc' 
         waitingTasks.length === 0 ? (
           <EmptyState title="Ninguém aguardando cliente" text="Use o ⏳ numa tarefa quando estiver esperando resposta do cliente." />
         ) : (
-          <div className="space-y-2">{waitingTasks.map(renderCard)}</div>
+          <div className={TASK_GROUP}>{waitingTasks.map(renderCard)}</div>
         )
       ) : activeTab === 'concluidas' ? (
         doneHistory.length === 0 ? (
           <EmptyState title="Nenhuma tarefa concluída" text="As tarefas concluídas aparecem aqui." />
         ) : (
-          <div className="space-y-2">{doneHistory.map(renderCard)}</div>
+          <div className={TASK_GROUP}>{doneHistory.map(renderCard)}</div>
         )
       ) : (
         <div className="space-y-6">
@@ -690,12 +693,13 @@ export function TarefasView({ workspace = 'owl' }: { workspace?: 'owl' | 'fdmc' 
           )}
           {(dayBlocks ?? blocks).filter(b => b.items.length > 0 || b.key === 'dia').map(b => (
             <section key={b.key} className="space-y-2">
-              <div className="flex items-baseline gap-2 px-1 pt-1">
+              <button onClick={() => toggleSection(b.key)} className="w-full flex items-baseline gap-2 px-1 pt-1 text-left">
                 <h2 className={`text-[16px] md:text-[17px] font-bold tracking-tight ${b.tone === 'red' ? 'text-danger' : 'text-ink'}`} style={b.tone === 'wait' ? { color: WAIT_COLOR } : undefined}>{b.title}</h2>
-                <span className={`text-[12px] font-medium tabular-nums ${b.tone === 'red' ? 'text-danger/80' : 'text-muted-foreground'}`}>{b.items.length}</span>
+                <span className={`text-[13px] font-medium tabular-nums ${b.tone === 'red' ? 'text-danger/80' : 'text-muted-foreground'}`}>({b.items.length})</span>
                 {b.hint && <span className={`text-[12px] ${b.tone === 'wait' ? 'text-warning font-medium' : 'text-muted-foreground'}`}>{b.hint}</span>}
-              </div>
-              <div className="space-y-2">{b.items.map(renderCard)}</div>
+                <ChevronDown size={17} className={`ml-auto self-center text-muted-foreground transition-transform ${collapsed[b.key] ? '-rotate-90' : ''}`} />
+              </button>
+              {!collapsed[b.key] && <div className={TASK_GROUP}>{b.items.map(renderCard)}</div>}
             </section>
           ))}
 
@@ -706,7 +710,7 @@ export function TarefasView({ workspace = 'owl' }: { workspace?: 'owl' | 'fdmc' 
                 <h2 className="text-[14px] font-semibold tracking-tight text-ink">Concluídas da semana</h2>
                 <span className="text-[13px] font-medium tabular-nums text-success">{doneWeek.length}</span>
               </button>
-              {showDoneWeek && <div className="space-y-2">{doneWeek.map(renderCard)}</div>}
+              {showDoneWeek && <div className={TASK_GROUP}>{doneWeek.map(renderCard)}</div>}
             </section>
           )}
         </div>
@@ -942,25 +946,25 @@ function TaskCard({ task, today, overdue, done, pulse, expanded, clientLogo, bra
   return (
     <div
       id={`task-${task.id}`}
-      className={`group relative overflow-hidden bg-surface rounded-[16px] shadow-card pl-4 pr-3.5 py-3.5 transition-all duration-500 border border-transparent ${urgent && !pulse ? `task-urgent ${minutesLeft! <= 60 ? 'task-critical' : ''}` : ''} ${
+      className={`group relative overflow-hidden pl-4 pr-3.5 py-3 transition-all duration-500 hover:bg-surface-2/40 ${urgent && !pulse ? `task-urgent ${minutesLeft! <= 60 ? 'task-critical' : ''}` : ''} ${
         pulse ? 'ring-2 ring-ink/40'
           : done ? 'opacity-60'
           : ''
       }`}
     >
       <span aria-hidden className="absolute left-0 top-0 bottom-0 w-[3px]" style={{ background: overdue && !done ? 'var(--danger)' : brand ?? 'var(--line-strong)' }} />
-      <div className="flex items-start gap-3">
+      <div className="flex items-center gap-3">
         {/* Concluir com um clique */}
         <button
           type="button"
           onClick={onCheck}
           aria-label={done ? 'Reabrir tarefa' : 'Concluir tarefa'}
           title={isDoneForReal ? 'Reabrir' : done ? 'Desfazer' : 'Concluir'}
-          className="-m-1.5 p-1.5 mt-[-3px] shrink-0 touch-manipulation"
+          className="-m-1.5 p-1.5 shrink-0 self-center touch-manipulation"
         >
           <span
             style={!done && !overdue && brand ? { borderColor: brand } : undefined}
-            className={`w-[20px] h-[20px] rounded-full border-[1.5px] flex items-center justify-center transition-all duration-200 ${
+            className={`w-[22px] h-[22px] rounded-full border-[1.5px] flex items-center justify-center transition-all duration-200 ${
             done ? 'bg-success border-success scale-105'
               : overdue ? 'border-danger hover:bg-danger/10'
               : 'border-line-strong hover:border-success hover:bg-success/10'
@@ -981,10 +985,7 @@ function TaskCard({ task, today, overdue, done, pulse, expanded, clientLogo, bra
               <Edit2 size={11} />
             </button>
           </div>
-          {task.description && !done && (
-            <p className="text-[12px] text-muted-foreground mt-0.5 line-clamp-1">{task.description}</p>
-          )}
-          <div className="flex items-center gap-x-2.5 gap-y-1.5 mt-2 flex-wrap">
+          <div className="flex items-center gap-x-3 gap-y-1 mt-1 flex-wrap">
             {urgent && (
               <span className="flex items-center gap-1.5 text-[11px] font-semibold text-white bg-danger px-2 py-0.5 rounded-full" title="O prazo desta tarefa está acabando">
                 <span className="relative flex w-1.5 h-1.5"><span className="absolute inset-0 rounded-full bg-white animate-ping" /><span className="relative w-1.5 h-1.5 rounded-full bg-white" /></span>
@@ -992,28 +993,26 @@ function TaskCard({ task, today, overdue, done, pulse, expanded, clientLogo, bra
               </span>
             )}
             {task.is_global ? (
-              <span className="text-[11px] text-info bg-info/10 px-2 py-0.5 rounded-full">🌐 Todos os clientes</span>
+              <span className="text-[11.5px] text-fg-3">Todos os clientes</span>
             ) : task.clients ? (
-              <span className="flex items-center gap-1.5 text-[11px] font-medium text-fg-3">
-                <ClientAvatar name={task.clients.name} logoUrl={clientLogo} size={18} square />
+              <span className="flex items-center gap-1.5 text-[11.5px] text-fg-3">
+                <ClientAvatar name={task.clients.name} logoUrl={clientLogo} size={16} square />
                 {task.clients.name}
               </span>
             ) : task.leads ? (
-              <span className="text-[11px] text-warning bg-warning/10 px-2 py-0.5 rounded-full">(Lead) {task.leads.company_name}</span>
+              <span className="text-[11.5px] text-fg-3">Lead · {task.leads.company_name}</span>
             ) : missingClient(task) && (
               <button onClick={onEdit} className="flex items-center gap-1 text-[11px] font-medium text-warning bg-warning/10 border border-dashed border-warning/40 px-2 py-0.5 rounded-full" title="Tarefa sem cliente: clique para escolher">
                 <AlertCircle size={10} /> sem cliente
               </button>
             )}
             {task.recurrence_id && (
-              <span className="flex items-center gap-1 text-[11px] text-info" title="Criada por uma tarefa recorrente">
-                <Repeat size={10} /> recorrente
-              </span>
+              <span className="flex items-center text-fg-4" title="Criada por uma tarefa recorrente"><Repeat size={11} /></span>
             )}
             {waiting && !done && (
               <span
-                className={`flex items-center gap-1 text-[11px] font-medium px-2 py-0.5 rounded-full ${followDue ? 'ring-1 ring-warning/50' : ''}`}
-                style={followDue ? { color: '#f59e0b', background: '#f59e0b1f' } : { color: WAIT_COLOR, background: alpha(WAIT_COLOR, '1f') }}
+                className="flex items-center gap-1 text-[11.5px] font-medium"
+                style={{ color: followDue ? '#f59e0b' : WAIT_COLOR }}
               >
                 <Hourglass size={10} />
                 {!task.follow_up_date ? 'Aguardando cliente'
@@ -1023,8 +1022,8 @@ function TaskCard({ task, today, overdue, done, pulse, expanded, clientLogo, bra
               </span>
             )}
             {due && !waiting && (
-              <span className={`flex items-center gap-1 text-[11px] ${overdue && !done ? 'text-danger font-medium' : 'text-muted-foreground'}`}>
-                {overdue && !done ? <AlertCircle size={10} /> : <Calendar size={10} />}
+              <span className={`flex items-center gap-1 text-[11.5px] ${overdue && !done ? 'text-danger font-medium' : 'text-muted-foreground'}`}>
+                <Calendar size={11} />
                 {due}
               </span>
             )}
@@ -1033,21 +1032,19 @@ function TaskCard({ task, today, overdue, done, pulse, expanded, clientLogo, bra
                 <RotateCcw size={10} /> revisar
               </span>
             )}
-            {(task.postponed ?? 0) >= 2 && !done && (
-              <span className="text-[11px] font-semibold text-[#fb923c] bg-[#fb923c]/10 px-2 py-0.5 rounded-full" title="Quantas vezes o prazo foi adiado (veja o histórico na tarefa)">
+            {(task.postponed ?? 0) >= 3 && !done && (
+              <span className="text-[11px] font-medium text-[#fb923c]" title="Quantas vezes o prazo foi adiado (veja o histórico na tarefa)">
                 adiada {task.postponed}x
               </span>
             )}
             {task.status === 'em_andamento' && !done && (
-              <span className="flex items-center gap-1 text-[11px] font-medium text-warning bg-warning/10 px-2 py-0.5 rounded-full">
-                <Loader2 size={10} /> Em andamento
+              <span className="flex items-center gap-1 text-[11.5px] font-medium" style={{ color: '#a78bfa' }}>
+                <PlayCircle size={11} /> Em andamento
               </span>
             )}
-            {!done && (task.priority === 'alta' || task.priority === 'media' || task.priority === 'baixa') && (
-              <span className={`flex items-center gap-0.5 text-[11px] font-semibold px-2 py-0.5 rounded-full ${
-                task.priority === 'alta' ? 'text-danger bg-danger/12' : task.priority === 'media' ? 'text-warning bg-warning/12' : 'text-muted-foreground bg-surface-3/70'}`}>
-                {task.priority === 'baixa' ? <ChevronDown size={11} strokeWidth={2.5} /> : <ChevronUp size={11} strokeWidth={2.5} />}
-                {task.priority === 'alta' ? 'Alta' : task.priority === 'media' ? 'Média' : 'Baixa'}
+            {!done && task.priority === 'alta' && (
+              <span className="flex items-center gap-0.5 text-[11.5px] font-semibold text-danger">
+                <ChevronUp size={12} strokeWidth={2.5} /> Alta
               </span>
             )}
             {isDoneForReal && (
@@ -1056,7 +1053,7 @@ function TaskCard({ task, today, overdue, done, pulse, expanded, clientLogo, bra
             {hasChecklist && (
               <button
                 onClick={onToggleExpand}
-                className={`flex items-center gap-1 text-[11px] font-medium px-2 py-0.5 rounded-full ${task.items_done === task.items_total ? 'text-success bg-success/10' : 'text-muted-foreground bg-surface-3'}`}
+                className={`flex items-center gap-1 text-[11.5px] ${task.items_done === task.items_total ? 'text-success' : 'text-muted-foreground'}`}
                 title="Abrir checklist"
               >
                 <Check size={10} /> {task.items_done}/{task.items_total}
@@ -1070,11 +1067,10 @@ function TaskCard({ task, today, overdue, done, pulse, expanded, clientLogo, bra
             {isDoneForReal && task.completed_at && (
               <span className="text-[11px] text-success/80">concluída {ddmm(brDateOf(task.completed_at))}</span>
             )}
-            <span className="ml-auto"><AssigneeAvatars assignees={task.assignees} size={20} /></span>
           </div>
         </div>
 
-        <div className="flex items-center gap-0.5 shrink-0 -mr-1">
+        <div className="flex items-center gap-0.5 shrink-0 -mr-1 self-center">
           {!done && !waiting && (
             <button onClick={onToggleProgress} className="hidden md:block md:opacity-0 md:group-hover:opacity-100 p-1 text-muted-foreground hover:text-warning transition-all" title={task.status === 'em_andamento' ? 'Voltar para a fazer' : 'Marcar em andamento'}>
               {task.status === 'em_andamento' ? <Circle size={13} /> : <Loader2 size={13} />}
@@ -1091,14 +1087,10 @@ function TaskCard({ task, today, overdue, done, pulse, expanded, clientLogo, bra
           <button onClick={onDelete} className="hidden md:block md:opacity-0 md:group-hover:opacity-100 p-1 text-muted-foreground hover:text-danger transition-all" title="Apagar tarefa">
             <Trash2 size={13} />
           </button>
+          <span className="ml-1.5"><AssigneeAvatars assignees={task.assignees} size={26} /></span>
         </div>
       </div>
 
-      {hasChecklist && !done && (
-        <div className="mt-3 ml-[32px] h-1 bg-surface-3 rounded-full overflow-hidden" title={`${task.items_done}/${task.items_total}`}>
-          <div className="h-full bg-success rounded-full transition-all" style={{ width: `${Math.round(((task.items_done ?? 0) / (task.items_total ?? 1)) * 100)}%` }} />
-        </div>
-      )}
 
       {expanded && (
         <div className="ml-0 sm:ml-8">
@@ -1853,104 +1845,104 @@ function ImportModal({ onClose, onImported }: { onClose: () => void; onImported:
     }
   }
 
+  const [over, setOver] = useState(false)
+  const steps: [string, React.ReactNode][] = [
+    ['Baixe o modelo', 'Uma planilha pronta, já com as colunas certas.'],
+    ['Preencha as tarefas', <>Colunas: <b className="text-ink font-semibold">Tarefa, Responsável, Prazo, Prioridade, Cliente</b></>],
+    ['Prazo e prioridade', <>Prazo em <b className="text-ink font-semibold">DD/MM/AAAA</b> · prioridade <b className="text-ink font-semibold">alta, média ou baixa</b></>],
+    ['Envie o arquivo', 'CSV ou Excel. Linhas sem título são puladas.'],
+  ]
+
   return (
-    <div className="fixed inset-0 bg-black/40 z-50 flex items-center justify-center p-4 backdrop-blur-sm">
-      <div className="bg-surface rounded-2xl w-full max-w-md p-6 shadow-float">
-        <div className="flex items-center justify-between mb-5">
-          <h2 className="text-base font-semibold">Importar tarefas</h2>
-          <button onClick={onClose} className="text-muted-foreground hover:text-foreground transition-colors">
-            <X size={16} />
-          </button>
+    <div className="fixed inset-0 z-50 flex items-end md:items-center justify-center md:p-6" onClick={e => { if (e.target === e.currentTarget && status !== 'loading') onClose() }}>
+      <div className="absolute inset-0 bg-black/60 backdrop-blur-sm pointer-events-none" />
+      <div className="relative w-full md:max-w-[560px] bg-canvas rounded-t-[26px] md:rounded-[26px] shadow-float overflow-hidden animate-in zoom-in-95 fade-in duration-200">
+        <div className="flex items-center gap-4 px-6 py-5 border-b border-line">
+          <span className="w-12 h-12 rounded-full bg-surface shadow-card flex items-center justify-center shrink-0"><Upload size={22} strokeWidth={1.7} /></span>
+          <div className="min-w-0 flex-1">
+            <h2 className="text-[20px] md:text-[22px] font-extrabold tracking-tight leading-tight">Importar tarefas</h2>
+            <p className="text-[13px] text-muted-foreground">Suba várias tarefas de uma vez por planilha.</p>
+          </div>
+          <button onClick={onClose} aria-label="Fechar" className="w-10 h-10 flex items-center justify-center rounded-full hover:bg-surface-2 shrink-0"><X size={20} /></button>
         </div>
 
-        {status === 'idle' && (
-          <div className="space-y-4">
-            <div className="bg-surface-2/70 rounded-xl p-4 text-xs text-muted-foreground space-y-1.5">
-              <p className="text-foreground font-medium text-sm mb-2">Como funciona</p>
-              <p>1. Baixe o modelo e preencha com suas tarefas</p>
-              <p>2. Colunas: <span className="text-ink">Tarefa, Responsavel, Prazo, Prioridade, Cliente</span></p>
-              <p>3. Prazo no formato <span className="text-ink">DD/MM/AAAA</span> ou <span className="text-ink">AAAA-MM-DD</span></p>
-              <p>4. Prioridade: <span className="text-ink">alta, media ou baixa</span></p>
-            </div>
+        <div className="p-6 space-y-6">
+          {status === 'idle' && (
+            <>
+              <ol className="bg-surface rounded-[20px] shadow-card divide-y divide-line">
+                {steps.map(([t, d], i) => (
+                  <li key={t} className="flex items-start gap-4 px-4 py-3">
+                    <span className="w-6 h-6 rounded-full bg-ink text-on-ink text-[12px] font-bold flex items-center justify-center shrink-0 mt-0.5">{i + 1}</span>
+                    <div className="min-w-0">
+                      <p className="text-[14px] font-semibold">{t}</p>
+                      <p className="text-[12.5px] text-muted-foreground mt-0.5">{d}</p>
+                    </div>
+                  </li>
+                ))}
+              </ol>
 
-            <button
-              onClick={downloadTemplate}
-              className="w-full flex items-center justify-center gap-2 border border-ink/40 text-ink hover:bg-ink/10 rounded-lg py-2.5 text-sm transition-colors"
-            >
-              <Download size={14} />
-              Baixar modelo CSV
-            </button>
-
-            <button
-              onClick={() => fileRef.current?.click()}
-              className="w-full flex flex-col items-center justify-center gap-3 border-2 border-dashed border-line hover:border-ink/50 rounded-xl py-8 text-muted-foreground hover:text-foreground transition-colors group"
-            >
-              <FileSpreadsheet size={28} strokeWidth={1.5} className="group-hover:text-ink transition-colors" />
-              <div className="text-center">
-                <p className="text-sm font-medium">Clique para selecionar o arquivo</p>
-                <p className="text-xs mt-0.5">CSV ou Excel (.xlsx, .xls)</p>
-              </div>
-            </button>
-            <input
-              ref={fileRef}
-              type="file"
-              accept=".csv,.xlsx,.xls"
-              className="hidden"
-              onChange={e => { const f = e.target.files?.[0]; if (f) handleFile(f) }}
-            />
-          </div>
-        )}
-
-        {status === 'loading' && (
-          <div className="flex flex-col items-center justify-center py-12 gap-4">
-            <div className="w-8 h-8 border-2 border-ink border-t-transparent rounded-full animate-spin" />
-            <p className="text-sm text-muted-foreground">Importando tarefas...</p>
-          </div>
-        )}
-
-        {status === 'done' && result && (
-          <div className="space-y-4">
-            <div className="flex flex-col items-center py-6 gap-3">
-              <div className="w-12 h-12 rounded-full bg-success/15 flex items-center justify-center">
-                <Check size={24} className="text-success" />
-              </div>
-              <div className="text-center">
-                <p className="text-base font-semibold">{result.created} {result.created === 1 ? 'tarefa criada' : 'tarefas criadas'}</p>
-                {result.skipped > 0 && (
-                  <p className="text-xs text-muted-foreground mt-1">{result.skipped} linha{result.skipped > 1 ? 's' : ''} ignorada{result.skipped > 1 ? 's' : ''} (sem título)</p>
-                )}
-              </div>
-            </div>
-            <button
-              onClick={onImported}
-              className="w-full bg-ink hover:bg-ink-hover text-on-ink text-sm py-2.5 rounded-lg transition-colors"
-            >
-              Ver tarefas
-            </button>
-          </div>
-        )}
-
-        {status === 'error' && (
-          <div className="space-y-4">
-            <div className="flex flex-col items-center py-6 gap-3">
-              <div className="w-12 h-12 rounded-full bg-danger/15 flex items-center justify-center">
-                <AlertCircle size={24} className="text-danger" />
-              </div>
-              <div className="text-center">
-                <p className="text-base font-semibold">Erro ao importar</p>
-                <p className="text-xs text-muted-foreground mt-1">{errorMsg}</p>
-              </div>
-            </div>
-            <div className="flex gap-3">
-              <button onClick={onClose} className="flex-1 border border-line text-sm py-2.5 rounded-lg hover:bg-surface-2 transition-colors">
-                Fechar
+              <button
+                onClick={() => fileRef.current?.click()}
+                onDragOver={e => { e.preventDefault(); setOver(true) }}
+                onDragLeave={() => setOver(false)}
+                onDrop={e => { e.preventDefault(); setOver(false); const f = e.dataTransfer.files?.[0]; if (f) handleFile(f) }}
+                className={`w-full flex flex-col items-center justify-center gap-4 rounded-[20px] border-2 border-dashed py-8 px-6 transition-colors ${over ? 'border-ink bg-surface-2' : 'border-line-strong hover:border-ink/60 hover:bg-surface/60'}`}
+              >
+                <span className="w-14 h-14 rounded-2xl bg-success/12 text-success flex items-center justify-center"><FileSpreadsheet size={28} strokeWidth={1.6} /></span>
+                <span className="text-center">
+                  <span className="block text-[15px] font-semibold">Arraste a planilha aqui</span>
+                  <span className="block text-[12.5px] text-muted-foreground mt-1">ou clique para escolher · CSV, XLSX ou XLS</span>
+                </span>
               </button>
-              <button onClick={() => setStatus('idle')} className="flex-1 bg-ink hover:bg-ink-hover text-on-ink text-sm py-2.5 rounded-lg transition-colors">
-                Tentar de novo
-              </button>
+              <input ref={fileRef} type="file" accept=".csv,.xlsx,.xls" className="hidden"
+                onChange={e => { const f = e.target.files?.[0]; if (f) handleFile(f) }} />
+
+              <div className="flex flex-col-reverse sm:flex-row gap-2">
+                <button onClick={onClose} className={`sm:flex-1 ${btnSecondary}`}>Cancelar</button>
+                <button onClick={downloadTemplate} className={`sm:flex-1 ${btnSecondary} inline-flex items-center justify-center gap-2`}>
+                  <Download size={16} /> Baixar modelo
+                </button>
+              </div>
+            </>
+          )}
+
+          {status === 'loading' && (
+            <div className="flex flex-col items-center justify-center py-12 gap-4">
+              <div className="w-8 h-8 border-2 border-ink border-t-transparent rounded-full animate-spin" />
+              <p className="text-[14px] text-muted-foreground">Importando tarefas…</p>
             </div>
-          </div>
-        )}
+          )}
+
+          {status === 'done' && result && (
+            <>
+              <div className="flex flex-col items-center py-6 gap-4 text-center">
+                <span className="w-16 h-16 rounded-full bg-success/15 flex items-center justify-center"><Check size={32} className="text-success" strokeWidth={2.4} /></span>
+                <div>
+                  <p className="text-[32px] leading-none font-extrabold tracking-tight tabular-nums">{result.created}</p>
+                  <p className="text-[14px] font-semibold mt-2">{result.created === 1 ? 'tarefa criada' : 'tarefas criadas'}</p>
+                  {result.skipped > 0 && <p className="text-[12.5px] text-muted-foreground mt-1">{result.skipped} linha{result.skipped > 1 ? 's' : ''} pulada{result.skipped > 1 ? 's' : ''} (sem título)</p>}
+                </div>
+              </div>
+              <button onClick={onImported} className={`w-full ${btnPrimary}`}>Ver tarefas</button>
+            </>
+          )}
+
+          {status === 'error' && (
+            <>
+              <div className="flex flex-col items-center py-6 gap-4 text-center">
+                <span className="w-16 h-16 rounded-full bg-danger/15 flex items-center justify-center"><AlertCircle size={32} className="text-danger" /></span>
+                <div>
+                  <p className="text-[16px] font-semibold">Não deu para importar</p>
+                  <p className="text-[12.5px] text-muted-foreground mt-1">{errorMsg}</p>
+                </div>
+              </div>
+              <div className="flex gap-2">
+                <button onClick={onClose} className={`flex-1 ${btnSecondary}`}>Fechar</button>
+                <button onClick={() => setStatus('idle')} className={`flex-1 ${btnPrimary}`}>Tentar de novo</button>
+              </div>
+            </>
+          )}
+        </div>
       </div>
     </div>
   )
