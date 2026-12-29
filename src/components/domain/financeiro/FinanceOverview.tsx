@@ -184,13 +184,13 @@ export function FinanceOverview(props: {
           <Link href="/caixa" className="w-full sm:w-auto order-last sm:order-none inline-flex items-center justify-center gap-2 h-10 md:h-11 px-4 rounded-full bg-surface shadow-card text-caption md:text-body font-semibold hover:bg-surface-2">
             <Layers size={14} /> Reserva OWL
           </Link>
-          <button onClick={() => props.onLaunch('receita')}
-            className="flex-1 sm:flex-none inline-flex items-center justify-center gap-2 h-10 md:h-11 px-4 md:px-5 rounded-full bg-success text-white text-body md:text-body font-semibold hover:brightness-110 shadow-card">
-            <ArrowDownLeft size={16} strokeWidth={2.4} /> Nova receita
+          <button onClick={() => props.onLaunch('receita')} title="Abrir os lançamentos de receitas"
+            className="flex-1 sm:flex-none inline-flex items-center justify-center gap-2 h-10 md:h-11 px-4 md:px-5 rounded-full bg-surface shadow-card text-body font-semibold hover:bg-surface-2">
+            <span className="w-6 h-6 rounded-full bg-success/15 text-success flex items-center justify-center"><ArrowDownLeft size={14} strokeWidth={2.4} /></span> Receitas <ChevronRight size={15} className="text-fg-3" />
           </button>
-          <button onClick={() => props.onLaunch('despesa')}
-            className="flex-1 sm:flex-none inline-flex items-center justify-center gap-2 h-10 md:h-11 px-4 md:px-5 rounded-full bg-danger text-white text-body md:text-body font-semibold hover:brightness-110 shadow-card">
-            <ArrowUpRight size={16} strokeWidth={2.4} /> Nova despesa
+          <button onClick={() => props.onLaunch('despesa')} title="Abrir os lançamentos de despesas"
+            className="flex-1 sm:flex-none inline-flex items-center justify-center gap-2 h-10 md:h-11 px-4 md:px-5 rounded-full bg-surface shadow-card text-body font-semibold hover:bg-surface-2">
+            <span className="w-6 h-6 rounded-full bg-danger/15 text-danger flex items-center justify-center"><ArrowUpRight size={14} strokeWidth={2.4} /></span> Despesas <ChevronRight size={15} className="text-fg-3" />
           </button>
         </div>
       </div>
