@@ -7,7 +7,7 @@ import {
   Plus, Check, MessageCircle,
   Copy, X, Trash2, ArrowUpCircle, ArrowDownCircle,
   Clock, AlertCircle, Edit2, Tag
-} from 'lucide-react'
+, Film } from 'lucide-react'
 import { FreelancerPackages } from '@/components/domain/financeiro/FreelancerPackages'
 import { NewChargeModal } from '@/components/domain/NewChargeModal'
 import { effectiveChargeDue, effectiveExpenseDue } from '@/lib/finance/businessDay'
@@ -499,6 +499,10 @@ export default function FinanceiroPage() {
   const [allExpensesRaw, setExpenses] = useState<Expense[]>([])
   const [team, setTeam] = useState<TeamMember[]>([])
   useEffect(() => { fetch("/api/members").then(r => r.json()).then(d => { if (Array.isArray(d)) setTeam(d) }).catch(() => {}) }, [])
+  // Pacotes de freelancer ficam em stand-by até alguém ativar (fica lembrado neste navegador)
+  const [pkgsOn, setPkgsOn] = useState(false)
+  useEffect(() => { try { setPkgsOn(localStorage.getItem('aura_freelancer_pkgs') === 'on') } catch {} }, [])
+  const togglePkgs = (on: boolean) => { setPkgsOn(on); try { localStorage.setItem('aura_freelancer_pkgs', on ? 'on' : 'off') } catch {} }
   // Em espera e anulados ficam fora de todos os totais (aparecem só na lista e no resumo "Em espera")
 
   // Frente: "tudo" = a OWL inteira; ou só OWL Brands / Creators / Films, como se fosse uma empresa à parte
@@ -857,11 +861,19 @@ export default function FinanceiroPage() {
       {/* ── Tab: Despesas ─────────────────────────────────────────────────── */}
       {tab === 'despesas' && (
         <div className="space-y-4">
-          <FreelancerPackages onExpenseLaunched={load} />
+          {pkgsOn && (
+            <div className="relative">
+              <FreelancerPackages onExpenseLaunched={load} />
+              <button onClick={() => togglePkgs(false)} className="absolute right-[150px] top-5 h-8 px-3 rounded-full text-caption font-medium text-fg-2 hover:text-ink hover:bg-surface-2">Deixar em stand-by</button>
+            </div>
+          )}
           <div className="bg-surface rounded-[26px] shadow-card p-4 md:p-6">
             <FinanceListHeader icon={ArrowUpCircle} title="Lançamentos de Despesas" count={expListed.length} search={finSearch} onSearch={setFinSearch} placeholder="Buscar despesa..."
               status={statusFilter} onStatus={setStatusFilter} counts={expCounts} sortAsc={sortAsc} onSort={() => setSortAsc(v => !v)}
-              extra={<button onClick={() => setShowNewExpense(true)} title="Nova despesa" aria-label="Nova despesa" className="w-10 h-10 rounded-[12px] bg-ink text-on-ink flex items-center justify-center shrink-0"><Plus size={18} /></button>} />
+              extra={<>
+                {!pkgsOn && <button onClick={() => togglePkgs(true)} title="Mostrar os pacotes de freelancer" className="h-10 px-4 rounded-full border border-line text-caption font-medium text-fg-2 hover:text-ink hover:bg-surface-2 inline-flex items-center gap-2 shrink-0"><Film size={14} /> <span className="hidden md:inline">Ativar pacote de freelancer</span></button>}
+                <button onClick={() => setShowNewExpense(true)} title="Nova despesa" aria-label="Nova despesa" className="w-10 h-10 rounded-[12px] bg-ink text-on-ink flex items-center justify-center shrink-0"><Plus size={18} /></button>
+              </>} />
             {expensesShown.length === 0 && !loading ? (
               <div className="flex flex-col items-center justify-center h-40 gap-3 text-body text-muted-foreground">
                 <ArrowDownCircle size={24} className="opacity-30" />
