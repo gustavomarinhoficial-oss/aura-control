@@ -4,6 +4,7 @@ import { useCallback, useEffect, useRef, useState } from 'react'
 import Link from 'next/link'
 import { Plus, Trash2, Users, Building2, Pencil, Camera, X, Crop, UserCog } from 'lucide-react'
 import type { Member } from '@/lib/supabase/types'
+import { isPartner, PartnerBadge, GOLD } from '@/components/ui/PartnerBadge'
 import { PhotoCropper } from '@/components/domain/PhotoCropper'
 import { alpha } from '@/lib/utils'
 import { PanelHead, panelCls } from './PanelHead'
@@ -136,9 +137,11 @@ export function MembersSection() {
           {members.map(m => {
             const color = m.color && m.color !== '#efefef' ? m.color : '#8b5cf6'
             const pres = PRESENCE[m.presence ?? 'disponivel'] ?? PRESENCE.disponivel
+            const partner = isPartner(m)
+            const ring = partner ? `linear-gradient(135deg, #f8e7a1, ${GOLD}, #8a6a1f)` : `linear-gradient(135deg, ${color}, ${alpha(color, '55')})`
             return (
-              <div key={m.id} className="group relative rounded-[20px] border border-line overflow-hidden bg-surface-2/30 hover:border-line-strong transition-colors">
-                <div className="h-20 relative" style={{ background: m.cover_url ? undefined : `radial-gradient(120% 160% at 80% 20%, ${alpha(color, '88')}, transparent 65%), linear-gradient(120deg, var(--surface-2), ${alpha(color, '44')})` }}>
+              <div key={m.id} className={`group relative rounded-[20px] border border-line overflow-hidden bg-surface-2/30 hover:border-line-strong transition-colors ${partner ? 'partner-card' : ''}`}>
+                <div className="h-20 relative" style={{ background: m.cover_url ? undefined : partner ? `radial-gradient(120% 160% at 80% 10%, rgba(212,175,55,.45), transparent 60%), linear-gradient(120deg, #0b0b0b, #2a2112)` : `radial-gradient(120% 160% at 80% 20%, ${alpha(color, '88')}, transparent 65%), linear-gradient(120deg, var(--surface-2), ${alpha(color, '44')})` }}>
                   {/* eslint-disable-next-line @next/next/no-img-element */}
                   {m.cover_url && <img src={m.cover_url} alt="" className="w-full h-full object-cover" />}
                   <button onClick={() => remove(m.id)} title="Tirar da equipe" aria-label="Tirar da equipe"
@@ -146,7 +149,7 @@ export function MembersSection() {
                 </div>
                 <div className="px-4 pb-4 -mt-10">
                   <div className="relative w-fit">
-                    <span className="block rounded-full p-[3px]" style={{ background: `linear-gradient(135deg, ${color}, ${alpha(color, '55')})` }}>
+                    <span className="block rounded-full p-[3px]" style={{ background: ring }}>
                       <span className="block rounded-full bg-surface p-[2px]"><Avatar url={m.avatar_url} initials={m.initials} color={color} size={72} /></span>
                     </span>
                     <PhotoButton kind="avatar" onUploaded={url => patch(m.id, { avatar_url: url })}
@@ -165,7 +168,7 @@ export function MembersSection() {
                     </button>
                   )}
                   <div className="flex flex-wrap items-center gap-2 mt-1">
-                    {m.job_title && <span className="px-2 py-0.5 rounded-full text-caption font-semibold text-white" style={{ background: color }}>{m.job_title}</span>}
+                    {partner ? <PartnerBadge /> : m.job_title && <span className="px-2 py-0.5 rounded-full text-caption font-semibold text-white" style={{ background: color }}>{m.job_title}</span>}
                     <span className="text-caption text-muted-foreground flex items-center gap-1"><span className="w-1.5 h-1.5 rounded-full" style={{ background: pres.color }} />{pres.label}</span>
                   </div>
                   <p className="text-caption text-fg-2 mt-2 line-clamp-2 min-h-[2.5em]">{m.bio || m.status_message || <span className="text-fg-3">Sem bio ainda</span>}</p>

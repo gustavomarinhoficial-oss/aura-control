@@ -301,3 +301,22 @@ button, a { -webkit-tap-highlight-color: transparent; }
 .sidebar-slide { transition: transform .42s cubic-bezier(.32,.72,0,1), opacity .3s ease; }
 @keyframes menu-pill-in { from { opacity: 0; transform: translateX(-12px) scale(.96); } to { opacity: 1; transform: none; } }
 .menu-pill-in { animation: menu-pill-in .35s cubic-bezier(.32,.72,0,1) .18s both; }
+
+/* sócios: selo dourado com brilho e cartão black premium */
+.partner-badge {
+  position: relative; overflow: hidden;
+  background: linear-gradient(135deg, #f8e7a1 0%, #d4af37 40%, #b8892b 60%, #f5d77a 100%);
+  box-shadow: 0 0 0 1px rgba(255, 215, 128, .55), 0 2px 12px rgba(212, 175, 55, .45);
+}
+.partner-badge::after {
+  content: ''; position: absolute; inset: -50% auto -50% -60%; width: 40%;
+  background: linear-gradient(100deg, transparent, rgba(255,255,255,.85), transparent);
+  transform: skewX(-20deg); animation: partner-shine 2.8s ease-in-out infinite;
+}
+@keyframes partner-shine { 0%, 55% { left: -60%; } 100% { left: 130%; } }
+.partner-card {
+  background: radial-gradient(120% 90% at 100% 0%, rgba(212,175,55,.16), transparent 55%), linear-gradient(160deg, #141210, #0a0a0a) !important;
+  border-color: rgba(212,175,55,.45) !important;
+  box-shadow: 0 0 0 1px rgba(212,175,55,.15), 0 10px 30px rgba(0,0,0,.45), 0 0 24px rgba(212,175,55,.12);
+}
+@media (prefers-reduced-motion: reduce) { .partner-badge::after { animation: none; } }

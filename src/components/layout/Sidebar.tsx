@@ -10,6 +10,7 @@ import { IconHome, IconPeople, IconPhoto, IconCheck, IconMoney, IconMegaphone, I
 import { NotificationsToggle } from '@/components/domain/NotificationsToggle'
 import { ThemeToggle } from '@/components/layout/ThemeToggle'
 import { useHideValues } from '@/lib/useHideValues'
+import { PartnerBadge } from '@/components/ui/PartnerBadge'
 import { LayoutDashboard, Users, DollarSign, Target, LogOut, CheckSquare, Settings, CalendarClock, Kanban, Layers, Newspaper, Brain, Download, FileBarChart, Handshake, Megaphone, Clapperboard, ChevronsUpDown, Check, PanelLeftClose, PanelLeftOpen } from 'lucide-react'
 
 const ALL_NAV = [
@@ -239,7 +240,7 @@ export function Sidebar() {
             )}
             <div className="min-w-0 flex-1">
               <p className="text-body font-medium text-ink truncate">{userName}</p>
-              <p className="text-caption text-muted-foreground truncate">{roleLabel}</p>
+              {roleLabel === 'Sócio' ? <span className="inline-block mt-0.5"><PartnerBadge /></span> : <p className="text-caption text-muted-foreground truncate">{roleLabel}</p>}
             </div>
             </Link>
             <button

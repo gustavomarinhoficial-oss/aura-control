@@ -14,6 +14,7 @@ import { PhotoCropper } from '@/components/domain/PhotoCropper'
 import { ThemeToggle } from '@/components/layout/ThemeToggle'
 import { NotificationsToggle } from '@/components/domain/NotificationsToggle'
 import { createClient } from '@/lib/supabase/client'
+import { isPartner, PartnerBadge, GOLD } from '@/components/ui/PartnerBadge'
 import { SettingsSwitch } from '@/components/domain/configuracoes/SettingsSwitch'
 
 interface Member {
@@ -48,7 +49,7 @@ function Avatar({ m, size, ring }: { m: Member; size: number; ring?: boolean }) 
   const Icon = iconOf(m.avatar_icon)
   return (
     <span className="relative inline-block shrink-0" style={{ width: size, height: size }}>
-      <span className="block w-full h-full rounded-full p-[3px]" style={{ background: ring ? `linear-gradient(135deg, ${m.color}, color-mix(in srgb, ${m.color} 40%, transparent))` : 'transparent' }}>
+      <span className="block w-full h-full rounded-full p-[3px]" style={{ background: !ring ? 'transparent' : isPartner(m) ? `linear-gradient(135deg, #f8e7a1, ${GOLD}, #8a6a1f)` : `linear-gradient(135deg, ${m.color}, color-mix(in srgb, ${m.color} 40%, transparent))` }}>
         {m.avatar_url
           // eslint-disable-next-line @next/next/no-img-element
           ? <img src={m.avatar_url} alt="" className="w-full h-full rounded-full object-cover bg-surface-2" />
@@ -154,7 +155,7 @@ export default function PerfilPage() {
       {isAdmin && <SettingsSwitch active="pessoal" />}
 
       {/* capa */}
-      <div className="relative rounded-[26px] overflow-hidden border border-line min-h-[190px] md:min-h-[210px]"
+      <div className={`relative rounded-[26px] overflow-hidden border border-line min-h-[190px] md:min-h-[210px] ${isPartner(form) && !form.cover_url ? 'partner-card' : ''}`}
         style={{ background: form.cover_url ? undefined : `radial-gradient(120% 140% at 85% 30%, color-mix(in srgb, ${form.color} 55%, transparent), transparent 60%), linear-gradient(120deg, var(--surface) 30%, color-mix(in srgb, ${form.color} 30%, var(--surface)))` }}>
         {/* eslint-disable-next-line @next/next/no-img-element */}
         {form.cover_url && <img src={form.cover_url} alt="" className="absolute inset-0 w-full h-full object-cover" />}
@@ -167,7 +168,7 @@ export default function PerfilPage() {
           </div>
           <div className="min-w-0 flex-1">
             <p className="text-display font-extrabold tracking-tight leading-tight truncate">{form.nickname || form.name}</p>
-            {form.job_title && <span className="inline-block mt-2 px-3 py-1 rounded-full text-caption font-semibold text-white" style={{ background: form.color }}>{form.job_title}</span>}
+            {isPartner(form) ? <span className="inline-block mt-2"><PartnerBadge size="md" /></span> : form.job_title && <span className="inline-block mt-2 px-3 py-1 rounded-full text-caption font-semibold text-white" style={{ background: form.color }}>{form.job_title}</span>}
             <p className="mt-2 text-body text-fg-2 flex items-center gap-2"><Building2 size={16} /> {form.team || 'Equipe OWL Creative Club'}</p>
           </div>
           <button onClick={() => coverInput.current?.click()} disabled={coverBusy}
@@ -292,7 +293,7 @@ export default function PerfilPage() {
             <Avatar m={form} size={96} ring />
             <div className="min-w-0">
               <p className="text-title font-extrabold truncate">{form.nickname || form.name}</p>
-              {form.job_title && <span className="inline-block mt-1 px-3 py-0.5 rounded-full text-caption font-semibold text-white" style={{ background: form.color }}>{form.job_title}</span>}
+              {isPartner(form) ? <span className="inline-block mt-1"><PartnerBadge /></span> : form.job_title && <span className="inline-block mt-1 px-3 py-0.5 rounded-full text-caption font-semibold text-white" style={{ background: form.color }}>{form.job_title}</span>}
               <p className="mt-2 text-caption flex items-center gap-2"><span className="w-2 h-2 rounded-full" style={{ background: pres.color }} />{pres.label}</p>
               {form.status_message && <p className="text-caption text-fg-2 mt-1 line-clamp-2">{form.status_message}</p>}
             </div>
