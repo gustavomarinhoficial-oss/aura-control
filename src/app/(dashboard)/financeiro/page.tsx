@@ -7,7 +7,7 @@ import {
   Plus, Check, MessageCircle,
   Copy, X, Trash2, ArrowUpCircle, ArrowDownCircle,
   Clock, AlertCircle, Edit2, Tag
-, Film } from 'lucide-react'
+, Film , Repeat, Zap } from 'lucide-react'
 import { FreelancerPackages } from '@/components/domain/financeiro/FreelancerPackages'
 import { NewChargeModal } from '@/components/domain/NewChargeModal'
 import { effectiveChargeDue, effectiveExpenseDue } from '@/lib/finance/businessDay'
@@ -30,7 +30,9 @@ import { FinanceOverview, PERIODS, type Movement } from '@/components/domain/fin
 import { PageHeader } from '@/components/ui/kit'
 import { HubSelect } from '@/components/ui/HubSelect'
 import { expenseIcon, memberFor } from '@/lib/finance/expenseIcon'
-import { FinanceRow, FinanceListHeader, type RowAction } from '@/components/domain/financeiro/FinanceRow'
+import { FinanceRow, type RowAction } from '@/components/domain/financeiro/FinanceRow'
+import { LedgerView } from '@/components/domain/financeiro/LedgerView'
+
 import { ClientAvatar } from '@/components/domain/ClientAvatar'
 import { useLogoColors } from '@/lib/logoColor'
 import { hasActual } from '@/lib/finance/hold'
@@ -636,6 +638,26 @@ export default function FinanceiroPage() {
   const chargeCounts = Object.fromEntries((['todos', 'pendente', 'atrasado', 'pago', 'em_espera', 'anulado'] as StatusFilterValue[]).map(k => [k, countBy(k, withStatus)]))
   const expCounts = Object.fromEntries((['todos', 'pendente', 'atrasado', 'pago', 'em_espera', 'anulado'] as StatusFilterValue[]).map(k => [k, countBy(k, expShownStatus)]))
 
+  // ── painéis de Receitas / Despesas ───────────────────────────────────────
+  const ledger = tab === 'receitas' || tab === 'despesas'
+  const in7 = new Date(today.getTime() + 7 * 86400000).toISOString().split('T')[0]
+  const ledgerKpi = (list: { status: string; paid_at?: string | null; due_date: string; amount: number | string; actual_amount?: number | string | null }[]) => {
+    const live = list.filter(x => x.status !== 'anulado' && x.status !== 'encerrado')
+    const v = (x: (typeof list)[number]) => effAmount(x as Parameters<typeof effAmount>[0])
+    return {
+      total: live.reduce((a, x) => a + v(x), 0),
+      paid: live.filter(x => x.status === 'pago').reduce((a, x) => a + v(x), 0),
+      open: live.filter(x => x.status === 'pendente' || x.status === 'atrasado').reduce((a, x) => a + v(x), 0),
+      upcoming: live.filter(x => x.status !== 'pago' && x.status !== 'em_espera' && x.due_date >= hoje && x.due_date <= in7).length,
+    }
+  }
+  const goLedger = (t: 'receitas' | 'despesas') => { setTab(t); setStatusFilter('todos'); setFinSearch(''); window.scrollTo({ top: 0, behavior: 'smooth' }) }
+  const unitChip = unitFilter !== 'tudo' ? (
+    <button onClick={() => setUnitFilter('tudo')} title="Mostrar todas as frentes" className="h-9 px-3 rounded-full bg-surface-2 text-caption font-medium inline-flex items-center gap-1">
+      {BUSINESS_UNITS[unitFilter as BusinessUnit].label} <X size={12} />
+    </button>
+  ) : null
+
   async function saveHold(value: string): Promise<string | null> {
     if (!holdTarget) return null
     const url = holdTarget.kind === 'charge' ? `/api/charges/${holdTarget.id}` : `/api/expenses/${holdTarget.id}`
@@ -703,6 +725,7 @@ export default function FinanceiroPage() {
   return (
     <div className="space-y-6">
 
+      {!ledger && <>
       <PageHeader title="Financeiro" subtitle="Gestão financeira completa da OWL." actions={
         <button onClick={toggleHide} aria-label={hideValues ? 'Mostrar valores' : 'Ocultar valores'} title={hideValues ? 'Mostrar valores' : 'Ocultar valores'}
           className="h-9 md:h-10 px-4 rounded-full bg-surface shadow-card flex items-center gap-2 text-caption font-semibold text-fg-2 hover:text-ink">
@@ -740,7 +763,7 @@ export default function FinanceiroPage() {
         movements={movements}
         reserve={reserve}
         hideValues={hideValues} onToggleHide={toggleHide}
-        onLaunch={kind => (kind === 'receita' ? setShowNewCharge(true) : setShowNewExpense(true))}
+        onLaunch={kind => goLedger(kind === 'receita' ? 'receitas' : 'despesas')}
         onGoTab={t => { setTab(t); setStatusFilter('todos'); document.getElementById('fin-tabs')?.scrollIntoView({ behavior: 'smooth', block: 'start' }) }}
         onCashFlow={() => { setTab('vencimentos'); document.getElementById('fin-tabs')?.scrollIntoView({ behavior: 'smooth', block: 'start' }) }}
       />
@@ -750,13 +773,14 @@ export default function FinanceiroPage() {
       {/* Tabs */}
       <div id="fin-tabs" className="scroll-mt-4 grid grid-cols-5 gap-1 bg-surface rounded-[18px] shadow-card p-1">
         {([['visao', 'Visão geral', 'Geral', LayoutGrid], ['receitas', 'Receitas', 'Receitas', ArrowDownCircle], ['despesas', 'Despesas', 'Despesas', ArrowUpCircle], ['vencimentos', 'Vencimentos', 'Vencer', CalendarClock], ['patrimonio', 'Patrimônio', 'Bens', Landmark]] as const).map(([k, lbl, short, Icon]) => (
-          <button key={k} onClick={() => setTab(k)}
+          <button key={k} onClick={() => (k === 'receitas' || k === 'despesas' ? goLedger(k) : setTab(k))}
             className={`min-w-0 flex flex-col sm:flex-row items-center justify-center gap-1 sm:gap-2 rounded-[14px] px-1 sm:px-3 py-2 sm:py-3 transition-colors ${tab === k ? 'bg-surface-3 text-ink shadow-sm' : 'text-muted-foreground hover:text-ink'}`}>
             <Icon size={15} className="shrink-0" />
             <span className="text-caption sm:text-body font-semibold truncate max-w-full"><span className="sm:hidden">{short}</span><span className="hidden sm:inline">{lbl}</span></span>
           </button>
         ))}
       </div>
+      </>}
 
       {/* ── Tab: Visão Geral ───────────────────────────────────────────────── */}
       {tab === 'visao' && (
@@ -805,15 +829,17 @@ export default function FinanceiroPage() {
 
       {/* ── Tab: Receitas ─────────────────────────────────────────────────── */}
       {tab === 'receitas' && (
-        <div className="bg-surface rounded-[26px] shadow-card p-4 md:p-6">
-          <FinanceListHeader icon={Layers} title="Lançamentos de Receitas" count={chargesListed.length} search={finSearch} onSearch={setFinSearch} placeholder="Buscar receita..."
-            status={statusFilter} onStatus={setStatusFilter} counts={chargeCounts} sortAsc={sortAsc} onSort={() => setSortAsc(v => !v)} />
+        <LedgerView icon={ArrowDownCircle} title="Lançamentos de Receitas" subtitle="Controle e acompanhamento das receitas da empresa."
+          newLabel="Nova receita" onNew={() => setShowNewCharge(true)} onBack={() => setTab('visao')}
+          kpi={ledgerKpi(withStatus)} status={statusFilter} onStatus={setStatusFilter} counts={chargeCounts}
+          monthName={monthName} onPrev={prevMonth} onNext={nextMonth} chips={unitChip}
+          search={finSearch} onSearch={setFinSearch} placeholder="Buscar receita..." sortAsc={sortAsc} onSort={() => setSortAsc(v => !v)} hide={hideValues}>
           {loading ? (
             <div className="flex items-center justify-center h-40"><div className="w-5 h-5 border-2 border-ink border-t-transparent rounded-full animate-spin" /></div>
           ) : chargesListed.length === 0 ? (
             <div className="flex items-center justify-center h-40 text-body text-muted-foreground">{withStatus.length === 0 ? 'Nenhuma receita neste mês' : 'Nada encontrado com esse filtro'}</div>
           ) : (
-            <div className="space-y-3">
+            <div>
               {chargesListed.map(c => {
                 const name = c.clients?.name ?? (unitOf(c) !== 'brands' ? BUSINESS_UNITS[unitOf(c)].label : '—')
                 const logo = (c.clients as { logo_url?: string | null } | undefined)?.logo_url ?? null
@@ -838,6 +864,7 @@ export default function FinanceiroPage() {
                     accent={(logo && logoColors[logo]) || STATUS_ACCENT[c.status] || 'var(--ink)'}
                     avatar={<ClientAvatar name={name} logoUrl={logo} size={40} square />}
                     title={name}
+                    category={<span className="text-caption px-3 py-1 rounded-full font-semibold whitespace-nowrap bg-surface-2 text-fg-2 inline-flex items-center gap-1">{c.service_id ? <><Repeat size={12} /> Mensalidade</> : <><Zap size={12} /> Avulso</>}</span>}
                     badge={unitFilter === 'tudo' && unitOf(c) !== 'brands' ? <UnitBadge unit={unitOf(c)} /> : undefined}
                     subtitle={c.description}
                     note={<>
@@ -853,27 +880,25 @@ export default function FinanceiroPage() {
               })}
             </div>
           )}
-        </div>
+        </LedgerView>
       )}
 
       {tab === 'patrimonio' && <AssetsTab onChanged={load} />}
 
       {/* ── Tab: Despesas ─────────────────────────────────────────────────── */}
       {tab === 'despesas' && (
-        <div className="space-y-4">
-          {pkgsOn && (
+        <LedgerView icon={ArrowUpCircle} title="Lançamentos de Despesas" subtitle="Controle e acompanhamento das despesas da empresa."
+          newLabel="Nova despesa" onNew={() => setShowNewExpense(true)} onBack={() => setTab('visao')}
+          kpi={ledgerKpi(expShownStatus)} status={statusFilter} onStatus={setStatusFilter} counts={expCounts}
+          monthName={monthName} onPrev={prevMonth} onNext={nextMonth} chips={unitChip}
+          search={finSearch} onSearch={setFinSearch} placeholder="Buscar despesa..." sortAsc={sortAsc} onSort={() => setSortAsc(v => !v)} hide={hideValues}
+          extra={!pkgsOn ? <button onClick={() => togglePkgs(true)} title="Mostrar os pacotes de freelancer" className="h-11 px-4 rounded-full bg-surface shadow-card text-caption font-medium text-fg-2 hover:text-ink inline-flex items-center gap-2"><Film size={15} /> <span className="hidden md:inline">Pacote de freelancer</span></button> : undefined}
+          before={pkgsOn ? (
             <div className="relative">
               <FreelancerPackages onExpenseLaunched={load} />
               <button onClick={() => togglePkgs(false)} className="absolute right-[150px] top-5 h-8 px-3 rounded-full text-caption font-medium text-fg-2 hover:text-ink hover:bg-surface-2">Deixar em stand-by</button>
             </div>
-          )}
-          <div className="bg-surface rounded-[26px] shadow-card p-4 md:p-6">
-            <FinanceListHeader icon={ArrowUpCircle} title="Lançamentos de Despesas" count={expListed.length} search={finSearch} onSearch={setFinSearch} placeholder="Buscar despesa..."
-              status={statusFilter} onStatus={setStatusFilter} counts={expCounts} sortAsc={sortAsc} onSort={() => setSortAsc(v => !v)}
-              extra={<>
-                {!pkgsOn && <button onClick={() => togglePkgs(true)} title="Mostrar os pacotes de freelancer" className="h-10 px-4 rounded-full border border-line text-caption font-medium text-fg-2 hover:text-ink hover:bg-surface-2 inline-flex items-center gap-2 shrink-0"><Film size={14} /> <span className="hidden md:inline">Ativar pacote de freelancer</span></button>}
-                <button onClick={() => setShowNewExpense(true)} title="Nova despesa" aria-label="Nova despesa" className="w-10 h-10 rounded-[12px] bg-ink text-on-ink flex items-center justify-center shrink-0"><Plus size={18} /></button>
-              </>} />
+          ) : undefined}>
             {expensesShown.length === 0 && !loading ? (
               <div className="flex flex-col items-center justify-center h-40 gap-3 text-body text-muted-foreground">
                 <ArrowDownCircle size={24} className="opacity-30" />
@@ -882,10 +907,10 @@ export default function FinanceiroPage() {
             ) : expListed.length === 0 && !loading ? (
               <div className="flex items-center justify-center h-24 text-body text-muted-foreground">Nada encontrado com esse filtro</div>
             ) : (
-              <div className="space-y-6">
+              <div>
                 {expGroups.filter(g => g.list.length > 0).map(group => (
-                  <div key={group.title} className="space-y-3">
-                    <p className="text-body font-semibold text-fg-2 px-1">{group.title} <span className="text-muted-foreground font-normal">({group.list.length})</span></p>
+                  <div key={group.title}>
+                    <p className="text-caption font-semibold text-fg-2 px-5 py-2 bg-surface-2/40 border-t border-line">{group.title} <span className="text-muted-foreground font-normal">({group.list.length})</span></p>
                     {group.list.map(e => {
                       const catInfo = EXPENSE_CATEGORIES[e.category] ?? EXPENSE_CATEGORIES.outro
                       const CatIcon = expenseIcon(e.category, e.description)
@@ -915,10 +940,8 @@ export default function FinanceiroPage() {
                             {person && <span className="absolute -right-1 -bottom-1 w-5 h-5 rounded-full flex items-center justify-center border-2 border-surface" style={{ background: catInfo.color, color: '#0b0b0f' }}><CatIcon size={11} strokeWidth={2.2} /></span>}
                           </span>}
                           title={e.description}
-                          badge={<>
-                            <span className="text-caption px-2 py-1 rounded-full font-semibold whitespace-nowrap inline-flex items-center gap-1" style={{ background: alpha(catInfo.color, '22'), color: catInfo.color }}><CatIcon size={12} strokeWidth={2} />{catInfo.label.split(' (')[0]}</span>
-                            {person && <span className="text-caption px-2 py-1 rounded-full font-semibold whitespace-nowrap bg-surface-2 text-fg-2">{person.name.split(' ')[0]}</span>}
-                          </>}
+                          category={<span className="text-caption px-3 py-1 rounded-full font-semibold whitespace-nowrap inline-flex items-center gap-1 max-w-full truncate" style={{ background: alpha(catInfo.color, '22'), color: catInfo.color }}><CatIcon size={12} strokeWidth={2} />{catInfo.label.split(' (')[0]}</span>}
+                          badge={person ? <span className="text-caption px-2 py-1 rounded-full font-semibold whitespace-nowrap bg-surface-2 text-fg-2">{person.name.split(' ')[0]}</span> : undefined}
                           subtitle={[
                             e.installments_total ? `Parcela ${e.installment_number}/${e.installments_total}` : e.recurrent ? (e.recurrence_end_date ? `Recorrente até ${formatDate(e.recurrence_end_date)}` : 'Recorrente') : 'À vista',
                             unitFilter === 'tudo' && unitOf(e) !== 'brands' ? BUSINESS_UNITS[unitOf(e)].label : null,
@@ -935,24 +958,7 @@ export default function FinanceiroPage() {
                 ))}
               </div>
             )}
-          </div>
-          {/* Totais */}
-          {expenses.length > 0 && (
-            <div className="grid grid-cols-2 sm:grid-cols-4 gap-4">
-              {[
-                { label: 'Despesas do mês', value: despesaTotal, color: 'text-foreground' },
-                { label: 'Despesas pagas', value: despesaPaga, color: 'text-success' },
-                { label: 'Despesas pendentes', value: despesaPendente, color: 'text-warning' },
-                { label: 'Pró-labore (pago)', value: proPago, color: 'text-ink' },
-              ].map(({ label, value, color }) => (
-                <div key={label} className="bg-surface rounded-2xl p-4 shadow-card">
-                  <p className="text-caption text-muted-foreground mb-2">{label}</p>
-                  <p className={`text-title font-semibold ${color}`}>{formatBRL(value)}</p>
-                </div>
-              ))}
-            </div>
-          )}
-        </div>
+        </LedgerView>
       )}
 
       {/* ── Tab: Vencimentos ──────────────────────────────────────────────── */}

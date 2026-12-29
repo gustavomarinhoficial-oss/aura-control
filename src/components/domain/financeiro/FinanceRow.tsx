@@ -65,12 +65,39 @@ function RowMenu({ actions }: { actions: RowAction[] }) {
 }
 
 // Uma linha de lançamento: logo, nome, vencimento, previsto, real, status e menu "…"
-export function FinanceRow({ accent, avatar, title, badge, subtitle, note, due, dueNote, amount, actual, onEditActual, status, actions, dim }: {
+export function FinanceRow({ accent, avatar, title, badge, subtitle, note, due, dueNote, amount, actual, onEditActual, status, actions, dim, category }: {
   accent: string; avatar: ReactNode; title: string; badge?: ReactNode; subtitle?: string | null; note?: ReactNode
   due: string | null; dueNote?: ReactNode; amount: number; actual: number | null; onEditActual?: () => void
   status: FinStatus; actions: RowAction[]; dim?: boolean
+  /** quando vem, a linha vira linha de tabela (painel de Receitas/Despesas) com a coluna Categoria */
+  category?: ReactNode
 }) {
   const struck = status === 'anulado'
+  if (category !== undefined) return (
+    <div className={`group relative grid grid-cols-[1fr_auto] lg:grid-cols-[minmax(0,1fr)_170px_150px_130px_130px_130px_40px] items-center gap-x-3 gap-y-2 px-4 lg:px-5 py-3 border-t border-line hover:bg-surface-2/50 transition-colors ${dim ? 'opacity-60' : ''}`}>
+      <span className="absolute left-0 top-2 bottom-2 w-[3px] rounded-full opacity-0 group-hover:opacity-100 transition-opacity" style={{ background: accent }} />
+      <div className="flex items-center gap-3 min-w-0 col-span-2 lg:col-span-1">
+        {avatar}
+        <div className="min-w-0">
+          <p className="text-body font-semibold truncate flex items-center gap-2">{title}{badge}</p>
+          {subtitle && <p className="text-caption text-fg-2 truncate">{subtitle}</p>}
+          {note}
+        </div>
+      </div>
+      <div className="hidden lg:block min-w-0">{category}</div>
+      <div className="flex items-center gap-2 min-w-0">
+        <CalendarDays size={15} strokeWidth={1.7} className="text-fg-2 shrink-0" />
+        <div className="min-w-0"><p className="text-body tabular-nums">{due ? formatDate(due) : '—'}</p>{dueNote}</div>
+      </div>
+      <p className={`text-body tabular-nums lg:text-right ${actual != null ? 'text-fg-2' : 'font-semibold'} ${struck ? 'line-through opacity-60' : ''}`}><span className="lg:hidden text-caption text-muted-foreground mr-2">Previsto</span>{formatBRL(amount)}</p>
+      <button type="button" onClick={onEditActual} disabled={!onEditActual} title="Valor real (opcional): quando preenchido, os totais usam ele"
+        className={`text-body tabular-nums font-semibold text-left lg:text-right ${actual != null ? 'text-success' : 'text-fg-3 hover:text-fg-2'} ${struck ? 'line-through opacity-60' : ''}`}>
+        <span className="lg:hidden text-caption text-muted-foreground font-normal mr-2">Real</span>{actual != null ? formatBRL(actual) : '—'}
+      </button>
+      <div className="lg:flex lg:justify-center"><StatusPill status={status} /></div>
+      <div className="flex justify-end"><RowMenu actions={actions} /></div>
+    </div>
+  )
   return (
     <div className={`relative bg-surface-2/40 hover:bg-surface-2/70 rounded-[18px] border border-line overflow-hidden transition-colors ${dim ? 'opacity-60' : ''}`}>
       <span className="absolute left-0 top-0 bottom-0 w-1" style={{ background: accent }} />
@@ -166,6 +193,16 @@ export function FinanceListHeader({ icon: Icon, title, count, search, onSearch, 
           <ArrowUpDown size={18} />
         </button>
       </div>
+    </div>
+  )
+}
+
+// Cabeçalho das colunas da tabela (mesmas larguras da linha em modo tabela)
+export function FinanceTableHead() {
+  return (
+    <div className="hidden lg:grid grid-cols-[minmax(0,1fr)_170px_150px_130px_130px_130px_40px] gap-x-3 px-5 py-3 text-caption font-medium text-muted-foreground">
+      <span className="pl-[52px]">Descrição</span><span>Categoria</span><span>Vencimento</span>
+      <span className="text-right">Previsto</span><span className="text-right">Real</span><span className="text-center">Status</span><span />
     </div>
   )
 }
