@@ -320,3 +320,12 @@ button, a { -webkit-tap-highlight-color: transparent; }
   box-shadow: 0 0 0 1px rgba(212,175,55,.15), 0 10px 30px rgba(0,0,0,.45), 0 0 24px rgba(212,175,55,.12);
 }
 @media (prefers-reduced-motion: reduce) { .partner-badge::after { animation: none; } }
+.partner-text {
+  background: linear-gradient(100deg, #b8892b 0%, #f8e7a1 25%, #d4af37 45%, #fff6d0 55%, #c99a2e 75%, #f5d77a 100%);
+  background-size: 250% 100%; -webkit-background-clip: text; background-clip: text; color: transparent;
+  animation: partner-text-shine 5s linear infinite;
+}
+@keyframes partner-text-shine { from { background-position: 100% 0; } to { background-position: -150% 0; } }
+.partner-panel { border: 1px solid rgba(212,175,55,.35) !important; box-shadow: 0 0 0 1px rgba(212,175,55,.08), 0 0 22px rgba(212,175,55,.08) !important; }
+.partner-gold-btn { background: linear-gradient(135deg, #f8e7a1, #d4af37 45%, #b8892b) !important; color: #1a1306 !important; }
+@media (prefers-reduced-motion: reduce) { .partner-text { animation: none; } }

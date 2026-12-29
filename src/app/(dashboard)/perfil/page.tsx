@@ -4,7 +4,7 @@ import { useEffect, useRef, useState } from 'react'
 import Link from 'next/link'
 import {
   Settings, ArrowLeft, Camera, ImageIcon, Building2, User, Sparkles, SlidersHorizontal, Lock, Eye, Smile, Palette,
-  Laptop, Clapperboard, Headphones, Gamepad2, PenLine, Rocket, Coffee, Music, Feather, Megaphone, Briefcase, Check, Loader2, CircleDot,
+  Laptop, Clapperboard, Headphones, Gamepad2, PenLine, Rocket, Coffee, Music, Feather, Megaphone, Briefcase, Check, Loader2, CircleDot, Crown,
   type LucideIcon,
 } from 'lucide-react'
 import { useRole } from '@/lib/hooks/useRole'
@@ -133,15 +133,17 @@ export default function PerfilPage() {
   }
 
   const pres = presenceOf(form.presence)
+  const gold = isPartner(form)
+  const cardCls = `${card} ${gold ? 'partner-panel' : ''}`
   const TABS: [Tab, string, LucideIcon][] = [['perfil', 'Perfil', User], ['personalizacao', 'Personalização', Sparkles], ['preferencias', 'Preferências', SlidersHorizontal], ['seguranca', 'Segurança', Lock]]
 
   return (
     <div className="space-y-5 pb-24">
       {/* cabeçalho */}
       <div className="flex flex-wrap items-center gap-4">
-        <span className="w-12 h-12 md:w-14 md:h-14 rounded-[16px] bg-ink/15 text-ink flex items-center justify-center shrink-0"><Settings size={24} strokeWidth={1.7} /></span>
+        <span className={`w-12 h-12 md:w-14 md:h-14 rounded-[16px] flex items-center justify-center shrink-0 ${gold ? 'partner-gold-btn shadow-[0_0_24px_rgba(212,175,55,.35)]' : 'bg-ink/15 text-ink'}`}>{gold ? <Crown size={24} strokeWidth={1.9} /> : <Settings size={24} strokeWidth={1.7} />}</span>
         <div className="flex-1 min-w-0">
-          <h1 className="text-title md:text-display font-extrabold tracking-tight leading-tight">Configurações do perfil</h1>
+          <h1 className="text-title md:text-display font-extrabold tracking-tight leading-tight"><span className={gold ? 'partner-text' : ''}>Configurações do perfil</span></h1>
           <p className="text-caption md:text-body text-muted-foreground">Personalize seu perfil, preferências e experiência na OWL.</p>
         </div>
         {isAdmin && members.length > 1 && (
@@ -155,7 +157,7 @@ export default function PerfilPage() {
       {isAdmin && <SettingsSwitch active="pessoal" />}
 
       {/* capa */}
-      <div className={`relative rounded-[26px] overflow-hidden border border-line min-h-[190px] md:min-h-[210px] ${isPartner(form) && !form.cover_url ? 'partner-card' : ''}`}
+      <div className={`relative rounded-[26px] overflow-hidden border border-line min-h-[190px] md:min-h-[210px] ${gold ? 'partner-card' : ''}`}
         style={{ background: form.cover_url ? undefined : `radial-gradient(120% 140% at 85% 30%, color-mix(in srgb, ${form.color} 55%, transparent), transparent 60%), linear-gradient(120deg, var(--surface) 30%, color-mix(in srgb, ${form.color} 30%, var(--surface)))` }}>
         {/* eslint-disable-next-line @next/next/no-img-element */}
         {form.cover_url && <img src={form.cover_url} alt="" className="absolute inset-0 w-full h-full object-cover" />}
@@ -167,7 +169,7 @@ export default function PerfilPage() {
               className="absolute right-1 bottom-1 w-10 h-10 rounded-full bg-canvas/90 border border-line-strong flex items-center justify-center hover:bg-surface-2"><Camera size={18} /></button>
           </div>
           <div className="min-w-0 flex-1">
-            <p className="text-display font-extrabold tracking-tight leading-tight truncate">{form.nickname || form.name}</p>
+            <p className="text-display font-extrabold tracking-tight leading-tight truncate"><span className={gold ? 'partner-text' : ''}>{form.nickname || form.name}</span></p>
             {isPartner(form) ? <span className="inline-block mt-2"><PartnerBadge size="md" /></span> : form.job_title && <span className="inline-block mt-2 px-3 py-1 rounded-full text-caption font-semibold text-white" style={{ background: form.color }}>{form.job_title}</span>}
             <p className="mt-2 text-body text-fg-2 flex items-center gap-2"><Building2 size={16} /> {form.team || 'Equipe OWL Creative Club'}</p>
           </div>
@@ -181,10 +183,10 @@ export default function PerfilPage() {
       </div>
 
       {/* abas */}
-      <div className="grid grid-cols-4 gap-1 bg-surface rounded-full shadow-card p-1">
+      <div className={`grid grid-cols-4 gap-1 bg-surface rounded-full shadow-card p-1 ${gold ? 'partner-panel' : ''}`}>
         {TABS.map(([k, lbl, Icon]) => (
           <button key={k} onClick={() => setTab(k)}
-            className={`h-11 rounded-full text-caption md:text-body font-semibold inline-flex items-center justify-center gap-2 ${tab === k ? 'bg-ink text-on-ink' : 'text-fg-2 hover:text-ink'}`}>
+            className={`h-11 rounded-full text-caption md:text-body font-semibold inline-flex items-center justify-center gap-2 ${tab === k ? (gold ? 'partner-gold-btn' : 'bg-ink text-on-ink') : 'text-fg-2 hover:text-ink'}`}>
             <Icon size={16} /> <span className="hidden sm:inline">{lbl}</span>
           </button>
         ))}
@@ -194,7 +196,7 @@ export default function PerfilPage() {
         <div className="space-y-5 min-w-0">
           {tab === 'perfil' && (
             <>
-              <div className={card}>
+              <div className={cardCls}>
                 <p className="text-title font-bold flex items-center gap-2 mb-4"><User size={18} /> Informações básicas</p>
                 <div className="grid sm:grid-cols-2 gap-4">
                   <div><label className={label}>Nome</label><input className={input} value={form.name} onChange={e => set('name', e.target.value)} /></div>
@@ -220,7 +222,7 @@ export default function PerfilPage() {
                   </div>
                 </div>
               </div>
-              <div className={card}>
+              <div className={cardCls}>
                 <p className="text-title font-bold flex items-center gap-2 mb-4"><CircleDot size={18} style={{ color: pres.color }} /> Status e disponibilidade</p>
                 <div className="grid sm:grid-cols-2 gap-4">
                   <div><label className={label}>Status</label>
@@ -236,7 +238,7 @@ export default function PerfilPage() {
 
           {tab === 'personalizacao' && (
             <>
-              <div className={card}>
+              <div className={cardCls}>
                 <p className="text-title font-bold flex items-center gap-2"><Smile size={18} /> Seu avatar da equipe</p>
                 <p className="text-caption text-muted-foreground mb-4">Um símbolo que aparece no cantinho da sua foto.</p>
                 <div className="grid grid-cols-4 sm:grid-cols-6 gap-3">
@@ -252,7 +254,7 @@ export default function PerfilPage() {
                   })}
                 </div>
               </div>
-              <div className={card}>
+              <div className={cardCls}>
                 <p className="text-title font-bold flex items-center gap-2"><Palette size={18} /> Cor do seu perfil</p>
                 <p className="text-caption text-muted-foreground mb-4">A cor que representa você nas tarefas, no quadro e no seu perfil.</p>
                 <div className="flex flex-wrap gap-3">
@@ -269,7 +271,7 @@ export default function PerfilPage() {
           )}
 
           {tab === 'preferencias' && (
-            <div className={`${card} space-y-4`}>
+            <div className={`${cardCls} space-y-4`}>
               <p className="text-title font-bold flex items-center gap-2"><SlidersHorizontal size={18} /> Preferências deste aparelho</p>
               <div className="flex items-center justify-between gap-4 rounded-[16px] bg-surface-2/50 border border-line p-4">
                 <div><p className="text-body font-semibold">Tema</p><p className="text-caption text-muted-foreground">Claro ou escuro.</p></div>
@@ -282,17 +284,17 @@ export default function PerfilPage() {
             </div>
           )}
 
-          {tab === 'seguranca' && <SecurityCard />}
+          {tab === 'seguranca' && <SecurityCard gold={gold} />}
         </div>
 
         {/* prévia */}
-        <div className={`${card} lg:sticky lg:top-6`}>
+        <div className={`${cardCls} lg:sticky lg:top-6`}>
           <p className="text-title font-bold flex items-center gap-2 mb-4"><Eye size={18} /> Prévia do seu perfil</p>
-          <div className="rounded-[20px] p-5 flex items-center gap-5 border border-line"
+          <div className={`rounded-[20px] p-5 flex items-center gap-5 border border-line ${gold ? 'partner-card' : ''}`}
             style={{ background: `linear-gradient(120deg, color-mix(in srgb, ${form.color} 22%, var(--surface)), var(--surface))` }}>
             <Avatar m={form} size={96} ring />
             <div className="min-w-0">
-              <p className="text-title font-extrabold truncate">{form.nickname || form.name}</p>
+              <p className="text-title font-extrabold truncate"><span className={gold ? 'partner-text' : ''}>{form.nickname || form.name}</span></p>
               {isPartner(form) ? <span className="inline-block mt-1"><PartnerBadge /></span> : form.job_title && <span className="inline-block mt-1 px-3 py-0.5 rounded-full text-caption font-semibold text-white" style={{ background: form.color }}>{form.job_title}</span>}
               <p className="mt-2 text-caption flex items-center gap-2"><span className="w-2 h-2 rounded-full" style={{ background: pres.color }} />{pres.label}</p>
               {form.status_message && <p className="text-caption text-fg-2 mt-1 line-clamp-2">{form.status_message}</p>}
@@ -309,7 +311,7 @@ export default function PerfilPage() {
           <span className={`text-body ${msg ? (msg.ok ? 'text-success' : 'text-danger') : 'text-fg-2'}`}>{msg ? msg.text : 'Alterações não salvas'}</span>
           {dirty && <>
             <button onClick={() => { setForm({ ...original! }); setMsg(null) }} className="h-10 px-4 rounded-full text-body font-medium text-fg-2 hover:text-ink">Descartar</button>
-            <button onClick={save} disabled={saving} className="h-10 px-5 rounded-full bg-ink text-on-ink text-body font-semibold inline-flex items-center gap-2">
+            <button onClick={save} disabled={saving} className={`h-10 px-5 rounded-full ${gold ? 'partner-gold-btn' : 'bg-ink text-on-ink'} text-body font-semibold inline-flex items-center gap-2`}>
               {saving ? <Loader2 size={16} className="animate-spin" /> : <Check size={16} />} Salvar
             </button>
           </>}
@@ -325,7 +327,8 @@ export default function PerfilPage() {
 }
 
 // Trocar a própria senha (a pessoa digita; nada fica salvo aqui)
-function SecurityCard() {
+function SecurityCard({ gold }: { gold: boolean }) {
+  const cardCls = `${card} ${gold ? 'partner-panel' : ''}`
   const [pw, setPw] = useState('')
   const [pw2, setPw2] = useState('')
   const [busy, setBusy] = useState(false)
@@ -340,7 +343,7 @@ function SecurityCard() {
     else { setMsg({ ok: true, text: 'Senha trocada' }); setPw(''); setPw2('') }
   }
   return (
-    <div className={`${card} space-y-4`}>
+    <div className={`${cardCls} space-y-4`}>
       <p className="text-title font-bold flex items-center gap-2"><Lock size={18} /> Trocar senha</p>
       <p className="text-caption text-muted-foreground -mt-2">Vale para o seu login no Hub.</p>
       <div className="grid sm:grid-cols-2 gap-4">
@@ -348,7 +351,7 @@ function SecurityCard() {
         <div><label className={label}>Repita a nova senha</label><input type="password" autoComplete="new-password" className={input} value={pw2} onChange={e => setPw2(e.target.value)} /></div>
       </div>
       <div className="flex items-center gap-3">
-        <button onClick={change} disabled={busy || !pw} className="h-11 px-5 rounded-full bg-ink text-on-ink text-body font-semibold inline-flex items-center gap-2 disabled:opacity-40">
+        <button onClick={change} disabled={busy || !pw} className={`h-11 px-5 rounded-full ${gold ? 'partner-gold-btn' : 'bg-ink text-on-ink'} text-body font-semibold inline-flex items-center gap-2 disabled:opacity-40`}>
           {busy ? <Loader2 size={16} className="animate-spin" /> : <Lock size={16} />} Trocar senha
         </button>
         {msg && <span className={`text-body ${msg.ok ? 'text-success' : 'text-danger'}`}>{msg.text}</span>}
