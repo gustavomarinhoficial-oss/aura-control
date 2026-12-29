@@ -4,7 +4,7 @@ import type { SupabaseClient } from '@supabase/supabase-js'
 export const RESERVED_SLUGS = new Set([
   'api', 'mcp', 'login', 'publico', 'diagnostico', 'dashboard', 'clientes', 'financeiro', 'tarefas', 'conteudo', 'calendario',
   'reunioes', 'projetos', 'metas', 'ia', 'pipeline', 'relatorios', 'configuracoes', 'caixa', 'trafego', 'criativos', 'fdmc', 'agendar',
-  'influenciadores', 'onboarding', 'admin', 'app', 'favicon.ico', 'icon', 'apple-icon', 'manifest.webmanifest', 'sw.js', 'robots.txt',
+  'influenciadores', 'onboarding', 'perfil', 'boas-vindas', 'admin', 'app', 'favicon.ico', 'icon', 'apple-icon', 'manifest.webmanifest', 'sw.js', 'robots.txt',
 ])
 
 // "Magalhães & Silva Advogados" -> "magalhaes-silva-advogados"

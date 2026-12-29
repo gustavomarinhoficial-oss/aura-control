@@ -831,7 +831,7 @@ export default function FinanceiroPage() {
       {tab === 'receitas' && (
         <LedgerView icon={ArrowDownCircle} title="Lançamentos de Receitas" subtitle="Controle e acompanhamento das receitas da empresa."
           newLabel="Nova receita" onNew={() => setShowNewCharge(true)} onBack={() => setTab('visao')}
-          kpi={ledgerKpi(withStatus)} status={statusFilter} onStatus={setStatusFilter} counts={chargeCounts}
+          kpi={ledgerKpi(withStatus)} kpiLabels={{ total: 'Receitas do mês', paid: 'Recebidas', open: 'A receber' }} status={statusFilter} onStatus={setStatusFilter} counts={chargeCounts}
           monthName={monthName} onPrev={prevMonth} onNext={nextMonth} chips={unitChip}
           search={finSearch} onSearch={setFinSearch} placeholder="Buscar receita..." sortAsc={sortAsc} onSort={() => setSortAsc(v => !v)} hide={hideValues}>
           {loading ? (
@@ -889,7 +889,7 @@ export default function FinanceiroPage() {
       {tab === 'despesas' && (
         <LedgerView icon={ArrowUpCircle} title="Lançamentos de Despesas" subtitle="Controle e acompanhamento das despesas da empresa."
           newLabel="Nova despesa" onNew={() => setShowNewExpense(true)} onBack={() => setTab('visao')}
-          kpi={ledgerKpi(expShownStatus)} status={statusFilter} onStatus={setStatusFilter} counts={expCounts}
+          kpi={ledgerKpi(expShownStatus.filter(e => !['prolabore', 'aplicacao', 'reinvestimento'].includes(e.category)))} kpiLabels={{ total: 'Despesas do mês', paid: 'Pagas', open: 'A pagar', note: 'sem pró-labore, aplicações e reinvestimento' }} status={statusFilter} onStatus={setStatusFilter} counts={expCounts}
           monthName={monthName} onPrev={prevMonth} onNext={nextMonth} chips={unitChip}
           search={finSearch} onSearch={setFinSearch} placeholder="Buscar despesa..." sortAsc={sortAsc} onSort={() => setSortAsc(v => !v)} hide={hideValues}
           extra={!pkgsOn ? <button onClick={() => togglePkgs(true)} title="Mostrar os pacotes de freelancer" className="h-11 px-4 rounded-full bg-surface shadow-card text-caption font-medium text-fg-2 hover:text-ink inline-flex items-center gap-2"><Film size={15} /> <span className="hidden md:inline">Pacote de freelancer</span></button> : undefined}

@@ -81,8 +81,10 @@ export default function PerfilPage() {
   }, [])
 
   // quem está logado edita o próprio perfil; sócios podem escolher outra pessoa
+  const [myMemberId, setMyMemberId] = useState<string | null>(null)
+  useEffect(() => { createClient().auth.getUser().then(({ data: { user } }) => setMyMemberId((user?.user_metadata?.member_id as string | undefined) ?? null)) }, [])
   const myName = ROLE_NAME[role]?.toLowerCase()
-  const mine = members.find(m => m.name.trim().split(' ')[0].toLowerCase() === myName)
+  const mine = members.find(m => myMemberId && m.id === myMemberId) ?? (myName ? members.find(m => m.name.trim().split(' ')[0].toLowerCase() === myName) : undefined)
   const currentId = editId ?? mine?.id ?? null
   const original = members.find(m => m.id === currentId) ?? null
   useEffect(() => { if (original) setForm({ ...original }) }, [original?.id]) // eslint-disable-line react-hooks/exhaustive-deps

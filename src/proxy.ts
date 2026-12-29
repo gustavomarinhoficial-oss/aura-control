@@ -33,7 +33,9 @@ export async function proxy(request: NextRequest) {
   // /<nome-da-empresa> (um segmento só, que não seja rota do app) é a página pública de aprovação.
   const firstSegment = pathname.split('/')[1] ?? ''
   const isClientSlugRoute = pathname.split('/').filter(Boolean).length === 1 && !RESERVED_SLUGS.has(firstSegment.toLowerCase()) && !firstSegment.includes('.')
-  const isPublicRoute = pathname.startsWith('/publico/') || pathname.startsWith('/agendar/') || isClientSlugRoute
+  // /boas-vindas abre sem sessão: o link do convite traz o login no próprio endereço e a página termina de entrar
+  const isWelcome = pathname === '/boas-vindas'
+  const isPublicRoute = pathname.startsWith('/publico/') || pathname.startsWith('/agendar/') || isClientSlugRoute || isWelcome
   const isRoot        = pathname === '/'
   // Rotas de API que precisam continuar acessíveis sem sessão: usadas pela
   // página pública de aprovação do cliente (token próprio), ou já protegidas
@@ -65,6 +67,13 @@ export async function proxy(request: NextRequest) {
   if (user && isLoginRoute) {
     const url = request.nextUrl.clone()
     url.pathname = '/dashboard'
+    return NextResponse.redirect(url)
+  }
+
+  // Primeiro acesso de quem foi convidado: termina o cadastro antes de usar o Hub
+  if (user && user.user_metadata?.onboarding === 'pendente' && !isWelcome && !isApiRoute && !isPublicRoute) {
+    const url = request.nextUrl.clone()
+    url.pathname = '/boas-vindas'
     return NextResponse.redirect(url)
   }
 

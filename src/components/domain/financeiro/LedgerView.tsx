@@ -11,21 +11,21 @@ const MORE: [StatusFilterValue, string][] = [['em_espera', 'Em espera'], ['anula
 
 // Painel próprio de Receitas ou Despesas: números do período, abas por status, mês, busca e a tabela
 export function LedgerView({ icon: Icon, title, subtitle, newLabel, onNew, onBack, kpi, status, onStatus, counts, monthName, onPrev, onNext,
-  search, onSearch, placeholder, sortAsc, onSort, hide, extra, chips, before, children }: {
+  search, onSearch, placeholder, sortAsc, onSort, hide, extra, chips, before, kpiLabels, children }: {
   icon: LucideIcon; title: string; subtitle: string; newLabel: string; onNew: () => void; onBack: () => void
   kpi: { total: number; paid: number; open: number; upcoming: number }
   status: StatusFilterValue; onStatus: (s: StatusFilterValue) => void; counts: Partial<Record<StatusFilterValue, number>>
   monthName: string; onPrev: () => void; onNext: () => void
   search: string; onSearch: (v: string) => void; placeholder: string; sortAsc: boolean; onSort: () => void
-  hide?: boolean; extra?: ReactNode; chips?: ReactNode; before?: ReactNode; children: ReactNode
+  hide?: boolean; extra?: ReactNode; chips?: ReactNode; before?: ReactNode; kpiLabels?: { total: string; paid: string; open: string; note?: string }; children: ReactNode
 }) {
   const [more, setMore] = useState(false)
   const money = (v: number) => (hide ? 'R$ •••••' : formatBRL(v))
   const pct = (v: number) => (kpi.total > 0 ? `${Math.round((v / kpi.total) * 100)}%` : '0%')
   const cards = [
-    { icon: Layers, color: 'var(--ink)', label: 'Total no período', value: money(kpi.total), sub: '' },
-    { icon: CheckCircle2, color: '#22c55e', label: 'Pagas', value: money(kpi.paid), sub: pct(kpi.paid) },
-    { icon: Clock, color: '#f59e0b', label: 'Em aberto', value: money(kpi.open), sub: pct(kpi.open) },
+    { icon: Layers, color: 'var(--ink)', label: kpiLabels?.total ?? 'Total no período', value: money(kpi.total), sub: '' },
+    { icon: CheckCircle2, color: '#22c55e', label: kpiLabels?.paid ?? 'Pagas', value: money(kpi.paid), sub: pct(kpi.paid) },
+    { icon: Clock, color: '#f59e0b', label: kpiLabels?.open ?? 'Em aberto', value: money(kpi.open), sub: pct(kpi.open) },
     { icon: CalendarDays, color: '#a78bfa', label: 'Próximos vencimentos', value: String(kpi.upcoming), sub: 'até 7 dias' },
   ]
   return (
@@ -57,6 +57,7 @@ export function LedgerView({ icon: Icon, title, subtitle, newLabel, onNew, onBac
         ))}
       </div>
 
+      {kpiLabels?.note && <p className="text-caption text-muted-foreground -mt-2 px-1">Números {kpiLabels.note}.</p>}
       <div className="flex flex-wrap items-center gap-2">
         <div className="flex items-center gap-1 bg-surface rounded-full shadow-card p-1 overflow-x-auto max-w-full" style={{ scrollbarWidth: 'none' }}>
           {TABS.map(([k, lbl]) => (

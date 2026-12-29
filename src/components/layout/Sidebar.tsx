@@ -77,12 +77,14 @@ export function Sidebar() {
       const raw = getRole(user.user_metadata)
       const r = effectiveRole(raw)
       setRole(r)
-      const name = ROLE_NAME[raw] || (user.email?.split('@')[0] ?? '')
+      const mid = user.user_metadata?.member_id as string | undefined
+      const name = ROLE_NAME[raw] || String(user.user_metadata?.display_name ?? '').split(' ')[0] || (user.email?.split('@')[0] ?? '')
       setUserName(name)
-      // foto de perfil cadastrada em Configurações → Equipe (mesmo nome)
-      fetch('/api/members').then(res => res.json()).then((list: { name: string; avatar_url?: string | null }[]) => {
-        const me = Array.isArray(list) ? list.find(m => m.name.trim().split(' ')[0].toLowerCase() === name.toLowerCase()) : null
+      // foto de perfil: quem entrou por convite é ligado à pessoa da Equipe; os demais, pelo nome
+      fetch('/api/members').then(res => res.json()).then((list: { id: string; name: string; nickname?: string | null; avatar_url?: string | null }[]) => {
+        const me = Array.isArray(list) ? (list.find(m => mid && m.id === mid) ?? list.find(m => m.name.trim().split(' ')[0].toLowerCase() === name.toLowerCase())) : null
         setAvatarUrl(me?.avatar_url ?? null)
+        if (me && !ROLE_NAME[raw]) setUserName(me.nickname || me.name.split(' ')[0])
       }).catch(() => {})
     })
   // eslint-disable-next-line react-hooks/exhaustive-deps

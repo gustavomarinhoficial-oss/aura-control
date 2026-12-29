@@ -2,7 +2,7 @@
 
 import { useCallback, useEffect, useRef, useState } from 'react'
 import Link from 'next/link'
-import { Plus, Trash2, Users, Building2, Pencil, Camera, X, Crop, UserCog } from 'lucide-react'
+import { Plus, Trash2, Users, Building2, Pencil, Camera, X, Crop, UserCog, Mail, KeyRound, Send, Loader2 } from 'lucide-react'
 import type { Member } from '@/lib/supabase/types'
 import { isPartner, PartnerBadge, GOLD } from '@/components/ui/PartnerBadge'
 import { PhotoCropper } from '@/components/domain/PhotoCropper'
@@ -178,7 +178,8 @@ export function MembersSection() {
                         className="w-4 h-4 rounded-full transition-transform hover:scale-125" style={{ background: c, boxShadow: color.toLowerCase() === c ? `0 0 0 2px var(--surface), 0 0 0 3px ${c}` : undefined }} />
                     ))}
                   </div>
-                  <div className="flex items-center gap-2 mt-4">
+                  {!partner && <AccessBox memberId={m.id} name={m.name.split(' ')[0]} />}
+                  <div className="flex items-center gap-2 mt-3">
                     <Link href={`/perfil?pessoa=${m.id}`} className="flex-1 h-9 rounded-full bg-surface hover:bg-surface-3 text-caption font-semibold inline-flex items-center justify-center gap-2">
                       <UserCog size={14} /> Editar perfil
                     </Link>
@@ -196,6 +197,67 @@ export function MembersSection() {
       )}
       {error && <p className="text-caption text-danger mt-3">{error}</p>}
     </section>
+  )
+}
+
+type Access = { status: 'sem_acesso' | 'pendente' | 'ativo'; email?: string | null; last_sign_in_at?: string | null; error?: string }
+
+// Acesso ao Hub da pessoa: convite por e-mail, reenviar e tirar (só sócios usam; a API confere)
+function AccessBox({ memberId, name }: { memberId: string; name: string }) {
+  const [acc, setAcc] = useState<Access | null>(null)
+  const [open, setOpen] = useState(false)
+  const [email, setEmail] = useState('')
+  const [busy, setBusy] = useState(false)
+  const [err, setErr] = useState('')
+  useEffect(() => {
+    fetch(`/api/members/${memberId}/access`).then(async r => { const j = await r.json().catch(() => ({})); setAcc(r.ok ? j : { status: 'sem_acesso', error: j.error }); if (j.email) setEmail(j.email) }).catch(() => {})
+  }, [memberId])
+  async function invite() {
+    setBusy(true); setErr('')
+    const r = await fetch(`/api/members/${memberId}/access`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ email }) })
+    const j = await r.json().catch(() => ({}))
+    setBusy(false)
+    if (!r.ok) return setErr(j.error ?? 'Não consegui enviar')
+    setAcc({ status: 'pendente', email: j.email }); setOpen(false)
+  }
+  async function revoke() {
+    if (!confirm(`Tirar o acesso de ${name} ao Hub? O login é apagado; o cadastro na equipe, as tarefas e o histórico continuam.`)) return
+    setBusy(true); setErr('')
+    const r = await fetch(`/api/members/${memberId}/access`, { method: 'DELETE' })
+    const j = await r.json().catch(() => ({}))
+    setBusy(false)
+    if (!r.ok) return setErr(j.error ?? 'Não consegui tirar')
+    setAcc({ status: 'sem_acesso', email: acc?.email })
+  }
+  if (!acc) return <div className="mt-3 h-9 rounded-[12px] bg-surface-2/40 animate-pulse" />
+  const chip = acc.status === 'ativo'
+    ? <span className="text-caption font-semibold text-success inline-flex items-center gap-1"><span className="w-1.5 h-1.5 rounded-full bg-success" /> Com acesso</span>
+    : acc.status === 'pendente'
+    ? <span className="text-caption font-semibold text-warning inline-flex items-center gap-1"><Mail size={12} /> Convite enviado</span>
+    : <span className="text-caption font-medium text-muted-foreground inline-flex items-center gap-1"><KeyRound size={12} /> Sem acesso ao Hub</span>
+  return (
+    <div className="mt-3 rounded-[14px] border border-line bg-surface/60 p-3 space-y-2">
+      <div className="flex items-center justify-between gap-2">
+        {chip}
+        {acc.status === 'ativo' && <button onClick={revoke} disabled={busy} className="text-caption text-muted-foreground hover:text-danger">Tirar acesso</button>}
+        {acc.status === 'pendente' && <button onClick={revoke} disabled={busy} className="text-caption text-muted-foreground hover:text-danger">Cancelar</button>}
+      </div>
+      {acc.email && <p className="text-caption text-fg-2 truncate">{acc.email}</p>}
+      {acc.status !== 'ativo' && (open ? (
+        <div className="flex gap-2">
+          <input autoFocus type="email" value={email} onChange={e => setEmail(e.target.value)} onKeyDown={e => { if (e.key === 'Enter') invite() }} placeholder={`e-mail de ${name}`}
+            className="flex-1 min-w-0 h-9 bg-surface-2 rounded-full px-3 text-caption focus:outline-none" />
+          <button onClick={invite} disabled={busy || !email} className="h-9 px-3 rounded-full bg-ink text-on-ink text-caption font-semibold disabled:opacity-40 inline-flex items-center gap-1">
+            {busy ? <Loader2 size={12} className="animate-spin" /> : <Send size={12} />} Enviar
+          </button>
+        </div>
+      ) : (
+        <button onClick={() => setOpen(true)} className="w-full h-9 rounded-full bg-ink/15 text-ink hover:bg-ink/25 text-caption font-semibold inline-flex items-center justify-center gap-2">
+          <Send size={13} /> {acc.status === 'pendente' ? 'Reenviar convite' : 'Dar acesso ao Hub'}
+        </button>
+      ))}
+      {(err || acc.error) && <p className="text-caption text-danger">{err || acc.error}</p>}
+    </div>
   )
 }
 
