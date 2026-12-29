@@ -19,6 +19,7 @@ import { type Activation, type Template, DEFAULT_TEMPLATES, stageOf } from '@/li
 import { alpha } from '@/lib/utils'
 import { HubSelect } from '@/components/ui/HubSelect'
 import { BigModal, bigSubmitCls, bigInputCls } from '@/components/ui/BigModal'
+import { InfluencerGuide, InfluencerSteps } from '@/components/domain/influencers/InfluencerGuide'
 
 interface Client { id: string; name: string }
 
@@ -59,6 +60,7 @@ export default function InfluenciadoresPage() {
   const [view, setView] = useState<View>('minha')
   const [personChoice, setPersonChoice] = useState<string | null>(null)
   const [saveErr, setSaveErr] = useState('')
+  const [guide, setGuide] = useState<number | null>(null)
   const [kitUploading, setKitUploading] = useState(false)
   const [activations, setActivations] = useState<Activation[]>([])
   const [templates, setTemplates] = useState<Template[]>(DEFAULT_TEMPLATES)
@@ -380,26 +382,28 @@ export default function InfluenciadoresPage() {
           <HubSelect
             value={activeClient}
             onChange={e => setActiveClient(e.target.value)}
-            className="bg-surface border border-line rounded-lg px-3 py-2 text-body text-foreground focus:outline-none focus:border-ink transition-colors"
+            className="h-11 min-w-[200px] bg-surface shadow-card rounded-full px-4 text-body font-semibold text-foreground focus:outline-none"
           >
             <option value="todas">Todas as empresas</option>
             {clients.map(c => <option key={c.id} value={c.id}>{c.name}</option>)}
           </HubSelect>
           <button
             onClick={() => { setView('contatos'); setAddingStatus('a_contatar'); setNewForm({ ...EMPTY_FORM, client_id: activeClient !== 'todas' ? activeClient : '' }) }}
-            className="flex items-center gap-2 px-4 py-2 bg-ink hover:bg-ink-hover text-on-ink text-body rounded-lg transition-colors"
+            className="h-11 flex items-center gap-2 px-5 bg-ink hover:bg-ink-hover text-on-ink text-body font-semibold rounded-full transition-colors"
           >
-            <Plus size={14} /> <span className="hidden sm:inline">Novo influenciador</span><span className="sm:hidden">Novo</span>
+            <Plus size={16} strokeWidth={2.4} /> <span className="hidden sm:inline">Novo influenciador</span><span className="sm:hidden">Novo</span>
           </button>
         </div>
       </div>
 
+      <InfluencerSteps onOpen={setGuide} />
+
       {/* Telas: visão geral, minha visão e contatos */}
-      <div className="flex gap-1 bg-surface border border-line rounded-lg p-1 w-fit max-w-full overflow-x-auto mb-4 shrink-0" style={{ scrollbarWidth: 'none' }}>
+      <div className="flex gap-1 bg-surface shadow-card rounded-full p-1 w-fit max-w-full overflow-x-auto mb-4 shrink-0" style={{ scrollbarWidth: 'none' }}>
         {VIEWS.map(v => (
           <button key={v.key} onClick={() => setView(v.key)}
-            className={`flex items-center gap-2 px-3 py-2 rounded-md text-body whitespace-nowrap transition-colors ${view === v.key ? 'bg-ink text-on-ink font-medium' : 'text-muted-foreground hover:text-foreground'}`}>
-            <v.icon size={13} /> {v.label}
+            className={`h-9 flex items-center gap-2 px-4 rounded-full text-body whitespace-nowrap transition-colors ${view === v.key ? 'bg-ink text-on-ink font-semibold' : 'text-fg-3 hover:text-ink font-medium'}`}>
+            <v.icon size={14} /> {v.label}
           </button>
         ))}
       </div>
@@ -461,6 +465,8 @@ export default function InfluenciadoresPage() {
       )}
 
       {/* Painel lateral de edição */}
+      {guide !== null && <InfluencerGuide start={guide} onClose={() => setGuide(null)} />}
+
       {addingStatus && (
         <BigModal icon={UserPlus} title="Novo influenciador" subtitle={`Entra em “${statusOf(addingStatus)?.label ?? 'Aguardando resposta'}”`} width={680}
           onClose={() => setAddingStatus(null)}
