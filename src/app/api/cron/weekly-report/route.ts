@@ -4,7 +4,7 @@ import { runWeeklyTaskReport } from '@/lib/tasks/weeklyTaskReport'
 
 function checkAuth(request: Request): boolean {
   const cronSecret = process.env.CRON_SECRET
-  if (!cronSecret) return true
+  if (!cronSecret) return false
   return request.headers.get('authorization') === `Bearer ${cronSecret}`
 }
 

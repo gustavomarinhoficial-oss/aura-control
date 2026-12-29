@@ -1,4 +1,5 @@
 import { NextResponse } from 'next/server'
+import { whoCalls } from '@/lib/auth/who'
 import { createServiceClient } from '@/lib/supabase/server'
 import { isFdmcClient } from '@/lib/internalClient'
 import { fdmcClientId, viewerCanFdmc } from '@/lib/fdmc/client'
@@ -17,7 +18,10 @@ export async function GET(request: Request) {
     .order('created_at', { ascending: false })
 
   if (error) return NextResponse.json({ error: error.message }, { status: 500 })
-  return NextResponse.json((data ?? []).filter(c => isFdmcClient(c) === fdmc))
+  const list = (data ?? []).filter(c => isFdmcClient(c) === fdmc)
+  if ((await whoCalls()).partner) return NextResponse.json(list)
+  // valores dos serviços só para os sócios
+  return NextResponse.json(list.map(c => ({ ...c, services: (c.services ?? []).map(({ amount: _a, ...s }: { amount?: number }) => s) })))
 }
 
 export async function POST(request: Request) {

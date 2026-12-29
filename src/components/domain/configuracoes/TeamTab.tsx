@@ -111,7 +111,7 @@ export function MembersSection() {
   return (
     <section className={panelCls}>
       <div className="flex items-start justify-between gap-3">
-        <PanelHead icon={Users} title="Equipe do Hub" sub="Clique na foto para trocar, no nome para renomear, ou abra o perfil completo." />
+        <PanelHead icon={Users} title="Equipe do Hub" sub="Foto, nome, perfil e acesso de cada pessoa." />
         <button onClick={() => setShowAdd(v => !v)} className="h-9 px-4 rounded-full bg-ink text-on-ink text-caption font-semibold inline-flex items-center gap-2 shrink-0">
           {showAdd ? <X size={14} /> : <Plus size={14} />} {showAdd ? 'Cancelar' : 'Adicionar pessoa'}
         </button>

@@ -269,7 +269,7 @@ async function uploadImage(file: File): Promise<string | null> {
     const contentType = file.type || 'image/jpeg'
     const presignRes = await fetch('/api/upload', {
       method: 'POST', headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ filename: file.name, contentType }),
+      body: JSON.stringify({ filename: file.name, contentType, shareToken: decodeURIComponent(window.location.pathname.split('/')[2] ?? '') }),
     })
     const presign = await presignRes.json()
     if (!presignRes.ok) return null

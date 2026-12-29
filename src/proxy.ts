@@ -1,7 +1,12 @@
 import { createServerClient } from '@supabase/ssr'
 import { NextResponse, type NextRequest } from 'next/server'
 import { RESERVED_SLUGS } from '@/lib/shareSlug'
-import { getRole, effectiveRole, canAccessFdmc, BLOCKED_FOR_JULIA, BLOCKED_FOR_MARIANA, accessOf, ACCESS_PROFILES, APP_ROUTES } from '@/lib/roles'
+import { getRole, effectiveRole, canAccessFdmc, isFinanceRestricted, BLOCKED_FOR_JULIA, BLOCKED_FOR_MARIANA, accessOf, ACCESS_PROFILES, APP_ROUTES } from '@/lib/roles'
+
+// APIs de dinheiro: só sócios, venha de onde vier (fecha a porta mesmo que alguma rota esqueça de conferir)
+const FINANCE_API = ['/api/charges', '/api/expenses', '/api/services', '/api/cash-movements', '/api/cash-settings', '/api/advance-revenue',
+  '/api/financeiro', '/api/forecast', '/api/dashboard', '/api/alerts', '/api/freelancer-packages', '/api/assets', '/api/available-cash', '/api/caixa', '/api/painel']
+const FINANCE_API_OPEN = ['/api/freelancer-packages/progress']
 
 export async function proxy(request: NextRequest) {
   let supabaseResponse = NextResponse.next({ request })
@@ -87,6 +92,13 @@ export async function proxy(request: NextRequest) {
   if (user) {
     const rawRole = getRole(user.user_metadata, user.app_metadata)
     const role = effectiveRole(rawRole)
+
+    if (isFinanceRestricted(rawRole) && FINANCE_API.some(r => pathname === r || pathname.startsWith(r + '/')) && !FINANCE_API_OPEN.some(r => pathname.startsWith(r))) {
+      return NextResponse.json({ error: 'Acesso negado' }, { status: 403 })
+    }
+    if (!canAccessFdmc(rawRole) && pathname.startsWith('/api/fdmc')) {
+      return NextResponse.json({ error: 'Acesso negado' }, { status: 403 })
+    }
 
     // Convidados pelo Hub: só as abas da função (Comercial, Social Media...). Qualquer outra aba interna volta pro início.
     const access = rawRole === 'default' ? accessOf(user.app_metadata) : null

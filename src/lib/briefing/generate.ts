@@ -107,8 +107,10 @@ async function gatherData(role: Role): Promise<{ data: Record<string, unknown>; 
     stats.push({ label: 'Posts agendados (7 dias)', value: String(scheduled), href: '/conteudo' })
     data.conteudo_aguardando_aprovacao = awaiting
     data.posts_agendados_semana = scheduled
+  } else if (role === 'mariana' || role === 'default' || role === 'admin') {
+    // equipe (Mariana e convidados): só tarefas, nenhum número da empresa
   } else {
-    // gustavo / admin — visão completa da empresa
+    // gustavo — visão completa da empresa
     const [servicesRes, chargesMonthRes, overdueChargesRes, expensesRes, expensesTodayRes, contentRes, leadsRes] = await Promise.all([
       db.from('services').select('amount').eq('active', true).eq('type', 'recorrente'),
       db.from('charges').select('*').gte('due_date', monthStart).lte('due_date', monthEnd),

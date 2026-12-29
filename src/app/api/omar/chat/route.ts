@@ -58,6 +58,11 @@ export async function POST(request: Request) {
   const db = createServiceClient()
   let conversationId = body.conversation_id as string | undefined
 
+  // conversa de outra pessoa não entra
+  if (conversationId) {
+    const { data: owner } = await db.from('omar_conversations').select('user_id').eq('id', conversationId).maybeSingle()
+    if (!owner || owner.user_id !== user.id) conversationId = undefined
+  }
   if (!conversationId) {
     const { data: conv, error } = await db
       .from('omar_conversations')
@@ -163,7 +168,8 @@ export async function POST(request: Request) {
           for (const tc of toolCallEntries) {
             const meta = toolMeta(tc.name!)
             push({ type: 'tool_start', tool: tc.name, kind: meta.kind, label: meta.label })
-            const tool = getToolByName(tc.name!)
+            // só ferramentas liberadas para a função da pessoa
+            const tool = tools.some(t => t.name === tc.name) ? getToolByName(tc.name!) : undefined
             let result: unknown
             let parsedInput: Record<string, unknown> = {}
             try {

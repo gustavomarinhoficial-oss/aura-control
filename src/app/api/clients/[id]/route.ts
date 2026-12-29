@@ -1,5 +1,6 @@
-﻿import { NextResponse } from 'next/server'
+import { NextResponse } from 'next/server'
 import { createServiceClient } from '@/lib/supabase/server'
+import { whoCalls } from '@/lib/auth/who'
 
 export async function GET(_: Request, { params }: { params: Promise<{ id: string }> }) {
   const { id } = await params
@@ -13,9 +14,11 @@ export async function GET(_: Request, { params }: { params: Promise<{ id: string
 
   if (clientRes.error) return NextResponse.json({ error: clientRes.error.message }, { status: 404 })
 
+  const partner = (await whoCalls()).partner
   return NextResponse.json({
     ...clientRes.data,
-    services: servicesRes.data ?? [],
+    // valores dos serviços só para os sócios
+    services: partner ? (servicesRes.data ?? []) : (servicesRes.data ?? []).map(({ amount: _a, ...s }) => s),
     status_history: historyRes.data ?? [],
   })
 }
@@ -97,6 +100,7 @@ export async function PATCH(request: Request, { params }: { params: Promise<{ id
 }
 
 export async function DELETE(_: Request, { params }: { params: Promise<{ id: string }> }) {
+  if (!(await whoCalls()).partner) return NextResponse.json({ error: 'Só os sócios apagam clientes.' }, { status: 403 })
   const { id } = await params
   const supabase = createServiceClient()
 

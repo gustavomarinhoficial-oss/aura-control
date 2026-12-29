@@ -2,6 +2,8 @@ import { NextResponse } from 'next/server'
 import { createClient } from '@supabase/supabase-js'
 
 const BUCKET = 'client-files'
+// nada de ../ nem barras: cada pedido fica dentro da pasta do próprio cliente
+const safePart = (v: string) => !!v && !v.includes('..') && !/[\\/]/.test(v)
 
 function adminClient() {
   return createClient(
@@ -17,6 +19,7 @@ export async function GET(request: Request, { params }: { params: Promise<{ id: 
   const { searchParams } = new URL(request.url)
   const name = searchParams.get('name')
   if (!name) return NextResponse.json({ error: 'name obrigatório' }, { status: 400 })
+  if (!safePart(name) || !safePart(folder) || !safePart(id)) return NextResponse.json({ error: 'Nome inválido' }, { status: 400 })
 
   const supabase = adminClient()
   const { data, error } = await supabase.storage
@@ -33,6 +36,7 @@ export async function DELETE(request: Request, { params }: { params: Promise<{ i
   const { searchParams } = new URL(request.url)
   const name = searchParams.get('name')
   if (!name) return NextResponse.json({ error: 'name obrigatório' }, { status: 400 })
+  if (!safePart(name) || !safePart(folder) || !safePart(id)) return NextResponse.json({ error: 'Nome inválido' }, { status: 400 })
 
   const supabase = adminClient()
   const { error } = await supabase.storage.from(BUCKET).remove([`${id}/${folder}/${name}`])

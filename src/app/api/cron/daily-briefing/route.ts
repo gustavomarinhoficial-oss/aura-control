@@ -6,7 +6,7 @@ const DAILY_ROLES: Role[] = ['gustavo', 'gabriel', 'thomas', 'julia']
 
 function checkAuth(request: Request): boolean {
   const cronSecret = process.env.CRON_SECRET
-  if (!cronSecret) return true
+  if (!cronSecret) return false
   return request.headers.get('authorization') === `Bearer ${cronSecret}`
 }
 

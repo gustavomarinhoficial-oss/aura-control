@@ -30,28 +30,30 @@ export function LedgerView({ icon: Icon, title, subtitle, newLabel, onNew, onBac
   ]
   return (
     <div className="space-y-5">
-      <div className="flex flex-wrap items-center gap-4">
-        <button onClick={onBack} aria-label="Voltar ao Financeiro" title="Voltar ao Financeiro"
-          className="w-10 h-10 rounded-full bg-surface shadow-card flex items-center justify-center text-fg-2 hover:text-ink shrink-0"><ArrowLeft size={18} /></button>
-        <span className="w-12 h-12 md:w-14 md:h-14 rounded-[16px] bg-ink/15 text-ink flex items-center justify-center shrink-0"><Icon size={24} strokeWidth={1.7} /></span>
-        <div className="min-w-0 flex-1">
-          <p className="text-caption text-muted-foreground">Financeiro</p>
-          <h1 className="text-title md:text-display font-extrabold tracking-tight leading-tight">{title}</h1>
-          <p className="text-caption md:text-body text-muted-foreground">{subtitle}</p>
+      <div className="flex flex-col gap-3 md:flex-row md:items-center md:gap-4">
+        <div className="flex items-center gap-3 md:gap-4 min-w-0 flex-1">
+          <button onClick={onBack} aria-label="Voltar ao Financeiro" title="Voltar ao Financeiro"
+            className="w-10 h-10 rounded-full bg-surface shadow-card flex items-center justify-center text-fg-2 hover:text-ink shrink-0"><ArrowLeft size={18} /></button>
+          <span className="hidden sm:flex w-12 h-12 md:w-14 md:h-14 rounded-[16px] bg-ink/15 text-ink items-center justify-center shrink-0"><Icon size={24} strokeWidth={1.7} /></span>
+          <div className="min-w-0 flex-1">
+            <p className="text-caption text-muted-foreground">Financeiro</p>
+            <h1 className="text-title md:text-display font-extrabold tracking-tight leading-tight truncate">{title}</h1>
+            <p className="hidden sm:block text-caption md:text-body text-muted-foreground">{subtitle}</p>
+          </div>
         </div>
         <div className="flex items-center gap-2">
           {extra}
-          <button onClick={onNew} className="h-11 px-5 rounded-full bg-ink text-on-ink text-body font-semibold inline-flex items-center gap-2 shadow-card"><Plus size={18} /> {newLabel}</button>
+          <button onClick={onNew} className="flex-1 md:flex-none h-11 px-5 rounded-full bg-ink text-on-ink text-body font-semibold inline-flex items-center justify-center gap-2 shadow-card"><Plus size={18} /> {newLabel}</button>
         </div>
       </div>
 
       <div className="grid grid-cols-2 xl:grid-cols-4 gap-3">
         {cards.map(c => (
-          <div key={c.label} className="bg-surface rounded-[20px] shadow-card p-4 flex items-center gap-4 min-w-0">
-            <span className="w-11 h-11 md:w-12 md:h-12 rounded-[14px] flex items-center justify-center shrink-0" style={{ background: `color-mix(in srgb, ${c.color} 16%, transparent)`, color: c.color }}><c.icon size={20} strokeWidth={1.8} /></span>
+          <div key={c.label} className="bg-surface rounded-[18px] md:rounded-[20px] shadow-card p-3 md:p-4 flex flex-col sm:flex-row sm:items-center gap-2 sm:gap-4 min-w-0">
+            <span className="w-9 h-9 sm:w-11 sm:h-11 md:w-12 md:h-12 rounded-[12px] sm:rounded-[14px] flex items-center justify-center shrink-0" style={{ background: `color-mix(in srgb, ${c.color} 16%, transparent)`, color: c.color }}><c.icon size={20} strokeWidth={1.8} /></span>
             <div className="min-w-0">
               <p className="text-caption text-muted-foreground truncate">{c.label}</p>
-              <p className="text-title font-extrabold tracking-tight tabular-nums truncate">{c.value} {c.sub && <span className="text-caption font-medium text-muted-foreground">{c.sub}</span>}</p>
+              <p className="text-body sm:text-title font-extrabold tracking-tight tabular-nums truncate">{c.value} {c.sub && <span className="text-caption font-medium text-muted-foreground">{c.sub}</span>}</p>
             </div>
           </div>
         ))}
@@ -69,11 +71,11 @@ export function LedgerView({ icon: Icon, title, subtitle, newLabel, onNew, onBac
         </div>
         <div className="flex items-center bg-surface rounded-full shadow-card h-11">
           <button onClick={onPrev} aria-label="Mês anterior" className="w-10 h-11 flex items-center justify-center text-fg-2 hover:text-ink"><ChevronLeft size={18} /></button>
-          <span className="flex items-center gap-2 text-body font-semibold capitalize px-1 min-w-[150px] justify-center"><CalendarDays size={16} className="text-fg-2" />{monthName}</span>
+          <span className="flex items-center gap-2 text-body font-semibold capitalize px-1 min-w-[130px] sm:min-w-[150px] justify-center"><CalendarDays size={16} className="text-fg-2" />{monthName}</span>
           <button onClick={onNext} aria-label="Próximo mês" className="w-10 h-11 flex items-center justify-center text-fg-2 hover:text-ink"><ChevronRight size={18} /></button>
         </div>
         {chips}
-        <div className="relative flex-1 min-w-[200px]">
+        <div className="relative flex-1 min-w-[180px]">
           <Search size={17} className="absolute left-4 top-1/2 -translate-y-1/2 text-muted-foreground pointer-events-none" />
           <input value={search} onChange={e => onSearch(e.target.value)} placeholder={placeholder}
             className="w-full h-11 rounded-full bg-surface shadow-card pl-11 pr-4 text-body placeholder:text-muted-foreground focus:outline-none" />

@@ -9,7 +9,7 @@ const RETENTION_DAYS = 90
 
 function checkAuth(request: Request): boolean {
   const cronSecret = process.env.CRON_SECRET
-  if (!cronSecret) return true
+  if (!cronSecret) return false
   return request.headers.get('authorization') === `Bearer ${cronSecret}`
 }
 

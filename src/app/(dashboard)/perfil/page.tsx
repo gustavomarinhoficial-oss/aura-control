@@ -142,18 +142,18 @@ export default function PerfilPage() {
   return (
     <div className="space-y-5 pb-24">
       {/* cabeçalho */}
-      <div className="flex flex-wrap items-center gap-4">
-        <span className={`w-12 h-12 md:w-14 md:h-14 rounded-[16px] flex items-center justify-center shrink-0 ${gold ? 'partner-gold-btn shadow-[0_0_24px_rgba(212,175,55,.35)]' : 'bg-ink/15 text-ink'}`}>{gold ? <Crown size={24} strokeWidth={1.9} /> : <Settings size={24} strokeWidth={1.7} />}</span>
-        <div className="flex-1 min-w-0">
-          <h1 className="text-title md:text-display font-extrabold tracking-tight leading-tight"><span className={gold ? 'partner-text' : ''}>Configurações do perfil</span></h1>
-          <p className="text-caption md:text-body text-muted-foreground">Personalize seu perfil, preferências e experiência na OWL.</p>
+      <div className="flex flex-wrap items-center gap-3 md:gap-4">
+        <span className={`w-11 h-11 md:w-14 md:h-14 rounded-[16px] flex items-center justify-center shrink-0 ${gold ? 'partner-gold-btn shadow-[0_0_24px_rgba(212,175,55,.35)]' : 'bg-ink/15 text-ink'}`}>{gold ? <Crown size={24} strokeWidth={1.9} /> : <Settings size={24} strokeWidth={1.7} />}</span>
+        <div className="flex-1 min-w-[160px]">
+          <h1 className="text-title md:text-display font-extrabold tracking-tight leading-tight"><span className={gold ? 'partner-text' : ''}><span className="md:hidden">Meu perfil</span><span className="hidden md:inline">Configurações do perfil</span></span></h1>
+          <p className="hidden sm:block text-caption md:text-body text-muted-foreground">Personalize seu perfil, preferências e experiência na OWL.</p>
         </div>
         {isAdmin && members.length > 1 && (
-          <HubSelect value={currentId ?? ''} onChange={e => { setEditId(e.target.value); setMsg(null) }} className="h-11 rounded-full bg-surface shadow-card px-4 text-body min-w-[200px]">
+          <HubSelect value={currentId ?? ''} onChange={e => { setEditId(e.target.value); setMsg(null) }} className="h-11 rounded-full bg-surface shadow-card px-4 text-body w-full md:w-auto md:min-w-[200px] order-last md:order-none">
             {members.map(m => <option key={m.id} value={m.id}>{m.id === mine?.id ? `${m.name} (você)` : m.name}</option>)}
           </HubSelect>
         )}
-        <Link href="/dashboard" className="h-11 px-5 rounded-full bg-surface shadow-card text-body font-semibold inline-flex items-center gap-2 hover:bg-surface-2"><ArrowLeft size={16} /> Voltar ao painel</Link>
+        <Link href="/dashboard" className="hidden md:inline-flex h-11 px-5 rounded-full bg-surface shadow-card text-body font-semibold items-center gap-2 hover:bg-surface-2"><ArrowLeft size={16} /> Voltar ao painel</Link>
       </div>
 
       {isAdmin && <SettingsSwitch active="pessoal" />}
@@ -309,7 +309,7 @@ export default function PerfilPage() {
 
       {/* salvar */}
       {(dirty || msg) && (
-        <div className="fixed bottom-6 left-1/2 -translate-x-1/2 lg:left-[calc(50%+120px)] z-40 glass border border-line rounded-full shadow-float pl-5 pr-2 py-2 flex items-center gap-4 animate-in fade-in slide-in-from-bottom-2">
+        <div className="fixed bottom-[calc(5.5rem+env(safe-area-inset-bottom))] lg:bottom-6 left-1/2 -translate-x-1/2 lg:left-[calc(50%+120px)] z-40 glass border border-line rounded-full shadow-float pl-5 pr-2 py-2 flex items-center gap-4 animate-in fade-in slide-in-from-bottom-2">
           <span className={`text-body ${msg ? (msg.ok ? 'text-success' : 'text-danger') : 'text-fg-2'}`}>{msg ? msg.text : 'Alterações não salvas'}</span>
           {dirty && <>
             <button onClick={() => { setForm({ ...original! }); setMsg(null) }} className="h-10 px-4 rounded-full text-body font-medium text-fg-2 hover:text-ink">Descartar</button>

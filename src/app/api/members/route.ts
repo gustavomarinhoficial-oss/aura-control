@@ -1,14 +1,18 @@
-﻿import { NextResponse } from 'next/server'
+import { NextResponse } from 'next/server'
 import { createServiceClient } from '@/lib/supabase/server'
+import { whoCalls } from '@/lib/auth/who'
 
 export async function GET() {
   const supabase = createServiceClient()
   const { data, error } = await supabase.from('members').select('*').order('name')
-  if (error) return NextResponse.json([]) // tabela pode nÃ£o existir ainda
+  if (error) return NextResponse.json([]) // tabela pode não existir ainda
+  // e-mail de login só os sócios veem
+  if (!(await whoCalls()).partner) return NextResponse.json((data ?? []).map(({ email: _e, ...m }) => m))
   return NextResponse.json(data)
 }
 
 export async function POST(request: Request) {
+  if (!(await whoCalls()).partner) return NextResponse.json({ error: 'Só os sócios adicionam pessoas.' }, { status: 403 })
   const supabase = createServiceClient()
   const body = await request.json()
   const { data, error } = await supabase

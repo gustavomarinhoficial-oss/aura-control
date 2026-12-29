@@ -329,3 +329,10 @@ button, a { -webkit-tap-highlight-color: transparent; }
 .partner-panel { border: 1px solid rgba(212,175,55,.35) !important; box-shadow: 0 0 0 1px rgba(212,175,55,.08), 0 0 22px rgba(212,175,55,.08) !important; }
 .partner-gold-btn { background: linear-gradient(135deg, #f8e7a1, #d4af37 45%, #b8892b) !important; color: #1a1306 !important; }
 @media (prefers-reduced-motion: reduce) { .partner-text { animation: none; } }
+
+/* Metas: anel e barra enchem ao abrir */
+@keyframes goal-ring-fill { from { stroke-dashoffset: var(--c); } }
+.goal-ring { animation: goal-ring-fill 1.1s cubic-bezier(.32,.72,0,1) both; transition: stroke-dashoffset .6s cubic-bezier(.32,.72,0,1); }
+@keyframes goal-bar-fill { from { transform: scaleX(0); } }
+.goal-bar { transform-origin: left; animation: goal-bar-fill 1s cubic-bezier(.32,.72,0,1) both; transition: width .6s cubic-bezier(.32,.72,0,1); }
+@media (prefers-reduced-motion: reduce) { .goal-ring, .goal-bar { animation: none; } }

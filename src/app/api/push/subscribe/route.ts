@@ -1,18 +1,23 @@
 import { NextResponse } from 'next/server'
 import { createClient, createServiceClient } from '@/lib/supabase/server'
-import { getRole, ROLE_NAME } from '@/lib/roles'
+import { getRole, ROLE_NAME, isFinanceRestricted } from '@/lib/roles'
 
-// Descobre qual membro da equipe é essa pessoa (pelo papel; senão ela escolhe na tela).
-async function resolveMember(userMeta: Record<string, unknown> | undefined, appMeta: Record<string, unknown> | undefined, memberId?: string) {
+// Descobre qual membro da equipe é essa pessoa: sócios pelo papel; os demais pelo cartão ligado ao login (user_id).
+// Escolher outra pessoa na tela só vale para sócio — ninguém se inscreve para receber os avisos de outro.
+async function resolveMember(user: { id: string; user_metadata?: Record<string, unknown>; app_metadata?: Record<string, unknown> }, memberId?: string) {
   const db = createServiceClient()
-  const { data: members } = await db.from('members').select('id, name').order('name')
-  const list = members ?? []
-  if (memberId && list.some(m => m.id === memberId)) return { id: memberId, members: list }
-  const own = userMeta?.member_id as string | undefined
-  if (own && list.some(m => m.id === own)) return { id: own, members: list }
-  const name = ROLE_NAME[getRole(userMeta, appMeta)]
+  const { data: members } = await db.from('members').select('id, name, user_id').order('name')
+  const list = (members ?? []) as { id: string; name: string; user_id: string | null }[]
+  const role = getRole(user.user_metadata, user.app_metadata)
+  const partner = !isFinanceRestricted(role)
+  const pub = list.map(({ id, name }) => ({ id, name }))
+  const linked = list.find(m => m.user_id === user.id)
+  if (linked) return { id: linked.id, members: pub }
+  const name = ROLE_NAME[role]
   const match = name ? list.find(m => m.name.toLowerCase() === name.toLowerCase()) : undefined
-  return { id: match?.id ?? null, members: list }
+  if (match) return { id: match.id, members: pub }
+  if (partner && memberId && list.some(m => m.id === memberId)) return { id: memberId, members: pub }
+  return { id: null, members: partner ? pub : [] }
 }
 
 // GET → este aparelho já está cadastrado? (?endpoint=...)
@@ -36,7 +41,7 @@ export async function POST(request: Request) {
   const sub = body.subscription
   if (!sub?.endpoint || !sub?.keys?.p256dh || !sub?.keys?.auth) return NextResponse.json({ error: 'Inscrição inválida' }, { status: 400 })
 
-  const { id: memberId, members } = await resolveMember(user.user_metadata, user.app_metadata, body.member_id)
+  const { id: memberId, members } = await resolveMember(user, body.member_id)
   if (!memberId) return NextResponse.json({ needsMember: true, members }, { status: 409 })
 
   const { error } = await createServiceClient().from('push_subscriptions').upsert({
