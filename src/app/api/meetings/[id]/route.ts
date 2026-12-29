@@ -3,7 +3,7 @@ import { createServiceClient } from '@/lib/supabase/server'
 import { flattenAttendees } from '@/lib/utils/meetings'
 import { syncGoogle } from '@/lib/google/sync'
 
-const SELECT_WITH_ATTENDEES = '*, clients(id, name), leads(id, company_name), meeting_attendees(members(*))'
+const SELECT_WITH_ATTENDEES = '*, clients(id, name), leads!lead_id(id, company_name), meeting_attendees(members(*))'
 
 // a sincronização com o Google roda depois da resposta
 export const maxDuration = 60

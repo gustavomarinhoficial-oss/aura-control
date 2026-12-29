@@ -182,7 +182,7 @@ const listMeetings: OmarTool = {
     const supabase = createServiceClient()
     let query = supabase
       .from('meetings')
-      .select('id, title, meeting_date, start_time, location, notes, status, clients(name), leads(company_name), meeting_attendees(members(name))')
+      .select('id, title, meeting_date, start_time, location, notes, status, clients(name), leads!lead_id(company_name), meeting_attendees(members(name))')
       .eq('workspace', 'owl')
       .order('meeting_date', { ascending: true })
       .limit(50)
@@ -572,7 +572,7 @@ const getWeekOverview: OmarTool = {
     const [tasksRes, contentRes, meetingsRes] = await Promise.all([
       supabase.from('tasks').select('id, title, status, priority, due_date, clients(name), task_assignees(members(name))').eq('workspace', 'owl').gte('due_date', from).lte('due_date', to),
       supabase.from('content_posts').select('id, title, platform, status, scheduled_date, clients(name)').gte('scheduled_date', from).lte('scheduled_date', to),
-      supabase.from('meetings').select('id, title, meeting_date, start_time, status, clients(name), leads(company_name), meeting_attendees(members(name))').eq('workspace', 'owl').gte('meeting_date', from).lte('meeting_date', to),
+      supabase.from('meetings').select('id, title, meeting_date, start_time, status, clients(name), leads!lead_id(company_name), meeting_attendees(members(name))').eq('workspace', 'owl').gte('meeting_date', from).lte('meeting_date', to),
     ])
 
     // eslint-disable-next-line @typescript-eslint/no-explicit-any

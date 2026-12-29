@@ -39,7 +39,7 @@ async function run() {
 
   const { data } = await db
     .from('meetings')
-    .select('id, title, type, start_time, location, meeting_link, clients(name), leads(company_name), meeting_attendees(member_id)')
+    .select('id, title, type, start_time, location, meeting_link, clients(name), leads!lead_id(company_name), meeting_attendees(member_id)')
     .eq('meeting_date', date)
     .not('start_time', 'is', null)
     .neq('status', 'cancelada')
