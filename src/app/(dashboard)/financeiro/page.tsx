@@ -803,7 +803,7 @@ export default function FinanceiroPage() {
                 return (
                   <FinanceRow key={c.id} dim={c.status === 'anulado'}
                     accent={(logo && logoColors[logo]) || STATUS_ACCENT[c.status] || 'var(--ink)'}
-                    avatar={<ClientAvatar name={name} logoUrl={logo} size={52} square />}
+                    avatar={<ClientAvatar name={name} logoUrl={logo} size={40} square />}
                     title={name}
                     badge={unitFilter === 'tudo' && unitOf(c) !== 'brands' ? <UnitBadge unit={unitOf(c)} /> : undefined}
                     subtitle={c.description}
@@ -832,7 +832,7 @@ export default function FinanceiroPage() {
           <div className="bg-surface rounded-[26px] shadow-card p-4 md:p-6">
             <FinanceListHeader icon={ArrowUpCircle} title="Lançamentos de Despesas" count={expListed.length} search={finSearch} onSearch={setFinSearch} placeholder="Buscar despesa..."
               status={statusFilter} onStatus={setStatusFilter} counts={expCounts} sortAsc={sortAsc} onSort={() => setSortAsc(v => !v)}
-              extra={<button onClick={() => setShowNewExpense(true)} title="Nova despesa" aria-label="Nova despesa" className="w-12 h-12 rounded-[14px] bg-ink text-on-ink flex items-center justify-center shrink-0"><Plus size={18} /></button>} />
+              extra={<button onClick={() => setShowNewExpense(true)} title="Nova despesa" aria-label="Nova despesa" className="w-10 h-10 rounded-[12px] bg-ink text-on-ink flex items-center justify-center shrink-0"><Plus size={18} /></button>} />
             {expensesShown.length === 0 && !loading ? (
               <div className="flex flex-col items-center justify-center h-40 gap-3 text-body text-muted-foreground">
                 <ArrowDownCircle size={24} className="opacity-30" />
@@ -865,7 +865,7 @@ export default function FinanceiroPage() {
                       return (
                         <FinanceRow key={e.id} dim={e.status === 'anulado'}
                           accent={catInfo.color}
-                          avatar={<span className="w-[52px] h-[52px] rounded-[14px] flex items-center justify-center shrink-0" style={{ background: alpha(catInfo.color, '22'), color: catInfo.color }}><Tag size={22} strokeWidth={1.8} /></span>}
+                          avatar={<span className="w-10 h-10 rounded-[12px] flex items-center justify-center shrink-0" style={{ background: alpha(catInfo.color, '22'), color: catInfo.color }}><Tag size={18} strokeWidth={1.8} /></span>}
                           title={e.description}
                           badge={<span className="text-caption px-2 py-1 rounded-full font-semibold whitespace-nowrap" style={{ background: alpha(catInfo.color, '22'), color: catInfo.color }}>{catInfo.label}</span>}
                           subtitle={[
