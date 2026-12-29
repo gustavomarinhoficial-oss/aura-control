@@ -2,15 +2,11 @@ export type Role = 'gustavo' | 'gabriel' | 'thomas' | 'admin' | 'julia' | 'maria
 
 const VALID_ROLES = new Set<string>(['gustavo', 'gabriel', 'thomas', 'admin', 'julia', 'mariana'])
 
-// Papel: vem do app_metadata (só o servidor grava) e, para os logins antigos, do user_metadata.
-// Quem entrou por convite do Hub tem app_metadata.access (função) e NUNCA ganha papel pelo user_metadata,
-// que a própria pessoa conseguiria editar — assim ninguém convidado vira sócio.
-export function getRole(userMetadata?: Record<string, unknown> | null, appMetadata?: Record<string, unknown> | null): Role {
+// Papel: vem SÓ do app_metadata, que apenas o servidor grava (a pessoa não consegue editar).
+// Os 5 logins antigos tiveram o papel copiado pra lá em 29/12/2026; o user_metadata não vale mais.
+export function getRole(_userMetadata?: Record<string, unknown> | null, appMetadata?: Record<string, unknown> | null): Role {
   const a = appMetadata?.role
   if (typeof a === 'string' && VALID_ROLES.has(a)) return a as Role
-  if (appMetadata?.access) return 'default'
-  const r = userMetadata?.role
-  if (typeof r === 'string' && VALID_ROLES.has(r)) return r as Role
   return 'default'
 }
 
