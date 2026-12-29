@@ -1,7 +1,7 @@
 'use client'
 
 import { useEffect, useMemo, useState } from 'react'
-import { Loader2, Plus, X } from 'lucide-react'
+import { Loader2, Plus, X, CalendarClock } from 'lucide-react'
 import { inputCls } from '@/components/domain/ads/CampaignForm'
 import {
   DEFAULT_WEEKLY, buildSlots, formatDateLong, formatDuration, slotKey, slotRange, toMin,
@@ -9,6 +9,7 @@ import {
 } from '@/lib/booking/slots'
 import type { Member } from '@/lib/supabase/types'
 import { HubSelect } from '@/components/ui/HubSelect'
+import { BigModal, bigSubmitCls } from '@/components/ui/BigModal'
 
 const WEEK = [['1', 'Seg'], ['2', 'Ter'], ['3', 'Qua'], ['4', 'Qui'], ['5', 'Sex'], ['6', 'Sáb'], ['0', 'Dom']] as const
 
@@ -30,7 +31,7 @@ const SLOT_STYLE: Record<SlotState, string> = {
 const withCurrent = (list: readonly number[], v: number) => (list.includes(v) ? [...list] : [...list, v].sort((a, b) => a - b))
 
 function Label({ children, hint }: { children: React.ReactNode; hint?: string }) {
-  return <p className="text-caption text-muted-foreground mb-1">{children}{hint && <span className="text-muted-foreground/60"> {hint}</span>}</p>
+  return <p className="text-caption font-semibold text-fg-2 mb-2">{children}{hint && <span className="font-normal text-muted-foreground"> {hint}</span>}</p>
 }
 
 // Criar ou editar um link de agendamento, com a prévia dos horários que o cliente vai ver
@@ -127,14 +128,17 @@ export function BookingLinkForm({ clients, members, initial, defaultMembers, onC
   }
 
   return (
-    <div className="fixed inset-0 bg-black/40 z-50 flex items-end sm:items-center justify-center sm:p-4 backdrop-blur-sm">
-      <div className="bg-surface border border-line rounded-t-2xl sm:rounded-xl w-full max-w-2xl max-h-[92dvh] flex flex-col">
-        <div className="flex items-center justify-between px-5 py-4 border-b border-line">
-          <h2 className="text-title font-semibold">{initial ? 'Editar link de agendamento' : 'Novo link de agendamento'}</h2>
-          <button onClick={onClose} aria-label="Fechar" className="text-muted-foreground hover:text-foreground"><X size={18} /></button>
+    <BigModal icon={CalendarClock} title={initial ? 'Editar link de agendamento' : 'Novo link de agendamento'} subtitle="O cliente escolhe um horário livre e o compromisso entra na agenda" width={760} onClose={onClose}
+      footer={<>
+        <div className="mr-auto min-w-0 space-y-1">
+          {error && <p className="text-caption text-danger">{error}</p>}
+          <p className="text-caption text-muted-foreground">{busy !== null && `${freeCount} horário${freeCount !== 1 ? 's' : ''} no link`}</p>
         </div>
-
-        <div className="overflow-y-auto px-5 py-4 space-y-4">
+        <button onClick={save} disabled={saving} className={bigSubmitCls}>
+          {saving && <Loader2 size={16} className="animate-spin" />}{initial ? 'Salvar' : 'Criar link'}
+        </button>
+      </>}>
+        <div className="space-y-5">
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
             <div>
               <Label>Cliente</Label>
@@ -156,7 +160,7 @@ export function BookingLinkForm({ clients, members, initial, defaultMembers, onC
                 const on = form.member_ids.includes(m.id)
                 return (
                   <button key={m.id} type="button" onClick={() => set('member_ids', on ? form.member_ids.filter(i => i !== m.id) : [...form.member_ids, m.id])}
-                    className={`px-3 py-2 rounded-full border text-caption font-medium transition-colors ${on ? 'border-ink bg-ink/15 text-ink' : 'border-line text-muted-foreground'}`}>
+                    className={`h-10 px-4 rounded-full text-body font-medium transition-colors ${on ? 'bg-ink text-on-ink' : 'bg-surface shadow-card text-fg-2 hover:text-ink'}`}>
                     {m.name}
                   </button>
                 )
@@ -235,7 +239,7 @@ export function BookingLinkForm({ clients, members, initial, defaultMembers, onC
 
           <div>
             <Label hint="(a captação inteira cabe dentro dessa faixa)">Dias e horários da semana</Label>
-            <div className="rounded-lg border border-line divide-y divide-line">
+            <div className="rounded-[18px] bg-surface shadow-card divide-y divide-line overflow-hidden">
               {WEEK.map(([day, label]) => {
                 const ranges = form.weekly[day] ?? []
                 const on = ranges.length > 0
@@ -265,15 +269,15 @@ export function BookingLinkForm({ clients, members, initial, defaultMembers, onC
 
           <div>
             <Label>O que o cliente pode escolher</Label>
-            <div className="grid grid-cols-2 gap-1 p-1 rounded-xl bg-surface-2/70">
+            <div className="grid grid-cols-2 gap-1 p-1 rounded-full bg-surface shadow-card">
               {([['semanal', 'Todos os horários livres'], ['escolhidos', 'Só os que eu escolher']] as const).map(([v, l]) => (
-                <button key={v} type="button" onClick={() => set('mode', v)} className={`text-caption sm:text-body py-2 rounded-md transition-colors ${form.mode === v ? 'bg-ink text-on-ink font-medium' : 'text-muted-foreground'}`}>{l}</button>
+                <button key={v} type="button" onClick={() => set('mode', v)} className={`text-caption sm:text-body h-10 rounded-full transition-colors ${form.mode === v ? 'bg-ink text-on-ink font-medium' : 'text-muted-foreground'}`}>{l}</button>
               ))}
             </div>
             <p className="text-caption text-muted-foreground mt-2">
               {form.mode === 'semanal' ? 'Clique num horário para tirar ele do link.' : 'Clique nos horários que quer oferecer.'} Verde é o que o cliente vê; riscado já está ocupado na agenda. Clique no dia para marcar ou tirar tudo.
             </p>
-            <div className="mt-2 rounded-lg border border-line max-h-72 overflow-y-auto divide-y divide-line">
+            <div className="mt-2 rounded-[18px] bg-surface shadow-card max-h-72 overflow-y-auto divide-y divide-line">
               {busy === null ? (
                 <div className="flex justify-center py-6"><Loader2 size={16} className="animate-spin text-muted-foreground" /></div>
               ) : days.length === 0 ? (
@@ -300,17 +304,6 @@ export function BookingLinkForm({ clients, members, initial, defaultMembers, onC
             <textarea value={form.message} onChange={e => set('message', e.target.value)} rows={2} placeholder="Ex.: separe os produtos e avise a equipe que vai aparecer nos vídeos." className={`${inputCls} resize-none`} />
           </div>
         </div>
-
-        <div className="px-5 py-4 border-t border-line space-y-2">
-          {error && <p className="text-caption text-danger">{error}</p>}
-          <div className="flex items-center justify-between gap-3">
-            <p className="text-caption text-muted-foreground">{busy !== null && `${freeCount} horário${freeCount !== 1 ? 's' : ''} no link`}</p>
-            <button onClick={save} disabled={saving} className="flex items-center gap-2 bg-ink hover:bg-ink-hover text-on-ink text-body font-medium px-5 py-3 rounded-lg disabled:opacity-60">
-              {saving && <Loader2 size={14} className="animate-spin" />}{initial ? 'Salvar' : 'Criar link'}
-            </button>
-          </div>
-        </div>
-      </div>
-    </div>
+    </BigModal>
   )
 }

@@ -23,6 +23,7 @@ import { alpha } from '@/lib/utils'
 import { useLogoColors } from '@/lib/logoColor'
 import { PillSelect } from '@/components/ui/PillSelect'
 import { HubSelect } from '@/components/ui/HubSelect'
+import { BigModal, bigSubmitCls, bigInputCls } from '@/components/ui/BigModal'
 import { ClientAvatar } from '@/components/domain/ClientAvatar'
 
 // â"€â"€ tipos â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€
@@ -1081,13 +1082,13 @@ function PostPanel({ post, clients, onClose, onSaved, onDeleted }: {
       </div>
 
       {showPostLinkModal && (
-        <div className="fixed inset-0 z-[60] bg-black/40 flex items-center justify-center p-4 backdrop-blur-sm" onClick={e => e.stopPropagation()}>
-          <div className="bg-surface rounded-2xl w-full max-w-sm p-6 space-y-4 shadow-float">
-            <div className="flex items-center gap-2">
-              <Link2 size={16} className="text-success" />
-              <h3 className="text-body font-semibold">Post publicado — cola o link aqui</h3>
-            </div>
-            <p className="text-caption text-muted-foreground">Guarda o link do post pra ter tudo salvo num lugar só. Pode deixar em branco e preencher depois.</p>
+        <div onClick={e => e.stopPropagation()}>
+          <BigModal icon={Link2} iconClass="text-success" title="Post publicado" subtitle="Cola o link do post aqui" width={640} onClose={() => setShowPostLinkModal(false)}
+            footer={<button onClick={() => { save({ post_link: postLinkInput.trim() || null }); setShowPostLinkModal(false) }} className={bigSubmitCls}>Salvar</button>}>
+          <div className="space-y-5">
+            <p className="text-body text-muted-foreground">Guarda o link do post pra ter tudo salvo num lugar só. Pode deixar em branco e preencher depois.</p>
+            <div>
+            <label className="block text-caption font-semibold text-fg-2 mb-2">Link do post</label>
             <input
               autoFocus
               type="url"
@@ -1095,20 +1096,11 @@ function PostPanel({ post, clients, onClose, onSaved, onDeleted }: {
               onChange={e => setPostLinkInput(e.target.value)}
               onKeyDown={e => e.key === 'Enter' && (save({ post_link: postLinkInput.trim() || null }), setShowPostLinkModal(false))}
               placeholder="https://instagram.com/p/..."
-              className="w-full bg-canvas border border-line rounded-lg px-3 py-3 text-body focus:outline-none focus:border-success transition-colors placeholder:text-muted-foreground/40"
+              className={bigInputCls}
             />
-            <div className="flex gap-2">
-              <button onClick={() => setShowPostLinkModal(false)} className="flex-1 border border-line text-body py-3 rounded-lg hover:bg-surface-2 transition-colors">
-                Pular
-              </button>
-              <button
-                onClick={() => { save({ post_link: postLinkInput.trim() || null }); setShowPostLinkModal(false) }}
-                className="flex-1 bg-success hover:bg-success text-white text-body py-3 rounded-lg transition-colors font-medium"
-              >
-                Salvar
-              </button>
             </div>
           </div>
+          </BigModal>
         </div>
       )}
     </div>
@@ -2061,36 +2053,47 @@ function ShareModal({ client, onClose }: { client: Client; onClose: () => void }
   }
 
   return (
-    <div className="fixed inset-0 bg-black/40 z-50 flex items-center justify-center p-4 backdrop-blur-sm" onClick={e => { if (e.target === e.currentTarget) onClose() }}>
-      <div className="bg-surface rounded-2xl w-full max-w-md p-6 space-y-4 shadow-float">
-        <div className="flex items-center justify-between">
-          <div className="flex items-center gap-2">
-            <Share2 size={15} className="text-ink" />
-            <h2 className="text-body font-semibold">Compartilhar calendário — {client.name}</h2>
-          </div>
-          <button onClick={onClose} className="text-muted-foreground hover:text-foreground"><X size={15} /></button>
-        </div>
-        <p className="text-caption text-muted-foreground">
+    <BigModal icon={Share2} title="Compartilhar calendário" subtitle={client.name} width={680} onClose={onClose}
+      footer={<>
+        <button
+          onClick={regenerate}
+          disabled={loading || regenerating}
+          title="Gerar novo link (invalida o atual)"
+          aria-label="Gerar novo link"
+          className="h-12 md:h-11 w-12 md:w-11 shrink-0 rounded-full bg-surface shadow-card text-muted-foreground hover:text-foreground inline-flex items-center justify-center transition-colors disabled:opacity-50"
+        >
+          <RefreshCw size={16} className={regenerating ? 'animate-spin' : ''} />
+        </button>
+        <button
+          onClick={copyLink}
+          disabled={loading}
+          className={`${copied ? bigSubmitCls.replace('bg-ink text-on-ink', 'bg-success text-white') : bigSubmitCls} transition-all`}
+        >
+          {copied ? <><Check size={16} /> Copiado!</> : <><Copy size={16} /> Copiar link</>}
+        </button>
+      </>}>
+      <div className="space-y-5">
+        <p className="text-body text-muted-foreground">
           Link público, sem login. Mostra só o calendário de conteúdo de <strong>{client.name}</strong> — o cliente pode ver e aprovar/reprovar cada post.
         </p>
-        <div className="bg-surface-2/70 rounded-xl px-3 py-3 space-y-2">
-          <p className="text-caption text-muted-foreground">
+        <div className="bg-surface shadow-card rounded-[18px] px-4 py-4 space-y-2">
+          <p className="text-body text-muted-foreground">
             Cliente vê até <strong className="text-foreground">{currentLabel}</strong>. Meses seguintes liberam sozinhos perto do fim do mês.
           </p>
           {!nextAlreadyUnlocked && (
             <button
               onClick={unlockNextMonth}
               disabled={unlocking}
-              className="text-caption text-ink hover:text-ink transition-colors disabled:opacity-50"
+              className="text-body font-semibold text-ink hover:underline transition-colors disabled:opacity-50"
             >
               {unlocking ? 'Liberando...' : `Liberar ${nextMonthLabel} agora →`}
             </button>
           )}
         </div>
-        <label className="flex items-center justify-between gap-3 bg-surface-2/70 rounded-xl px-3 py-3 cursor-pointer">
-          <span className="text-caption">
-            <span className="text-foreground font-medium">Compartilhar cronograma</span>
-            <span className="block text-muted-foreground mt-1">Nesse mesmo link, o cliente também vê os projetos em andamento e o checklist de cada um.</span>
+        <label className="flex items-center justify-between gap-3 bg-surface shadow-card rounded-[18px] px-4 py-4 cursor-pointer">
+          <span className="text-body">
+            <span className="text-foreground font-semibold">Compartilhar cronograma</span>
+            <span className="block text-caption text-muted-foreground mt-1">Nesse mesmo link, o cliente também vê os projetos em andamento e o checklist de cada um.</span>
           </span>
           <input
             type="checkbox"
@@ -2100,32 +2103,16 @@ function ShareModal({ client, onClose }: { client: Client; onClose: () => void }
             className="w-4 h-4 accent-ink shrink-0"
           />
         </label>
-        {loading ? (
-          <div className="h-10 bg-canvas rounded-lg animate-pulse" />
-        ) : (
-          <div className="bg-surface-2/70 rounded-xl px-3 py-3 text-caption text-foreground break-all">{url}</div>
-        )}
-        <div className="flex gap-2">
-          <button
-            onClick={copyLink}
-            disabled={loading}
-            className={`flex-1 flex items-center justify-center gap-2 text-body py-3 rounded-lg border transition-all disabled:opacity-50 ${
-              copied ? 'border-success/40 text-success bg-success/5' : 'border-line hover:bg-surface-2'
-            }`}
-          >
-            {copied ? <><Check size={13} /> Copiado!</> : <><Copy size={13} /> Copiar link</>}
-          </button>
-          <button
-            onClick={regenerate}
-            disabled={loading || regenerating}
-            title="Gerar novo link (invalida o atual)"
-            className="flex items-center justify-center gap-2 text-body px-3 py-3 rounded-lg border border-line text-muted-foreground hover:text-foreground hover:bg-surface-2 transition-colors disabled:opacity-50"
-          >
-            <RefreshCw size={13} className={regenerating ? 'animate-spin' : ''} />
-          </button>
+        <div>
+          <label className="block text-caption font-semibold text-fg-2 mb-2">Link público</label>
+          {loading ? (
+            <div className="h-12 bg-surface shadow-card rounded-[14px] animate-pulse" />
+          ) : (
+            <div className={`${bigInputCls} break-all`}>{url}</div>
+          )}
         </div>
       </div>
-    </div>
+    </BigModal>
   )
 }
 

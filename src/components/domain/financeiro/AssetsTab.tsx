@@ -7,6 +7,7 @@ import { MoneyInput } from '@/components/ui/MoneyInput'
 import { addMonthsClamped, installmentAmounts, parseInstallments, MAX_INSTALLMENTS } from '@/lib/finance/installments'
 import { alpha } from '@/lib/utils'
 import { HubSelect } from '@/components/ui/HubSelect'
+import { BigModal, bigSubmitCls, bigInputCls } from '@/components/ui/BigModal'
 
 // Patrimônio da empresa: os bens (câmeras, lentes, iluminação...) e quanto deles já foi pago
 
@@ -45,7 +46,7 @@ const CONDITIONS: Record<string, { label: string; color: string }> = {
   perdido:    { label: 'Perdido',        color: '#ef4444' },
 }
 
-const inputCls = 'w-full bg-canvas border border-line rounded-lg px-3 py-2 text-body focus:outline-none focus:border-ink transition-colors'
+const inputCls = `${bigInputCls} disabled:opacity-60`
 const today = () => new Date().toLocaleDateString('en-CA', { timeZone: 'America/Sao_Paulo' })
 
 export function AssetsTab({ onChanged }: { onChanged?: () => void }) {
@@ -250,87 +251,83 @@ function AssetModal({ initial, onClose, onSaved }: { initial: Asset | null; onCl
   }
 
   return (
-    <div className="fixed inset-0 bg-black/40 z-50 flex items-center justify-center p-4 backdrop-blur-sm" onClick={e => { if (e.target === e.currentTarget) onClose() }}>
-      <div className="bg-surface rounded-2xl w-full max-w-lg max-h-[90vh] overflow-y-auto p-6 space-y-4 shadow-float">
-        <div className="flex items-center justify-between">
-          <h2 className="text-body font-semibold">{initial ? 'Editar bem' : 'Novo bem'}</h2>
-          <button onClick={onClose} className="text-muted-foreground hover:text-foreground"><X size={15} /></button>
-        </div>
-
-        <div className="space-y-3">
+    <BigModal icon={Package} title={initial ? 'Editar bem' : 'Novo bem'} subtitle="Equipamento da empresa, com compra, parcelas e nota fiscal" width={720} onClose={onClose}
+      footer={<button onClick={save} disabled={saving || uploading} className={bigSubmitCls}>{saving ? 'Salvando...' : 'Salvar'}</button>}>
+      <div className="space-y-5">
+        <div className="space-y-5">
           <div>
-            <label className="block text-caption text-muted-foreground mb-1">Nome / descrição</label>
+            <label className="block text-caption font-semibold text-fg-2 mb-2">Nome / descrição</label>
             <input value={form.name} onChange={e => set({ name: e.target.value })} placeholder="Ex: Câmera Sony A7 IV" className={inputCls} />
           </div>
-          <div className="grid grid-cols-2 gap-3">
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
             <div>
-              <label className="block text-caption text-muted-foreground mb-1">Categoria</label>
+              <label className="block text-caption font-semibold text-fg-2 mb-2">Categoria</label>
               <HubSelect value={form.category} onChange={e => set({ category: e.target.value })} className={inputCls}>
                 {Object.entries(CATEGORIES).map(([k, v]) => <option key={k} value={k}>{v.label}</option>)}
               </HubSelect>
             </div>
             <div>
-              <label className="block text-caption text-muted-foreground mb-1">Estado</label>
+              <label className="block text-caption font-semibold text-fg-2 mb-2">Estado</label>
               <HubSelect value={form.condition} onChange={e => set({ condition: e.target.value })} className={inputCls}>
                 {Object.entries(CONDITIONS).map(([k, v]) => <option key={k} value={k}>{v.label}</option>)}
               </HubSelect>
             </div>
           </div>
-          <div className="grid grid-cols-2 gap-3">
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
             <div>
-              <label className="block text-caption text-muted-foreground mb-1">Marca / modelo</label>
+              <label className="block text-caption font-semibold text-fg-2 mb-2">Marca / modelo</label>
               <input value={form.brand_model} onChange={e => set({ brand_model: e.target.value })} placeholder="Sony A7 IV" className={inputCls} />
             </div>
             <div>
-              <label className="block text-caption text-muted-foreground mb-1">Nº de série (opcional)</label>
+              <label className="block text-caption font-semibold text-fg-2 mb-2">Nº de série (opcional)</label>
               <input value={form.serial_number} onChange={e => set({ serial_number: e.target.value })} className={inputCls} />
             </div>
           </div>
           <div>
-            <label className="block text-caption text-muted-foreground mb-1">Com quem está</label>
+            <label className="block text-caption font-semibold text-fg-2 mb-2">Com quem está</label>
             <input value={form.holder} onChange={e => set({ holder: e.target.value })} placeholder="Ex: Gabriel, escritório..." className={inputCls} />
           </div>
 
-          <div className={`rounded-lg border border-line p-3 space-y-3 ${locked ? 'opacity-60' : ''}`}>
+          <div className={`rounded-[18px] bg-surface/60 p-4 space-y-4 ${locked ? 'opacity-60' : ''}`}>
             {locked && <p className="text-caption text-warning">Já tem parcela paga: valor e pagamento ficam travados. Ajuste as parcelas no Financeiro.</p>}
-            <div className="grid grid-cols-2 gap-3">
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
               <div>
-                <label className="block text-caption text-muted-foreground mb-1">Data da compra</label>
+                <label className="block text-caption font-semibold text-fg-2 mb-2">Data da compra</label>
                 <input type="date" disabled={locked} value={form.purchase_date}
                   onChange={e => { const v = e.target.value; set({ purchase_date: v, ...(firstTouched || !v ? {} : { first_installment_date: addMonthsClamped(v, 1) }) }) }} className={inputCls} />
               </div>
               <div>
-                <label className="block text-caption text-muted-foreground mb-1">Valor total pago</label>
+                <label className="block text-caption font-semibold text-fg-2 mb-2">Valor total pago</label>
                 <MoneyInput disabled={locked} value={form.total_amount} onValueChange={v => set({ total_amount: v })} className={inputCls} />
               </div>
             </div>
             <div className="grid grid-cols-2 gap-2">
               {(['avista', 'parcelado'] as const).map(m => (
                 <button key={m} type="button" disabled={locked} onClick={() => set({ payment_method: m })}
-                  className={`text-caption font-medium py-2 rounded-lg border transition-colors ${form.payment_method === m ? 'bg-ink text-on-ink border-ink' : 'border-line text-muted-foreground hover:text-foreground'}`}>
+                  className={`h-10 rounded-full text-body font-medium transition-colors ${form.payment_method === m ? 'bg-ink text-on-ink' : 'bg-surface shadow-card text-fg-2 hover:text-ink'}`}>
                   {m === 'avista' ? 'À vista' : 'Parcelado'}
                 </button>
               ))}
             </div>
             {form.payment_method === 'parcelado' ? (
-              <div className="grid grid-cols-2 gap-3">
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                 <div>
-                  <label className="block text-caption text-muted-foreground mb-1">Em quantas vezes?</label>
+                  <label className="block text-caption font-semibold text-fg-2 mb-2">Em quantas vezes?</label>
                   <input type="number" min={2} max={MAX_INSTALLMENTS} disabled={locked} value={form.installments} onChange={e => set({ installments: e.target.value })} placeholder="Ex: 10" className={inputCls} />
                 </div>
                 <div>
-                  <label className="block text-caption text-muted-foreground mb-1">1ª parcela (vencimento da fatura)</label>
+                  <label className="block text-caption font-semibold text-fg-2 mb-2">1ª parcela (vencimento da fatura)</label>
                   <input type="date" disabled={locked} value={form.first_installment_date} onChange={e => { set({ first_installment_date: e.target.value }); setFirstTouched(true) }} className={inputCls} />
                 </div>
               </div>
             ) : !initial && (
-              <label className="flex items-center gap-2 text-caption cursor-pointer">
+              <label className="flex items-center gap-2 text-body cursor-pointer">
                 <input type="checkbox" checked={form.paid_upfront} onChange={e => set({ paid_upfront: e.target.checked })} className="accent-success" />
                 Já está pago (lança no Financeiro como pago no dia da compra)
               </label>
             )}
             <div>
-              <label className="block text-caption text-muted-foreground mb-1">Cartão / forma (opcional)</label>
+              <label className="block text-caption font-semibold text-fg-2 mb-2">Cartão / forma (opcional)</label>
               <input value={form.card} onChange={e => set({ card: e.target.value })} placeholder="Ex: Nubank, Inter, Pix" className={inputCls} />
             </div>
             {parts && (
@@ -347,10 +344,10 @@ function AssetModal({ initial, onClose, onSaved }: { initial: Asset | null; onCl
           </div>
 
           <div>
-            <label className="block text-caption text-muted-foreground mb-1">Nota fiscal (PDF ou foto)</label>
+            <label className="block text-caption font-semibold text-fg-2 mb-2">Nota fiscal (PDF ou foto)</label>
             <div className="flex items-center gap-2">
               <button type="button" onClick={() => fileRef.current?.click()} disabled={uploading}
-                className="flex items-center gap-2 text-caption border border-line hover:border-ink rounded-lg px-3 py-2 transition-colors">
+                className="h-10 px-4 flex items-center gap-2 rounded-full bg-surface shadow-card text-body font-medium hover:text-ink transition-colors">
                 {uploading ? <Loader2 size={12} className="animate-spin" /> : <Paperclip size={12} />} {form.invoice_url ? 'Trocar arquivo' : 'Anexar'}
               </button>
               {form.invoice_url && (
@@ -363,19 +360,13 @@ function AssetModal({ initial, onClose, onSaved }: { initial: Asset | null; onCl
             <input ref={fileRef} type="file" accept="application/pdf,image/*" className="hidden" onChange={e => uploadInvoice(e.target.files?.[0])} />
           </div>
           <div>
-            <label className="block text-caption text-muted-foreground mb-1">Observações</label>
+            <label className="block text-caption font-semibold text-fg-2 mb-2">Observações</label>
             <textarea rows={2} value={form.notes} onChange={e => set({ notes: e.target.value })} className={`${inputCls} resize-none`} />
           </div>
         </div>
 
         {error && <p className="text-caption text-danger flex items-center gap-1"><AlertCircle size={12} />{error}</p>}
-        <div className="flex gap-3">
-          <button onClick={onClose} className="flex-1 border border-line text-body py-3 rounded-lg hover:bg-surface-2 transition-colors">Cancelar</button>
-          <button onClick={save} disabled={saving || uploading} className="flex-1 bg-ink hover:bg-ink-hover text-on-ink text-body py-3 rounded-lg transition-colors disabled:opacity-50">
-            {saving ? 'Salvando...' : 'Salvar'}
-          </button>
-        </div>
       </div>
-    </div>
+    </BigModal>
   )
 }

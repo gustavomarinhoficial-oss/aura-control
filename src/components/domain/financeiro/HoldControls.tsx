@@ -2,7 +2,8 @@
 
 // Em espera / anulado / valor real — peças usadas nas listas do Financeiro (OWL e FDMC).
 import { useState } from 'react'
-import { PauseCircle, Ban, RotateCcw, X } from 'lucide-react'
+import { PauseCircle, Ban, RotateCcw, Wallet } from 'lucide-react'
+import { BigModal, bigSubmitCls, bigInputCls } from '@/components/ui/BigModal'
 import { formatBRL } from '@/lib/utils/format'
 import { hasActual, type HoldFields } from '@/lib/finance/hold'
 
@@ -118,37 +119,30 @@ export function HoldDialog({ mode, title, initialValue, onClose, onConfirm }: {
   }
   const heading = mode === 'em_espera' ? 'Colocar em espera' : mode === 'anulado' ? 'Anular lançamento' : 'Valor real'
   return (
-    <div className="fixed inset-0 bg-black/40 z-50 flex items-end sm:items-center justify-center sm:p-4 backdrop-blur-sm" onClick={onClose}>
-      <form onSubmit={submit} onClick={e => e.stopPropagation()}
-        className="bg-surface border border-line rounded-t-2xl sm:rounded-xl w-full max-w-sm p-5 space-y-4 pb-[max(1.25rem,env(safe-area-inset-bottom))]">
-        <div className="flex items-start justify-between gap-3">
-          <div className="min-w-0">
-            <h2 className="text-body font-semibold">{heading}</h2>
-            <p className="text-caption text-muted-foreground truncate mt-1">{title}</p>
-          </div>
-          <button type="button" onClick={onClose} className="text-muted-foreground hover:text-foreground p-1 -m-1"><X size={16} /></button>
-        </div>
-        <p className="text-caption text-muted-foreground">
+    <BigModal icon={mode === 'em_espera' ? PauseCircle : mode === 'anulado' ? Ban : Wallet} iconClass={mode === 'em_espera' ? 'text-warning' : ''}
+      title={heading} subtitle={title} width={640} onClose={onClose}
+      footer={<button type="submit" form="hold-dialog-form" disabled={saving} className={bigSubmitCls}>
+        {saving ? 'Salvando...' : mode === 'anulado' ? 'Anular' : mode === 'em_espera' ? 'Colocar em espera' : 'Salvar'}
+      </button>}>
+      <form id="hold-dialog-form" onSubmit={submit} className="space-y-5">
+        <p className="text-body text-muted-foreground">
           {mode === 'em_espera' && 'Não conta como atrasado e sai do a pagar/receber e do previsto. Aparece à parte em "Em espera".'}
           {mode === 'anulado' && 'Sai de todos os totais, mas continua aqui no histórico com o motivo. Dá para reativar depois.'}
           {mode === 'valor_real' && 'Quando preenchido, os totais usam o valor real no lugar do previsto. Deixe vazio para voltar ao previsto.'}
         </p>
-        {isActual ? (
-          <input autoFocus inputMode="decimal" value={value} onChange={e => setValue(e.target.value)} placeholder="Ex: 1.250,00"
-            className="w-full bg-canvas border border-line rounded-lg px-3 py-3 text-body focus:outline-none focus:border-ink" />
-        ) : (
-          <textarea autoFocus rows={2} value={value} onChange={e => setValue(e.target.value)} placeholder="Motivo"
-            className="w-full bg-canvas border border-line rounded-lg px-3 py-3 text-body focus:outline-none focus:border-ink resize-none" />
-        )}
-        {error && <p className="text-caption text-danger">{error}</p>}
-        <div className="flex gap-2">
-          <button type="button" onClick={onClose} className="flex-1 border border-line text-body py-3 rounded-lg hover:bg-surface-2">Cancelar</button>
-          <button type="submit" disabled={saving} className="flex-1 bg-ink hover:bg-ink-hover text-on-ink text-body font-medium py-3 rounded-lg disabled:opacity-60">
-            {saving ? 'Salvando...' : mode === 'anulado' ? 'Anular' : mode === 'em_espera' ? 'Colocar em espera' : 'Salvar'}
-          </button>
+        <div>
+          <label className="block text-caption font-semibold text-fg-2 mb-2">{isActual ? 'Valor real (R$)' : 'Motivo'}</label>
+          {isActual ? (
+            <input autoFocus inputMode="decimal" value={value} onChange={e => setValue(e.target.value)} placeholder="Ex: 1.250,00"
+              className={bigInputCls} />
+          ) : (
+            <textarea autoFocus rows={3} value={value} onChange={e => setValue(e.target.value)} placeholder="Motivo"
+              className={`${bigInputCls} resize-none`} />
+          )}
         </div>
+        {error && <p className="text-caption text-danger">{error}</p>}
       </form>
-    </div>
+    </BigModal>
   )
 }
 

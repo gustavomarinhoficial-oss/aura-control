@@ -288,3 +288,10 @@ button, a { -webkit-tap-highlight-color: transparent; }
 
 /* Ocultar valores (olhinho): borra o card inteiro, não só o número */
 /* Olhinho: os valores viram "R$ ••••" pelo formatBRL (sem borrar nada). */
+
+/* Menu lateral recolhível (computador): o conteúdo ocupa a tela toda quando o menu some */
+@media (min-width: 1024px) {
+  .main-shell { margin-left: 240px; transition: margin-left .3s ease; }
+  html[data-sidebar='collapsed'] .main-shell { margin-left: 0; }
+  html[data-sidebar='collapsed'] .main-inner { max-width: none; padding-left: 5rem; }
+}

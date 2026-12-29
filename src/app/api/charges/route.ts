@@ -12,7 +12,7 @@ export async function GET(request: Request) {
 
   let query = supabase
     .from('charges')
-    .select('*, clients(name, phone), services(active, contract_end)')
+    .select('*, clients(name, phone, logo_url), services(active, contract_end)')
     .order('due_date', { ascending: false })
 
   if (month) {

@@ -14,6 +14,7 @@ import {
 } from '@/lib/traffic/metrics'
 import { parseAdsExport, parseNum } from '@/lib/traffic/import'
 import { HubSelect } from '@/components/ui/HubSelect'
+import { BigModal, bigSubmitCls, bigInputCls } from '@/components/ui/BigModal'
 
 interface Client { id: string; name: string; status: string; priority?: number | null; traffic_sharing_enabled?: boolean | null; meta_ad_account_id?: string | null }
 
@@ -394,7 +395,9 @@ const toForm = (c: TrafficCampaign): CampaignForm => ({
   start_date: c.start_date ?? '', end_date: c.end_date ?? '', note: c.note ?? '',
 })
 
-const inputCls = 'w-full bg-canvas border border-line rounded-lg px-3 py-2 text-body focus:outline-none focus:border-ink transition-colors placeholder:text-muted-foreground/50'
+const inputCls = bigInputCls
+// versão compacta pros campos de cada campanha
+const smallInputCls = 'w-full bg-surface shadow-card rounded-[12px] px-3 py-2 text-caption text-foreground placeholder:text-muted-foreground focus:outline-none focus:ring-1 focus:ring-ink/30'
 
 function ReportModal({ clientId, initial, defaults, onClose, onSaved }: {
   clientId: string
@@ -499,20 +502,23 @@ function ReportModal({ clientId, initial, defaults, onClose, onSaved }: {
   ]
 
   return (
-    <div className="fixed inset-0 bg-black/40 z-50 flex items-center justify-center p-4 backdrop-blur-sm" onClick={e => { if (e.target === e.currentTarget) onClose() }}>
-      <div className="bg-surface rounded-2xl w-full max-w-2xl max-h-[90vh] overflow-y-auto p-6 space-y-5 shadow-float">
-        <div className="flex items-center justify-between">
-          <h2 className="text-body font-semibold">{initial ? 'Editar período' : 'Novo período'}</h2>
-          <button onClick={onClose} className="text-muted-foreground hover:text-foreground"><X size={16} /></button>
-        </div>
-
-        <div className="grid grid-cols-2 gap-3">
+    <BigModal icon={BarChart3} title={initial ? 'Editar período' : 'Novo período'} subtitle="Números do tráfego pago que o cliente vê no link" width={760} onClose={onClose}
+      footer={<>
+        {initial && (
+          <button onClick={remove} disabled={saving} className="mr-auto h-12 md:h-11 px-5 rounded-full border border-danger/40 text-danger text-body font-medium hover:bg-danger/10 transition-colors disabled:opacity-50">
+            Apagar mês
+          </button>
+        )}
+        <button onClick={save} disabled={saving} className={bigSubmitCls}>{saving ? 'Salvando...' : 'Salvar'}</button>
+      </>}>
+      <div className="space-y-5">
+        <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
           <div>
-            <label className="block text-caption text-muted-foreground mb-2">Início do período</label>
+            <label className="block text-caption font-semibold text-fg-2 mb-2">Início do período</label>
             <input type="date" value={periodStart} onChange={e => setPeriodStart(e.target.value)} className={inputCls} />
           </div>
           <div>
-            <label className="block text-caption text-muted-foreground mb-2">Fim do período</label>
+            <label className="block text-caption font-semibold text-fg-2 mb-2">Fim do período</label>
             <input type="date" value={periodEnd} onChange={e => setPeriodEnd(e.target.value)} className={inputCls} />
           </div>
         </div>
@@ -520,7 +526,7 @@ function ReportModal({ clientId, initial, defaults, onClose, onSaved }: {
         <div>
           <button
             onClick={() => setPasteOpen(o => !o)}
-            className="flex items-center gap-2 text-caption text-ink hover:underline"
+            className="flex items-center gap-2 text-body font-medium text-ink hover:underline"
           >
             <ClipboardPaste size={13} /> Colar do Gerenciador de Anúncios (CSV ou tabela)
           </button>
@@ -531,9 +537,9 @@ function ReportModal({ clientId, initial, defaults, onClose, onSaved }: {
                 onChange={e => setPasteText(e.target.value)}
                 rows={5}
                 placeholder="Exporte o relatório de campanhas (colunas: Nome da campanha, Valor usado, Impressões, Alcance, Cliques no link, Resultados) e cole aqui."
-                className={`${inputCls} resize-none font-mono text-caption`}
+                className={`${smallInputCls} resize-none font-mono`}
               />
-              <button onClick={importPaste} className="bg-ink hover:bg-ink-hover text-on-ink text-caption font-medium px-3 py-2 rounded-lg transition-colors">
+              <button onClick={importPaste} className="h-10 px-4 rounded-full bg-ink hover:bg-ink-hover text-on-ink text-body font-medium transition-colors">
                 Importar
               </button>
             </div>
@@ -544,7 +550,7 @@ function ReportModal({ clientId, initial, defaults, onClose, onSaved }: {
         <div className="grid grid-cols-2 sm:grid-cols-3 gap-3">
           {totalFields.map(f => (
             <div key={f.key}>
-              <label className="block text-caption text-muted-foreground mb-2">{f.label}</label>
+              <label className="block text-caption font-semibold text-fg-2 mb-2">{f.label}</label>
               <input
                 value={totals[f.key]}
                 onChange={e => setTotals(t => ({ ...t, [f.key]: e.target.value }))}
@@ -555,14 +561,14 @@ function ReportModal({ clientId, initial, defaults, onClose, onSaved }: {
             </div>
           ))}
           <div>
-            <label className="block text-caption text-muted-foreground mb-2">O que são os &quot;resultados&quot;?</label>
+            <label className="block text-caption font-semibold text-fg-2 mb-2">O que são os &quot;resultados&quot;?</label>
             <input value={resultLabel} onChange={e => setResultLabel(e.target.value)} placeholder="Ex: Conversas iniciadas" className={inputCls} />
           </div>
         </div>
 
         <div>
           <div className="flex items-center justify-between mb-2">
-            <label className="text-caption text-muted-foreground">Campanhas (opcional)</label>
+            <label className="text-caption font-semibold text-fg-2">Campanhas (opcional)</label>
             <button
               onClick={() => setCampaigns(cs => [...cs, { id: '', name: '', spend: '', impressions: '', reach: '', link_clicks: '', results: '', start_date: '', end_date: '', note: '' }])}
               className="flex items-center gap-1 text-caption text-ink"
@@ -573,7 +579,7 @@ function ReportModal({ clientId, initial, defaults, onClose, onSaved }: {
           {campaigns.length === 0 && <p className="text-caption text-muted-foreground/60">Sem detalhamento por campanha — o cliente vê só os totais do mês.</p>}
           <div className="space-y-2">
             {campaigns.map((c, i) => (
-              <div key={i} className="bg-surface-2/70 rounded-xl p-3 space-y-2">
+              <div key={i} className="bg-surface/60 rounded-[18px] p-4 space-y-3">
                 <div className="flex items-center gap-2">
                   <input value={c.name} onChange={e => setCampaign(i, { name: e.target.value })} placeholder="Nome da campanha" className={`${inputCls} flex-1`} />
                   <button onClick={() => setCampaigns(cs => cs.filter((_, j) => j !== i))} className="text-muted-foreground hover:text-danger transition-colors p-1">
@@ -586,25 +592,25 @@ function ReportModal({ clientId, initial, defaults, onClose, onSaved }: {
                   ] as const).map(([k, label]) => (
                     <div key={k}>
                       <label className="block text-caption text-muted-foreground mb-1">{label}</label>
-                      <input value={c[k]} onChange={e => setCampaign(i, { [k]: e.target.value })} inputMode="decimal" className={`${inputCls} px-2 py-2 text-caption`} />
+                      <input value={c[k]} onChange={e => setCampaign(i, { [k]: e.target.value })} inputMode="decimal" className={smallInputCls} />
                     </div>
                   ))}
                 </div>
                 <div className="grid grid-cols-2 gap-2">
                   <div>
                     <label className="block text-caption text-muted-foreground mb-1">Começou a rodar em</label>
-                    <input type="date" value={c.start_date} onChange={e => setCampaign(i, { start_date: e.target.value })} className={`${inputCls} px-2 py-2 text-caption`} />
+                    <input type="date" value={c.start_date} onChange={e => setCampaign(i, { start_date: e.target.value })} className={smallInputCls} />
                   </div>
                   <div>
                     <label className="block text-caption text-muted-foreground mb-1">Encerrou em (vazio = no ar)</label>
-                    <input type="date" value={c.end_date} onChange={e => setCampaign(i, { end_date: e.target.value })} className={`${inputCls} px-2 py-2 text-caption`} />
+                    <input type="date" value={c.end_date} onChange={e => setCampaign(i, { end_date: e.target.value })} className={smallInputCls} />
                   </div>
                 </div>
                 <input
                   value={c.note}
                   onChange={e => setCampaign(i, { note: e.target.value })}
                   placeholder="Observação pro cliente (ex: foco ajustado, substituída pela nova versão em 28/09)"
-                  className={`${inputCls} px-2 py-2 text-caption`}
+                  className={smallInputCls}
                 />
               </div>
             ))}
@@ -617,7 +623,7 @@ function ReportModal({ clientId, initial, defaults, onClose, onSaved }: {
         </div>
 
         <div>
-          <label className="block text-caption text-muted-foreground mb-2">Análise do mês (aparece pro cliente)</label>
+          <label className="block text-caption font-semibold text-fg-2 mb-2">Análise do mês (aparece pro cliente)</label>
           <textarea
             value={analysis}
             onChange={e => setAnalysis(e.target.value)}
@@ -628,19 +634,7 @@ function ReportModal({ clientId, initial, defaults, onClose, onSaved }: {
         </div>
 
         {error && <p className="text-caption text-danger">{error}</p>}
-
-        <div className="flex gap-3">
-          {initial && (
-            <button onClick={remove} disabled={saving} className="border border-danger/30 text-danger/80 hover:bg-danger/10 text-body px-4 py-3 rounded-lg transition-colors disabled:opacity-50">
-              Apagar mês
-            </button>
-          )}
-          <button onClick={onClose} className="flex-1 border border-line text-body py-3 rounded-lg hover:bg-surface-2 transition-colors">Cancelar</button>
-          <button onClick={save} disabled={saving} className="flex-1 bg-ink hover:bg-ink-hover text-on-ink text-body py-3 rounded-lg transition-colors disabled:opacity-50">
-            {saving ? 'Salvando...' : 'Salvar'}
-          </button>
-        </div>
       </div>
-    </div>
+    </BigModal>
   )
 }

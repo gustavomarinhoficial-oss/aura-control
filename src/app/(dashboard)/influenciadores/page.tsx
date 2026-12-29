@@ -18,7 +18,7 @@ import { TemplatesModal } from '@/components/domain/influencers/TemplatesModal'
 import { type Activation, type Template, DEFAULT_TEMPLATES, stageOf } from '@/lib/influencers/activations'
 import { alpha } from '@/lib/utils'
 import { HubSelect } from '@/components/ui/HubSelect'
-import { BigModal, bigSubmitCls, bigInputCls } from '@/components/ui/BigModal'
+import { BigModal, ModalShell, bigSubmitCls, bigInputCls } from '@/components/ui/BigModal'
 import { InfluencerGuide, InfluencerSteps } from '@/components/domain/influencers/InfluencerGuide'
 
 interface Client { id: string; name: string }
@@ -512,23 +512,26 @@ export default function InfluenciadoresPage() {
       )}
 
       {selected && (
-        <div className="fixed inset-0 z-50 flex" onClick={() => setSelected(null)}>
-          <div className="flex-1 hidden md:block" />
-          <div className="w-full md:w-[420px] h-full bg-canvas border-l border-line overflow-y-auto flex flex-col"
-            onClick={e => e.stopPropagation()}>
+        <ModalShell onClose={() => setSelected(null)} width={760}>
 
             {/* Header */}
-            <div className="flex items-center justify-between px-5 py-4 border-b border-line shrink-0">
-              <div className="flex items-center gap-2 min-w-0">
-                {statusInfo && <div className="w-2 h-2 rounded-full shrink-0" style={{ backgroundColor: statusInfo.color }} />}
-                <span className="text-body font-medium truncate">{selected.name}</span>
+            <div className="flex items-center gap-4 px-4 md:px-7 py-4 md:py-5 border-b border-line shrink-0 pt-[max(1rem,env(safe-area-inset-top))]">
+              <span className="w-12 h-12 md:w-14 md:h-14 rounded-full bg-surface shadow-card flex items-center justify-center shrink-0 text-title font-bold" style={{ color: statusInfo?.color }}>
+                {selected.name.trim()[0]?.toUpperCase()}
+              </span>
+              <div className="min-w-0 flex-1">
+                <p className="text-title md:text-display font-extrabold tracking-tight leading-tight truncate">{selected.name}</p>
+                <p className="text-caption md:text-body text-muted-foreground truncate flex items-center gap-2">
+                  {statusInfo && <span className="w-2 h-2 rounded-full shrink-0" style={{ backgroundColor: statusInfo.color }} />}
+                  {[statusInfo?.label, selected.clients?.name, selected.instagram].filter(Boolean).join(' · ')}
+                </p>
               </div>
-              <button onClick={() => setSelected(null)} className="text-muted-foreground hover:text-foreground transition-colors shrink-0">
-                <X size={16} />
+              <button onClick={() => setSelected(null)} aria-label="Fechar" className="w-10 h-10 flex items-center justify-center rounded-full hover:bg-surface-2 shrink-0">
+                <X size={20} />
               </button>
             </div>
 
-            <div className="flex-1 overflow-y-auto px-5 py-4 space-y-5">
+            <div className="flex-1 overflow-y-auto overscroll-contain px-4 md:px-7 py-4 md:py-6 space-y-5">
 
               {/* Status */}
               <div>
@@ -556,56 +559,56 @@ export default function InfluenciadoresPage() {
               {/* Campos */}
               <div className="space-y-3">
                 <div>
-                  <label className="text-caption text-muted-foreground flex items-center gap-2 mb-2"><User size={10} /> Nome</label>
+                  <label className="text-caption font-semibold text-fg-2 flex items-center gap-2 mb-2"><User size={10} /> Nome</label>
                   <input value={editForm.name} onChange={e => setEditForm(f => ({ ...f, name: e.target.value }))}
-                    className="w-full bg-surface border border-line rounded-lg px-3 py-2 text-body focus:outline-none focus:border-ink" />
+                    className="w-full bg-surface shadow-card rounded-[14px] px-4 py-3 text-body text-foreground placeholder:text-muted-foreground focus:outline-none focus:ring-1 focus:ring-ink/30" />
                 </div>
 
                 <div className="grid grid-cols-2 gap-2">
                   <div>
-                    <label className="text-caption text-muted-foreground flex items-center gap-2 mb-2"><Tag size={10} /> Nicho</label>
+                    <label className="text-caption font-semibold text-fg-2 flex items-center gap-2 mb-2"><Tag size={10} /> Nicho</label>
                     <input placeholder="Restaurantes" value={editForm.niche} onChange={e => setEditForm(f => ({ ...f, niche: e.target.value }))}
-                      className="w-full bg-surface border border-line rounded-lg px-3 py-2 text-body focus:outline-none focus:border-ink placeholder:text-muted-foreground" />
+                      className="w-full bg-surface shadow-card rounded-[14px] px-4 py-3 text-body text-foreground placeholder:text-muted-foreground focus:outline-none focus:ring-1 focus:ring-ink/30" />
                   </div>
                   <div>
-                    <label className="text-caption text-muted-foreground flex items-center gap-2 mb-2"><AtSign size={10} /> Instagram</label>
+                    <label className="text-caption font-semibold text-fg-2 flex items-center gap-2 mb-2"><AtSign size={10} /> Instagram</label>
                     <input placeholder="@influenciador" value={editForm.instagram} onChange={e => setEditForm(f => ({ ...f, instagram: e.target.value }))}
-                      className="w-full bg-surface border border-line rounded-lg px-3 py-2 text-body focus:outline-none focus:border-ink placeholder:text-muted-foreground" />
+                      className="w-full bg-surface shadow-card rounded-[14px] px-4 py-3 text-body text-foreground placeholder:text-muted-foreground focus:outline-none focus:ring-1 focus:ring-ink/30" />
                   </div>
                 </div>
 
                 <div className="grid grid-cols-2 gap-2">
                   <div>
-                    <label className="text-caption text-muted-foreground flex items-center gap-2 mb-2"><Phone size={10} /> WhatsApp</label>
+                    <label className="text-caption font-semibold text-fg-2 flex items-center gap-2 mb-2"><Phone size={10} /> WhatsApp</label>
                     <input placeholder="(11) 99999-9999" value={editForm.phone} onChange={e => setEditForm(f => ({ ...f, phone: e.target.value }))}
-                      className="w-full bg-surface border border-line rounded-lg px-3 py-2 text-body focus:outline-none focus:border-ink placeholder:text-muted-foreground" />
+                      className="w-full bg-surface shadow-card rounded-[14px] px-4 py-3 text-body text-foreground placeholder:text-muted-foreground focus:outline-none focus:ring-1 focus:ring-ink/30" />
                   </div>
                   <div>
-                    <label className="text-caption text-muted-foreground flex items-center gap-2 mb-2"><DollarSign size={10} /> Valor negociado</label>
+                    <label className="text-caption font-semibold text-fg-2 flex items-center gap-2 mb-2"><DollarSign size={10} /> Valor negociado</label>
                     <MoneyInput placeholder="0,00" value={editForm.value} onValueChange={v => setEditForm(f => ({ ...f, value: v }))}
-                      className="w-full bg-surface border border-line rounded-lg px-3 py-2 text-body focus:outline-none focus:border-ink placeholder:text-muted-foreground" />
+                      className="w-full bg-surface shadow-card rounded-[14px] px-4 py-3 text-body text-foreground placeholder:text-muted-foreground focus:outline-none focus:ring-1 focus:ring-ink/30" />
                   </div>
                 </div>
 
                 <div>
-                  <label className="text-caption text-muted-foreground flex items-center gap-2 mb-2"><Mail size={10} /> Email</label>
+                  <label className="text-caption font-semibold text-fg-2 flex items-center gap-2 mb-2"><Mail size={10} /> Email</label>
                   <input type="email" placeholder="contato@influenciador.com" value={editForm.email} onChange={e => setEditForm(f => ({ ...f, email: e.target.value }))}
-                    className="w-full bg-surface border border-line rounded-lg px-3 py-2 text-body focus:outline-none focus:border-ink placeholder:text-muted-foreground" />
+                    className="w-full bg-surface shadow-card rounded-[14px] px-4 py-3 text-body text-foreground placeholder:text-muted-foreground focus:outline-none focus:ring-1 focus:ring-ink/30" />
                 </div>
 
                 <div className="grid grid-cols-2 gap-2">
                   <div>
-                    <label className="text-caption text-muted-foreground flex items-center gap-2 mb-2"><Building2 size={10} /> Cliente</label>
+                    <label className="text-caption font-semibold text-fg-2 flex items-center gap-2 mb-2"><Building2 size={10} /> Cliente</label>
                     <HubSelect value={editForm.client_id} onChange={e => setEditForm(f => ({ ...f, client_id: e.target.value }))}
-                      className="w-full bg-surface border border-line rounded-lg px-3 py-2 text-body focus:outline-none focus:border-ink text-foreground">
+                      className="w-full bg-surface shadow-card rounded-[14px] px-4 py-3 text-body text-foreground placeholder:text-muted-foreground focus:outline-none focus:ring-1 focus:ring-ink/30">
                       <option value="">Sem cliente vinculado</option>
                       {clients.map(c => <option key={c.id} value={c.id}>{c.name}</option>)}
                     </HubSelect>
                   </div>
                   <div>
-                    <label className="text-caption text-muted-foreground flex items-center gap-2 mb-2"><User size={10} /> Responsável</label>
+                    <label className="text-caption font-semibold text-fg-2 flex items-center gap-2 mb-2"><User size={10} /> Responsável</label>
                     <HubSelect value={editForm.responsible} onChange={e => setEditForm(f => ({ ...f, responsible: e.target.value }))}
-                      className="w-full bg-surface border border-line rounded-lg px-3 py-2 text-body focus:outline-none focus:border-ink text-foreground">
+                      className="w-full bg-surface shadow-card rounded-[14px] px-4 py-3 text-body text-foreground placeholder:text-muted-foreground focus:outline-none focus:ring-1 focus:ring-ink/30">
                       <option value="">{DEFAULT_RESPONSIBLE} (padrão)</option>
                       {members.map(m => <option key={m.id} value={m.name}>{m.name}</option>)}
                       {editForm.responsible && !members.some(m => m.name === editForm.responsible) && <option value={editForm.responsible}>{editForm.responsible}</option>}
@@ -614,13 +617,13 @@ export default function InfluenciadoresPage() {
                 </div>
 
                 <div>
-                  <label className="text-caption text-muted-foreground flex items-center gap-2 mb-2"><Tag size={10} /> Ativação</label>
+                  <label className="text-caption font-semibold text-fg-2 flex items-center gap-2 mb-2"><Tag size={10} /> Ativação</label>
                   <HubSelect value={editForm.activation_id} onChange={e => {
                     const v = e.target.value
                     const act = activations.find(a => a.id === v)
                     setEditForm(f => ({ ...f, activation_id: v, client_id: act?.client_id ?? f.client_id }))
                   }}
-                    className="w-full bg-surface border border-line rounded-lg px-3 py-2 text-body focus:outline-none focus:border-ink text-foreground">
+                    className="w-full bg-surface shadow-card rounded-[14px] px-4 py-3 text-body text-foreground placeholder:text-muted-foreground focus:outline-none focus:ring-1 focus:ring-ink/30">
                     <option value="">Sem ativação (contato solto)</option>
                     {activations.filter(a => a.status === 'andamento' || a.id === editForm.activation_id).filter(a => !editForm.client_id || a.client_id === editForm.client_id || a.id === editForm.activation_id).map(a => (
                       <option key={a.id} value={a.id}>{a.clients?.name ?? 'Sem cliente'} · etapa {a.stage} ({stageOf(a.stage).short}){a.objective ? ` · ${a.objective.slice(0, 30)}` : ''}</option>
@@ -633,34 +636,34 @@ export default function InfluenciadoresPage() {
 
                 <div className="grid grid-cols-2 gap-2">
                   <div>
-                    <label className="text-caption text-muted-foreground flex items-center gap-2 mb-2"><Users size={10} /> Seguidores</label>
+                    <label className="text-caption font-semibold text-fg-2 flex items-center gap-2 mb-2"><Users size={10} /> Seguidores</label>
                     <input type="number" inputMode="numeric" min={0} placeholder="25000" value={editForm.followers} onChange={e => setEditForm(f => ({ ...f, followers: e.target.value }))}
-                      className="w-full bg-surface border border-line rounded-lg px-3 py-2 text-body focus:outline-none focus:border-ink placeholder:text-muted-foreground" />
+                      className="w-full bg-surface shadow-card rounded-[14px] px-4 py-3 text-body text-foreground placeholder:text-muted-foreground focus:outline-none focus:ring-1 focus:ring-ink/30" />
                   </div>
                   <div>
-                    <label className="text-caption text-muted-foreground flex items-center gap-2 mb-2"><TrendingUp size={10} /> Engajamento (%)</label>
+                    <label className="text-caption font-semibold text-fg-2 flex items-center gap-2 mb-2"><TrendingUp size={10} /> Engajamento (%)</label>
                     <input type="number" inputMode="decimal" step="0.1" min={0} placeholder="3,5" value={editForm.engagement} onChange={e => setEditForm(f => ({ ...f, engagement: e.target.value }))}
-                      className="w-full bg-surface border border-line rounded-lg px-3 py-2 text-body focus:outline-none focus:border-ink placeholder:text-muted-foreground" />
+                      className="w-full bg-surface shadow-card rounded-[14px] px-4 py-3 text-body text-foreground placeholder:text-muted-foreground focus:outline-none focus:ring-1 focus:ring-ink/30" />
                   </div>
                 </div>
 
                 <div className="grid grid-cols-2 gap-2">
                   <div>
-                    <label className="text-caption text-muted-foreground flex items-center gap-2 mb-2"><CalendarDays size={10} /> Data do pedido</label>
+                    <label className="text-caption font-semibold text-fg-2 flex items-center gap-2 mb-2"><CalendarDays size={10} /> Data do pedido</label>
                     <input type="date" value={editForm.requested_at}
                       onChange={e => { const v = e.target.value; setEditForm(f => ({ ...f, requested_at: v, response_due: v ? addDays(v, RESPONSE_DAYS) : f.response_due })) }}
-                      className="w-full bg-surface border border-line rounded-lg px-3 py-2 text-body focus:outline-none focus:border-ink text-foreground" />
+                      className="w-full bg-surface shadow-card rounded-[14px] px-4 py-3 text-body text-foreground placeholder:text-muted-foreground focus:outline-none focus:ring-1 focus:ring-ink/30" />
                   </div>
                   <div>
-                    <label className="text-caption text-muted-foreground flex items-center gap-2 mb-2"><CalendarDays size={10} /> Prazo de resposta</label>
+                    <label className="text-caption font-semibold text-fg-2 flex items-center gap-2 mb-2"><CalendarDays size={10} /> Prazo de resposta</label>
                     <input type="date" value={editForm.response_due} onChange={e => setEditForm(f => ({ ...f, response_due: e.target.value }))}
-                      className={`w-full bg-surface border rounded-lg px-3 py-2 text-body focus:outline-none focus:border-ink text-foreground ${selected.status === 'a_contatar' && editForm.response_due && editForm.response_due < today ? 'border-danger/50' : 'border-line'}`} />
+                      className={`w-full bg-surface shadow-card rounded-[14px] px-4 py-3 text-body text-foreground focus:outline-none border ${selected.status === 'a_contatar' && editForm.response_due && editForm.response_due < today ? 'border-danger/50' : 'border-line'}`} />
                   </div>
                 </div>
                 <p className="text-caption text-muted-foreground -mt-1">Prazo padrão: 72h depois do pedido. Passou sem resposta, vira &quot;Sem resposta&quot; sozinho e a Mariana é avisada.</p>
 
                 <div>
-                  <label className="text-caption text-muted-foreground flex items-center gap-2 mb-2"><Paperclip size={10} /> Mídia kit</label>
+                  <label className="text-caption font-semibold text-fg-2 flex items-center gap-2 mb-2"><Paperclip size={10} /> Mídia kit</label>
                   <div className="flex gap-2">
                     <input placeholder="Link do mídia kit" value={editForm.media_kit_url} onChange={e => setEditForm(f => ({ ...f, media_kit_url: e.target.value }))}
                       className="flex-1 min-w-0 bg-surface border border-line rounded-lg px-3 py-2 text-body focus:outline-none focus:border-ink placeholder:text-muted-foreground" />
@@ -675,15 +678,15 @@ export default function InfluenciadoresPage() {
                 </div>
 
                 <div>
-                  <label className="text-caption text-muted-foreground flex items-center gap-2 mb-2"><FileText size={10} /> Observações</label>
+                  <label className="text-caption font-semibold text-fg-2 flex items-center gap-2 mb-2"><FileText size={10} /> Observações</label>
                   <textarea rows={4} placeholder="Notas, próximos passos, contexto..." value={editForm.notes} onChange={e => setEditForm(f => ({ ...f, notes: e.target.value }))}
-                    className="w-full bg-surface border border-line rounded-lg px-3 py-2 text-body focus:outline-none focus:border-ink placeholder:text-muted-foreground resize-none" />
+                    className="w-full bg-surface shadow-card rounded-[14px] px-4 py-3 text-body text-foreground placeholder:text-muted-foreground focus:outline-none focus:ring-1 focus:ring-ink/30 resize-none" />
                 </div>
               </div>
 
               {/* Histórico: o mesmo influenciador com outras empresas */}
               <div>
-                <label className="text-caption text-muted-foreground flex items-center gap-2 mb-2"><History size={10} /> Histórico com a OWL</label>
+                <label className="text-caption font-semibold text-fg-2 flex items-center gap-2 mb-2"><History size={10} /> Histórico com a OWL</label>
                 {history.length === 0 ? (
                   <p className="text-caption text-muted-foreground">Primeira vez com a OWL{igHandle(selected) ? '' : ' (preencha o @ para juntar o histórico)'}.</p>
                 ) : (
@@ -691,7 +694,7 @@ export default function InfluenciadoresPage() {
                     {history.map(h => {
                       const st = statusOf(h.status)
                       return (
-                        <button key={h.id} onClick={() => openEdit(h)} className="w-full text-left flex items-center justify-between gap-2 bg-surface border border-line hover:border-line-strong rounded-lg px-3 py-2">
+                        <button key={h.id} onClick={() => openEdit(h)} className="w-full text-left flex items-center justify-between gap-2 bg-surface shadow-card hover:bg-surface-2 rounded-[14px] px-4 py-3">
                           <div className="min-w-0">
                             <p className="text-caption truncate">{h.clients?.name ?? 'Sem cliente'}</p>
                             <p className="text-caption truncate" style={{ color: st?.color }}>{st?.label} · {brDate((h.requested_at ?? h.created_at).slice(0, 10))}/{(h.requested_at ?? h.created_at).slice(2, 4)}</p>
@@ -708,23 +711,22 @@ export default function InfluenciadoresPage() {
             </div>
 
             {/* Footer */}
-            <div className="px-5 py-4 border-t border-line flex items-center gap-2 shrink-0">
+            <div className="px-4 md:px-7 py-3 md:py-4 border-t border-line flex items-center gap-2 shrink-0 pb-[max(0.75rem,env(safe-area-inset-bottom))]">
               <button onClick={deleteInfluencer} disabled={deleting}
-                className="flex items-center gap-2 text-caption border border-danger/30 text-danger/70 hover:text-danger hover:bg-danger/10 px-3 py-2 rounded-lg transition-colors disabled:opacity-40">
-                <Trash2 size={12} /> {deleting ? 'Apagando...' : 'Apagar'}
+                className="h-11 px-4 flex items-center gap-2 text-body font-medium text-danger hover:bg-danger/10 rounded-full transition-colors disabled:opacity-40">
+                <Trash2 size={16} /> <span className="hidden sm:inline">{deleting ? 'Apagando...' : 'Apagar'}</span>
               </button>
               <button onClick={() => duplicateInfluencer(selected)}
                 title="Duplicar (ex: pra outra empresa)"
-                className="flex items-center gap-2 text-caption border border-line text-muted-foreground hover:text-foreground hover:bg-surface px-3 py-2 rounded-lg transition-colors">
-                <Copy size={12} /> Duplicar
+                className="h-11 px-4 flex items-center gap-2 text-body font-medium border border-line-strong hover:bg-surface-2 rounded-full transition-colors">
+                <Copy size={16} /> Duplicar
               </button>
               <button onClick={saveEdit} disabled={saving || !editForm.name.trim()}
-                className="flex-1 flex items-center justify-center gap-2 text-body bg-ink hover:bg-ink-hover text-on-ink py-2 rounded-lg transition-colors disabled:opacity-50">
-                <Check size={13} /> {saving ? 'Salvando...' : 'Salvar'}
+                className={`${bigSubmitCls} ml-auto`}>
+                <Check size={16} /> {saving ? 'Salvando...' : 'Salvar'}
               </button>
             </div>
-          </div>
-        </div>
+        </ModalShell>
       )}
     </div>
   )

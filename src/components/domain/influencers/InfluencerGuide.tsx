@@ -59,7 +59,7 @@ export function InfluencerGuide({ start = 0, onClose }: { start?: number; onClos
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
             <div className="rounded-[14px] bg-surface shadow-card p-4">
               <p className="text-caption text-muted-foreground flex items-center gap-2"><Users size={14} /> Quem faz</p>
-              <p className="text-body font-semibold mt-1">{stage.owner}{stage.alt ? ` (ou ${stage.alt})` : ''}{stage.support ? `, com apoio da ${stage.support}` : ''}</p>
+              <p className="text-body font-semibold mt-1">{stage.owner}{stage.alt ? ` (ou ${stage.alt})` : ''}{stage.support ? ` e ${stage.support}` : ''}</p>
               <p className="text-caption text-muted-foreground">{stage.area}</p>
             </div>
             <div className="rounded-[14px] bg-surface shadow-card p-4">

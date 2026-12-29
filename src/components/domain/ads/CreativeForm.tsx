@@ -1,11 +1,12 @@
 'use client'
 
 import { useRef, useState } from 'react'
-import { X, Loader2, Upload, ArrowLeft, ArrowRight, Trash2, Film, ImageIcon } from 'lucide-react'
+import { Loader2, Upload, Clapperboard, ArrowLeft, ArrowRight, Trash2, Film, ImageIcon } from 'lucide-react'
 import { AdPreview } from './AdPreview'
 import { inputCls, Field } from './CampaignForm'
 import { PLACEMENTS, CTAS, DESTINATIONS, APPROVAL_STATUS, isVideoUrl, type AdCreative } from '@/lib/ads/constants'
 import { HubSelect } from '@/components/ui/HubSelect'
+import { BigModal, bigSubmitCls } from '@/components/ui/BigModal'
 
 const MAX_FILES = 10
 const MAX_VIDEO_MB = 500
@@ -129,15 +130,12 @@ export function CreativeForm({ campaignId, clientName, logoUrl, initial, onClose
   const destPlaceholder = form.destination_type === 'whatsapp' ? '21 99999-8888' : form.destination_type === 'instagram' ? '@perfil' : 'https://…'
 
   return (
-    <div className="fixed inset-0 bg-black/40 z-50 flex items-center justify-center p-4 backdrop-blur-sm" onClick={e => { if (e.target === e.currentTarget && !uploading) onClose() }}>
-      <div className="bg-surface rounded-2xl w-full max-w-4xl max-h-[92vh] overflow-y-auto p-6 shadow-float">
-        <div className="flex items-center justify-between mb-4">
-          <h2 className="text-body font-semibold">{initial ? 'Editar criativo' : 'Novo criativo'}</h2>
-          <button onClick={onClose} disabled={!!uploading} className="text-muted-foreground hover:text-foreground disabled:opacity-40"><X size={15} /></button>
-        </div>
-
+    <BigModal icon={Clapperboard} title={initial ? 'Editar criativo' : 'Novo criativo'} subtitle="Mídia, texto e botão do anúncio, com a prévia ao lado" width={960}
+      onClose={() => { if (!uploading) onClose() }}
+      footer={<button onClick={save} disabled={saving || !!uploading} className={bigSubmitCls}>{saving && <Loader2 size={16} className="animate-spin" />}{initial ? 'Salvar' : 'Criar criativo'}</button>}>
+      <div>
         <div className="grid md:grid-cols-[1fr_320px] gap-6">
-          <div className="space-y-3">
+          <div className="space-y-5">
             <Field label="Nome do criativo">
               <input autoFocus value={form.name} onChange={e => set('name', e.target.value)} placeholder='Ex.: Reels terça, escalopes' className={inputCls} />
             </Field>
@@ -159,7 +157,7 @@ export function CreativeForm({ campaignId, clientName, logoUrl, initial, onClose
                     <div className="h-1.5 bg-surface-3 rounded-full overflow-hidden"><div className="h-full bg-success transition-all" style={{ width: `${uploading.pct}%` }} /></div>
                   </div>
                 ) : form.media_urls.length < MAX_FILES && (
-                  <button onClick={() => fileRef.current?.click()} className="w-full flex items-center justify-center gap-2 text-caption py-3 rounded-lg border border-dashed border-line-strong text-muted-foreground hover:text-foreground hover:border-ink">
+                  <button onClick={() => fileRef.current?.click()} className="w-full flex items-center justify-center gap-2 text-body py-4 rounded-[14px] border border-dashed border-line-strong text-muted-foreground hover:text-foreground hover:border-ink">
                     <Upload size={13} /> Enviar vídeo ou imagens
                   </button>
                 )}
@@ -171,7 +169,7 @@ export function CreativeForm({ campaignId, clientName, logoUrl, initial, onClose
             {form.media_urls.some(isVideoUrl) && (
               <Field label="Capa do vídeo (opcional)">
                 <div className="flex items-center gap-2">
-                  <button onClick={() => coverRef.current?.click()} disabled={!!uploading} className="text-caption px-3 py-2 rounded-lg border border-line hover:border-ink disabled:opacity-40">
+                  <button onClick={() => coverRef.current?.click()} disabled={!!uploading} className="h-10 px-4 rounded-full bg-surface shadow-card text-body font-medium hover:text-ink disabled:opacity-40">
                     {form.cover_url ? 'Trocar capa' : 'Enviar capa'}
                   </button>
                   {form.cover_url && <button onClick={() => set('cover_url', null)} className="text-caption text-muted-foreground hover:text-danger">Remover</button>}
@@ -184,15 +182,15 @@ export function CreativeForm({ campaignId, clientName, logoUrl, initial, onClose
               <div className="grid grid-cols-3 gap-2">
                 {Object.entries(PLACEMENTS).map(([k, v]) => (
                   <button key={k} onClick={() => set('placement', k as Form['placement'])}
-                    className={`text-caption py-2 rounded-lg border transition-colors ${form.placement === k ? 'border-ink bg-ink/10 text-foreground' : 'border-line text-muted-foreground hover:text-foreground'}`}>{v}</button>
+                    className={`h-10 rounded-full text-body font-medium transition-colors ${form.placement === k ? 'bg-ink text-on-ink' : 'bg-surface shadow-card text-fg-2 hover:text-ink'}`}>{v}</button>
                 ))}
               </div>
             </Field>
 
             <Field label="Texto principal">
-              <textarea value={form.primary_text} onChange={e => set('primary_text', e.target.value)} rows={4} placeholder="O texto que aparece em cima do anúncio" className={inputCls} />
+              <textarea value={form.primary_text} onChange={e => set('primary_text', e.target.value)} rows={4} placeholder="O texto que aparece em cima do anúncio" className={`${inputCls} resize-none`} />
             </Field>
-            <div className="grid grid-cols-2 gap-3">
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
               <Field label="Título (opcional)">
                 <input value={form.headline} onChange={e => set('headline', e.target.value)} placeholder="Ex.: Reserve sua mesa" className={inputCls} />
               </Field>
@@ -226,19 +224,13 @@ export function CreativeForm({ campaignId, clientName, logoUrl, initial, onClose
           </div>
 
           <div>
-            <p className="text-caption text-muted-foreground mb-2">Prévia</p>
+            <p className="text-caption font-semibold text-fg-2 mb-2">Prévia</p>
             <AdPreview creative={{ ...form, destination_type: form.destination_type || null }} clientName={clientName} logoUrl={logoUrl} />
           </div>
         </div>
 
         {error && <p className="text-caption text-danger mt-4">{error}</p>}
-        <div className="flex justify-end gap-2 mt-4">
-          <button onClick={onClose} disabled={!!uploading} className="text-body px-4 py-2 text-muted-foreground hover:text-foreground disabled:opacity-40">Cancelar</button>
-          <button onClick={save} disabled={saving || !!uploading} className="text-body font-medium px-4 py-2 rounded-lg bg-ink text-on-ink disabled:opacity-50 flex items-center gap-2">
-            {saving && <Loader2 size={13} className="animate-spin" />}{initial ? 'Salvar' : 'Criar criativo'}
-          </button>
-        </div>
       </div>
-    </div>
+    </BigModal>
   )
 }

@@ -2,12 +2,13 @@
 
 import { useEffect, useState, useCallback } from 'react'
 import Link from 'next/link'
-import { Plus, X, Trash2, Wallet, TrendingUp, TrendingDown, Target, Pencil, Check, List, PiggyBank, ShieldCheck, Layers, BarChart3, ChevronRight, CalendarDays, Flag, ArrowUp, ArrowDown, ArrowRight, Info } from 'lucide-react'
+import { Plus, Trash2, Wallet, TrendingUp, TrendingDown, Target, Pencil, Check, List, PiggyBank, ShieldCheck, Layers, BarChart3, ChevronRight, CalendarDays, Flag, ArrowUp, ArrowDown, ArrowRight, Info } from 'lucide-react'
 import { ResponsiveContainer, AreaChart, Area, XAxis, YAxis, CartesianGrid, Tooltip, PieChart, Pie, Cell } from 'recharts'
 import { btnPrimary } from '@/components/ui/kit'
 import { formatBRL, formatDate, valuesHidden } from '@/lib/utils/format'
 import { MoneyInput } from '@/components/ui/MoneyInput'
 import { HubSelect } from '@/components/ui/HubSelect'
+import { BigModal, bigSubmitCls, bigInputCls } from '@/components/ui/BigModal'
 
 interface CashMovement {
   id: string
@@ -427,68 +428,59 @@ function CaixaTab() {
       </button>
 
       {showNew && (
-        <div className="fixed inset-0 bg-black/40 z-50 flex items-center justify-center p-4 backdrop-blur-sm" onClick={e => { if (e.target === e.currentTarget) setShowNew(false) }}>
-          <div className="bg-surface rounded-2xl w-full max-w-sm p-6 space-y-4 shadow-float">
-            <div className="flex items-center justify-between">
-              <h2 className="text-body font-semibold">Novo movimento da reserva</h2>
-              <button onClick={() => setShowNew(false)} className="text-muted-foreground hover:text-foreground"><X size={16} /></button>
-            </div>
+        <BigModal icon={PiggyBank} title="Novo movimento da reserva" subtitle="Entrada ou saída da reserva de caixa" width={640} onClose={() => setShowNew(false)}
+          footer={<button onClick={addMovement} disabled={saving} className={bigSubmitCls}>{saving ? 'Salvando...' : 'Salvar'}</button>}>
+          <div className="space-y-5">
 
             <div>
-              <label className="block text-caption text-muted-foreground mb-2">Tipo</label>
+              <label className="block text-caption font-semibold text-fg-2 mb-2">Tipo</label>
               <HubSelect
                 value={form.type}
                 onChange={e => { const type = e.target.value; setForm(f => ({ ...f, type, direction: TYPE_META[type].defaultDirection })) }}
-                className="w-full bg-canvas border border-line rounded-lg px-3 py-3 text-body focus:outline-none focus:border-ink"
+                className={bigInputCls}
               >
                 {Object.entries(TYPE_META).map(([key, meta]) => <option key={key} value={key}>{meta.label}</option>)}
               </HubSelect>
             </div>
 
             <div>
-              <label className="block text-caption text-muted-foreground mb-2">Direção</label>
+              <label className="block text-caption font-semibold text-fg-2 mb-2">Direção</label>
               <div className="flex gap-2">
                 <button type="button" onClick={() => setForm(f => ({ ...f, direction: 'entrada' }))}
-                  className={`flex-1 flex items-center justify-center gap-2 text-body py-2 rounded-lg border transition-colors ${form.direction === 'entrada' ? 'bg-success/15 border-success/40 text-success' : 'border-line text-muted-foreground'}`}>
+                  className={`flex-1 h-11 flex items-center justify-center gap-2 text-body font-medium rounded-full transition-colors ${form.direction === 'entrada' ? 'bg-success/15 text-success ring-1 ring-success/40' : 'bg-surface shadow-card text-muted-foreground'}`}>
                   <TrendingUp size={13} /> Entrada
                 </button>
                 <button type="button" onClick={() => setForm(f => ({ ...f, direction: 'saida' }))}
-                  className={`flex-1 flex items-center justify-center gap-2 text-body py-2 rounded-lg border transition-colors ${form.direction === 'saida' ? 'bg-danger/15 border-danger/40 text-danger' : 'border-line text-muted-foreground'}`}>
+                  className={`flex-1 h-11 flex items-center justify-center gap-2 text-body font-medium rounded-full transition-colors ${form.direction === 'saida' ? 'bg-danger/15 text-danger ring-1 ring-danger/40' : 'bg-surface shadow-card text-muted-foreground'}`}>
                   <TrendingDown size={13} /> Saída
                 </button>
               </div>
             </div>
 
-            <div className="grid grid-cols-2 gap-3">
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
               <div>
-                <label className="block text-caption text-muted-foreground mb-2">Valor (R$)</label>
+                <label className="block text-caption font-semibold text-fg-2 mb-2">Valor (R$)</label>
                 <MoneyInput autoFocus placeholder="0,00" value={form.amount} onValueChange={v => setForm(f => ({ ...f, amount: v }))}
-                  className="w-full bg-canvas border border-line rounded-lg px-3 py-3 text-body focus:outline-none focus:border-ink placeholder:text-muted-foreground" />
+                  className={bigInputCls} />
               </div>
               <div>
-                <label className="block text-caption text-muted-foreground mb-2">Data</label>
+                <label className="block text-caption font-semibold text-fg-2 mb-2">Data</label>
                 <input type="date" value={form.date} onChange={e => setForm(f => ({ ...f, date: e.target.value }))}
-                  className="w-full bg-canvas border border-line rounded-lg px-3 py-3 text-body focus:outline-none focus:border-ink" />
+                  className={bigInputCls} />
               </div>
             </div>
 
             <div>
-              <label className="block text-caption text-muted-foreground mb-2">Nota (opcional)</label>
+              <label className="block text-caption font-semibold text-fg-2 mb-2">Nota (opcional)</label>
               <textarea rows={2} value={form.note} onChange={e => setForm(f => ({ ...f, note: e.target.value }))}
                 placeholder="Contexto do movimento..."
-                className="w-full bg-canvas border border-line rounded-lg px-3 py-2 text-body focus:outline-none focus:border-ink resize-none placeholder:text-muted-foreground" />
+                className={`${bigInputCls} resize-none`} />
             </div>
 
             {formError && <p className="text-caption text-danger">{formError}</p>}
 
-            <div className="flex gap-3">
-              <button onClick={() => setShowNew(false)} className="flex-1 border border-line text-body py-3 rounded-lg hover:bg-surface-2 transition-colors">Cancelar</button>
-              <button onClick={addMovement} disabled={saving} className="flex-1 bg-ink hover:bg-ink-hover text-on-ink text-body py-3 rounded-lg transition-colors disabled:opacity-50">
-                {saving ? 'Salvando...' : 'Salvar'}
-              </button>
-            </div>
           </div>
-        </div>
+        </BigModal>
       )}
     </div>
   )
@@ -643,68 +635,59 @@ function AntecipadaTab() {
       )}
 
       {showNew && (
-        <div className="fixed inset-0 bg-black/40 z-50 flex items-center justify-center p-4 backdrop-blur-sm" onClick={e => { if (e.target === e.currentTarget) setShowNew(false) }}>
-          <div className="bg-surface rounded-2xl w-full max-w-sm p-6 space-y-4 shadow-float">
-            <div className="flex items-center justify-between">
-              <h2 className="text-body font-semibold">Novo movimento — receita antecipada</h2>
-              <button onClick={() => setShowNew(false)} className="text-muted-foreground hover:text-foreground"><X size={16} /></button>
-            </div>
+        <BigModal icon={Wallet} title="Novo movimento — receita antecipada" subtitle="Depósito, rendimento ou retirada" width={640} onClose={() => setShowNew(false)}
+          footer={<button onClick={addMovement} disabled={saving} className={bigSubmitCls}>{saving ? 'Salvando...' : 'Salvar'}</button>}>
+          <div className="space-y-5">
 
             <div>
-              <label className="block text-caption text-muted-foreground mb-2">Tipo</label>
+              <label className="block text-caption font-semibold text-fg-2 mb-2">Tipo</label>
               <HubSelect
                 value={form.type}
                 onChange={e => { const type = e.target.value as AdvanceMovement['type']; setForm(f => ({ ...f, type, direction: ADVANCE_TYPE_META[type].defaultDirection })) }}
-                className="w-full bg-canvas border border-line rounded-lg px-3 py-3 text-body focus:outline-none focus:border-ink"
+                className={bigInputCls}
               >
                 {Object.entries(ADVANCE_TYPE_META).map(([key, meta]) => <option key={key} value={key}>{meta.label}</option>)}
               </HubSelect>
             </div>
 
             <div>
-              <label className="block text-caption text-muted-foreground mb-2">Direção</label>
+              <label className="block text-caption font-semibold text-fg-2 mb-2">Direção</label>
               <div className="flex gap-2">
                 <button type="button" onClick={() => setForm(f => ({ ...f, direction: 'entrada' }))}
-                  className={`flex-1 flex items-center justify-center gap-2 text-body py-2 rounded-lg border transition-colors ${form.direction === 'entrada' ? 'bg-success/15 border-success/40 text-success' : 'border-line text-muted-foreground'}`}>
+                  className={`flex-1 h-11 flex items-center justify-center gap-2 text-body font-medium rounded-full transition-colors ${form.direction === 'entrada' ? 'bg-success/15 text-success ring-1 ring-success/40' : 'bg-surface shadow-card text-muted-foreground'}`}>
                   <TrendingUp size={13} /> Entrada
                 </button>
                 <button type="button" onClick={() => setForm(f => ({ ...f, direction: 'saida' }))}
-                  className={`flex-1 flex items-center justify-center gap-2 text-body py-2 rounded-lg border transition-colors ${form.direction === 'saida' ? 'bg-danger/15 border-danger/40 text-danger' : 'border-line text-muted-foreground'}`}>
+                  className={`flex-1 h-11 flex items-center justify-center gap-2 text-body font-medium rounded-full transition-colors ${form.direction === 'saida' ? 'bg-danger/15 text-danger ring-1 ring-danger/40' : 'bg-surface shadow-card text-muted-foreground'}`}>
                   <TrendingDown size={13} /> Saída
                 </button>
               </div>
             </div>
 
-            <div className="grid grid-cols-2 gap-3">
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
               <div>
-                <label className="block text-caption text-muted-foreground mb-2">Valor (R$)</label>
+                <label className="block text-caption font-semibold text-fg-2 mb-2">Valor (R$)</label>
                 <MoneyInput autoFocus placeholder="0,00" value={form.amount} onValueChange={v => setForm(f => ({ ...f, amount: v }))}
-                  className="w-full bg-canvas border border-line rounded-lg px-3 py-3 text-body focus:outline-none focus:border-ink placeholder:text-muted-foreground" />
+                  className={bigInputCls} />
               </div>
               <div>
-                <label className="block text-caption text-muted-foreground mb-2">Data</label>
+                <label className="block text-caption font-semibold text-fg-2 mb-2">Data</label>
                 <input type="date" value={form.date} onChange={e => setForm(f => ({ ...f, date: e.target.value }))}
-                  className="w-full bg-canvas border border-line rounded-lg px-3 py-3 text-body focus:outline-none focus:border-ink" />
+                  className={bigInputCls} />
               </div>
             </div>
 
             <div>
-              <label className="block text-caption text-muted-foreground mb-2">Nota (opcional)</label>
+              <label className="block text-caption font-semibold text-fg-2 mb-2">Nota (opcional)</label>
               <textarea rows={2} value={form.note} onChange={e => setForm(f => ({ ...f, note: e.target.value }))}
                 placeholder="Ex: qual cliente, referente a qual mês..."
-                className="w-full bg-canvas border border-line rounded-lg px-3 py-2 text-body focus:outline-none focus:border-ink resize-none placeholder:text-muted-foreground" />
+                className={`${bigInputCls} resize-none`} />
             </div>
 
             {formError && <p className="text-caption text-danger">{formError}</p>}
 
-            <div className="flex gap-3">
-              <button onClick={() => setShowNew(false)} className="flex-1 border border-line text-body py-3 rounded-lg hover:bg-surface-2 transition-colors">Cancelar</button>
-              <button onClick={addMovement} disabled={saving} className="flex-1 bg-ink hover:bg-ink-hover text-on-ink text-body py-3 rounded-lg transition-colors disabled:opacity-50">
-                {saving ? 'Salvando...' : 'Salvar'}
-              </button>
-            </div>
           </div>
-        </div>
+        </BigModal>
       )}
     </div>
   )

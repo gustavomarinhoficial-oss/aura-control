@@ -38,3 +38,24 @@ export function BigModal({ icon: Icon, iconClass = '', title, subtitle, onClose,
 
 export const bigSubmitCls = 'flex-1 md:flex-none h-12 md:h-11 px-6 rounded-full bg-ink text-on-ink text-body md:text-body font-semibold inline-flex items-center justify-center gap-2 disabled:opacity-60'
 export const bigInputCls = 'w-full bg-surface shadow-card rounded-[14px] px-4 py-3 text-body text-foreground placeholder:text-muted-foreground focus:outline-none focus:ring-1 focus:ring-ink/30'
+
+// Casca do pop-up central (para janelas que já têm cabeçalho e rodapé próprios).
+// Substitui as antigas abas laterais: no computador fica no meio da tela, no celular ocupa a tela toda.
+export function ModalShell({ onClose, width = 760, children, z = 50 }: { onClose: () => void; width?: number; children: ReactNode; z?: number }) {
+  useEffect(() => {
+    const prev = document.body.style.overflow
+    document.body.style.overflow = 'hidden'
+    const onKey = (e: KeyboardEvent) => { if (e.key === 'Escape') onClose() }
+    window.addEventListener('keydown', onKey)
+    return () => { document.body.style.overflow = prev; window.removeEventListener('keydown', onKey) }
+  }, [onClose])
+  return (
+    <div className="fixed inset-0 h-dvh flex items-center justify-center md:p-6" style={{ zIndex: z }} onClick={e => { if (e.target === e.currentTarget) onClose() }}>
+      <div className="absolute inset-0 bg-black/60 backdrop-blur-sm pointer-events-none" />
+      <div className="relative w-full h-full md:h-auto md:max-h-[calc(100dvh-3rem)] bg-canvas md:rounded-[26px] shadow-float flex flex-col overflow-hidden animate-in zoom-in-95 fade-in duration-200"
+        style={{ maxWidth: `min(${width}px, 100vw)` }} onClick={e => e.stopPropagation()}>
+        {children}
+      </div>
+    </div>
+  )
+}

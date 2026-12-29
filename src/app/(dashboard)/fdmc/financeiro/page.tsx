@@ -2,7 +2,7 @@
 
 import { useEffect, useState, useCallback } from 'react'
 import {
-  Plus, X, Trash2, TrendingUp, TrendingDown, Wallet, ChevronLeft, ChevronRight, Check, Pencil, Copy, Tag, Clock,
+  Plus, Trash2, TrendingUp, TrendingDown, Wallet, ChevronLeft, ChevronRight, Check, Pencil, Copy, Tag, Clock,
   ArrowUpCircle, ArrowDownCircle, AlertCircle, PiggyBank,
 } from 'lucide-react'
 import {
@@ -18,6 +18,7 @@ import { counts, effAmount, parseActual } from '@/lib/finance/hold'
 import { StatusFilter, StatusChip, HoldReason, AmountColumns, HoldButtons, HoldDialog, OnHoldSummary, type StatusFilterValue } from '@/components/domain/financeiro/HoldControls'
 import { alpha } from '@/lib/utils'
 import { HubSelect } from '@/components/ui/HubSelect'
+import { BigModal, bigSubmitCls, bigInputCls } from '@/components/ui/BigModal'
 
 // ── tipos ──────────────────────────────────────────────────────────────────
 interface FdmcEntry {
@@ -85,7 +86,7 @@ const EMPTY_MOVEMENT_FORM = {
 const todayStr = () => new Date().toISOString().split('T')[0]
 // paid_at é timestamp: converte para o dia no fuso de Brasília (AAAA-MM-DD)
 const isoToLocalDate = (iso: string) => new Date(iso).toLocaleDateString('en-CA', { timeZone: 'America/Sao_Paulo' })
-const inputCls = 'w-full bg-canvas border border-line rounded-lg px-3 py-2 text-body focus:outline-none focus:border-ink transition-colors'
+const inputCls = bigInputCls
 
 type EntryStatus = 'pago' | 'pendente' | 'atrasado' | 'em_espera' | 'anulado'
 function statusOf(e: FdmcEntry): EntryStatus {
@@ -642,45 +643,42 @@ function EntryModal({ type, initial, prefill, defaultDate, onClose, onSaved }: {
   const title = `${initial ? 'Editar' : prefill ? 'Repetir' : 'Nova'} ${type === 'receita' ? 'receita' : 'despesa'}`
 
   return (
-    <div className="fixed inset-0 bg-black/40 z-50 flex items-center justify-center p-4 backdrop-blur-sm" onClick={e => { if (e.target === e.currentTarget) onClose() }}>
-      <div className="bg-surface rounded-2xl w-full max-w-md max-h-[90vh] overflow-y-auto p-6 space-y-4 shadow-float">
-        <div className="flex items-center justify-between">
-          <h2 className="text-body font-semibold">{title}</h2>
-          <button onClick={onClose} className="text-muted-foreground hover:text-foreground"><X size={15} /></button>
-        </div>
-
-        <div className="space-y-3">
+    <BigModal icon={type === 'receita' ? ArrowUpCircle : ArrowDownCircle} iconClass={type === 'receita' ? 'text-success' : 'text-danger'} title={title}
+      subtitle={type === 'receita' ? 'Entrada de dinheiro no financeiro do FDMC' : 'Saída de dinheiro no financeiro do FDMC'} width={720} onClose={onClose}
+      footer={<button onClick={save} disabled={saving} className={bigSubmitCls}>{saving ? 'Salvando...' : 'Salvar'}</button>}>
+      <div className="space-y-5">
+        <div className="space-y-5">
           <div>
-            <label className="block text-caption text-muted-foreground mb-1">Descrição</label>
+            <label className="block text-caption font-semibold text-fg-2 mb-2">Descrição</label>
             <input autoFocus value={form.description} onChange={e => setForm(f => ({ ...f, description: e.target.value }))}
               placeholder={type === 'receita' ? 'Ex: Venda, comissão...' : 'Ex: Pró-labore, aluguel, imposto...'} className={inputCls} />
           </div>
-          <div className="grid grid-cols-2 gap-3">
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
             <div>
-              <label className="block text-caption text-muted-foreground mb-1">Valor (R$)</label>
+              <label className="block text-caption font-semibold text-fg-2 mb-2">Valor (R$)</label>
               <MoneyInput value={form.amount} onValueChange={v => setForm(f => ({ ...f, amount: v }))} className={inputCls} />
             </div>
             <div>
-              <label className="block text-caption text-muted-foreground mb-1">Data do lançamento</label>
+              <label className="block text-caption font-semibold text-fg-2 mb-2">Data do lançamento</label>
               <input type="date" value={form.entry_date} onChange={e => { const v = e.target.value; setForm(f => ({ ...f, entry_date: v })); if (!paidTouched) setPaidDate(v) }} className={inputCls} />
             </div>
           </div>
-          <p className="text-caption text-muted-foreground -mt-1">A data do lançamento define em qual mês ele conta. Se o dinheiro {type === 'receita' ? 'caiu' : 'saiu'} em outro dia, marque abaixo e informe a data real.</p>
+          <p className="text-caption text-muted-foreground -mt-2">A data do lançamento define em qual mês ele conta. Se o dinheiro {type === 'receita' ? 'caiu' : 'saiu'} em outro dia, marque abaixo e informe a data real.</p>
           <div>
-            <label className="block text-caption text-muted-foreground mb-1">Categoria</label>
+            <label className="block text-caption font-semibold text-fg-2 mb-2">Categoria</label>
             <HubSelect value={form.category} onChange={e => setForm(f => ({ ...f, category: e.target.value }))} className={inputCls}>
               {Object.entries(cats).map(([k, v]) => <option key={k} value={k}>{v.label}</option>)}
             </HubSelect>
           </div>
 
-          <div className="rounded-lg border border-line p-3 space-y-2">
+          <div className="rounded-[18px] bg-surface/60 p-4 space-y-3">
             <label className="flex items-center gap-2 text-body cursor-pointer">
               <input type="checkbox" checked={alreadyPaid} onChange={e => { setAlreadyPaid(e.target.checked); if (e.target.checked && !paidTouched) setPaidDate(form.entry_date) }} className="accent-success" />
               {type === 'receita' ? 'Já foi recebida' : 'Já está paga'}
             </label>
             {alreadyPaid && (
               <div>
-                <label className="block text-caption text-muted-foreground mb-1">{type === 'receita' ? 'Data em que o dinheiro caiu' : 'Data em que foi pago'}</label>
+                <label className="block text-caption font-semibold text-fg-2 mb-2">{type === 'receita' ? 'Data em que o dinheiro caiu' : 'Data em que foi pago'}</label>
                 <input type="date" value={paidDate} onChange={e => { setPaidDate(e.target.value); setPaidTouched(true) }} className={inputCls} />
               </div>
             )}
@@ -693,14 +691,14 @@ function EntryModal({ type, initial, prefill, defaultDate, onClose, onSaved }: {
             <p className="text-caption text-info flex items-center gap-2"><Tag size={11} />Parcela {initial.installment_number}/{initial.installments_total} — as outras parcelas seguem vinculadas.</p>
           ) : null}
           {initial && !initial.recurrence_group && (
-            <div className="rounded-lg border border-line p-3 space-y-2">
+            <div className="rounded-[18px] bg-surface/60 p-4 space-y-3">
               <label className="flex items-center gap-2 text-body cursor-pointer">
                 <input type="checkbox" checked={form.recurrent} onChange={e => setForm(f => ({ ...f, recurrent: e.target.checked }))} className="accent-ink" />
                 Repetir todo mês
               </label>
               {form.recurrent && (
                 <div>
-                  <label className="block text-caption text-muted-foreground mb-1">Até quando (opcional)</label>
+                  <label className="block text-caption font-semibold text-fg-2 mb-2">Até quando (opcional)</label>
                   <input type="date" value={form.recurrence_end_date} onChange={e => setForm(f => ({ ...f, recurrence_end_date: e.target.value }))} className={inputCls} />
                   <p className="text-caption text-muted-foreground mt-1">Deixe em branco para repetir sem prazo.</p>
                 </div>
@@ -709,12 +707,12 @@ function EntryModal({ type, initial, prefill, defaultDate, onClose, onSaved }: {
           )}
 
           <div>
-            <label className="block text-caption text-muted-foreground mb-1">Observações (opcional)</label>
+            <label className="block text-caption font-semibold text-fg-2 mb-2">Observações (opcional)</label>
             <input value={form.notes} onChange={e => setForm(f => ({ ...f, notes: e.target.value }))} placeholder="Referência, número NF..." className={inputCls} />
           </div>
 
           {isRecurringEdit && amountChanged && (
-            <div className="bg-ink/10 border border-ink/20 rounded-lg p-3 space-y-3">
+            <div className="bg-ink/10 border border-ink/20 rounded-[18px] p-4 space-y-3">
               <p className="text-caption text-foreground">O valor mudou. Vale pra quais meses?</p>
               <label className="flex items-start gap-2 text-body cursor-pointer">
                 <input type="radio" checked={!applyForward} onChange={() => setApplyForward(false)} className="mt-1 accent-ink" />
@@ -726,7 +724,7 @@ function EntryModal({ type, initial, prefill, defaultDate, onClose, onSaved }: {
               </label>
               {applyForward && (
                 <div>
-                  <label className="block text-caption text-muted-foreground mb-1">A partir de</label>
+                  <label className="block text-caption font-semibold text-fg-2 mb-2">A partir de</label>
                   <input type="date" value={effectiveDate} onChange={e => setEffectiveDate(e.target.value)} className={inputCls} />
                 </div>
               )}
@@ -735,15 +733,8 @@ function EntryModal({ type, initial, prefill, defaultDate, onClose, onSaved }: {
         </div>
 
         {error && <p className="text-caption text-danger flex items-center gap-1"><AlertCircle size={12} />{error}</p>}
-
-        <div className="flex gap-3 pt-1">
-          <button onClick={onClose} className="flex-1 border border-line text-body py-3 rounded-lg hover:bg-surface-2 transition-colors">Cancelar</button>
-          <button onClick={save} disabled={saving} className="flex-1 bg-ink hover:bg-ink-hover text-on-ink text-body py-3 rounded-lg transition-colors disabled:opacity-50">
-            {saving ? 'Salvando...' : 'Salvar'}
-          </button>
-        </div>
       </div>
-    </div>
+    </BigModal>
   )
 }
 
@@ -854,57 +845,47 @@ function CaixaTab() {
       )}
 
       {showNew && (
-        <div className="fixed inset-0 bg-black/40 z-50 flex items-center justify-center p-4 backdrop-blur-sm" onClick={e => { if (e.target === e.currentTarget) setShowNew(false) }}>
-          <div className="bg-surface rounded-2xl w-full max-w-sm p-6 space-y-4 shadow-float">
-            <div className="flex items-center justify-between">
-              <h2 className="text-body font-semibold">Novo movimento de caixa</h2>
-              <button onClick={() => setShowNew(false)} className="text-muted-foreground hover:text-foreground"><X size={16} /></button>
-            </div>
+        <BigModal icon={PiggyBank} title="Novo movimento de caixa" subtitle="Entrada ou saída da reserva guardada" width={640} onClose={() => setShowNew(false)}
+          footer={<button onClick={addMovement} disabled={saving} className={bigSubmitCls}>{saving ? 'Salvando...' : 'Salvar'}</button>}>
+          <div className="space-y-5">
 
             <div>
-              <label className="block text-caption text-muted-foreground mb-2">Direção</label>
+              <label className="block text-caption font-semibold text-fg-2 mb-2">Direção</label>
               <div className="flex gap-2">
                 <button type="button" onClick={() => setForm(f => ({ ...f, direction: 'entrada' }))}
-                  className={`flex-1 flex items-center justify-center gap-2 text-body py-2 rounded-lg border transition-colors ${form.direction === 'entrada' ? 'bg-success/15 border-success/40 text-success' : 'border-line text-muted-foreground'}`}>
+                  className={`flex-1 h-11 flex items-center justify-center gap-2 text-body font-medium rounded-full transition-colors ${form.direction === 'entrada' ? 'bg-success/15 text-success ring-1 ring-success/40' : 'bg-surface shadow-card text-muted-foreground'}`}>
                   <TrendingUp size={13} /> Entrada
                 </button>
                 <button type="button" onClick={() => setForm(f => ({ ...f, direction: 'saida' }))}
-                  className={`flex-1 flex items-center justify-center gap-2 text-body py-2 rounded-lg border transition-colors ${form.direction === 'saida' ? 'bg-danger/15 border-danger/40 text-danger' : 'border-line text-muted-foreground'}`}>
+                  className={`flex-1 h-11 flex items-center justify-center gap-2 text-body font-medium rounded-full transition-colors ${form.direction === 'saida' ? 'bg-danger/15 text-danger ring-1 ring-danger/40' : 'bg-surface shadow-card text-muted-foreground'}`}>
                   <TrendingDown size={13} /> Saída
                 </button>
               </div>
             </div>
 
-            <div className="grid grid-cols-2 gap-3">
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
               <div>
-                <label className="block text-caption text-muted-foreground mb-2">Valor (R$)</label>
+                <label className="block text-caption font-semibold text-fg-2 mb-2">Valor (R$)</label>
                 <MoneyInput autoFocus placeholder="0,00" value={form.amount} onValueChange={v => setForm(f => ({ ...f, amount: v }))}
-                  className="w-full bg-canvas border border-line rounded-lg px-3 py-3 text-body focus:outline-none focus:border-ink placeholder:text-muted-foreground" />
+                  className={bigInputCls} />
               </div>
               <div>
-                <label className="block text-caption text-muted-foreground mb-2">Data</label>
+                <label className="block text-caption font-semibold text-fg-2 mb-2">Data</label>
                 <input type="date" value={form.movement_date} onChange={e => setForm(f => ({ ...f, movement_date: e.target.value }))}
-                  className="w-full bg-canvas border border-line rounded-lg px-3 py-3 text-body focus:outline-none focus:border-ink" />
+                  className={bigInputCls} />
               </div>
             </div>
 
             <div>
-              <label className="block text-caption text-muted-foreground mb-2">Nota (opcional)</label>
+              <label className="block text-caption font-semibold text-fg-2 mb-2">Nota (opcional)</label>
               <textarea rows={2} value={form.note} onChange={e => setForm(f => ({ ...f, note: e.target.value }))}
                 placeholder="Contexto do movimento..."
-                className="w-full bg-canvas border border-line rounded-lg px-3 py-2 text-body focus:outline-none focus:border-ink resize-none placeholder:text-muted-foreground" />
+                className={`${bigInputCls} resize-none`} />
             </div>
 
             {error && <p className="text-caption text-danger">{error}</p>}
-
-            <div className="flex gap-3">
-              <button onClick={() => setShowNew(false)} className="flex-1 border border-line text-body py-3 rounded-lg hover:bg-surface-2 transition-colors">Cancelar</button>
-              <button onClick={addMovement} disabled={saving} className="flex-1 bg-ink hover:bg-ink-hover text-on-ink text-body py-3 rounded-lg transition-colors disabled:opacity-50">
-                {saving ? 'Salvando...' : 'Salvar'}
-              </button>
-            </div>
           </div>
-        </div>
+        </BigModal>
       )}
     </div>
   )

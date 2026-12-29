@@ -18,6 +18,7 @@ import { isNewReport, reportsSeenAt } from '@/lib/tasks/reportSeen'
 import type { Task, TaskStatus, Member, TaskItem } from '@/lib/supabase/types'
 import { alpha } from '@/lib/utils'
 import { HubSelect } from '@/components/ui/HubSelect'
+import { BigModal, bigSubmitCls, bigInputCls } from '@/components/ui/BigModal'
 
 interface Client { id: string; name: string; logo_url?: string | null }
 
@@ -1257,33 +1258,26 @@ function WaitModal({ task, today, onClose, onSave }: { task: Task; today: string
     if (err) setError(err)
   }
   return (
-    <div className="fixed inset-0 bg-black/40 z-50 flex items-center justify-center p-4 backdrop-blur-sm" onClick={e => { if (e.target === e.currentTarget) onClose() }}>
-      <div className="bg-surface rounded-2xl w-full max-w-sm p-5 space-y-4 shadow-float">
+    <BigModal icon={Hourglass} iconClass="text-[#a78bfa]" title="Aguardando cliente" subtitle={task.title} width={640} onClose={onClose}
+      footer={<button onClick={save} disabled={saving} className={bigSubmitCls}>{saving ? 'Salvando...' : 'Salvar'}</button>}>
+      <div className="space-y-5">
         <div>
-          <p className="text-body font-semibold flex items-center gap-2"><Hourglass size={14} style={{ color: WAIT_COLOR }} /> Aguardando cliente</p>
-          <p className="text-caption text-muted-foreground mt-1 line-clamp-2">{task.title}</p>
-        </div>
-        <div>
-          <label className="block text-caption text-muted-foreground mb-2">Data de retorno <span className="text-muted-foreground/60">(quando cobrar o cliente de novo)</span></label>
-          <div className="flex flex-wrap gap-2 mb-2">
+          <label className="block text-caption font-semibold text-fg-2 mb-2">Data de retorno <span className="font-normal text-muted-foreground">(quando cobrar o cliente de novo)</span></label>
+          <div className="flex flex-wrap gap-2 mb-3">
             {quick.map(q => (
               <button key={q.label} type="button" onClick={() => setDate(q.date)}
-                className={`text-caption px-3 py-1 rounded-full border transition-colors ${date === q.date ? 'border-ink text-ink bg-ink/10' : 'border-line text-muted-foreground hover:text-foreground'}`}>
+                className={`h-10 px-4 rounded-full text-body font-medium transition-colors ${date === q.date ? 'bg-ink text-on-ink' : 'bg-surface shadow-card text-fg-2 hover:text-ink'}`}>
                 {q.label}
               </button>
             ))}
           </div>
           <input type="date" value={date} min={today} onChange={e => setDate(e.target.value)}
-            className="w-full bg-surface-2 border border-transparent rounded-[12px] px-4 py-3 text-body focus:outline-none focus:border-ink" />
+            className={bigInputCls} />
           <p className="text-caption text-muted-foreground mt-2">Não conta como atrasada. No dia do retorno ela entra na notificação das 9h30.</p>
         </div>
         {error && <p className="text-caption text-danger">{error}</p>}
-        <div className="flex gap-2">
-          <button onClick={onClose} className="flex-1 border border-line text-body py-2 rounded-lg hover:bg-surface-2">Cancelar</button>
-          <button onClick={save} disabled={saving} className="flex-1 bg-ink hover:bg-ink-hover text-on-ink text-body font-medium py-2 rounded-lg disabled:opacity-50">{saving ? 'Salvando...' : 'Salvar'}</button>
-        </div>
       </div>
-    </div>
+    </BigModal>
   )
 }
 

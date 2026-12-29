@@ -23,6 +23,7 @@ import { MoneyInput } from '@/components/ui/MoneyInput'
 import { ClientAvatar } from '@/components/domain/ClientAvatar'
 import { uploadImage } from '@/lib/utils/uploadImage'
 import { HubSelect } from '@/components/ui/HubSelect'
+import { BigModal, bigSubmitCls, bigInputCls } from '@/components/ui/BigModal'
 
 interface EditorialLine {
   id: string
@@ -1285,46 +1286,48 @@ export default function ClientProfilePage() {
 
       {/* Modal de edição */}
       {editing && (
-        <div className="fixed inset-0 bg-black/40 z-50 flex items-center justify-center p-4 backdrop-blur-sm">
-          <div className="bg-surface rounded-2xl w-full max-w-md p-6 shadow-float">
-            <div className="flex items-center justify-between mb-5">
-              <h2 className="text-title font-semibold">Editar cliente</h2>
-              <button onClick={() => setEditing(false)} className="text-muted-foreground hover:text-foreground"><X size={16} /></button>
-            </div>
-            <div className="space-y-3">
+        <BigModal icon={Edit2} title="Editar cliente" subtitle={client.name} width={720} onClose={() => setEditing(false)}
+          footer={<button onClick={saveClient} disabled={saving} className={bigSubmitCls}>{saving ? 'Salvando...' : 'Salvar'}</button>}>
+            <div className="space-y-5">
               <LogoField name={form.name ?? client.name} value={form.logo_url ?? null} onChange={url => setForm(f => ({ ...f, logo_url: url }))} />
               <Field label="Nome" value={form.name ?? ''} onChange={v => setForm(f => ({ ...f, name: v }))} />
-              <Field label="Email" value={form.email ?? ''} onChange={v => setForm(f => ({ ...f, email: v }))} type="email" />
-              <Field label="Telefone" value={form.phone ?? ''} onChange={v => setForm(f => ({ ...f, phone: v }))} />
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                <Field label="Email" value={form.email ?? ''} onChange={v => setForm(f => ({ ...f, email: v }))} type="email" />
+                <Field label="Telefone" value={form.phone ?? ''} onChange={v => setForm(f => ({ ...f, phone: v }))} />
+              </div>
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
               <Field label="Cliente desde" value={form.started_at ?? ''} onChange={v => setForm(f => ({ ...f, started_at: v }))} type="date" />
               <div>
-                <label className="block text-caption text-muted-foreground mb-1">Dia de vencimento</label>
+                <label className="block text-caption font-semibold text-fg-2 mb-2">Dia de vencimento</label>
                 <HubSelect
                   value={form.billing_day ?? ''}
                   onChange={e => setForm(f => ({ ...f, billing_day: e.target.value ? parseInt(e.target.value) : null }))}
-                  className="w-full bg-canvas border border-line rounded-lg px-3 py-2 text-body focus:outline-none focus:border-ink transition-colors"
+                  className={bigInputCls}
                 >
                   <option value="">Não definido</option>
                   {Array.from({ length: 28 }, (_, i) => i + 1).map(d => <option key={d} value={d}>Todo dia {d}</option>)}
                 </HubSelect>
               </div>
+              </div>
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
               <div>
                 <Field label="Fim do contrato (vazio = sem fim)" value={form.contract_end ?? ''} onChange={v => setForm(f => ({ ...f, contract_end: v || null }))} type="date" />
               </div>
               <div>
-                <label className="block text-caption text-muted-foreground mb-1">Meta mensal de conteúdo (posts/mês)</label>
+                <label className="block text-caption font-semibold text-fg-2 mb-2">Meta mensal de conteúdo (posts/mês)</label>
                 <input
                   type="number"
                   min="0"
                   placeholder="Ex: 20"
                   value={form.monthly_content_quota ?? ''}
                   onChange={e => setForm(f => ({ ...f, monthly_content_quota: e.target.value ? parseInt(e.target.value) : null }))}
-                  className="w-full bg-canvas border border-line rounded-lg px-3 py-2 text-body focus:outline-none focus:border-ink transition-colors"
+                  className={bigInputCls}
                 />
               </div>
+              </div>
               <div>
-                <label className="block text-caption text-muted-foreground mb-1">Status</label>
-                <HubSelect value={form.status} onChange={e => setForm(f => ({ ...f, status: e.target.value as Client['status'] }))} className="w-full bg-canvas border border-line rounded-lg px-3 py-2 text-body focus:outline-none focus:border-ink transition-colors">
+                <label className="block text-caption font-semibold text-fg-2 mb-2">Status</label>
+                <HubSelect value={form.status} onChange={e => setForm(f => ({ ...f, status: e.target.value as Client['status'] }))} className={bigInputCls}>
                   <option value="ativo">Ativo</option>
                   <option value="pausado">Pausado</option>
                   <option value="encerrado">Encerrado (vira cliente antigo)</option>
@@ -1334,11 +1337,11 @@ export default function ClientProfilePage() {
                 )}
               </div>
               <div>
-                <label className="block text-caption text-muted-foreground mb-1">Observações</label>
-                <textarea value={form.notes ?? ''} onChange={e => setForm(f => ({ ...f, notes: e.target.value }))} rows={3} className="w-full bg-canvas border border-line rounded-lg px-3 py-2 text-body focus:outline-none focus:border-ink transition-colors resize-none" />
+                <label className="block text-caption font-semibold text-fg-2 mb-2">Observações</label>
+                <textarea value={form.notes ?? ''} onChange={e => setForm(f => ({ ...f, notes: e.target.value }))} rows={3} className={`${bigInputCls} resize-none`} />
               </div>
               <div className="pt-1">
-                <label className="flex items-center gap-2 text-caption cursor-pointer">
+                <label className="flex items-center gap-2 text-body cursor-pointer">
                   <input
                     type="checkbox"
                     checked={!!form.content_approval_enabled}
@@ -1349,14 +1352,7 @@ export default function ClientProfilePage() {
                 </label>
               </div>
             </div>
-            <div className="flex gap-3 mt-5">
-              <button onClick={() => setEditing(false)} className="flex-1 border border-line text-body py-3 rounded-lg hover:bg-surface-2 transition-colors">Cancelar</button>
-              <button onClick={saveClient} disabled={saving} className="flex-1 bg-ink hover:bg-ink-hover text-on-ink text-body py-3 rounded-lg transition-colors disabled:opacity-60">
-                {saving ? 'Salvando...' : 'Salvar'}
-              </button>
-            </div>
-          </div>
-        </div>
+        </BigModal>
       )}
     </div>
   )
@@ -1390,42 +1386,35 @@ function WhatsAppMiniModal({ charge, clientName, clientPhone, onClose }: {
   }
 
   return (
-    <div className="fixed inset-0 bg-black/40 z-50 flex items-center justify-center p-4 backdrop-blur-sm" onClick={e => { if (e.target === e.currentTarget) onClose() }}>
-      <div className="bg-surface rounded-2xl w-full max-w-lg p-6 space-y-4 shadow-float">
-        <div className="flex items-center justify-between">
-          <div className="flex items-center gap-2">
-            <MessageCircle size={15} className="text-[#25d366]" />
-            <h2 className="text-body font-semibold">Mensagem de cobrança</h2>
-          </div>
-          <button onClick={onClose} className="text-muted-foreground hover:text-foreground transition-colors"><X size={15} /></button>
-        </div>
+    <BigModal icon={MessageCircle} iconClass="text-[#25d366]" title="Mensagem de cobrança" subtitle={`${charge.description} · ${formatBRL(Number(charge.amount))}`} width={640} onClose={onClose}
+      footer={<>
+        <button onClick={copy} className={`h-12 md:h-11 px-6 rounded-full inline-flex items-center justify-center gap-2 text-body font-semibold transition-all ${copied ? 'bg-success/10 text-success ring-1 ring-success/40' : 'bg-surface shadow-card text-foreground hover:text-ink'}`}>
+          {copied ? <><Check size={16} />Copiado!</> : <><Copy size={16} />Copiar</>}
+        </button>
+        <button onClick={openWA} className="flex-1 md:flex-none h-12 md:h-11 px-6 rounded-full inline-flex items-center justify-center gap-2 text-body font-semibold bg-[#25d366] hover:bg-success text-white transition-colors">
+          <MessageCircle size={16} />
+          {clientPhone ? 'Abrir WhatsApp' : 'Abrir WhatsApp Web'}
+        </button>
+      </>}>
+      <div className="space-y-5">
         {!pixKey && (
-          <div className="bg-warning/10 border border-warning/20 rounded-lg px-3 py-3">
+          <div className="bg-warning/10 border border-warning/20 rounded-[14px] px-4 py-3">
             <span className="text-warning text-caption">⚠️ Chave PIX não configurada. Acesse <strong>Configurações</strong>.</span>
           </div>
         )}
-        <div className="bg-surface-2/70 rounded-xl p-4">
-          <pre className="text-caption text-foreground whitespace-pre-wrap font-sans leading-relaxed">{msg}</pre>
-        </div>
-        <div className="flex gap-2">
-          <button onClick={copy} className={`flex-1 flex items-center justify-center gap-2 text-body py-3 rounded-lg border transition-all ${copied ? 'border-success/40 text-success bg-success/5' : 'border-line text-foreground hover:bg-surface-2'}`}>
-            {copied ? <><Check size={13} />Copiado!</> : <><Copy size={13} />Copiar</>}
-          </button>
-          <button onClick={openWA} className="flex-1 flex items-center justify-center gap-2 text-body py-3 rounded-lg bg-[#25d366] hover:bg-success text-white font-medium transition-colors">
-            <MessageCircle size={13} />
-            {clientPhone ? 'Abrir WhatsApp' : 'Abrir WhatsApp Web'}
-          </button>
+        <div className="bg-surface shadow-card rounded-[18px] p-5">
+          <pre className="text-body text-foreground whitespace-pre-wrap font-sans leading-relaxed">{msg}</pre>
         </div>
       </div>
-    </div>
+    </BigModal>
   )
 }
 
 function Field({ label, value, onChange, type = 'text' }: { label: string; value: string; onChange: (v: string) => void; type?: string }) {
   return (
     <div>
-      <label className="block text-caption text-muted-foreground mb-1">{label}</label>
-      <input type={type} value={value} onChange={e => onChange(e.target.value)} className="w-full bg-canvas border border-line rounded-lg px-3 py-2 text-body focus:outline-none focus:border-ink transition-colors" />
+      <label className="block text-caption font-semibold text-fg-2 mb-2">{label}</label>
+      <input type={type} value={value} onChange={e => onChange(e.target.value)} className={bigInputCls} />
     </div>
   )
 }
@@ -1446,11 +1435,11 @@ function LogoField({ name, value, onChange }: { name: string; value: string | nu
   }
   return (
     <div>
-      <label className="block text-caption text-muted-foreground mb-1">Logo</label>
+      <label className="block text-caption font-semibold text-fg-2 mb-2">Logo</label>
       <div className="flex items-center gap-3">
         <ClientAvatar name={name} logoUrl={value} size={48} className="border border-line" />
         <button type="button" onClick={() => ref.current?.click()} disabled={uploading}
-          className="text-caption px-3 py-2 rounded-lg border border-line hover:border-ink disabled:opacity-50 flex items-center gap-2">
+          className="h-10 px-4 rounded-full bg-surface shadow-card text-body font-medium hover:text-ink disabled:opacity-50 flex items-center gap-2">
           {uploading && <Loader2 size={12} className="animate-spin" />}{value ? 'Trocar logo' : 'Enviar logo'}
         </button>
         {value && !uploading && <button type="button" onClick={() => onChange(null)} className="text-caption text-muted-foreground hover:text-danger">Remover</button>}

@@ -1,12 +1,13 @@
 'use client'
 
 import { useState } from 'react'
-import { X, Loader2 } from 'lucide-react'
+import { Loader2, Megaphone } from 'lucide-react'
 import { MoneyInput } from '@/components/ui/MoneyInput'
 import { OBJECTIVES, CAMPAIGN_STATUS, BUDGET_TYPES, campaignName, type AdCampaign } from '@/lib/ads/constants'
 import { HubSelect } from '@/components/ui/HubSelect'
+import { BigModal, bigSubmitCls, bigInputCls } from '@/components/ui/BigModal'
 
-export const inputCls = 'w-full bg-canvas border border-line rounded-lg px-3 py-2 text-body focus:outline-none focus:border-ink transition-colors placeholder:text-muted-foreground/50'
+export const inputCls = bigInputCls
 
 // Criar ou editar uma campanha de tráfego
 export function CampaignForm({ clients, initial, defaultClientId, onClose, onSaved }: {
@@ -52,12 +53,9 @@ export function CampaignForm({ clients, initial, defaultClientId, onClose, onSav
   }
 
   return (
-    <div className="fixed inset-0 bg-black/40 z-50 flex items-center justify-center p-4 backdrop-blur-sm" onClick={e => { if (e.target === e.currentTarget) onClose() }}>
-      <div className="bg-surface rounded-2xl w-full max-w-lg max-h-[90vh] overflow-y-auto p-6 space-y-4 shadow-float">
-        <div className="flex items-center justify-between">
-          <h2 className="text-body font-semibold">{initial ? 'Editar campanha' : 'Nova campanha de tráfego'}</h2>
-          <button onClick={onClose} className="text-muted-foreground hover:text-foreground"><X size={15} /></button>
-        </div>
+    <BigModal icon={Megaphone} title={initial ? 'Editar campanha' : 'Nova campanha de tráfego'} subtitle="Objetivo, verba, datas e público da campanha" width={720} onClose={onClose}
+      footer={<button onClick={save} disabled={saving} className={bigSubmitCls}>{saving && <Loader2 size={16} className="animate-spin" />}Salvar</button>}>
+      <div className="space-y-5">
 
         {!initial && (
           <Field label="Cliente">
@@ -71,7 +69,7 @@ export function CampaignForm({ clients, initial, defaultClientId, onClose, onSav
           <input value={form.name} onChange={e => set('name', e.target.value)} placeholder="Ex.: Almoço executivo" className={inputCls} />
           {preview && preview !== form.name.trim() && <p className="text-caption text-muted-foreground mt-1">Vai ficar: <span className="text-foreground">{preview}</span></p>}
         </Field>
-        <div className="grid grid-cols-2 gap-3">
+        <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
           <Field label="Objetivo">
             <HubSelect value={form.objective} onChange={e => set('objective', e.target.value as typeof form.objective)} className={inputCls}>
               {Object.entries(OBJECTIVES).map(([k, v]) => <option key={k} value={k}>{v}</option>)}
@@ -83,7 +81,7 @@ export function CampaignForm({ clients, initial, defaultClientId, onClose, onSav
             </HubSelect>
           </Field>
         </div>
-        <div className="grid grid-cols-2 gap-3">
+        <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
           <Field label="Verba">
             <HubSelect value={form.budget_type} onChange={e => set('budget_type', e.target.value as typeof form.budget_type)} className={inputCls}>
               {Object.entries(BUDGET_TYPES).map(([k, v]) => <option key={k} value={k}>{v}</option>)}
@@ -93,7 +91,7 @@ export function CampaignForm({ clients, initial, defaultClientId, onClose, onSav
             <MoneyInput value={form.budget_amount} onValueChange={v => set('budget_amount', v)} className={inputCls} />
           </Field>
         </div>
-        <div className="grid grid-cols-2 gap-3">
+        <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
           <Field label="Início"><input type="date" value={form.start_date} onChange={e => set('start_date', e.target.value)} className={inputCls} /></Field>
           <Field label="Fim"><input type="date" value={form.end_date} onChange={e => set('end_date', e.target.value)} className={inputCls} /></Field>
         </div>
@@ -101,7 +99,7 @@ export function CampaignForm({ clients, initial, defaultClientId, onClose, onSav
           <input value={form.schedule} onChange={e => set('schedule', e.target.value)} placeholder="Ex.: terça a domingo, 11h às 15h" className={inputCls} />
         </Field>
         <Field label="Público">
-          <textarea value={form.audience} onChange={e => set('audience', e.target.value)} rows={2} placeholder="Ex.: raio de 5 km do restaurante, 25 a 55 anos, interesse em gastronomia" className={inputCls} />
+          <textarea value={form.audience} onChange={e => set('audience', e.target.value)} rows={2} placeholder="Ex.: raio de 5 km do restaurante, 25 a 55 anos, interesse em gastronomia" className={`${inputCls} resize-none`} />
         </Field>
         <Field label="Observação interna (o cliente não vê)">
           <input value={form.notes} onChange={e => set('notes', e.target.value)} className={inputCls} />
@@ -109,21 +107,15 @@ export function CampaignForm({ clients, initial, defaultClientId, onClose, onSav
         {form.status === 'rascunho' && <p className="text-caption text-muted-foreground">Em rascunho o cliente ainda não vê a campanha. Mude para &quot;Aguardando aprovação&quot; quando os criativos estiverem prontos.</p>}
 
         {error && <p className="text-caption text-danger">{error}</p>}
-        <div className="flex justify-end gap-2 pt-1">
-          <button onClick={onClose} className="text-body px-4 py-2 text-muted-foreground hover:text-foreground">Cancelar</button>
-          <button onClick={save} disabled={saving} className="text-body font-medium px-4 py-2 rounded-lg bg-ink text-on-ink disabled:opacity-50 flex items-center gap-2">
-            {saving && <Loader2 size={13} className="animate-spin" />}Salvar
-          </button>
-        </div>
       </div>
-    </div>
+    </BigModal>
   )
 }
 
 export function Field({ label, children }: { label: string; children: React.ReactNode }) {
   return (
     <div>
-      <label className="block text-caption text-muted-foreground mb-1">{label}</label>
+      <label className="block text-caption font-semibold text-fg-2 mb-2">{label}</label>
       {children}
     </div>
   )

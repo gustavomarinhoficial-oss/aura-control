@@ -6,6 +6,7 @@ import { formatBRL, formatDate } from '@/lib/utils/format'
 import type { Client, Service, ClientStatusHistory } from '@/lib/supabase/types'
 import { MoneyInput } from '@/components/ui/MoneyInput'
 import { HubSelect } from '@/components/ui/HubSelect'
+import { ModalShell } from '@/components/ui/BigModal'
 
 type FullClient = Client & { services: Service[]; status_history: ClientStatusHistory[] }
 
@@ -136,17 +137,17 @@ export function ClientSheet({ clientId, onClose, onRefresh }: Props) {
   const mrr = client.services.filter(s => s.type === 'recorrente' && s.active).reduce((sum, s) => sum + Number(s.amount), 0)
 
   return (
-    <div className="fixed inset-0 bg-black/40 z-50 flex justify-end backdrop-blur-sm" onClick={e => { if (e.target === e.currentTarget) onClose() }}>
-      <div ref={sheetRef} className="w-full max-w-md bg-canvas border-l border-line flex flex-col h-full overflow-y-auto">
-        <div className="flex items-center justify-between px-6 py-5 border-b border-line sticky top-0 bg-canvas z-10">
+    <ModalShell onClose={onClose} width={760}>
+      <div ref={sheetRef} className="flex-1 flex flex-col overflow-y-auto overscroll-contain">
+        <div className="flex items-center justify-between px-4 md:px-7 py-4 md:py-5 border-b border-line sticky top-0 bg-canvas z-10 pt-[max(1rem,env(safe-area-inset-top))]">
           <div>
-            <h2 className="text-title font-semibold">{client.name}</h2>
+            <h2 className="text-title md:text-display font-extrabold tracking-tight">{client.name}</h2>
             <span className={`text-caption ${statusColor[client.status]}`}>{statusLabel[client.status]}</span>
           </div>
-          <button onClick={onClose} className="text-muted-foreground hover:text-foreground transition-colors"><X size={16} /></button>
+          <button onClick={onClose} aria-label="Fechar" className="w-10 h-10 flex items-center justify-center rounded-full hover:bg-surface-2"><X size={20} /></button>
         </div>
 
-        <div className="flex-1 p-6 space-y-8">
+        <div className="flex-1 px-4 md:px-7 py-6 space-y-8">
           {/* Dados do cliente */}
           <section>
             <div className="flex items-center justify-between mb-4">
@@ -171,7 +172,7 @@ export function ClientSheet({ clientId, onClose, onRefresh }: Props) {
                   <HubSelect
                     value={form.billing_day ?? ''}
                     onChange={e => setForm(f => ({ ...f, billing_day: e.target.value ? parseInt(e.target.value) : null }))}
-                    className="w-full bg-surface border border-line rounded-lg px-3 py-2 text-body text-foreground focus:outline-none focus:border-ink transition-colors"
+                    className="w-full bg-surface shadow-card rounded-[14px] px-4 py-3 text-body text-foreground focus:outline-none focus:ring-1 focus:ring-ink/30"
                   >
                     <option value="">Não definido</option>
                     {Array.from({ length: 28 }, (_, i) => i + 1).map(d => <option key={d} value={d}>Todo dia {d}</option>)}
@@ -182,7 +183,7 @@ export function ClientSheet({ clientId, onClose, onRefresh }: Props) {
                   <HubSelect
                     value={form.status}
                     onChange={e => setForm(f => ({ ...f, status: e.target.value as Client['status'] }))}
-                    className="w-full bg-surface border border-line rounded-lg px-3 py-2 text-body text-foreground focus:outline-none focus:border-ink transition-colors"
+                    className="w-full bg-surface shadow-card rounded-[14px] px-4 py-3 text-body text-foreground focus:outline-none focus:ring-1 focus:ring-ink/30"
                   >
                     {statusOpts.map(s => <option key={s} value={s}>{statusLabel[s]}</option>)}
                   </HubSelect>
@@ -437,7 +438,7 @@ export function ClientSheet({ clientId, onClose, onRefresh }: Props) {
           )}
         </div>
       </div>
-    </div>
+    </ModalShell>
   )
 }
 
@@ -453,12 +454,12 @@ function InfoRow({ label, value }: { label: string; value: string }) {
 function EditField({ label, value, onChange, type = 'text' }: { label: string; value: string; onChange: (v: string) => void; type?: string }) {
   return (
     <div>
-      <label className="block text-caption text-muted-foreground mb-1">{label}</label>
+      <label className="block text-caption font-semibold text-fg-2 mb-2">{label}</label>
       <input
         type={type}
         value={value}
         onChange={e => onChange(e.target.value)}
-        className="w-full bg-surface border border-line rounded-lg px-3 py-2 text-body text-foreground focus:outline-none focus:border-ink transition-colors"
+        className="w-full bg-surface shadow-card rounded-[14px] px-4 py-3 text-body text-foreground focus:outline-none focus:ring-1 focus:ring-ink/30"
       />
     </div>
   )

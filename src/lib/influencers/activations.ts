@@ -61,11 +61,11 @@ export const STAGES: Stage[] = [
     todo: ['Marcar 3 a 5 finalistas com preço e recomendação.', 'O cliente aprova tudo de uma vez.', 'Se não aprovar, voltar para a etapa 2.'] },
   { n: 4, label: 'Negociar e fechar', short: 'Negociação', owner: 'Thomas', support: 'Letícia', area: 'Comercial', days: 3, message: 'm4', color: '#f97316',
     todo: ['Fechar dentro da verba aprovada e mandar o contrato.', 'Passou da verba: voltar ao cliente antes de responder ao influenciador.'] },
-  { n: 5, label: 'Data e briefing', short: 'Data e briefing', owner: 'Mariana', area: 'Operacional', days: 5, message: 'm5', color: '#22d3ee',
+  { n: 5, label: 'Data e briefing', short: 'Data e briefing', owner: 'Mariana', support: 'Gustavo', area: 'Operacional', days: 5, message: 'm5', color: '#22d3ee',
     todo: ['Confirmar a data, enviar o briefing e cobrar a postagem.'] },
-  { n: 6, label: 'Aprovar o conteúdo', short: 'Aprovar conteúdo', owner: 'Gabriel', alt: 'Julia', area: 'Conteúdo', days: 2, color: '#e879f9',
-    todo: ['Conferir o vídeo antes de ir ao ar.', 'Fora do padrão: a Mariana pede ajuste.'] },
-  { n: 7, label: 'Resultado', short: 'Resultado', owner: 'Mariana', area: 'Operacional', days: 7, color: '#22c55e',
+  { n: 6, label: 'Aprovar o conteúdo', short: 'Aprovar conteúdo', owner: 'Julia', area: 'Conteúdo', days: 2, color: '#e879f9',
+    todo: ['Conferir o vídeo antes de ir ao ar.', 'Fora do padrão: pedir o ajuste ao influenciador.'] },
+  { n: 7, label: 'Resultado', short: 'Resultado', owner: 'Julia', area: 'Conteúdo', days: 7, color: '#22c55e',
     todo: ['Registrar os números: entram no resumo de sexta e no relatório mensal do cliente.'] },
 ]
 

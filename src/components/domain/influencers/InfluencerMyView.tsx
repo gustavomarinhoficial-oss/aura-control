@@ -15,12 +15,12 @@ export interface MemberLite { id: string; name: string; initials?: string; color
 type Step = { key: string; label: string; hint: string; owner: string; color: string; urgent?: boolean }
 const STEPS: Step[] = [
   { key: 'cobrar',    label: 'Cobrar resposta',             hint: 'passou das 72h: cobrar de novo ou tirar da lista', owner: 'Mariana', color: '#ef4444', urgent: true },
-  { key: 'aprovar',   label: 'Aprovar o vídeo',             hint: 'conferir antes de ir ao ar',                       owner: 'Gabriel', color: '#e879f9', urgent: true },
+  { key: 'aprovar',   label: 'Aprovar o vídeo',             hint: 'conferir antes de ir ao ar',                       owner: 'Julia', color: '#e879f9', urgent: true },
   { key: 'video',     label: 'Cobrar o vídeo',              hint: 'fechado e o vídeo ainda não chegou',               owner: 'Mariana', color: '#f97316', urgent: true },
   { key: 'responder', label: 'Responderam',                 hint: 'pegar mídia kit e valor do pacote',                owner: 'Mariana', color: '#3b82f6' },
   { key: 'negociar',  label: 'Negociar e fechar',           hint: 'fechar dentro da verba e mandar o contrato',       owner: 'Thomas',  color: '#f59e0b' },
-  { key: 'briefing',  label: 'Combinar data e briefing',    hint: 'fechado: confirmar data e mandar o briefing',      owner: 'Mariana', color: '#22d3ee' },
-  { key: 'resultado', label: 'Registrar o resultado',       hint: 'publicado: anotar alcance e visualizações',        owner: 'Mariana', color: '#22c55e' },
+  { key: 'briefing',  label: 'Combinar data e briefing',    hint: 'fechado: confirmar data e mandar o briefing (Mariana e Gustavo)',      owner: 'Mariana', color: '#22d3ee' },
+  { key: 'resultado', label: 'Registrar o resultado',       hint: 'publicado: anotar alcance e visualizações',        owner: 'Julia', color: '#22c55e' },
   { key: 'aguardando',label: 'Aguardando resposta',         hint: 'pedido enviado, dentro do prazo de 72h',          owner: 'Mariana', color: '#6b7280' },
 ]
 const stepInfo = (k: string) => STEPS.find(s => s.key === k)!

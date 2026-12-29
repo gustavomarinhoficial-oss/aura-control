@@ -1,7 +1,8 @@
 'use client'
 
 import { useState } from 'react'
-import { X, RotateCcw } from 'lucide-react'
+import { RotateCcw, MessageSquareText } from 'lucide-react'
+import { BigModal, bigSubmitCls, bigInputCls } from '@/components/ui/BigModal'
 import { type Template, TOKENS } from '@/lib/influencers/activations'
 
 // Textos das mensagens-padrão, editáveis por todo mundo da equipe
@@ -25,17 +26,17 @@ export function TemplatesModal({ templates, onClose, onSaved }: { templates: Tem
   }
 
   return (
-    <div className="fixed inset-0 z-[60] flex items-end sm:items-center justify-center bg-black/40 backdrop-blur-sm" onClick={onClose}>
-      <div className="w-full sm:max-w-2xl max-h-[92dvh] overflow-y-auto bg-surface-2/70 rounded-t-2xl sm:rounded-2xl" onClick={e => e.stopPropagation()}>
-        <div className="flex items-center justify-between px-5 py-4 border-b border-line">
-          <p className="text-body font-semibold">Mensagens-padrão</p>
-          <button onClick={onClose} className="text-muted-foreground hover:text-foreground"><X size={16} /></button>
-        </div>
-        <div className="px-5 py-4 space-y-3">
-          <div className="flex gap-1 flex-wrap">
+    <div className="relative z-[60]" onClick={e => e.stopPropagation()}>
+    <BigModal icon={MessageSquareText} title="Mensagens-padrão" subtitle="Textos usados com os influenciadores, editáveis por toda a equipe" width={760} onClose={onClose}
+      footer={<>
+        <button onClick={() => save(true)} disabled={saving} className="mr-auto h-12 md:h-11 px-5 rounded-full bg-surface shadow-card inline-flex items-center gap-2 text-body font-medium text-muted-foreground hover:text-foreground disabled:opacity-50"><RotateCcw size={16} /> Texto inicial</button>
+        <button onClick={() => save()} disabled={saving} className={bigSubmitCls}>{saving ? 'Salvando...' : 'Salvar mensagem'}</button>
+      </>}>
+        <div className="space-y-5">
+          <div className="flex gap-2 flex-wrap">
             {templates.map((x, i) => (
               <button key={x.key} onClick={() => { setActive(x.key); setMsg('') }}
-                className={`text-caption px-3 py-2 rounded-lg border ${active === x.key ? 'bg-ink text-on-ink border-ink' : 'border-line text-muted-foreground hover:text-foreground'}`}>
+                className={`h-10 px-4 rounded-full text-body font-medium transition-colors ${active === x.key ? 'bg-ink text-on-ink' : 'bg-surface shadow-card text-fg-2 hover:text-ink'}`}>
                 Mensagem {i + 1}
               </button>
             ))}
@@ -44,8 +45,8 @@ export function TemplatesModal({ templates, onClose, onSaved }: { templates: Tem
             <>
               <p className="text-caption text-muted-foreground">{t.title}{t.updated_by ? ` · editada por ${t.updated_by}` : ''}</p>
               <textarea value={drafts[t.key] ?? ''} onChange={e => setDrafts(d => ({ ...d, [t.key]: e.target.value }))} rows={12}
-                className="w-full bg-surface border border-line rounded-lg px-3 py-2 text-body leading-relaxed focus:outline-none focus:border-ink resize-y" />
-              <div className="bg-chrome border border-line rounded-lg p-3">
+                className={`${bigInputCls} leading-relaxed resize-y`} />
+              <div className="bg-surface/60 rounded-[18px] p-4">
                 <p className="text-caption font-medium mb-2">Campos que o Hub preenche sozinho</p>
                 <ul className="space-y-1">
                   {TOKENS.map(k => <li key={k.token} className="text-caption text-muted-foreground"><span className="text-foreground font-mono">{k.token}</span> · {k.from}</li>)}
@@ -56,11 +57,7 @@ export function TemplatesModal({ templates, onClose, onSaved }: { templates: Tem
           )}
           {msg && <p className="text-caption text-muted-foreground">{msg}</p>}
         </div>
-        <div className="px-5 py-4 border-t border-line flex gap-2">
-          <button onClick={() => save(true)} disabled={saving} className="flex items-center gap-2 text-caption border border-line px-3 py-2 rounded-lg text-muted-foreground hover:text-foreground disabled:opacity-50"><RotateCcw size={12} /> Texto inicial</button>
-          <button onClick={() => save()} disabled={saving} className="flex-1 text-body bg-ink text-on-ink py-2 rounded-lg hover:bg-ink-hover disabled:opacity-50">{saving ? 'Salvando...' : 'Salvar mensagem'}</button>
-        </div>
-      </div>
+    </BigModal>
     </div>
   )
 }

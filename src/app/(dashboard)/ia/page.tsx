@@ -9,6 +9,7 @@ import {
   Trash2, ChevronRight, Tag, Clock, TrendingUp, Paperclip, Download, Pencil
 } from 'lucide-react'
 import { alpha } from '@/lib/utils'
+import { ModalShell } from '@/components/ui/BigModal'
 
 // ── tipos ──────────────────────────────────────────────────────────────────────
 interface AIResource {
@@ -215,12 +216,9 @@ function ResourcePanel({ item, onClose, onUpdate, onDelete }: {
   }
 
   return (
-    <div className="fixed inset-0 z-50" onClick={onClose}>
-      <div className="absolute inset-0 bg-black/60 backdrop-blur-sm" />
-      <div
-        className="absolute right-0 top-0 h-full w-full max-w-lg bg-chrome border-l border-line flex flex-col overflow-hidden"
-        onClick={e => e.stopPropagation()}
-      >
+    <>
+    <ModalShell onClose={onClose} width={720}>
+      <div className="flex-1 flex flex-col overflow-hidden min-h-0">
         {/* Header */}
         <div className="flex items-start justify-between p-6 border-b border-line">
           <div className="flex items-center gap-3 min-w-0">
@@ -354,6 +352,7 @@ function ResourcePanel({ item, onClose, onUpdate, onDelete }: {
           )}
         </div>
       </div>
+    </ModalShell>
 
       {editing && (
         <EditItemModal
@@ -362,7 +361,7 @@ function ResourcePanel({ item, onClose, onUpdate, onDelete }: {
           onSaved={(updated) => { onUpdate(updated); setEditing(false) }}
         />
       )}
-    </div>
+    </>
   )
 }
 

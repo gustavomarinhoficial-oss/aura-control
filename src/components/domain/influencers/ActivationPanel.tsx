@@ -3,6 +3,7 @@
 import { useEffect, useMemo, useState } from 'react'
 import { X, ChevronRight, ChevronLeft, Star, Plus, Trash2, AlertCircle, Check, ShieldCheck, History, Send, Link2, MessageCircle, Copy, BarChart3 } from 'lucide-react'
 import { MoneyInput } from '@/components/ui/MoneyInput'
+import { ModalShell } from '@/components/ui/BigModal'
 import { formatBRL } from '@/lib/utils/format'
 import { type InfluencerRow, statusInfo, igHandle, formatFollowers, brDate } from '@/lib/influencers/contacts'
 import { type Activation, type ActivationEvent, type Template, STAGES, RULES, PROCESS_OWNER, stageOf, isStageLate, fillTemplate, budgetStatus } from '@/lib/influencers/activations'
@@ -153,9 +154,8 @@ export function ActivationPanel({ activation, contacts, clients, members, templa
   const owners = [...new Set([...members.map(m => m.name), st.owner, ...(st.alt ? [st.alt] : [])])]
 
   return (
-    <div className="fixed inset-0 z-[45] flex" onClick={onClose}>
-      <div className="flex-1 hidden md:block bg-black/40" />
-      <div className="w-full md:w-[600px] h-full bg-canvas border-l border-line overflow-y-auto" onClick={e => e.stopPropagation()}>
+    <ModalShell onClose={onClose} width={860} z={45}>
+      <div className="flex-1 overflow-y-auto overscroll-contain">
         {/* topo */}
         <div className="sticky top-0 z-10 bg-canvas border-b border-line px-5 pt-[max(1rem,env(safe-area-inset-top))] pb-3">
           <div className="flex items-start justify-between gap-3">
@@ -484,7 +484,7 @@ export function ActivationPanel({ activation, contacts, clients, members, templa
           </div>
         </div>
       </div>
-    </div>
+    </ModalShell>
   )
 }
 

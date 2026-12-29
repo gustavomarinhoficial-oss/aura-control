@@ -386,7 +386,7 @@ export const INFLUENCER_TOOLS: Tool[] = [
   },
   {
     name: 'inf_mudar_etapa',
-    description: 'Leva a ativação para outra etapa (1 a 7) e/ou troca o responsável. O Hub conclui a tarefa da etapa anterior, cria a tarefa da nova etapa para o responsável e avisa no celular. Etapas: 1 Perfil, objetivo e verba (Gabriel) · 2 Buscar e pedir orçamento (Mariana) · 3 Cliente aprova nomes e valores (Gabriel) · 4 Negociar e fechar (Thomas) · 5 Data e briefing (Mariana) · 6 Aprovar o conteúdo (Gabriel/Julia) · 7 Resultado (Mariana). Voltar etapa é permitido (ex.: cliente recusou tudo → 2); informe o motivo.',
+    description: 'Leva a ativação para outra etapa (1 a 7) e/ou troca o responsável. O Hub conclui a tarefa da etapa anterior, cria a tarefa da nova etapa para o responsável e avisa no celular. Etapas: 1 Perfil, objetivo e verba (Gabriel) · 2 Buscar e pedir orçamento (Mariana) · 3 Cliente aprova nomes e valores (Gabriel) · 4 Negociar e fechar (Thomas) · 5 Data e briefing (Mariana e Gustavo) · 6 Aprovar o conteúdo (Julia) · 7 Resultado (Julia). Voltar etapa é permitido (ex.: cliente recusou tudo → 2); informe o motivo.',
     inputSchema: {
       type: 'object',
       properties: {

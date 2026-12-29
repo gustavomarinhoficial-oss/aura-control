@@ -10,6 +10,7 @@ import {
 } from 'lucide-react'
 import Link from 'next/link'
 import { HubSelect } from '@/components/ui/HubSelect'
+import { BigModal, ModalShell, bigSubmitCls, bigInputCls } from '@/components/ui/BigModal'
 
 // ── tipos ────────────────────────────────────────────────────────────────────
 interface CheckItem { id: string; title: string; done: boolean; date?: string | null }
@@ -227,12 +228,8 @@ function DetailPanel({
   const total = form.checklist.length
 
   return (
-    <div className="fixed inset-0 z-50 flex">
-      {/* backdrop */}
-      <div className="flex-1 bg-black/50" onClick={onClose} />
-
-      {/* panel */}
-      <div className="w-full max-w-md bg-canvas border-l border-line h-full overflow-y-auto flex flex-col">
+    <ModalShell onClose={onClose} width={760}>
+      <div className="flex-1 overflow-y-auto overscroll-contain flex flex-col">
         {/* header */}
         <div className="flex items-center justify-between px-6 py-5 border-b border-line shrink-0">
           <div className="flex items-center gap-2">
@@ -425,7 +422,7 @@ function DetailPanel({
           </button>
         </div>
       </div>
-    </div>
+    </ModalShell>
   )
 }
 
@@ -480,22 +477,33 @@ function ScheduleShareModal({ client, onClose, onToggled }: {
   }
 
   return (
-    <div className="fixed inset-0 bg-black/40 z-50 flex items-center justify-center p-4 backdrop-blur-sm" onClick={e => { if (e.target === e.currentTarget) onClose() }}>
-      <div className="bg-surface rounded-2xl w-full max-w-md p-6 space-y-4 shadow-float">
-        <div className="flex items-center justify-between">
-          <div className="flex items-center gap-2">
-            <Share2 size={15} className="text-ink" />
-            <h2 className="text-body font-semibold">Compartilhar cronograma — {client.name}</h2>
-          </div>
-          <button onClick={onClose} className="text-muted-foreground hover:text-foreground"><X size={15} /></button>
-        </div>
-        <p className="text-caption text-muted-foreground">
+    <BigModal icon={Share2} title="Compartilhar cronograma" subtitle={client.name} width={680} onClose={onClose}
+      footer={<>
+        <button
+          onClick={regenerate}
+          disabled={loading || regenerating}
+          title="Gerar novo link (invalida o atual)"
+          aria-label="Gerar novo link"
+          className="h-12 md:h-11 w-12 md:w-11 shrink-0 rounded-full bg-surface shadow-card text-muted-foreground hover:text-foreground inline-flex items-center justify-center transition-colors disabled:opacity-50"
+        >
+          <RefreshCw size={16} className={regenerating ? 'animate-spin' : ''} />
+        </button>
+        <button
+          onClick={copyLink}
+          disabled={loading}
+          className={`${copied ? bigSubmitCls.replace('bg-ink text-on-ink', 'bg-success text-white') : bigSubmitCls} transition-all`}
+        >
+          {copied ? <><Check size={16} /> Copiado!</> : <><Copy size={16} /> Copiar link</>}
+        </button>
+      </>}>
+      <div className="space-y-5">
+        <p className="text-body text-muted-foreground">
           Link público, sem login. Mostra os projetos e o checklist de <strong>{client.name}</strong> — dá pra acompanhar o andamento em tempo real.
         </p>
-        <label className="flex items-center justify-between gap-3 bg-surface-2/70 rounded-xl px-3 py-3 cursor-pointer">
-          <span className="text-caption">
-            <span className="text-foreground font-medium">Compartilhar com o cliente</span>
-            <span className="block text-muted-foreground mt-1">Sem isso, o link abre mas a aba de cronograma fica escondida pro cliente.</span>
+        <label className="flex items-center justify-between gap-3 bg-surface shadow-card rounded-[18px] px-4 py-4 cursor-pointer">
+          <span className="text-body">
+            <span className="text-foreground font-semibold">Compartilhar com o cliente</span>
+            <span className="block text-caption text-muted-foreground mt-1">Sem isso, o link abre mas a aba de cronograma fica escondida pro cliente.</span>
           </span>
           <input
             type="checkbox"
@@ -505,32 +513,16 @@ function ScheduleShareModal({ client, onClose, onToggled }: {
             className="w-4 h-4 accent-ink shrink-0"
           />
         </label>
-        {loading ? (
-          <div className="h-10 bg-canvas rounded-lg animate-pulse" />
-        ) : (
-          <div className="bg-surface-2/70 rounded-xl px-3 py-3 text-caption text-foreground break-all">{url}</div>
-        )}
-        <div className="flex gap-2">
-          <button
-            onClick={copyLink}
-            disabled={loading}
-            className={`flex-1 flex items-center justify-center gap-2 text-body py-3 rounded-lg border transition-all disabled:opacity-50 ${
-              copied ? 'border-success/40 text-success bg-success/5' : 'border-line hover:bg-surface-2'
-            }`}
-          >
-            {copied ? <><Check size={13} /> Copiado!</> : <><Copy size={13} /> Copiar link</>}
-          </button>
-          <button
-            onClick={regenerate}
-            disabled={loading || regenerating}
-            title="Gerar novo link (invalida o atual)"
-            className="flex items-center justify-center gap-2 text-body px-3 py-3 rounded-lg border border-line text-muted-foreground hover:text-foreground hover:bg-surface-2 transition-colors disabled:opacity-50"
-          >
-            <RefreshCw size={13} className={regenerating ? 'animate-spin' : ''} />
-          </button>
+        <div>
+          <label className="block text-caption font-semibold text-fg-2 mb-2">Link público</label>
+          {loading ? (
+            <div className="h-12 bg-surface shadow-card rounded-[14px] animate-pulse" />
+          ) : (
+            <div className={`${bigInputCls} break-all`}>{url}</div>
+          )}
         </div>
       </div>
-    </div>
+    </BigModal>
   )
 }
 
@@ -560,53 +552,49 @@ function NewProjectModal({ clients, leads, onClose, onCreated }: {
   }
 
   return (
-    <div className="fixed inset-0 bg-black/40 z-50 flex items-center justify-center p-4 backdrop-blur-sm" onClick={e => { if (e.target === e.currentTarget) onClose() }}>
-      <div className="bg-surface rounded-2xl w-full max-w-md p-6 space-y-4 shadow-float">
-        <div className="flex items-center justify-between">
-          <h2 className="text-body font-semibold">Novo projeto</h2>
-          <button onClick={onClose} className="text-muted-foreground hover:text-foreground"><X size={15} /></button>
-        </div>
-
-        <div className="space-y-3">
+    <BigModal icon={Plus} title="Novo projeto" subtitle="Título, responsável, cliente e prazo" width={720} onClose={onClose}
+      footer={<button onClick={create} disabled={saving} className={bigSubmitCls}>{saving ? 'Criando...' : 'Criar projeto'}</button>}>
+      <div className="space-y-5">
+        <div className="space-y-5">
           <div>
-            <label className="block text-caption text-muted-foreground mb-1">Título</label>
+            <label className="block text-caption font-semibold text-fg-2 mb-2">Título</label>
             <input
               autoFocus
               value={form.title}
               onChange={e => setForm(f => ({ ...f, title: e.target.value }))}
               onKeyDown={e => e.key === 'Enter' && create()}
               placeholder="Ex: Identidade Visual, Gestão de Tráfego..."
-              className="w-full bg-canvas border border-line rounded-lg px-3 py-2 text-body focus:outline-none focus:border-ink transition-colors"
+              className={bigInputCls}
             />
           </div>
-          <div className="grid grid-cols-2 gap-3">
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
             <div>
-              <label className="block text-caption text-muted-foreground mb-1">Responsável</label>
+              <label className="block text-caption font-semibold text-fg-2 mb-2">Responsável</label>
               <HubSelect
                 value={form.owner}
                 onChange={e => setForm(f => ({ ...f, owner: e.target.value }))}
-                className="w-full bg-canvas border border-line rounded-lg px-2 py-2 text-body focus:outline-none focus:border-ink transition-colors"
+                className={bigInputCls}
               >
                 <option value="">Sem dono</option>
                 {PARTNERS.map(p => <option key={p} value={p}>{p}</option>)}
               </HubSelect>
             </div>
             <div>
-              <label className="block text-caption text-muted-foreground mb-1">Coluna inicial</label>
+              <label className="block text-caption font-semibold text-fg-2 mb-2">Coluna inicial</label>
               <HubSelect
                 value={form.status}
                 onChange={e => setForm(f => ({ ...f, status: e.target.value }))}
-                className="w-full bg-canvas border border-line rounded-lg px-2 py-2 text-body focus:outline-none focus:border-ink transition-colors"
+                className={bigInputCls}
               >
                 {COLUMNS.map(c => <option key={c.key} value={c.key}>{c.label}</option>)}
               </HubSelect>
             </div>
             <div>
-              <label className="block text-caption text-muted-foreground mb-1">Cliente (opcional)</label>
+              <label className="block text-caption font-semibold text-fg-2 mb-2">Cliente (opcional)</label>
               <HubSelect
                 value={form.client_id}
                 onChange={e => setForm(f => ({ ...f, client_id: e.target.value }))}
-                className="w-full bg-canvas border border-line rounded-lg px-2 py-2 text-body focus:outline-none focus:border-ink transition-colors"
+                className={bigInputCls}
               >
                 <option value="">Sem cliente</option>
                 {clients.map(c => <option key={c.id} value={c.id}>{c.name}</option>)}
@@ -619,27 +607,19 @@ function NewProjectModal({ clients, leads, onClose, onCreated }: {
             </div>
           </div>
           <div>
-            <label className="block text-caption text-muted-foreground mb-1">Prazo (opcional)</label>
+            <label className="block text-caption font-semibold text-fg-2 mb-2">Prazo (opcional)</label>
             <input
               type="date"
               value={form.deadline}
               onChange={e => setForm(f => ({ ...f, deadline: e.target.value }))}
-              className="w-full bg-canvas border border-line rounded-lg px-3 py-2 text-body focus:outline-none focus:border-ink transition-colors"
+              className={bigInputCls}
             />
           </div>
         </div>
 
         {error && <p className="text-caption text-danger flex items-center gap-1"><AlertCircle size={12} />{error}</p>}
-
-        <div className="flex gap-3 pt-1">
-          <button onClick={onClose} className="flex-1 border border-line text-body py-3 rounded-lg hover:bg-surface-2 transition-colors">Cancelar</button>
-          <button onClick={create} disabled={saving}
-            className="flex-1 bg-ink hover:bg-ink-hover text-on-ink text-body py-3 rounded-lg transition-colors disabled:opacity-60 font-medium">
-            {saving ? 'Criando...' : 'Criar projeto'}
-          </button>
-        </div>
       </div>
-    </div>
+    </BigModal>
   )
 }
 

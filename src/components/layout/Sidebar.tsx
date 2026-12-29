@@ -10,7 +10,7 @@ import { IconHome, IconPeople, IconPhoto, IconCheck, IconMoney, IconMegaphone, I
 import { NotificationsToggle } from '@/components/domain/NotificationsToggle'
 import { ThemeToggle } from '@/components/layout/ThemeToggle'
 import { useHideValues } from '@/lib/useHideValues'
-import { LayoutDashboard, Users, DollarSign, Target, LogOut, CheckSquare, Settings, CalendarClock, Kanban, Layers, Newspaper, Brain, Download, FileBarChart, Handshake, Megaphone, Clapperboard, ChevronsUpDown, Check } from 'lucide-react'
+import { LayoutDashboard, Users, DollarSign, Target, LogOut, CheckSquare, Settings, CalendarClock, Kanban, Layers, Newspaper, Brain, Download, FileBarChart, Handshake, Megaphone, Clapperboard, ChevronsUpDown, Check, PanelLeftClose, PanelLeftOpen } from 'lucide-react'
 
 const ALL_NAV = [
   { href: '/dashboard',      label: 'Início',         icon: IconHome },
@@ -119,6 +119,13 @@ export function Sidebar() {
   // Perfil: dentro de /fdmc é sempre o FDMC; fora dele, o OWL
   const fdmc = canAccessFdmc(role) && pathname.startsWith('/fdmc')
   const [switchOpen, setSwitchOpen] = useState(false)
+  // menu recolhido (computador): guarda a escolha e avisa o layout pelo atributo no <html>
+  const [collapsed, setCollapsed] = useState(false)
+  useEffect(() => { try { setCollapsed(localStorage.getItem('aura_sidebar') === 'collapsed') } catch {} }, [])
+  useEffect(() => {
+    document.documentElement.dataset.sidebar = collapsed ? 'collapsed' : 'open'
+    try { localStorage.setItem('aura_sidebar', collapsed ? 'collapsed' : 'open') } catch {}
+  }, [collapsed])
 
   function NavLink({ href, label, icon: Icon, exact }: { href: string; label: string; icon: NavIcon | typeof LayoutDashboard; exact?: boolean }) {
     const active = exact
@@ -141,7 +148,18 @@ export function Sidebar() {
   const roleLabel = role === 'julia' ? 'Social Media' : role === 'mariana' ? 'Assistente Executiva' : role === 'admin' ? 'Admin' : 'Sócio'
 
   return (
-    <aside className="fixed left-0 top-0 h-full w-[240px] bg-chrome/70 backdrop-blur-2xl border-r border-line hidden lg:flex flex-col z-40">
+    <>
+    {collapsed && (
+      <button type="button" onClick={() => setCollapsed(false)} title="Mostrar menu" aria-label="Mostrar menu"
+        className="hidden lg:flex fixed left-4 top-4 z-40 w-11 h-11 rounded-full glass border border-line shadow-float items-center justify-center text-fg-2 hover:text-ink">
+        <PanelLeftOpen size={20} strokeWidth={1.8} />
+      </button>
+    )}
+    <aside className={`fixed left-0 top-0 h-full w-[240px] bg-chrome/70 backdrop-blur-2xl border-r border-line hidden lg:flex flex-col z-40 transition-transform duration-300 ${collapsed ? '-translate-x-full pointer-events-none' : ''}`}>
+      <button type="button" onClick={() => setCollapsed(true)} title="Recolher menu" aria-label="Recolher menu"
+        className="absolute -right-3.5 top-[38px] z-10 w-7 h-7 rounded-full bg-surface-2 border border-line shadow-card flex items-center justify-center text-fg-2 hover:text-ink hover:bg-surface-3">
+        <PanelLeftClose size={14} strokeWidth={2} />
+      </button>
       {/* Marca: Gustavo e Gabriel trocam de perfil (OWL ↔ Fogão do Meu Coração) por aqui */}
       <div className="px-3 pt-5 pb-4 relative">
         <button type="button" disabled={!canAccessFdmc(role)} onClick={() => setSwitchOpen(o => !o)}
@@ -234,5 +252,6 @@ export function Sidebar() {
         )}
       </div>
     </aside>
+    </>
   )
 }

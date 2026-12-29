@@ -29,6 +29,13 @@ import { Eye, EyeOff, Layers, Briefcase, Users, Clapperboard, LayoutGrid, Calend
 import { FinanceOverview, PERIODS, type Movement } from '@/components/domain/financeiro/FinanceOverview'
 import { PageHeader } from '@/components/ui/kit'
 import { HubSelect } from '@/components/ui/HubSelect'
+import { FinanceRow, FinanceListHeader, type RowAction } from '@/components/domain/financeiro/FinanceRow'
+import { ClientAvatar } from '@/components/domain/ClientAvatar'
+import { useLogoColors } from '@/lib/logoColor'
+import { hasActual } from '@/lib/finance/hold'
+import { RotateCcw, PauseCircle, Ban } from 'lucide-react'
+
+const STATUS_ACCENT: Record<string, string> = { pago: '#22c55e', pendente: '#8b5cf6', atrasado: '#ef4444', em_espera: '#f59e0b', anulado: '#6b7280', encerrado: '#6b7280' }
 
 // ── tipos ──────────────────────────────────────────────────────────────────
 type ChargeService = { active: boolean; contract_end?: string | null } | null
@@ -106,32 +113,22 @@ function PayChargeModal({ charge, onClose, onPaid }: { charge: ChargeWithStatus;
   }
 
   return (
-    <div className="fixed inset-0 bg-black/40 flex items-center justify-center z-50 p-4 backdrop-blur-sm" onClick={e => { if (e.target === e.currentTarget) onClose() }}>
-      <div className="bg-surface rounded-2xl w-full max-w-sm p-5 sm:p-6 space-y-4 max-h-[88dvh] overflow-y-auto overscroll-contain shadow-float">
-        <div className="flex items-center justify-between">
-          <h2 className="text-body font-semibold">Marcar como pago</h2>
-          <button onClick={onClose} className="text-muted-foreground hover:text-foreground transition-colors"><X size={16} /></button>
-        </div>
-        <p className="text-caption text-muted-foreground">{charge.clients?.name} — {charge.description} — {formatBRL(Number(charge.amount))}</p>
+    <BigModal icon={Check} iconClass="text-success" title="Marcar como pago" subtitle={`${charge.clients?.name ?? ''} — ${charge.description} — ${formatBRL(Number(charge.amount))}`} width={640} onClose={onClose}
+      footer={<button onClick={confirm} disabled={busy || !date} className={bigSubmitCls.replace('bg-ink text-on-ink', 'bg-success text-[#04120a]')}>{busy ? 'Salvando...' : 'Confirmar'}</button>}>
+      <div className="space-y-5">
         <div>
-          <label className="block text-caption text-muted-foreground mb-2">Dia em que o cliente pagou</label>
+          <label className="block text-caption font-semibold text-fg-2 mb-2">Dia em que o cliente pagou</label>
           <input type="date" value={date} onChange={e => setDate(e.target.value)}
-            className="w-full bg-canvas border border-line rounded-lg px-3 py-3 text-body focus:outline-none focus:border-ink" />
+            className={bigInputCls} />
         </div>
-        <p className="text-caption">
+        <p className="text-body">
           Vencimento oficial: <span className="font-medium">{formatDate(official)}</span>
           {date && <> · <span style={{ color: delayColor(delay) }} className="font-medium">{delayLabel(delay)}</span></>}
         </p>
         <p className="text-caption text-muted-foreground">O vencimento continua sendo o do painel do cliente. O atraso fica salvo nessa cobrança.</p>
         {error && <p className="text-caption text-destructive">{error}</p>}
-        <div className="flex gap-3">
-          <button onClick={onClose} className="flex-1 border border-line text-body py-3 rounded-lg hover:bg-surface-2 transition-colors">Cancelar</button>
-          <button onClick={confirm} disabled={busy || !date} className="flex-1 bg-success hover:bg-success text-[#04120a] font-medium text-body py-3 rounded-lg transition-colors disabled:opacity-50">
-            {busy ? 'Salvando...' : 'Confirmar'}
-          </button>
-        </div>
       </div>
-    </div>
+    </BigModal>
   )
 }
 
@@ -205,25 +202,21 @@ function WhatsAppModal({ charge, onClose }: { charge: ChargeWithStatus; onClose:
   }
 
   return (
-    <div className="fixed inset-0 bg-black/40 z-50 flex items-center justify-center p-4 backdrop-blur-sm" onClick={e => { if (e.target === e.currentTarget) onClose() }}>
-      <div className="bg-surface rounded-2xl w-full max-w-lg p-5 sm:p-6 space-y-4 max-h-[88dvh] overflow-y-auto overscroll-contain shadow-float">
-        <div className="flex items-center justify-between">
-          <div className="flex items-center gap-2"><MessageCircle size={15} className="text-[#25d366]" /><h2 className="text-body font-semibold">Mensagem de cobrança</h2></div>
-          <button onClick={onClose} className="text-muted-foreground hover:text-foreground"><X size={15} /></button>
-        </div>
-        {!pixKey && <div className="flex items-start gap-2 bg-warning/10 border border-warning/20 rounded-lg px-3 py-3"><span className="text-warning text-caption">⚠️ Chave PIX não configurada. Acesse <strong>Configurações</strong>.</span></div>}
-        <div className="bg-surface-2/70 rounded-xl p-4"><pre className="text-caption text-foreground whitespace-pre-wrap font-sans leading-relaxed">{msg}</pre></div>
-        <div className="flex gap-2">
-          <button onClick={copyMsg} className={`flex-1 flex items-center justify-center gap-2 text-body py-3 rounded-lg border transition-all ${copied ? 'border-success/40 text-success bg-success/5' : 'border-line hover:bg-surface-2'}`}>
-            {copied ? <><Check size={13} /> Copiado!</> : <><Copy size={13} /> Copiar</>}
-          </button>
-          <button onClick={openWA} className="flex-1 flex items-center justify-center gap-2 text-body py-3 rounded-lg bg-[#25d366] hover:bg-success text-white font-medium transition-colors">
-            <MessageCircle size={13} />{phone ? 'Abrir WhatsApp' : 'WhatsApp Web'}
-          </button>
-        </div>
+    <BigModal icon={MessageCircle} iconClass="text-[#25d366]" title="Mensagem de cobrança" subtitle={`${charge.clients?.name ?? 'Cliente'} — ${charge.description}`} width={640} onClose={onClose}
+      footer={<>
+        <button onClick={copyMsg} className={`h-12 md:h-11 px-6 rounded-full inline-flex items-center justify-center gap-2 text-body font-semibold transition-all ${copied ? 'bg-success/10 text-success ring-1 ring-success/40' : 'bg-surface shadow-card text-foreground hover:text-ink'}`}>
+          {copied ? <><Check size={16} /> Copiado!</> : <><Copy size={16} /> Copiar</>}
+        </button>
+        <button onClick={openWA} className="flex-1 md:flex-none h-12 md:h-11 px-6 rounded-full inline-flex items-center justify-center gap-2 text-body font-semibold bg-[#25d366] hover:bg-success text-white transition-colors">
+          <MessageCircle size={16} />{phone ? 'Abrir WhatsApp' : 'WhatsApp Web'}
+        </button>
+      </>}>
+      <div className="space-y-5">
+        {!pixKey && <div className="flex items-start gap-2 bg-warning/10 border border-warning/20 rounded-[14px] px-4 py-3"><span className="text-warning text-caption">⚠️ Chave PIX não configurada. Acesse <strong>Configurações</strong>.</span></div>}
+        <div className="bg-surface shadow-card rounded-[18px] p-5"><pre className="text-body text-foreground whitespace-pre-wrap font-sans leading-relaxed">{msg}</pre></div>
         {!phone && <p className="text-caption text-muted-foreground text-center">Sem telefone cadastrado — WhatsApp abrirá sem destinatário.</p>}
       </div>
-    </div>
+    </BigModal>
   )
 }
 
@@ -485,6 +478,8 @@ export default function FinanceiroPage() {
   const expensesShown = unitFilter === 'tudo' ? allExpensesRaw : allExpensesRaw.filter(e => unitOf(e) === unitFilter)
   const expenses = expensesShown.filter(counts)
   const [statusFilter, setStatusFilter] = useState<StatusFilterValue>('todos')
+  const [finSearch, setFinSearch] = useState('')
+  const [sortAsc, setSortAsc] = useState(false)
   const [holdTarget, setHoldTarget] = useState<{ kind: 'charge' | 'expense'; id: string; title: string; mode: 'em_espera' | 'anulado' | 'valor_real'; initial?: string } | null>(null)
   const [historico, setHistorico] = useState<HistoricoPoint[]>([])
   const [loading, setLoading] = useState(true)
@@ -559,6 +554,7 @@ export default function FinanceiroPage() {
 
   // ── cálculos de receita ──────────────────────────────────────────────────
   const withStatus = charges.map(c => ({ ...c, status: resolveStatus(c) }))
+  const logoColors = useLogoColors(charges.map(c => (c.clients as { logo_url?: string | null } | undefined)?.logo_url))
   const receita      = withStatus.filter(c => c.status === 'pago').reduce((s, c) => s + effAmount(c), 0)
   const aReceber     = withStatus.filter(c => c.status === 'pendente').reduce((s, c) => s + effAmount(c), 0)
   const inadimplente = withStatus.filter(c => c.status === 'atrasado').reduce((s, c) => s + effAmount(c), 0)
@@ -597,8 +593,10 @@ export default function FinanceiroPage() {
   // ── em espera / anulados / filtro de status ──────────────────────────────
   const expShownStatus = expensesShown.map(e => ({ ...e, status: expenseStatus(e, hoje) }))
   const passFilter = (st: string) => statusFilter === 'todos' || st === statusFilter
-  const chargesListed = withStatus.filter(c => passFilter(c.status))
-  const expListed = expShownStatus.filter(e => passFilter(e.status))
+  const fq = finSearch.trim().toLowerCase()
+  const byDue = (a: { due_date: string }, b: { due_date: string }) => sortAsc ? a.due_date.localeCompare(b.due_date) : b.due_date.localeCompare(a.due_date)
+  const chargesListed = withStatus.filter(c => passFilter(c.status) && (!fq || `${c.clients?.name ?? ''} ${c.description ?? ''}`.toLowerCase().includes(fq))).sort(byDue)
+  const expListed = expShownStatus.filter(e => passFilter(e.status) && (!fq || `${e.description ?? ''} ${e.notes ?? ''}`.toLowerCase().includes(fq))).sort(byDue)
   const groupOf = (cat: string) => (cat === 'prolabore' ? 'Pró-labore' : cat === 'reinvestimento' ? 'Reinvestimento' : cat === 'aplicacao' ? 'Aplicações / aportes' : 'Despesas')
   const expGroups = ['Despesas', 'Pró-labore', 'Reinvestimento', 'Aplicações / aportes'].map(title => ({ title, list: expListed.filter(e => groupOf(e.category) === title) }))
   const countBy = (st: StatusFilterValue, list: { status: string }[]) => (st === 'todos' ? list.length : list.filter(x => x.status === st).length)
@@ -773,76 +771,53 @@ export default function FinanceiroPage() {
       )}
 
       {/* ── Tab: Receitas ─────────────────────────────────────────────────── */}
-      {tab === 'receitas' && <StatusFilter value={statusFilter} onChange={setStatusFilter} counts={chargeCounts} />}
       {tab === 'receitas' && (
-        <div className="bg-surface rounded-2xl overflow-hidden shadow-card">
+        <div className="bg-surface rounded-[26px] shadow-card p-4 md:p-6">
+          <FinanceListHeader icon={Layers} title="Lançamentos de Receitas" count={chargesListed.length} search={finSearch} onSearch={setFinSearch} placeholder="Buscar receita..."
+            status={statusFilter} onStatus={setStatusFilter} counts={chargeCounts} sortAsc={sortAsc} onSort={() => setSortAsc(v => !v)} />
           {loading ? (
             <div className="flex items-center justify-center h-40"><div className="w-5 h-5 border-2 border-ink border-t-transparent rounded-full animate-spin" /></div>
           ) : chargesListed.length === 0 ? (
-            <div className="flex items-center justify-center h-40 text-body text-muted-foreground">{withStatus.length === 0 ? 'Nenhuma receita neste mês' : 'Nada com esse status neste mês'}</div>
+            <div className="flex items-center justify-center h-40 text-body text-muted-foreground">{withStatus.length === 0 ? 'Nenhuma receita neste mês' : 'Nada encontrado com esse filtro'}</div>
           ) : (
-            <div className="divide-y divide-line">
-              {chargesListed.map(c => (
-                <div key={c.id} className={`p-4 space-y-3 ${c.status === 'anulado' ? 'opacity-60' : ''}`}>
-                  {/* Linha 1: cliente + valor */}
-                  <div className="flex items-start justify-between gap-3">
-                    <div className="min-w-0">
-                      <p className="text-body font-medium truncate flex items-center gap-2">
-                        {c.clients?.name ?? (unitOf(c) !== 'brands' ? BUSINESS_UNITS[unitOf(c)].label : '—')}
-                        {unitFilter === 'tudo' && <UnitBadge unit={unitOf(c)} />}
-                      </p>
-                      <p className="text-caption text-muted-foreground mt-1 truncate">{c.description}</p>
-                    </div>
-                    <div className="text-right shrink-0">
-                      <AmountColumns row={c} struck={c.status === 'anulado'} onEditActual={() => setHoldTarget({ kind: 'charge', id: c.id, title: `${c.clients?.name ?? ''} — ${c.description}`, mode: 'valor_real', initial: actualInitial(c) })} />
-                      <p className="text-caption text-muted-foreground mt-1">{formatDate(c.due_date)}</p>
-                      {c.original_due_date && c.original_due_date !== c.due_date && (
-                        <p className="text-caption text-warning mt-1">reagendada · oficial {formatDate(c.original_due_date)}</p>
-                      )}
-                    </div>
-                  </div>
-                  {c.paid_at && (() => {
-                    const d = paymentDelay(c)
-                    return d === null ? null : (
-                      <p className="text-caption text-muted-foreground">
-                        Pago dia {formatDate(paidDay(c.paid_at))} · <span style={{ color: delayColor(d) }} className="font-medium">{delayLabel(d)}</span>
-                      </p>
-                    )
-                  })()}
-                  {/* Linha 2: status + ações */}
-                  <div className="flex items-center justify-between gap-2">
-                    <StatusChip status={c.status as FinStatus} />
-                    <div className="flex items-center gap-2">
-                      {!c.hold_status && <button onClick={() => (c.paid_at ? markChargePaid(c.id, true) : setPayingCharge(c as ChargeWithStatus))} disabled={paying === c.id}
-                        className={`flex items-center gap-2 text-caption font-medium px-3 py-2 sm:py-2 rounded-lg transition-colors whitespace-nowrap ${c.paid_at ? 'border border-line text-muted-foreground hover:text-foreground' : 'bg-success/10 text-success hover:bg-success/20 border border-success/20'}`}>
-                        <Check size={12} />{c.paid_at ? 'Desfazer' : <><span className="sm:hidden">Pago</span><span className="hidden sm:inline">Marcar pago</span></>}
-                      </button>}
-                      {!c.paid_at && !c.hold_status && c.status !== 'encerrado' && (
-                        <button onClick={() => setWhatsAppCharge(c as ChargeWithStatus)}
-                          className="flex items-center gap-1 text-caption px-3 py-2 sm:py-2 rounded-lg border border-[#25d366]/30 whitespace-nowrap text-[#25d366] hover:bg-[#25d366]/10 transition-colors">
-                          <MessageCircle size={12} /> Cobrar
-                        </button>
-                      )}
-                      <button onClick={() => setEditingCharge(c as ChargeWithStatus)}
-                        className="text-muted-foreground/50 hover:text-foreground p-2 sm:p-2 rounded-lg hover:bg-surface-3 transition-colors">
-                        <Edit2 size={12} />
-                      </button>
-                      <button onClick={() => { if (c.service_id) setConfirmDeleteCharge(c as ChargeWithStatus); else if (confirm('Apagar esta cobrança?')) deleteCharge(c.id) }} disabled={deletingCharge === c.id}
-                        className="text-muted-foreground/50 hover:text-danger p-2 sm:p-2 rounded-lg hover:bg-danger/5 transition-colors">
-                        <Trash2 size={12} />
-                      </button>
-                    </div>
-                  </div>
-                  <div className="flex items-center justify-between gap-2 flex-wrap">
-                    <HoldReason row={c} />
-                    <div className="flex items-center gap-2 ml-auto">
-                      <HoldButtons row={c} paid={!!c.paid_at}
-                        onHold={mode => setHoldTarget({ kind: 'charge', id: c.id, title: `${c.clients?.name ?? ''} — ${c.description}`, mode })}
-                        onReactivate={() => reactivate('charge', c.id)} />
-                    </div>
-                  </div>
-                </div>
-              ))}
+            <div className="space-y-3">
+              {chargesListed.map(c => {
+                const name = c.clients?.name ?? (unitOf(c) !== 'brands' ? BUSINESS_UNITS[unitOf(c)].label : '—')
+                const logo = (c.clients as { logo_url?: string | null } | undefined)?.logo_url ?? null
+                const real = hasActual(c) ? Number(c.actual_amount) : c.paid_at ? Number(c.amount) : null
+                const d = c.paid_at ? paymentDelay(c) : null
+                const title = `${c.clients?.name ?? ''} — ${c.description}`
+                const actions: RowAction[] = [
+                  ...(!c.hold_status ? [c.paid_at
+                    ? { label: 'Desfazer pagamento', icon: RotateCcw, onClick: () => markChargePaid(c.id, true), disabled: paying === c.id }
+                    : { label: 'Marcar como pago', icon: Check, tone: 'success' as const, onClick: () => setPayingCharge(c as ChargeWithStatus), disabled: paying === c.id }] : []),
+                  ...(!c.paid_at && !c.hold_status && c.status !== 'encerrado' ? [{ label: 'Cobrar no WhatsApp', icon: MessageCircle, tone: 'whatsapp' as const, onClick: () => setWhatsAppCharge(c as ChargeWithStatus) }] : []),
+                  { label: 'Valor real', icon: Edit2, onClick: () => setHoldTarget({ kind: 'charge', id: c.id, title, mode: 'valor_real', initial: actualInitial(c) }) },
+                  { label: 'Editar', icon: Edit2, onClick: () => setEditingCharge(c as ChargeWithStatus) },
+                  ...(c.hold_status
+                    ? [{ label: 'Reativar', icon: RotateCcw, onClick: () => reactivate('charge', c.id) }]
+                    : [...(!c.paid_at ? [{ label: 'Colocar em espera', icon: PauseCircle, tone: 'warning' as const, onClick: () => setHoldTarget({ kind: 'charge', id: c.id, title, mode: 'em_espera' }) }] : []),
+                       { label: 'Anular', icon: Ban, onClick: () => setHoldTarget({ kind: 'charge', id: c.id, title, mode: 'anulado' }) }]),
+                  { label: 'Apagar', icon: Trash2, tone: 'danger', disabled: deletingCharge === c.id, onClick: () => { if (c.service_id) setConfirmDeleteCharge(c as ChargeWithStatus); else if (confirm('Apagar esta cobrança?')) deleteCharge(c.id) } },
+                ]
+                return (
+                  <FinanceRow key={c.id} dim={c.status === 'anulado'}
+                    accent={(logo && logoColors[logo]) || STATUS_ACCENT[c.status] || 'var(--ink)'}
+                    avatar={<ClientAvatar name={name} logoUrl={logo} size={52} square />}
+                    title={name}
+                    badge={unitFilter === 'tudo' && unitOf(c) !== 'brands' ? <UnitBadge unit={unitOf(c)} /> : undefined}
+                    subtitle={c.description}
+                    note={<>
+                      {d !== null && c.paid_at && <p className="text-caption text-muted-foreground">Pago dia {formatDate(paidDay(c.paid_at))} · <span style={{ color: delayColor(d) }} className="font-medium">{delayLabel(d)}</span></p>}
+                      <HoldReason row={c} />
+                    </>}
+                    due={c.due_date}
+                    dueNote={c.original_due_date && c.original_due_date !== c.due_date ? <p className="text-caption text-warning">oficial {formatDate(c.original_due_date)}</p> : undefined}
+                    amount={Number(c.amount)} actual={real}
+                    onEditActual={() => setHoldTarget({ kind: 'charge', id: c.id, title, mode: 'valor_real', initial: actualInitial(c) })}
+                    status={c.status as FinStatus} actions={actions} />
+                )
+              })}
             </div>
           )}
         </div>
@@ -854,87 +829,62 @@ export default function FinanceiroPage() {
       {tab === 'despesas' && (
         <div className="space-y-4">
           <FreelancerPackages onExpenseLaunched={load} />
-          <StatusFilter value={statusFilter} onChange={setStatusFilter} counts={expCounts} />
-          {expListed.length === 0 && !loading && statusFilter !== 'todos' && (
-            <div className="bg-surface rounded-2xl flex items-center justify-center h-24 text-body text-muted-foreground shadow-card">Nada com esse status neste mês</div>
-          )}
-          {expensesShown.length === 0 && !loading && (
-            <div className="bg-surface rounded-2xl flex flex-col items-center justify-center h-40 gap-3 text-body text-muted-foreground shadow-card">
-              <ArrowDownCircle size={24} className="opacity-30" />
-              Nenhuma despesa neste mês
-              <button onClick={() => setShowNewExpense(true)} className="flex items-center gap-1 text-caption text-ink hover:text-ink transition-colors">
-                <Plus size={12} /> Adicionar despesa
-              </button>
-            </div>
-          )}
-          {expGroups.filter(g => g.list.length > 0).map(group => (
-            <div key={group.title} className="space-y-2">
-              <p className="text-caption text-muted-foreground px-1 font-medium">{group.title}</p>
-            <div className="bg-surface rounded-2xl overflow-hidden shadow-card">
-              <div className="divide-y divide-line">
-                {group.list.map(e => {
-                  const catInfo = EXPENSE_CATEGORIES[e.category] ?? EXPENSE_CATEGORIES.outro
-                  const isPaid = !!e.paid_at
-                  return (
-                    <div key={e.id} className={`p-4 space-y-3 ${e.status === 'anulado' ? 'opacity-60' : ''}`}>
-                      {/* Linha 1: descrição + valor */}
-                      <div className="flex items-start justify-between gap-3">
-                        <div className="min-w-0">
-                          <p className="text-body font-medium truncate">{e.description}</p>
-                          <div className="flex items-center gap-2 mt-1">
-                            <span className="text-caption px-2 py-1 rounded-full font-medium" style={{ background: alpha(catInfo.color, '20'), color: catInfo.color }}>
-                              {catInfo.label}
-                            </span>
-                            {unitFilter === 'tudo' && <UnitBadge unit={unitOf(e)} />}
-                            {e.installments_total ? (
-                              <span className="text-caption font-medium px-2 py-1 rounded-full bg-info/15 text-info" title={`Parcelado em ${e.installments_total}x`}>
-                                Parcela {e.installment_number}/{e.installments_total}
-                              </span>
-                            ) : !e.recurrent && (
-                              <span className="text-caption px-2 py-1 rounded-full bg-surface-3 text-muted-foreground">À vista</span>
-                            )}
-                            {e.recurrent && (
-                              <span className="text-caption text-muted-foreground flex items-center gap-1" title={e.recurrence_end_date ? `Encerra em ${formatDate(e.recurrence_end_date)}` : 'Recorrente'}>
-                                <Tag size={10} />{e.recurrence_end_date ? `até ${formatDate(e.recurrence_end_date)}` : 'recorrente'}
-                              </span>
-                            )}
-                            {e.notes && <p className="text-caption text-muted-foreground truncate">{e.notes}</p>}
-                          </div>
-                        </div>
-                        <div className="text-right shrink-0">
-                          <AmountColumns row={e} struck={e.status === 'anulado'} onEditActual={() => setHoldTarget({ kind: 'expense', id: e.id, title: e.description, mode: 'valor_real', initial: actualInitial(e) })} />
-                          <p className="text-caption text-muted-foreground mt-1">{formatDate(e.due_date)}</p>
-                        </div>
-                      </div>
-                      {/* Linha 2: status + ações */}
-                      <div className="flex items-center justify-between gap-2">
-                        <StatusChip status={e.status} />
-                        <div className="flex items-center gap-2">
-                          {!e.hold_status && <button onClick={() => markExpensePaid(e.id, isPaid)} disabled={payingExp === e.id}
-                            className={`flex items-center gap-2 text-caption font-medium px-3 py-2 sm:py-2 rounded-lg transition-colors whitespace-nowrap ${isPaid ? 'border border-line text-muted-foreground hover:text-foreground' : 'bg-success/10 text-success hover:bg-success/20 border border-success/20'}`}>
-                            <Check size={12} />{isPaid ? 'Desfazer' : <><span className="sm:hidden">Pago</span><span className="hidden sm:inline">Marcar pago</span></>}
-                          </button>}
-                          <button onClick={() => setRepeatingExpense(e)} title="Repetir despesa" className="text-muted-foreground/50 hover:text-foreground p-2 sm:p-2 rounded-lg hover:bg-surface-3 transition-colors"><Copy size={12} /></button>
-                          <button onClick={() => setEditingExpense(e)} className="text-muted-foreground/50 hover:text-foreground p-2 sm:p-2 rounded-lg hover:bg-surface-3 transition-colors"><Edit2 size={12} /></button>
-                          <button onClick={() => { if (confirm('Apagar esta despesa?')) deleteExpense(e.id) }} disabled={deletingExp === e.id}
-                            className="text-muted-foreground/50 hover:text-danger p-2 sm:p-2 rounded-lg hover:bg-danger/5 transition-colors"><Trash2 size={12} /></button>
-                        </div>
-                      </div>
-                      <div className="flex items-center justify-between gap-2 flex-wrap">
-                        <HoldReason row={e} />
-                        <div className="flex items-center gap-2 ml-auto">
-                          <HoldButtons row={e} paid={isPaid}
-                            onHold={mode => setHoldTarget({ kind: 'expense', id: e.id, title: e.description, mode })}
-                            onReactivate={() => reactivate('expense', e.id)} />
-                        </div>
-                      </div>
-                    </div>
-                  )
-                })}
+          <div className="bg-surface rounded-[26px] shadow-card p-4 md:p-6">
+            <FinanceListHeader icon={ArrowUpCircle} title="Lançamentos de Despesas" count={expListed.length} search={finSearch} onSearch={setFinSearch} placeholder="Buscar despesa..."
+              status={statusFilter} onStatus={setStatusFilter} counts={expCounts} sortAsc={sortAsc} onSort={() => setSortAsc(v => !v)}
+              extra={<button onClick={() => setShowNewExpense(true)} title="Nova despesa" aria-label="Nova despesa" className="w-12 h-12 rounded-[14px] bg-ink text-on-ink flex items-center justify-center shrink-0"><Plus size={18} /></button>} />
+            {expensesShown.length === 0 && !loading ? (
+              <div className="flex flex-col items-center justify-center h-40 gap-3 text-body text-muted-foreground">
+                <ArrowDownCircle size={24} className="opacity-30" />
+                Nenhuma despesa neste mês
               </div>
-            </div>
-            </div>
-          ))}
+            ) : expListed.length === 0 && !loading ? (
+              <div className="flex items-center justify-center h-24 text-body text-muted-foreground">Nada encontrado com esse filtro</div>
+            ) : (
+              <div className="space-y-6">
+                {expGroups.filter(g => g.list.length > 0).map(group => (
+                  <div key={group.title} className="space-y-3">
+                    <p className="text-body font-semibold text-fg-2 px-1">{group.title} <span className="text-muted-foreground font-normal">({group.list.length})</span></p>
+                    {group.list.map(e => {
+                      const catInfo = EXPENSE_CATEGORIES[e.category] ?? EXPENSE_CATEGORIES.outro
+                      const isPaid = !!e.paid_at
+                      const real = hasActual(e) ? Number(e.actual_amount) : isPaid ? Number(e.amount) : null
+                      const actions: RowAction[] = [
+                        ...(!e.hold_status ? [isPaid
+                          ? { label: 'Desfazer pagamento', icon: RotateCcw, onClick: () => markExpensePaid(e.id, true), disabled: payingExp === e.id }
+                          : { label: 'Marcar como pago', icon: Check, tone: 'success' as const, onClick: () => markExpensePaid(e.id, false), disabled: payingExp === e.id }] : []),
+                        { label: 'Valor real', icon: Edit2, onClick: () => setHoldTarget({ kind: 'expense', id: e.id, title: e.description, mode: 'valor_real', initial: actualInitial(e) }) },
+                        { label: 'Editar', icon: Edit2, onClick: () => setEditingExpense(e) },
+                        { label: 'Repetir despesa', icon: Copy, onClick: () => setRepeatingExpense(e) },
+                        ...(e.hold_status
+                          ? [{ label: 'Reativar', icon: RotateCcw, onClick: () => reactivate('expense', e.id) }]
+                          : [...(!isPaid ? [{ label: 'Colocar em espera', icon: PauseCircle, tone: 'warning' as const, onClick: () => setHoldTarget({ kind: 'expense', id: e.id, title: e.description, mode: 'em_espera' }) }] : []),
+                             { label: 'Anular', icon: Ban, onClick: () => setHoldTarget({ kind: 'expense', id: e.id, title: e.description, mode: 'anulado' }) }]),
+                        { label: 'Apagar', icon: Trash2, tone: 'danger', disabled: deletingExp === e.id, onClick: () => { if (confirm('Apagar esta despesa?')) deleteExpense(e.id) } },
+                      ]
+                      return (
+                        <FinanceRow key={e.id} dim={e.status === 'anulado'}
+                          accent={catInfo.color}
+                          avatar={<span className="w-[52px] h-[52px] rounded-[14px] flex items-center justify-center shrink-0" style={{ background: alpha(catInfo.color, '22'), color: catInfo.color }}><Tag size={22} strokeWidth={1.8} /></span>}
+                          title={e.description}
+                          badge={<span className="text-caption px-2 py-1 rounded-full font-semibold whitespace-nowrap" style={{ background: alpha(catInfo.color, '22'), color: catInfo.color }}>{catInfo.label}</span>}
+                          subtitle={[
+                            e.installments_total ? `Parcela ${e.installment_number}/${e.installments_total}` : e.recurrent ? (e.recurrence_end_date ? `Recorrente até ${formatDate(e.recurrence_end_date)}` : 'Recorrente') : 'À vista',
+                            unitFilter === 'tudo' && unitOf(e) !== 'brands' ? BUSINESS_UNITS[unitOf(e)].label : null,
+                            e.notes,
+                          ].filter(Boolean).join(' · ')}
+                          note={<HoldReason row={e} />}
+                          due={e.due_date}
+                          amount={Number(e.amount)} actual={real}
+                          onEditActual={() => setHoldTarget({ kind: 'expense', id: e.id, title: e.description, mode: 'valor_real', initial: actualInitial(e) })}
+                          status={e.status} actions={actions} />
+                      )
+                    })}
+                  </div>
+                ))}
+              </div>
+            )}
+          </div>
           {/* Totais */}
           {expenses.length > 0 && (
             <div className="grid grid-cols-2 sm:grid-cols-4 gap-4">
