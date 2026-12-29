@@ -224,7 +224,8 @@ export function Sidebar() {
         <NotificationsToggle />
         <div className="px-1 py-1"><ThemeToggle compact /></div>
         {userName && (
-          <div className="flex items-center gap-3 px-2 pb-1 mt-1 border-t border-line pt-3">
+          <div className="flex items-center gap-1 px-1 pb-1 mt-1 border-t border-line pt-3">
+            <Link href="/perfil" title="Meu perfil" className={`flex items-center gap-3 min-w-0 flex-1 rounded-xl px-1 py-1 hover:bg-surface-2 ${pathname.startsWith('/perfil') ? 'bg-surface-2' : ''}`}>
             {avatarUrl ? (
               // eslint-disable-next-line @next/next/no-img-element
               <img src={avatarUrl} alt="" className="w-9 h-9 rounded-full object-cover shrink-0 ring-1 ring-line-strong" />
@@ -240,6 +241,7 @@ export function Sidebar() {
               <p className="text-body font-medium text-ink truncate">{userName}</p>
               <p className="text-caption text-muted-foreground truncate">{roleLabel}</p>
             </div>
+            </Link>
             <button
               onClick={handleSignOut}
               title="Sair"
