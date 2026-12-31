@@ -1,6 +1,6 @@
 import Groq from 'groq-sdk'
 import { createClient, createServiceClient } from '@/lib/supabase/server'
-import { ACCESS_PROFILES, ROLE_NAME, accessOf, getRole } from '@/lib/roles'
+import { ACCESS_PROFILES, ROLE_NAME, accessOf, getRole, isFinanceRestricted } from '@/lib/roles'
 import { getToolsForRole } from '@/lib/omar/tools'
 import { getExtraTools } from '@/lib/omar/extraTools'
 import { buildSystemPrompt } from '@/lib/omar/systemPrompt'
@@ -34,6 +34,20 @@ function describeError(err: unknown): string {
     return `A IA não respondeu direito agora (erro ${err.status ?? ''}). Tenta de novo em instantes.`
   }
   return err instanceof Error ? err.message : 'Erro inesperado'
+}
+
+// Segunda barreira: para quem não é sócio, tira qualquer campo de dinheiro do que as ferramentas devolvem
+// (influenciadores ficam de fora: todos da equipe veem esses valores).
+const MONEY_KEY = /^(amount|amounts|valor|valores|valor_.*|.*_valor|preco|preço|price|mrr|faturamento|receita|receitas|despesa|despesas|estimated_value|expected_value|budget|orcamento|ticket.*|lucro|caixa|saldo|total_recebido|a_receber|a_pagar|cobrancas.*)$/i
+function stripMoney(v: unknown, depth = 0): unknown {
+  if (depth > 8 || v === null || typeof v !== 'object') return v
+  if (Array.isArray(v)) return v.map(x => stripMoney(x, depth + 1))
+  const out: Record<string, unknown> = {}
+  for (const [k, val] of Object.entries(v as Record<string, unknown>)) {
+    if (MONEY_KEY.test(k)) continue
+    out[k] = stripMoney(val, depth + 1)
+  }
+  return out
 }
 
 function isTaskResult(result: unknown): result is { success: true; task: { id: string; title: string } } {
@@ -196,6 +210,7 @@ export async function POST(request: Request) {
             } catch (e) {
               result = { error: e instanceof Error ? e.message : 'Erro desconhecido' }
             }
+            if (isFinanceRestricted(role) && !tc.name!.startsWith('inf_')) result = stripMoney(result)
             toolCallLog.push({ name: tc.name!, input: parsedInput, result })
             push({ type: 'tool_done', tool: tc.name, kind: meta.kind, label: meta.label })
 

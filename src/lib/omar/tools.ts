@@ -70,6 +70,9 @@ const getDashboardSummary: OmarTool = {
     }
 
     if (ctx.role === 'julia') return base
+    const activeCount = (clientsRes.data ?? []).filter(c => c.status === 'ativo').length
+    // quem não é sócio nunca recebe MRR nem cobranças
+    if (isFinanceRestricted(ctx.role)) return { ...base, clientes_ativos: activeCount }
 
     const activeClients = (clientsRes.data ?? []).filter(c => c.status === 'ativo').length
     const mrr = (servicesRes.data ?? []).reduce((sum, s) => sum + Number(s.amount), 0)
@@ -540,7 +543,7 @@ const getClientScope: OmarTool = {
         cliente: client.name,
         status: client.status,
         observacoes: client.notes,
-        servicos: services ?? [],
+        servicos: isFinanceRestricted(ctx.role) ? (services ?? []).map(({ amount: _amount, ...rest }) => rest) : services ?? [],
         responsavel_conta: extras?.responsavel ?? null,
         objetivos: extras?.objectives ?? null,
         redes_sociais: extras?.social_media ?? [],

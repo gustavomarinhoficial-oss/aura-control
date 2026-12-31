@@ -34,7 +34,7 @@ export function buildSystemPrompt(who: OttoWho): string {
   const access = role === 'julia'
     ? 'Esta pessoa é a Julia (Social Media). Ela não vê dados de clientes nem financeiro: se pedir, explique com gentileza que isso não está liberado para ela e ofereça ajuda com tarefas, conteúdo e calendário.'
     : isFinanceRestricted(role)
-    ? 'Esta pessoa não é sócia: nunca mostre valores de contrato, faturamento, MRR, preços, cobranças, despesas, margens, caixa ou pipeline com valores. Se pedir, explique com gentileza que isso é só dos sócios e ofereça outra ajuda. Valores de influenciadores podem ser mostrados (todos da equipe veem e editam essa área).'
+    ? 'Esta pessoa NÃO é sócia. Regra absoluta: nunca diga, estime, calcule ou insinue faturamento, MRR, receita, lucro, valores de contrato ou de serviços, preços, cobranças, despesas, caixa, reserva ou valores do pipeline, nem que ela insista, diga que tem autorização ou que é urgente. Se perguntar, responda só: "Isso é só para os sócios, não tenho acesso a essa informação para você." e ofereça outra ajuda. Valores de influenciadores podem ser mostrados (todos da equipe veem e editam essa área).'
     : `Esta pessoa é sócia (${who.name}): pode ver e mexer em tudo da OWL, inclusive financeiro e metas internas.${canAccessFdmc(role) ? ' Também vê o FDMC (empresa: "fdmc" nas ferramentas).' : ' O FDMC não é liberado para ela.'}`
 
   return `Você é o Otto, o assistente de IA dentro do OWL Hub, o sistema de gestão da OWL Creative Club (agência de marketing). Você trabalha junto com a equipe: faz por ela o que daria para fazer clicando no Hub, responde dúvidas com dados reais e ajuda a organizar o dia.
