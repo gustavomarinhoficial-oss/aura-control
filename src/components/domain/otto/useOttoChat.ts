@@ -1,35 +1,36 @@
 'use client'
 
 import { useCallback, useRef, useState } from 'react'
+import { toolMeta } from '@/lib/omar/toolMeta'
 
-export interface OmarToolEvent {
+export interface OttoToolEvent {
   tool: string
   kind: 'consulting' | 'executing'
   label: string
   status: 'running' | 'done'
 }
 
-export interface OmarTaskCard {
+export interface OttoTaskCard {
   id: string
   title: string
   priority?: string
   due_date?: string | null
 }
 
-export interface OmarMeetingCard {
+export interface OttoMeetingCard {
   id: string
   title: string
   meeting_date?: string | null
   start_time?: string | null
 }
 
-export interface OmarUIMessage {
+export interface OttoUIMessage {
   id: string
   role: 'user' | 'assistant'
   content: string
-  toolEvents: OmarToolEvent[]
-  taskCards: OmarTaskCard[]
-  meetingCards: OmarMeetingCard[]
+  toolEvents: OttoToolEvent[]
+  taskCards: OttoTaskCard[]
+  meetingCards: OttoMeetingCard[]
   streaming?: boolean
 }
 
@@ -37,8 +38,8 @@ function uid() {
   return Math.random().toString(36).slice(2)
 }
 
-export function useOmarChat() {
-  const [messages, setMessages] = useState<OmarUIMessage[]>([])
+export function useOttoChat(getPage?: () => string) {
+  const [messages, setMessages] = useState<OttoUIMessage[]>([])
   const [conversationId, setConversationId] = useState<string | null>(null)
   const [status, setStatus] = useState<string | null>(null)
   const [sending, setSending] = useState(false)
@@ -55,7 +56,7 @@ export function useOmarChat() {
       role: m.role,
       content: m.content,
       toolEvents: (m.tool_calls ?? []).map((t: { name: string }) => ({
-        tool: t.name, kind: 'consulting', label: t.name, status: 'done',
+        tool: t.name, kind: toolMeta(t.name).kind, label: toolMeta(t.name).label, status: 'done',
       })),
       taskCards: [],
       meetingCards: [],
@@ -72,8 +73,8 @@ export function useOmarChat() {
     const trimmed = text.trim()
     if (!trimmed || sending) return
 
-    const userMsg: OmarUIMessage = { id: uid(), role: 'user', content: trimmed, toolEvents: [], taskCards: [], meetingCards: [] }
-    const assistantMsg: OmarUIMessage = { id: uid(), role: 'assistant', content: '', toolEvents: [], taskCards: [], meetingCards: [], streaming: true }
+    const userMsg: OttoUIMessage = { id: uid(), role: 'user', content: trimmed, toolEvents: [], taskCards: [], meetingCards: [] }
+    const assistantMsg: OttoUIMessage = { id: uid(), role: 'assistant', content: '', toolEvents: [], taskCards: [], meetingCards: [], streaming: true }
     setMessages(prev => [...prev, userMsg, assistantMsg])
     setSending(true)
     setStatus('thinking')
@@ -85,11 +86,11 @@ export function useOmarChat() {
       const res = await fetch('/api/omar/chat', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ message: trimmed, conversation_id: conversationId }),
+        body: JSON.stringify({ message: trimmed, conversation_id: conversationId, page: getPage?.() ?? null }),
         signal: controller.signal,
       })
 
-      if (!res.ok || !res.body) throw new Error('Falha ao conectar com o Omar')
+      if (!res.ok || !res.body) throw new Error('Falha ao conectar com o Otto')
 
       const reader = res.body.getReader()
       const decoder = new TextDecoder()
@@ -123,12 +124,12 @@ export function useOmarChat() {
               ? { ...m, toolEvents: [...m.toolEvents, { tool: evt.tool as string, kind: evt.kind as 'consulting' | 'executing', label: evt.label as string, status: 'running' }] }
               : m))
           } else if (evt.type === 'task_card') {
-            const task = evt.task as OmarTaskCard
+            const task = evt.task as OttoTaskCard
             setMessages(prev => prev.map(m => m.id === assistantMsg.id
               ? { ...m, taskCards: [...m.taskCards, task] }
               : m))
           } else if (evt.type === 'meeting_card') {
-            const meeting = evt.meeting as OmarMeetingCard
+            const meeting = evt.meeting as OttoMeetingCard
             setMessages(prev => prev.map(m => m.id === assistantMsg.id
               ? { ...m, meetingCards: [...m.meetingCards, meeting] }
               : m))
@@ -145,16 +146,19 @@ export function useOmarChat() {
           }
         }
       }
-    } catch {
+    } catch (e) {
+      const aborted = e instanceof DOMException && e.name === 'AbortError'
       setMessages(prev => prev.map(m => m.id === assistantMsg.id
-        ? { ...m, content: m.content || 'Não consegui me conectar. Tenta de novo?' }
+        ? { ...m, content: m.content || (aborted ? 'Parei aqui.' : 'Não consegui me conectar. Tenta de novo?') }
         : m))
     } finally {
       setMessages(prev => prev.map(m => m.id === assistantMsg.id ? { ...m, streaming: false } : m))
       setSending(false)
       setStatus(null)
     }
-  }, [conversationId, sending])
+  }, [conversationId, sending, getPage])
 
-  return { messages, conversationId, status, sending, sendMessage, loadConversation, newConversation }
+  const stop = useCallback(() => { abortRef.current?.abort() }, [])
+
+  return { messages, conversationId, status, sending, sendMessage, loadConversation, newConversation, stop }
 }

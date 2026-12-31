@@ -1,11 +1,13 @@
 import Groq from 'groq-sdk'
 import { createClient, createServiceClient } from '@/lib/supabase/server'
-import { getRole } from '@/lib/roles'
-import { getToolsForRole, getToolByName } from '@/lib/omar/tools'
+import { ACCESS_PROFILES, ROLE_NAME, accessOf, getRole } from '@/lib/roles'
+import { getToolsForRole } from '@/lib/omar/tools'
+import { getExtraTools } from '@/lib/omar/extraTools'
 import { buildSystemPrompt } from '@/lib/omar/systemPrompt'
 import { toolMeta } from '@/lib/omar/toolMeta'
 
 export const runtime = 'nodejs'
+export const maxDuration = 300
 
 const groq = new Groq({ apiKey: process.env.GROQ_API_KEY })
 const MODEL = 'openai/gpt-oss-120b'
@@ -25,10 +27,11 @@ function describeError(err: unknown): string {
   if (err instanceof Groq.RateLimitError) {
     const retryAfter = err.headers?.get?.('retry-after')
     const wait = retryAfter ? ` Tenta de novo em ~${retryAfter}s.` : ' Tenta de novo daqui a pouco.'
-    return `Bati no limite gratuito de uso da Groq por agora (é o plano free da API).${wait}`
+    return `Estou recebendo muitos pedidos agora e bati no limite de uso da IA.${wait}`
   }
   if (err instanceof Groq.APIError) {
-    return `A Groq não respondeu direito agora (erro ${err.status ?? ''}). Tenta de novo em instantes.`
+    console.error("[otto] groq", err.status, err.message)
+    return `A IA não respondeu direito agora (erro ${err.status ?? ''}). Tenta de novo em instantes.`
   }
   return err instanceof Error ? err.message : 'Erro inesperado'
 }
@@ -55,7 +58,14 @@ export async function POST(request: Request) {
   const userMessage = (body.message as string)?.trim()
   if (!userMessage) return new Response('Missing message', { status: 400 })
 
+  const page = typeof body.page === 'string' ? body.page.slice(0, 120) : null
+
   const db = createServiceClient()
+  const access = accessOf(user.app_metadata)
+  const { data: me } = await db.from('members').select('name, job_title').eq('user_id', user.id).maybeSingle()
+  const meta = user.user_metadata as Record<string, unknown> | null
+  const name = (me?.name as string | undefined) || (typeof meta?.name === 'string' ? meta.name : '') || ROLE_NAME[role] || ''
+  const jobLabel = access ? ACCESS_PROFILES[access].label : (me?.job_title as string | undefined) ?? null
   let conversationId = body.conversation_id as string | undefined
 
   // conversa de outra pessoa não entra
@@ -77,12 +87,15 @@ export async function POST(request: Request) {
     .from('omar_messages')
     .select('role, content')
     .eq('conversation_id', conversationId)
-    .order('created_at', { ascending: true })
+    .order('created_at', { ascending: false })
+    .limit(16)
 
   await db.from('omar_messages').insert({ conversation_id: conversationId, role: 'user', content: userMessage })
   await db.from('omar_conversations').update({ updated_at: new Date().toISOString() }).eq('id', conversationId)
 
-  const tools = getToolsForRole(role)
+  // o assunto da conversa (mensagem atual + últimas) decide quais ferramentas extras entram
+  const hint = [userMessage, ...(history ?? []).slice(0, 6).map(m => m.content ?? '')].join('\n')
+  const tools = [...getToolsForRole(role), ...getExtraTools(role, access, hint, page)]
   const groqTools: Groq.Chat.Completions.ChatCompletionTool[] = tools.map(t => ({
     type: 'function',
     function: {
@@ -93,8 +106,8 @@ export async function POST(request: Request) {
   }))
 
   const messages: ChatMessage[] = [
-    { role: 'system', content: buildSystemPrompt(role) },
-    ...(history ?? []).map(m => ({ role: m.role as 'user' | 'assistant', content: m.content })),
+    { role: 'system', content: buildSystemPrompt({ role, name, jobLabel, page }) },
+    ...(history ?? []).reverse().filter(m => m.content).map(m => ({ role: m.role as 'user' | 'assistant', content: m.content })),
     { role: 'user', content: userMessage },
   ]
 
@@ -115,7 +128,8 @@ export async function POST(request: Request) {
 
           const completion = await groq.chat.completions.create({
             model: MODEL,
-            max_tokens: 2048,
+            max_tokens: 4096,
+            reasoning_effort: 'medium',
             // eslint-disable-next-line @typescript-eslint/no-explicit-any
             messages: messages as any,
             tools: groqTools,
@@ -169,7 +183,7 @@ export async function POST(request: Request) {
             const meta = toolMeta(tc.name!)
             push({ type: 'tool_start', tool: tc.name, kind: meta.kind, label: meta.label })
             // só ferramentas liberadas para a função da pessoa
-            const tool = tools.some(t => t.name === tc.name) ? getToolByName(tc.name!) : undefined
+            const tool = tools.find(t => t.name === tc.name)
             let result: unknown
             let parsedInput: Record<string, unknown> = {}
             try {

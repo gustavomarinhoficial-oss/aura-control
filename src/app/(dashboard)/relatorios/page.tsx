@@ -108,7 +108,7 @@ export default function RelatoriosPage() {
       <div className="space-y-6">
         <div>
           <h1 className="text-display md:text-display leading-tight font-bold tracking-tight">Relatórios</h1>
-          <p className="text-body text-muted-foreground mt-1">Análise semanal gerada pelo Omar</p>
+          <p className="text-body text-muted-foreground mt-1">Análise semanal gerada pelo Otto</p>
         </div>
         <div className="flex flex-col items-center justify-center h-48 gap-3 text-center bg-surface rounded-2xl shadow-card">
           <FileBarChart size={28} className="text-muted-foreground" strokeWidth={1} />
@@ -129,7 +129,7 @@ export default function RelatoriosPage() {
       <div className="flex items-center justify-between flex-wrap gap-3">
         <div>
           <h1 className="text-display md:text-display leading-tight font-bold tracking-tight">Relatórios</h1>
-          <p className="text-body text-muted-foreground mt-1">Análise semanal gerada pelo Omar</p>
+          <p className="text-body text-muted-foreground mt-1">Análise semanal gerada pelo Otto</p>
         </div>
 
         <div className="flex items-center gap-2">
@@ -188,7 +188,7 @@ export default function RelatoriosPage() {
           <div className="bg-gradient-to-br from-ink/10 to-transparent border border-ink/25 rounded-xl p-5">
             <div className="flex items-center gap-2 mb-3">
               <Sparkles size={14} className="text-ink" />
-              <h2 className="text-body font-medium text-ink">Análise do Omar</h2>
+              <h2 className="text-body font-medium text-ink">Análise do Otto</h2>
             </div>
             <p className="text-body leading-relaxed text-foreground whitespace-pre-wrap">{activeReport.summary}</p>
           </div>
