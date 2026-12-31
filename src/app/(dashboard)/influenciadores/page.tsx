@@ -434,10 +434,10 @@ export default function InfluenciadoresPage() {
         return (
           <div className="grid grid-cols-2 xl:grid-cols-4 gap-3 mb-4 shrink-0">
             {kpis.map(k => (
-              <div key={k.label} className="bg-surface rounded-[20px] shadow-card p-4 flex items-center gap-4 min-w-0">
-                <span className="w-11 h-11 md:w-12 md:h-12 rounded-full flex items-center justify-center shrink-0" style={{ background: `color-mix(in srgb, ${k.color} 16%, transparent)`, color: k.color }}><k.icon size={20} strokeWidth={1.8} /></span>
+              <div key={k.label} className="bg-surface rounded-[18px] md:rounded-[20px] shadow-card p-3 md:p-4 flex flex-col sm:flex-row sm:items-center gap-2 sm:gap-4 min-w-0">
+                <span className="w-9 h-9 sm:w-11 sm:h-11 md:w-12 md:h-12 rounded-full flex items-center justify-center shrink-0" style={{ background: `color-mix(in srgb, ${k.color} 16%, transparent)`, color: k.color }}><k.icon size={20} strokeWidth={1.8} /></span>
                 <div className="min-w-0">
-                  <p className="text-title md:text-display font-extrabold tracking-tight tabular-nums leading-none truncate">{k.value}</p>
+                  <p className="text-body sm:text-title md:text-display font-extrabold tracking-tight tabular-nums leading-none truncate">{k.value}</p>
                   <p className="text-caption text-muted-foreground mt-1 truncate">{k.label}</p>
                 </div>
               </div>

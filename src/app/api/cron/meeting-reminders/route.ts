@@ -100,10 +100,14 @@ async function run() {
   return { date, nowMin, reminders: result, tasks, recorrentes, conteudo, influenciadores, influenciadoresConteudo, pipeline }
 }
 
-export async function GET() {
-  return NextResponse.json(await run())
+// Continua rodando para quem chama de minuto em minuto, mas os detalhes (títulos, nomes) só voltam com o segredo
+function authorized(request: Request) {
+  const secret = process.env.CRON_SECRET
+  return !!secret && request.headers.get('authorization') === `Bearer ${secret}`
 }
-
-export async function POST() {
-  return NextResponse.json(await run())
+async function handle(request: Request) {
+  const result = await run()
+  return NextResponse.json(authorized(request) ? result : { ok: true })
 }
+export async function GET(request: Request) { return handle(request) }
+export async function POST(request: Request) { return handle(request) }

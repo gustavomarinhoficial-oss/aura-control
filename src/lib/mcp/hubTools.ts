@@ -225,10 +225,10 @@ export const GOAL_TOOLS: Tool[] = [
   },
   {
     name: 'atualizar_meta',
-    description: 'Muda alvo, título, prazo ou o número atual (só metas manuais) de uma meta, ou apaga (apagar=true).',
+    description: 'Muda alvo, título, prazo ou o número atual (só metas manuais) de uma meta, ou apaga (apagar=true). Mudar alvo, título ou prazo exige "motivo" (pergunte ao Gustavo): a meta fica marcada como editada e a mudança vai para o histórico.',
     inputSchema: {
       type: 'object',
-      properties: { id: { type: 'string' }, alvo: { type: 'number' }, atual: { type: 'number' }, titulo: { type: 'string' }, prazo: { type: 'string' }, apagar: { type: 'boolean' } },
+      properties: { id: { type: 'string' }, alvo: { type: 'number' }, atual: { type: 'number' }, titulo: { type: 'string' }, prazo: { type: 'string' }, motivo: { type: 'string', description: 'Por que mudou (obrigatório para alvo, título ou prazo).' }, apagar: { type: 'boolean' } },
       required: ['id'],
       additionalProperties: false,
     },
@@ -244,9 +244,20 @@ export const GOAL_TOOLS: Tool[] = [
       if (a.titulo !== undefined) up.title = str(a.titulo)
       if (a.prazo !== undefined) up.deadline = isDate(a.prazo) ? a.prazo : fail('"prazo" deve ser AAAA-MM-DD.')
       if (!Object.keys(up).length) fail('Nada para mudar.')
+      const { data: before } = await db.from('goals').select('target_value, current_value, title, deadline').eq('id', String(a.id)).maybeSingle()
+      if (!before) return fail('Meta não encontrada. Use um id de listar_metas.')
+      const changes: Record<string, { de: unknown; para: unknown }> = {}
+      for (const k of Object.keys(up)) if (JSON.stringify((before as Record<string, unknown>)[k]) !== JSON.stringify(up[k])) changes[k] = { de: (before as Record<string, unknown>)[k], para: up[k] }
+      const structural = Object.keys(changes).some(k => k !== 'current_value')
+      const motivo = typeof a.motivo === 'string' ? a.motivo.trim().slice(0, 300) : ''
+      if (structural && !motivo) return fail('Para mudar alvo, título ou prazo, informe "motivo" (pergunte ao Gustavo por que mudou).')
       if ('target_value' in up || 'current_value' in up) up.achieved_at = null
-      const { error } = await db.from('goals').update(up).eq('id', String(a.id))
-      return error ? fail(error.message) : { ok: true }
+      if (structural) up.edited_at = new Date().toISOString()
+      let { error } = await db.from('goals').update(up).eq('id', String(a.id))
+      if (error && /edited_at/.test(error.message)) { delete up.edited_at; ({ error } = await db.from('goals').update(up).eq('id', String(a.id))) }
+      if (error) return fail(error.message)
+      if (Object.keys(changes).length) await db.from('goal_edits').insert({ goal_id: String(a.id), changed_by: 'Claude (conector)', reason: motivo || null, changes }).then(() => null, () => null)
+      return { ok: true, editada: structural }
     },
   },
 ]
