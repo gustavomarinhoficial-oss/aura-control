@@ -33,9 +33,9 @@ export function OttoButton({ user }: { user: OttoUser }) {
         type="button"
         onClick={() => setOpen(true)}
         aria-label="Abrir o Otto"
-        className="fixed z-40 right-4 lg:right-6 bottom-[calc(5.25rem+env(safe-area-inset-bottom))] lg:bottom-6 flex items-center gap-2.5 rounded-full bg-canvas/90 backdrop-blur-xl shadow-float border border-line p-1.5 lg:pr-4 hover:scale-[1.03] active:scale-95 transition-transform"
+        className="fixed z-40 right-4 lg:right-6 bottom-[calc(5.25rem+env(safe-area-inset-bottom))] lg:bottom-6 flex items-center gap-2.5 rounded-full bg-canvas/90 backdrop-blur-xl shadow-float border border-line p-1 lg:pr-4 hover:scale-[1.03] active:scale-95 transition-transform"
       >
-        <OttoMark size={40} />
+        <OttoMark size={44} />
         <span className="hidden lg:flex flex-col items-start leading-tight">
           <span className="text-body font-semibold">Otto</span>
           <span className="text-[11px] text-muted-foreground">Ctrl K</span>

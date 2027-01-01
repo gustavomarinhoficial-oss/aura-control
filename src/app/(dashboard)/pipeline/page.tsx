@@ -10,13 +10,80 @@ import { MoneyInput } from '@/components/ui/MoneyInput'
 import { PageHeader, btnPrimary } from '@/components/ui/kit'
 import { PillSelect } from '@/components/ui/PillSelect'
 import { createClient } from '@/lib/supabase/client'
-import { getRole, ROLE_NAME } from '@/lib/roles'
+import { getRole, isFinanceRestricted, ROLE_NAME } from '@/lib/roles'
 import { FUNNELS, funnelOf, isEntryFunnel, LOST_REASONS, STALE_DAYS, type Funnel, type LeadStatus } from '@/lib/pipeline/funnels'
 import { OutboundGuide, hasOutboundGuide } from '@/components/domain/pipeline/OutboundGuide'
 import { currentStep, dueLabel, localToday } from '@/lib/pipeline/outboundPlaybook'
 import { alpha } from '@/lib/utils'
 import { HubSelect } from '@/components/ui/HubSelect'
 import { BigModal, bigSubmitCls, bigInputCls } from '@/components/ui/BigModal'
+
+// ── Valor do contrato (só sócios): aparece ao ganhar um negócio na Negociação ──
+function ContractValueModal({ lead, onClose, onSaved }: { lead: Lead; onClose: () => void; onSaved: (amount: number) => void }) {
+  const [amount, setAmount] = useState<number | null>(lead.estimated_value ?? null)
+  const [type, setType] = useState<'recorrente' | 'avulso'>('recorrente')
+  const [name, setName] = useState('Marketing')
+  const [start, setStart] = useState(localToday())
+  const [saving, setSaving] = useState(false)
+  const [error, setError] = useState('')
+
+  async function save() {
+    if (!amount || amount <= 0) { setError('Coloque o valor do contrato.'); return }
+    setSaving(true); setError('')
+    try {
+      // acha o cliente criado ao fechar (ou cria, se ainda não existir)
+      const clients = await fetch('/api/clients').then(r => r.json()).catch(() => []) as { id: string; name: string }[]
+      let client = (Array.isArray(clients) ? clients : []).find(c => c.name.trim().toLowerCase() === lead.company_name.trim().toLowerCase())
+      if (!client) {
+        const res = await fetch('/api/clients', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ name: lead.company_name, email: lead.contact_email ?? '', phone: lead.contact_phone ?? '', status: 'ativo' }) })
+        if (!res.ok) throw new Error('Não consegui criar o cliente.')
+        client = await res.json()
+      }
+      const svc = await fetch('/api/services', {
+        method: 'POST', headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ client_id: client!.id, name: name.trim() || 'Marketing', type, amount, ...(type === 'recorrente' && { recurrence: 'mensal' }), started_at: start }),
+      })
+      if (!svc.ok) throw new Error('Não consegui salvar o contrato.')
+      await fetch(`/api/leads/${lead.id}`, { method: 'PATCH', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ estimated_value: amount }) })
+      onSaved(amount)
+    } catch (e) {
+      setError(e instanceof Error ? e.message : 'Não deu certo. Tente de novo.')
+      setSaving(false)
+    }
+  }
+
+  return (
+    <BigModal icon={Trophy} iconClass="text-success" title="Valor do contrato" subtitle={`${lead.company_name} fechou 🎉`} onClose={onClose} width={560}
+      footer={<button type="button" onClick={save} disabled={saving} className={bigSubmitCls}>{saving ? 'Salvando…' : 'Salvar contrato'}</button>}>
+      <div className="space-y-4">
+        <div>
+          <p className="text-caption font-medium text-muted-foreground mb-1.5">Tipo</p>
+          <div className="grid grid-cols-2 gap-2">
+            {([['recorrente', 'Mensal (recorrente)'], ['avulso', 'Pagamento único']] as const).map(([k, l]) => (
+              <button key={k} type="button" onClick={() => setType(k)} className={`h-11 rounded-full text-body font-medium transition-colors ${type === k ? 'bg-ink text-on-ink' : 'bg-surface shadow-card text-foreground hover:bg-surface-2'}`}>{l}</button>
+            ))}
+          </div>
+        </div>
+        <div>
+          <p className="text-caption font-medium text-muted-foreground mb-1.5">{type === 'recorrente' ? 'Valor por mês' : 'Valor total'}</p>
+          <MoneyInput value={amount == null ? '' : String(amount)} onValueChange={v => setAmount(v ? Number(v) : null)} className={`${bigInputCls} pl-9`} />
+        </div>
+        <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+          <div>
+            <p className="text-caption font-medium text-muted-foreground mb-1.5">Serviço</p>
+            <input value={name} onChange={e => setName(e.target.value)} className={bigInputCls} />
+          </div>
+          <div>
+            <p className="text-caption font-medium text-muted-foreground mb-1.5">Começa em</p>
+            <input type="date" value={start} onChange={e => setStart(e.target.value)} className={bigInputCls} />
+          </div>
+        </div>
+        <p className="text-caption text-muted-foreground">Vira um serviço no cadastro do cliente{type === 'recorrente' ? ' e as cobranças mensais entram no Financeiro' : ' e a cobrança entra no Financeiro'}.</p>
+        {error && <p className="text-caption text-danger">{error}</p>}
+      </div>
+    </BigModal>
+  )
+}
 
 // ── Confete ao fechar contrato ──────────────────────────────────────────────
 function Confetti({ name, value }: { name: string; value: number | null }) {
@@ -133,6 +200,9 @@ export default function PipelinePage() {
   const [activeDrag, setActiveDrag] = useState<Lead | null>(null)
   const [overStage, setOverStage] = useState<string | null>(null)
   const [celebrating, setCelebrating] = useState<Lead | null>(null)
+  const [partner, setPartner] = useState(false)
+  const [valueFor, setValueFor] = useState<Lead | null>(null)
+  const [askValueId, setAskValueId] = useState<string | null>(null)
   const [toast, setToast] = useState<string | null>(null)
   const pendingDrag = useRef<{ lead: Lead; x: number; y: number; pointerId: number; el: Element } | null>(null)
   const isDraggingRef = useRef(false)
@@ -157,12 +227,26 @@ export default function PipelinePage() {
     // aviso do celular abre direto o negócio
     const neg = new URLSearchParams(window.location.search).get('negocio')
     if (neg) setSelectedId(neg)
+    // aviso de negócio fechado: abre a janela do valor do contrato
+    const valor = new URLSearchParams(window.location.search).get('valor')
+    if (valor) setAskValueId(valor)
     createClient().auth.getUser().then(({ data: { user } }) => {
-      if (user) setMyName(ROLE_NAME[getRole(user.user_metadata, user.app_metadata)] || '')
+      if (!user) return
+      const role = getRole(user.user_metadata, user.app_metadata)
+      setMyName(ROLE_NAME[role] || '')
+      setPartner(!isFinanceRestricted(role))
     })
   }, [])
 
   function flash(msg: string) { setToast(msg); setTimeout(() => setToast(null), 3500) }
+
+  useEffect(() => {
+    if (!askValueId || !partner || !leads.length) return
+    const lead = leads.find(l => l.id === askValueId)
+    // eslint-disable-next-line react-hooks/set-state-in-effect
+    if (lead) setValueFor(lead)
+    setAskValueId(null)
+  }, [askValueId, partner, leads])
 
   function setFunnel(f: Funnel) {
     setFunnelState(f)
@@ -222,12 +306,14 @@ export default function PipelinePage() {
           notes: [lead.notes, lead.instagram ? `Instagram: ${lead.instagram}` : '', lead.responsavel ? `Responsável: ${lead.responsavel}` : ''].filter(Boolean).join('\n'),
         }),
       })
-      if (clientRes.ok && lead.estimated_value) {
-        const client = await clientRes.json()
-        await fetch('/api/services', {
-          method: 'POST', headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ client_id: client.id, name: 'Marketing', type: 'recorrente', amount: lead.estimated_value, recurrence: 'mensal', started_at: localToday() }),
-        })
+      void clientRes
+      if (partner) {
+        // sócio: já pede o valor do contrato na tela
+        setTimeout(() => setValueFor(lead), 1200)
+      } else {
+        // equipe: avisa os sócios no celular para colocarem o valor
+        await fetch(`/api/leads/${lead.id}/won`, { method: 'POST' }).catch(() => null)
+        flash('Avisei os sócios para colocarem o valor do contrato.')
       }
     })()
   }
@@ -503,6 +589,10 @@ export default function PipelinePage() {
       )}
 
       {celebrating && <Confetti name={celebrating.company_name} value={celebrating.estimated_value} />}
+      {valueFor && (
+        <ContractValueModal lead={valueFor} onClose={() => setValueFor(null)}
+          onSaved={amount => { const id = valueFor.id; setLeads(ls => ls.map(l => l.id === id ? { ...l, estimated_value: amount } : l)); setValueFor(null); flash(`Contrato de ${valueFor.company_name} salvo: ${formatBRL(amount)}`) }} />
+      )}
     </div>
   )
 }

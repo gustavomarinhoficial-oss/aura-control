@@ -4,10 +4,11 @@ import { Fragment, useCallback, useEffect, useRef, useState, type ReactNode } fr
 import Link from 'next/link'
 import { usePathname } from 'next/navigation'
 import {
-  ArrowLeft, ArrowRight, ArrowUp, CalendarClock, Check, ClipboardCheck, Copy, History, Loader2, Mic, Plus, Search, Sparkles, Square, Trash2, X, Zap,
+  ArrowLeft, ArrowRight, ArrowUp, CalendarClock, Check, ClipboardCheck, Copy, History, Loader2, Mic, Plus, Search, Square, Trash2, X, Zap,
 } from 'lucide-react'
 import { useOttoChat, type OttoUIMessage } from './useOttoChat'
 import { useAudioRecorder } from './useAudioRecorder'
+import { OttoOwl } from './OttoOwl'
 import { formatDate } from '@/lib/utils/format'
 
 export interface OttoUser { name: string; kind: 'socio' | 'comercial' | 'social' | 'producao' | 'assistente' | 'equipe' }
@@ -59,14 +60,7 @@ function Rich({ text }: { text: string }) {
 }
 
 export function OttoMark({ size = 32, busy = false }: { size?: number; busy?: boolean }) {
-  return (
-    <span className="relative inline-flex shrink-0" style={{ width: size, height: size }}>
-      {busy && <span className="absolute inset-0 rounded-full bg-ink/30 animate-ping" />}
-      <span className="relative w-full h-full rounded-full bg-ink text-on-ink flex items-center justify-center shadow-card">
-        <Sparkles size={Math.round(size * 0.48)} strokeWidth={1.8} />
-      </span>
-    </span>
-  )
+  return <OttoOwl size={size} busy={busy} />
 }
 
 function ToolChips({ tools }: { tools: OttoUIMessage['toolEvents'] }) {
@@ -305,7 +299,7 @@ export function OttoPanel({ open, onClose, user, initialPrompt }: { open: boolea
                 <div className="max-w-[720px] mx-auto px-4 md:px-8 py-6 space-y-6">
                   {messages.length === 0 && (
                     <div className="pt-6 md:pt-14 text-center">
-                      <div className="flex justify-center"><OttoMark size={56} /></div>
+                      <div className="flex justify-center"><OttoMark size={96} /></div>
                       <h2 className="mt-5 text-title md:text-display font-extrabold tracking-tight">Oi{first ? `, ${first}` : ''}. Como posso ajudar?</h2>
                       <p className="mt-2 text-body text-muted-foreground">Peça por texto ou mande um áudio. Eu consulto e faço por você no Hub.</p>
                       <div className="mt-8 grid grid-cols-1 sm:grid-cols-2 gap-2 text-left">

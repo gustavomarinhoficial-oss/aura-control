@@ -2,6 +2,7 @@ import { NextResponse } from 'next/server'
 import { createServiceClient } from '@/lib/supabase/server'
 import { FUNNEL_KEYS, funnelOf } from '@/lib/pipeline/funnels'
 import { whoIsLogged } from '@/lib/tasks/who'
+import { whoCalls } from '@/lib/auth/who'
 
 export async function GET() {
   const supabase = createServiceClient()
@@ -10,7 +11,9 @@ export async function GET() {
     .select('*')
     .order('created_at', { ascending: false })
   if (error) return NextResponse.json({ error: error.message }, { status: 500 })
-  return NextResponse.json(data)
+  // valor dos negócios é só dos sócios
+  const { partner } = await whoCalls()
+  return NextResponse.json(partner ? data : (data ?? []).map(({ estimated_value: _v, ...rest }) => rest))
 }
 
 export async function POST(request: Request) {
@@ -24,7 +27,7 @@ export async function POST(request: Request) {
     instagram: body.instagram || null,
     origem: body.origem || null,
     responsavel: body.responsavel || null,
-    estimated_value: body.estimated_value ? Number(body.estimated_value) : null,
+    estimated_value: body.estimated_value && (await whoCalls()).partner ? Number(body.estimated_value) : null,
     stage: body.stage || funnelOf(body.funnel).stages[0].key,
     ...(body.funnel && { funnel: FUNNEL_KEYS.includes(body.funnel) ? body.funnel : 'inbound' }),
     notes: body.notes || null,

@@ -4,6 +4,7 @@ import { funnelOf, stageLabel, FUNNEL_KEYS } from '@/lib/pipeline/funnels'
 import { whoIsLogged } from '@/lib/tasks/who'
 import { syncLeadMeeting } from '@/lib/pipeline/meetingSync'
 import { syncGoogle } from '@/lib/google/sync'
+import { whoCalls } from '@/lib/auth/who'
 
 export const maxDuration = 60
 
@@ -18,7 +19,12 @@ export async function PATCH(request: Request, { params }: { params: Promise<{ id
   for (const key of ALLOWED) {
     if (key in body) update[key] = body[key] === '' ? null : body[key]
   }
-  if ('estimated_value' in body) update.estimated_value = body.estimated_value ? Number(body.estimated_value) : null
+  // valor do negócio: só sócio vê e muda
+  const { partner } = await whoCalls()
+  if ('estimated_value' in body) {
+    if (partner) update.estimated_value = body.estimated_value ? Number(body.estimated_value) : null
+    else delete update.estimated_value
+  }
   if ('funnel' in update && !FUNNEL_KEYS.includes(update.funnel as never)) return NextResponse.json({ error: 'Funil inválido' }, { status: 400 })
   if ('status' in update && update.status !== 'aberto' && !('closed_at' in update)) update.closed_at = new Date().toISOString()
   if (update.status === 'aberto') { update.closed_at = null; if (!('lost_reason' in update)) update.lost_reason = null }
@@ -67,6 +73,7 @@ export async function PATCH(request: Request, { params }: { params: Promise<{ id
       await supabase.from('lead_events').insert(events.map(e => ({ ...e, lead_id: id, author }))).then(() => null, () => null)
     }
   }
+  if (!partner && data) { const { estimated_value: _v, ...rest } = data as Record<string, unknown>; return NextResponse.json(rest) }
   return NextResponse.json(data)
 }
 

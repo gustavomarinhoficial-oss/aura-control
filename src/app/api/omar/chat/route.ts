@@ -3,7 +3,8 @@ import { createClient, createServiceClient } from '@/lib/supabase/server'
 import { ACCESS_PROFILES, ROLE_NAME, accessOf, getRole, isFinanceRestricted } from '@/lib/roles'
 import { getToolsForRole } from '@/lib/omar/tools'
 import { getExtraTools } from '@/lib/omar/extraTools'
-import { buildSystemPrompt } from '@/lib/omar/systemPrompt'
+import { buildSystemParts, buildSystemPrompt } from '@/lib/omar/systemPrompt'
+import { claudeAvailable, describeClaudeError, runClaude } from '@/lib/omar/claude'
 import { toolMeta } from '@/lib/omar/toolMeta'
 
 export const runtime = 'nodejs'
@@ -110,20 +111,9 @@ export async function POST(request: Request) {
   // o assunto da conversa (mensagem atual + últimas) decide quais ferramentas extras entram
   const hint = [userMessage, ...(history ?? []).slice(0, 6).map(m => m.content ?? '')].join('\n')
   const tools = [...getToolsForRole(role), ...getExtraTools(role, access, hint, page)]
-  const groqTools: Groq.Chat.Completions.ChatCompletionTool[] = tools.map(t => ({
-    type: 'function',
-    function: {
-      name: t.name,
-      description: t.description,
-      parameters: t.input_schema as Record<string, unknown>,
-    },
-  }))
-
-  const messages: ChatMessage[] = [
-    { role: 'system', content: buildSystemPrompt({ role, name, jobLabel, page }) },
-    ...(history ?? []).reverse().filter(m => m.content).map(m => ({ role: m.role as 'user' | 'assistant', content: m.content })),
-    { role: 'user', content: userMessage },
-  ]
+  const who = { role, name, jobLabel, page }
+  const pastMessages = (history ?? []).reverse().filter(m => m.content).map(m => ({ role: m.role as 'user' | 'assistant', content: m.content as string }))
+  const useClaude = await claudeAvailable()
 
   const encoder = new TextEncoder()
   const stream = new ReadableStream({
@@ -134,12 +124,40 @@ export async function POST(request: Request) {
       let fullText = ''
       const toolCallLog: Array<{ name: string; input: unknown; result: unknown }> = []
       const MAX_TURNS = 25
-      let hitTurnLimit = true
+      const onText = (delta: string) => { fullText += delta; push({ type: 'text_delta', text: delta }) }
 
-      try {
+      // executa uma ferramenta (só as liberadas para a função da pessoa) e avisa a tela
+      const runTool = async (name: string, input: Record<string, unknown>) => {
+        const meta = toolMeta(name)
+        push({ type: 'tool_start', tool: name, kind: meta.kind, label: meta.label })
+        const tool = tools.find(t => t.name === name)
+        let result: unknown
+        try {
+          result = tool ? await tool.execute(input, { role }) : { error: `Ferramenta não liberada: ${name}` }
+        } catch (e) {
+          result = { error: e instanceof Error ? e.message : 'Erro desconhecido' }
+        }
+        if (isFinanceRestricted(role) && !name.startsWith('inf_')) result = stripMoney(result)
+        toolCallLog.push({ name, input, result })
+        push({ type: 'tool_done', tool: name, kind: meta.kind, label: meta.label })
+        if ((name === 'create_task' || name === 'update_task') && isTaskResult(result)) push({ type: 'task_card', task: result.task })
+        if ((name === 'create_meeting' || name === 'update_meeting') && isMeetingResult(result)) push({ type: 'meeting_card', meeting: result.meeting })
+        return result
+      }
+
+      // IA grátis (Groq): usada quando não há chave da Anthropic ou o teto do mês acabou
+      const runGroq = async (): Promise<boolean> => {
+        const groqTools: Groq.Chat.Completions.ChatCompletionTool[] = tools.map(t => ({
+          type: 'function',
+          function: { name: t.name, description: t.description, parameters: t.input_schema as Record<string, unknown> },
+        }))
+        const messages: ChatMessage[] = [
+          { role: 'system', content: buildSystemPrompt(who) },
+          ...pastMessages.slice(-16),
+          { role: 'user', content: userMessage },
+        ]
         for (let turn = 0; turn < MAX_TURNS; turn++) {
           push({ type: 'status', phase: 'thinking' })
-
           const completion = await groq.chat.completions.create({
             model: MODEL,
             max_tokens: 4096,
@@ -149,87 +167,57 @@ export async function POST(request: Request) {
             tools: groqTools,
             stream: true,
           })
-
           let turnContent = ''
           let finishReason: string | null = null
-          const toolCallsAcc: Record<number, { id?: string; name?: string; args: string }> = {}
-
+          const acc: Record<number, { id?: string; name?: string; args: string }> = {}
           for await (const chunk of completion) {
             const choice = chunk.choices[0]
             if (!choice) continue
             if (choice.finish_reason) finishReason = choice.finish_reason
             const delta = choice.delta
-            if (delta?.content) {
-              turnContent += delta.content
-              fullText += delta.content
-              push({ type: 'text_delta', text: delta.content })
-            }
-            if (delta?.tool_calls) {
-              for (const tc of delta.tool_calls) {
-                const idx = tc.index ?? 0
-                if (!toolCallsAcc[idx]) toolCallsAcc[idx] = { args: '' }
-                if (tc.id) toolCallsAcc[idx].id = tc.id
-                if (tc.function?.name) toolCallsAcc[idx].name = tc.function.name
-                if (tc.function?.arguments) toolCallsAcc[idx].args += tc.function.arguments
-              }
+            if (delta?.content) { turnContent += delta.content; onText(delta.content) }
+            for (const tc of delta?.tool_calls ?? []) {
+              const idx = tc.index ?? 0
+              if (!acc[idx]) acc[idx] = { args: '' }
+              if (tc.id) acc[idx].id = tc.id
+              if (tc.function?.name) acc[idx].name = tc.function.name
+              if (tc.function?.arguments) acc[idx].args += tc.function.arguments
             }
           }
-
-          const toolCallEntries = Object.values(toolCallsAcc).filter(tc => tc.id && tc.name)
-
-          if (finishReason !== 'tool_calls' || toolCallEntries.length === 0) {
-            if (turnContent) messages.push({ role: 'assistant', content: turnContent })
-            hitTurnLimit = false
-            break
-          }
-
-          messages.push({
-            role: 'assistant',
-            content: turnContent || null,
-            tool_calls: toolCallEntries.map(tc => ({
-              id: tc.id!,
-              type: 'function',
-              function: { name: tc.name!, arguments: tc.args },
-            })),
-          })
-
-          for (const tc of toolCallEntries) {
-            const meta = toolMeta(tc.name!)
-            push({ type: 'tool_start', tool: tc.name, kind: meta.kind, label: meta.label })
-            // só ferramentas liberadas para a função da pessoa
-            const tool = tools.find(t => t.name === tc.name)
-            let result: unknown
-            let parsedInput: Record<string, unknown> = {}
-            try {
-              parsedInput = tc.args ? JSON.parse(tc.args) : {}
-            } catch {
-              parsedInput = {}
-            }
-            try {
-              result = tool ? await tool.execute(parsedInput, { role }) : { error: `Ferramenta desconhecida: ${tc.name}` }
-            } catch (e) {
-              result = { error: e instanceof Error ? e.message : 'Erro desconhecido' }
-            }
-            if (isFinanceRestricted(role) && !tc.name!.startsWith('inf_')) result = stripMoney(result)
-            toolCallLog.push({ name: tc.name!, input: parsedInput, result })
-            push({ type: 'tool_done', tool: tc.name, kind: meta.kind, label: meta.label })
-
-            if ((tc.name === 'create_task' || tc.name === 'update_task') && isTaskResult(result)) {
-              push({ type: 'task_card', task: result.task })
-            }
-            if ((tc.name === 'create_meeting' || tc.name === 'update_meeting') && isMeetingResult(result)) {
-              push({ type: 'meeting_card', meeting: result.meeting })
-            }
-
+          const calls = Object.values(acc).filter(tc => tc.id && tc.name)
+          if (finishReason !== 'tool_calls' || calls.length === 0) return false
+          messages.push({ role: 'assistant', content: turnContent || null, tool_calls: calls.map(tc => ({ id: tc.id!, type: 'function', function: { name: tc.name!, arguments: tc.args } })) })
+          for (const tc of calls) {
+            let input: Record<string, unknown> = {}
+            try { input = tc.args ? JSON.parse(tc.args) : {} } catch { input = {} }
+            const result = await runTool(tc.name!, input)
             messages.push({ role: 'tool', tool_call_id: tc.id!, content: JSON.stringify(result) })
           }
         }
+        return true
+      }
 
-        if (hitTurnLimit) {
-          const notice = '\n\nEsse pedido tinha muitas ações — parei no meio pra não travar. Pode me pedir pra continuar de onde parou.'
-          fullText += notice
-          push({ type: 'text_delta', text: notice })
+      try {
+        let hitTurnLimit = false
+        let done = false
+        if (useClaude) {
+          try {
+            const parts = buildSystemParts(who)
+            const r = await runClaude({
+              stableSystem: parts.stable, dynamicSystem: parts.dynamic, history: pastMessages, userMessage, tools, maxTurns: MAX_TURNS,
+              events: { onText, onThinking: () => push({ type: 'status', phase: 'thinking' }), runTool: (n, i) => runTool(n, i) },
+            })
+            hitTurnLimit = r.hitLimit
+            done = true
+          } catch (err) {
+            console.error('[otto] claude', err instanceof Error ? err.message : err)
+            // nada foi feito ainda: tenta de novo na IA grátis
+            if (fullText || toolCallLog.length) throw new Error(describeClaudeError(err) ?? describeError(err))
+          }
         }
+        if (!done) hitTurnLimit = await runGroq()
+
+        if (hitTurnLimit) onText('\n\nEsse pedido tinha muitas ações — parei no meio pra não travar. Pode me pedir pra continuar de onde parou.')
 
         await db.from('omar_messages').insert({
           conversation_id: conversationId,
